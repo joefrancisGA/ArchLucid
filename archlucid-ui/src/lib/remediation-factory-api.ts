@@ -88,6 +88,7 @@ export async function fetchRemediationRankedFindings(): Promise<RemediationPrior
       cloudResourceId: mapText(row.cloudResourceId) || null,
       controlId: mapText(row.controlId) || null,
       patternKey: mapText(row.patternKey) || null,
+      aiAgentExposure: row.aiAgentExposure === true,
     }];
   });
 }

@@ -58,6 +58,12 @@ internal static class HostedAzureInventoryResourcePropertyExpander
             AddBastionProperties(propertiesElement, properties);
         }
 
+        if (resourceType.Contains("virtualNetworkGateways", StringComparison.OrdinalIgnoreCase)
+            || resourceType.Contains("expressRouteGateways", StringComparison.OrdinalIgnoreCase))
+        {
+            AddGatewayIpConfigurationSubnetIds(propertiesElement, properties);
+        }
+
         if (resourceType.Contains("publicIPAddresses", StringComparison.OrdinalIgnoreCase))
         {
             AddPublicIpConfigurationProperty(propertiesElement, properties);
@@ -462,9 +468,67 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                     properties[$"ipConfiguration.publicIPAddress.id[{index}]"] = publicIpId;
                 }
 
+                AddNicApplicationSecurityGroupIds(ipConfigurationProperties, properties, index);
+
                 if (index == 0 && !string.IsNullOrWhiteSpace(subnetId))
                 {
                     properties["ipConfiguration.subnet.id"] = subnetId;
+                }
+            }
+
+            index++;
+        }
+    }
+
+    private static void AddNicApplicationSecurityGroupIds(
+        JsonElement ipConfigurationProperties,
+        Dictionary<string, object?> properties,
+        int ipConfigurationIndex)
+    {
+        if (!ipConfigurationProperties.TryGetProperty("applicationSecurityGroups", out JsonElement applicationSecurityGroups)
+            || applicationSecurityGroups.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int asgIndex = 0;
+
+        foreach (JsonElement applicationSecurityGroup in applicationSecurityGroups.EnumerateArray())
+        {
+            string? armId = TryReadNestedString(applicationSecurityGroup, "id");
+
+            if (!string.IsNullOrWhiteSpace(armId))
+            {
+                properties[$"ipConfiguration.applicationSecurityGroups.id[{asgIndex}]"] = armId.Trim();
+            }
+
+            asgIndex++;
+        }
+    }
+
+    private static void AddGatewayIpConfigurationSubnetIds(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (!propertiesElement.TryGetProperty("ipConfigurations", out JsonElement ipConfigurations)
+            || ipConfigurations.ValueKind is not JsonValueKind.Array)
+        {
+            return;
+        }
+
+        int index = 0;
+
+        foreach (JsonElement ipConfiguration in ipConfigurations.EnumerateArray())
+        {
+            string? subnetId = TryReadNestedString(ipConfiguration, "properties", "subnet", "id");
+
+            if (!string.IsNullOrWhiteSpace(subnetId))
+            {
+                properties[$"ipConfiguration.subnet.id[{index}]"] = subnetId.Trim();
+
+                if (index == 0)
+                {
+                    properties["ipConfiguration.subnet.id"] = subnetId.Trim();
                 }
             }
 
@@ -543,6 +607,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         }
 
         AddJsonArrayProperty(propertiesElement, properties, "privateDnsZoneGroups");
+        AddJsonArrayProperty(propertiesElement, properties, "customDnsConfigs");
         // Preserve only the target and approval state from each connection, not arbitrary descriptions.
         foreach (string key in new[] { "privateLinkServiceConnections", "manualPrivateLinkServiceConnections" })
         {
@@ -656,6 +721,19 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         if (!string.IsNullOrWhiteSpace(subnetId))
         {
             properties["virtualNetworkSubnetId"] = subnetId.Trim();
+        }
+
+        if (propertiesElement.TryGetProperty("siteConfig", out JsonElement siteConfig)
+            && siteConfig.ValueKind is JsonValueKind.Object
+            && siteConfig.TryGetProperty("virtualNetworkSubnetId", out JsonElement nestedSubnetId)
+            && nestedSubnetId.ValueKind is JsonValueKind.String)
+        {
+            string? nestedSubnet = nestedSubnetId.GetString();
+
+            if (!string.IsNullOrWhiteSpace(nestedSubnet))
+            {
+                properties["siteConfig.virtualNetworkSubnetId"] = nestedSubnet.Trim();
+            }
         }
     }
 

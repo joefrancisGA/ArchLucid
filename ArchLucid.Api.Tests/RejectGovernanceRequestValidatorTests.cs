@@ -32,6 +32,7 @@ public sealed class RejectGovernanceRequestValidatorTests
         ValidationResult result = _validator.Validate(request);
 
         result.IsValid.Should().BeFalse();
+        result.Errors.Should().ContainSingle(e => e.PropertyName == nameof(RejectGovernanceRequest.ReviewedBy));
     }
 
     [Fact]

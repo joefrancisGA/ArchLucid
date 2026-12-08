@@ -105,6 +105,15 @@ public sealed class CapabilityToFlowEngine(
             string title = CapabilityToFlowNarrative.BuildTitle(candidate);
             string description = CapabilityToFlowNarrative.BuildDescription(candidate);
 
+            Dictionary<string, string?> metadata = new()
+            {
+                ["pathKind"] = PathKind.CapabilityToFlow.ToString(),
+                ["hasUnrestrictedEgressHop"] = candidate.HasUnrestrictedEgressHop.ToString(),
+                ["hopCount"] = candidate.Hops.Count.ToString(),
+            };
+
+            AiAgentExposureFindingProjector.ApplyToCapabilityToFlowPath(metadata, candidate, snapshot);
+
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
                 Provider = CloudProvider.Azure,
@@ -117,19 +126,14 @@ public sealed class CapabilityToFlowEngine(
                 SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
                 ControlId = SecureNowArchitectConstants.CapabilityToFlowControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = title,
+                Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
                 Description = description,
                 Severity = severity.Severity,
                 BusinessCriticality = severity.BusinessCriticality,
                 BlastRadius = severity.BlastRadius,
                 Status = OperationalSecurityFindingStatus.Open,
                 RawEvidenceReference = $"snapshot:{snapshotId:D}",
-                Metadata = new Dictionary<string, string?>
-                {
-                    ["pathKind"] = PathKind.CapabilityToFlow.ToString(),
-                    ["hasUnrestrictedEgressHop"] = candidate.HasUnrestrictedEgressHop.ToString(),
-                    ["hopCount"] = candidate.Hops.Count.ToString(),
-                },
+                Metadata = metadata,
             });
         }
 

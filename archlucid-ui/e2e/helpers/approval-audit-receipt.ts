@@ -1,5 +1,7 @@
 export const APPROVAL_AUDIT_EVENT = "GovernanceApprovalApproved";
 
+export const REJECTION_AUDIT_EVENT = "GovernanceApprovalRejected";
+
 export type ApprovalAuditRow = {
   eventType?: string;
   runId?: string | null;
@@ -17,10 +19,13 @@ export function normalizeApprovalAuditRunId(value: string | null | undefined): s
     : id;
 }
 
-/** Keep every approval event for this request, even if it has the wrong actor or review. */
-export function approvalAuditReceipts(rows: readonly ApprovalAuditRow[], approvalRequestId: string) {
+function governanceReviewAuditReceipts(
+  rows: readonly ApprovalAuditRow[],
+  approvalRequestId: string,
+  eventType: string,
+) {
   return rows.flatMap((row) => {
-    if (row.eventType !== APPROVAL_AUDIT_EVENT || typeof row.dataJson !== "string") {
+    if (row.eventType !== eventType || typeof row.dataJson !== "string") {
       return [];
     }
 
@@ -47,4 +52,14 @@ export function approvalAuditReceipts(rows: readonly ApprovalAuditRow[], approva
       hasCorrelation: Boolean(row.correlationId?.trim()),
     }];
   });
+}
+
+/** Keep every approval event for this request, even if it has the wrong actor or review. */
+export function approvalAuditReceipts(rows: readonly ApprovalAuditRow[], approvalRequestId: string) {
+  return governanceReviewAuditReceipts(rows, approvalRequestId, APPROVAL_AUDIT_EVENT);
+}
+
+/** Keep every rejection event for this request, even if it has the wrong actor or review. */
+export function rejectionAuditReceipts(rows: readonly ApprovalAuditRow[], approvalRequestId: string) {
+  return governanceReviewAuditReceipts(rows, approvalRequestId, REJECTION_AUDIT_EVENT);
 }
