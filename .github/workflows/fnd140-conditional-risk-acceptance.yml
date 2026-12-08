@@ -26,6 +26,11 @@ on:
       - 'scripts/assurance/record_fnd140_evidence.py'
       - 'docs/assurance/evidence/fnd140/**'
       - 'scripts/tests/test_fnd140_evidence_smoke.py'
+      - 'scripts/tests/test_fnd140_closeout_doc_smoke.py'
+      - 'scripts/tests/test_fnd140_active_backlog_smoke.py'
+      - 'scripts/ci/tests/test_fnd140_first_verification_slice.py'
+      - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
       - 'ArchLucid.Application/ArchLucid.Application.csproj'
 permissions:
   contents: read
@@ -43,6 +48,6 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_conditional_risk_acceptance.py -v
-          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity -v
-          python3 scripts/tests/test_fnd140_evidence_smoke.py
+          python -m unittest scripts.ci.tests.test_fnd140_product_receipt scripts.ci.tests.test_fnd140_committed_evidence scripts.ci.tests.test_fnd140_securenow_parity scripts.ci.tests.test_fnd140_first_verification_slice -v
+          python3 -m unittest scripts.tests.test_fnd140_evidence_smoke scripts.tests.test_fnd140_closeout_doc_smoke scripts.tests.test_fnd140_active_backlog_smoke -v
           dotnet run --project scripts/assurance/fnd140-waiver-lifecycle/WaiverLifecycleAssurance.csproj -c Release

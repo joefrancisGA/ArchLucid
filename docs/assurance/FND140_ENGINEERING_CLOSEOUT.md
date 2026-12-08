@@ -1,0 +1,48 @@
+# FND-140 — engineering closeout (partial — backlog row remains open)
+
+**Status:** Product receipt producer, CI oracle compare, committed evidence pins, SQL writer→index handoff slice, and SecureNow shared boundary are **engineering-delivered** on `master` (receipts merged #10290; SQL/SecureNow slice #10293 or later). **Not** a backlog-row closeout until owner promotion, staging pipeline receipts, and FND-137 row removal gates pass.
+
+## Verified engineering scope
+
+| Area | Evidence |
+| --- | --- |
+| Independent harness | `scripts/assurance/evaluate_conditional_risk_acceptance.py`, pinned `tests/assurance/fnd140/waiver-worlds.json` |
+| Product receipts (4) | `scripts/assurance/fnd140-conditional-receipt/`, FND-138/139 + FND-137 selector on incremental |
+| CI | `.github/workflows/fnd140-conditional-risk-acceptance.yml`, `test_fnd140_product_receipt.py`, `test_fnd140_committed_evidence.py`, `test_fnd140_securenow_parity.py` |
+| First product verification slice | `test_fnd140_first_verification_slice.py` (`control-loss`, `expanded-surface`, `quiet-expiry`) |
+| Committed evidence | `docs/assurance/evidence/fnd140/<releaseSha>/` via `record_fnd140_evidence.py` |
+| SQL handoff (FND-136→137) | `SqlFnd140WriterIndexHandoffTests`, `.github/workflows/fnd140-sql-pipeline.yml`, `FND140_SQL_PIPELINE_SLICE.md` |
+| Waiver lifecycle compile check | `scripts/assurance/fnd140-waiver-lifecycle/` (scoped .NET primitives) |
+
+## Explicitly not closed (blocks backlog row removal)
+
+| Item | Owner / dependency |
+| --- | --- |
+| `promotionAuthorized` true on harness compare | Owner promotion after staging receipts |
+| Staging four receipts from **live** product entry (not offline FND-138/39 CLI) | Staging config + authorized scopes |
+| Live suppression/dispatcher + SQL index on receipt path | FND-138/139 durable lifecycle |
+| Dedicated SecureNow evaluator semantics | Product decision + new oracle pins |
+| Remove **FND-137** / finalize **FND-140** backlog text | Owner sign-off on evidence scope |
+
+## Recommended next engineering slices
+
+1. Merge open FND-140 SQL/closeout PRs; keep evidence manifest at latest `releaseSha` on `master`.
+2. Wire receipt CLI optional **SQL-backed** index hydration behind test-only flag (no promotion claim).
+3. Staging receipt job (owner credentials) — **not** implementable without environment secrets.
+
+## Commands (local regression)
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+python3 -m unittest \
+  scripts.ci.tests.test_fnd140_product_receipt \
+  scripts.ci.tests.test_fnd140_committed_evidence \
+  scripts.ci.tests.test_fnd140_securenow_parity \
+  scripts.ci.tests.test_fnd140_first_verification_slice -v
+python3 scripts/tests/test_fnd140_evidence_smoke.py
+bash scripts/assurance/generate_fnd140_product_receipts.sh
+python3 scripts/assurance/record_fnd140_evidence.py
+# Disposable SQL:
+# dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release \
+#   --filter 'FullyQualifiedName~SqlFnd140WriterIndexHandoffTests'
+```
