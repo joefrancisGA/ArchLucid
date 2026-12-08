@@ -1,3 +1,5 @@
+> **Scope:** Engineering closeout for delivered FND-122 offline assurance, mounted timing advisory HTTP, and disposable SQL approval paths; not production custodian activation or live cloud rehearsal.
+
 # FND-122 — engineering closeout (2026-12-07)
 
 **Status:** Engineering tracking **closed** for delivered offline assurance, mounted timing advisory HTTP, and disposable SQL approval paths. **No execution authorization** — production custodian, live rehearsal producers, and operator plan-review UI remain owner/GTM work.

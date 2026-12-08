@@ -49,8 +49,8 @@ jobs:
 
           path = Path(os.environ["RUNNER_TEMP"]) / "fnd132/recollection.trx"
           rows = ET.parse(path).findall(".//{*}UnitTestResult")
-          if len(rows) != 15 or any(row.get("outcome") != "Passed" for row in rows):
-              raise SystemExit("Expected fifteen passing FND-132 reconciliation cases and no skipped cases")
+          if len(rows) != 16 or any(row.get("outcome") != "Passed" for row in rows):
+              raise SystemExit("Expected sixteen passing FND-132 reconciliation cases and no skipped cases")
           PY
       - uses: actions/upload-artifact@v7
         if: always()
