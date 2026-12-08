@@ -1,4 +1,4 @@
-> **Scope:** Owner decisions (2026-12-07) for Azure inventory completeness and the Data flow diagram floor. Engineering rows are **FND-185**–**FND-192** in [`ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md). A backlog row does not authorize implementation.
+> **Scope:** Owner decisions (2026-12-07) for Azure inventory completeness and the Data flow diagram floor. Engineering rows are **FND-185**–**FND-191** and **FND-194** (inventory GET budget) in [`ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md). **AI exposure FND-192** (Foundry visibility) is a separate track. A backlog row does not authorize implementation.
 > **Spine:** [`../library/INFRA_EVIDENCE_PLANE.md`](../library/INFRA_EVIDENCE_PLANE.md) · [`TECHNICAL_BACKLOG.md`](TECHNICAL_BACKLOG.md)
 
 # Inventory completeness and Data flow floor
@@ -30,13 +30,13 @@ These rows are **Medium**. They are not release blockers and must not jump the C
 5. **FND-189** — strict manifest and fixture CI, phased by ARM family. **In progress:** storage-family manifest + fixture oracle (`tests/assurance/inventory-floor/fnd189-storage-*`).
 6. **FND-190** — Data flow floor oracle (sources, movement, hops to stores). Missing evidence is a gap caption, not a silent omit.
 7. **FND-191** — collector companions the floor needs (firewall subnet, private-endpoint target, app VNet integration, ADF and Logic App links). Reuse DFV-26/27 and IE-RF. Do not greenfield SN-DF or SN-PE.
-8. **FND-192** — Reader-only GET budget and package-size warnings. Stopped collection is a completeness warning.
+8. **FND-194** — Reader-only GET budget and package-size warnings. Stopped collection is a completeness warning. (Renumbered from inventory **FND-192** on 2026-12-08.)
 
 ## Constraints
 
 - One Azure collector family. No second ZIP product, no ARM writes, no `terraform apply`.
 - `runtime.*` stays reserved. Only the existing App Service allowlist is imported runtime configuration.
-- Comprehensive collection still has a **cost and size bound** (FND-192). Overflow goes to the existing artifact blob store with a package pointer.
+- Comprehensive collection still has a **cost and size bound** (**FND-194**). Overflow goes to the existing artifact blob store with a package pointer.
 - Re-fetch of secret values from Azure stays a separate authorized read. The package never holds the secret.
 
 ## Non-goals

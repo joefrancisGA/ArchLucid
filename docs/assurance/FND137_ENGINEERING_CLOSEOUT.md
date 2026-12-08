@@ -1,6 +1,6 @@
 # FND-137 — engineering closeout (partial — backlog row remains open)
 
-**Status:** Engineering slice **delivered on branch** `cursor/fnd-137-revalidation-index-7751` ([PR #10217](https://github.com/joefrancisGA/ArchLucid/pull/10217)). Read-only change-driven **selection**, durable index, event producers, FND-138/139 **log-only preview**. **Not** a backlog-row closeout until FND-136 trusted publisher and FND-140 product receipts satisfy owner gates.
+**Status:** Engineering slice **delivered on `master`**. Read-only change-driven **selection**, durable index, event producers, FND-138/139 **log-only preview**, FND-136 trusted SQL writer, FND-140 four offline product receipts. **Not** a backlog-row closeout until owner sign-off on FND-140 evidence scope and backlog row removal.
 
 ## Verified engineering scope (this branch)
 
@@ -18,9 +18,9 @@
 
 | Item | Owner / dependency |
 | --- | --- |
-| Trusted `INSERT` into `dbo.RiskExceptionConditionalApprovals` + `PublishRecordedAsync` | **FND-136** elevated writer (ArchLucidApp INSERT denied) |
-| Four ArchLucid/SecureNow full+incremental pipeline receipts | **FND-140** product evidence |
-| Remove **FND-137** from `docs/ACTIVE_TECHNICAL_BACKLOG.md` | Owner sign-off after above |
+| Production writer principal + staging `PublishRecordedAsync` on live scopes | Owner ops (**FND-136** engineering on `master`) |
+| Owner accepts FND-140 offline receipts + staging promotion plan | **FND-140** (`FND140_ENGINEERING_CLOSEOUT.md`) |
+| Remove **FND-137** from `docs/ACTIVE_TECHNICAL_BACKLOG.md` | Owner sign-off |
 
 ## Recommended next engineering slices
 
