@@ -181,4 +181,36 @@ public sealed class SecurityBaselineSensitivityScopeExpanderTests
         reversedProtectedIds.Should().Be(firstProtectedIds);
         firstProtectedIds.Split(',', StringSplitOptions.RemoveEmptyEntries).Should().HaveCount(2);
     }
+
+    [Fact]
+    public void Expand_does_not_set_protected_ids_when_no_topology_matches_baseline_scope()
+    {
+        CanonicalObject web = new()
+        {
+            ObjectId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            ObjectType = "TopologyResource",
+            Name = "public-web",
+            Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [CanonicalGraphPropertyKeys.TopologySensitivity] = TopologySensitivityLevels.PublicEdge,
+            },
+        };
+        CanonicalObject baseline = new()
+        {
+            ObjectType = "SecurityBaseline",
+            Name = "Encrypt data at rest",
+            Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["controlId"] = "storage-encryption",
+                [CanonicalGraphPropertyKeys.BaselineScope] = TopologySensitivityLevels.DataBearing,
+            },
+        };
+
+        IReadOnlyList<CanonicalObject> expanded = SecurityBaselineSensitivityScopeExpander.Expand([web, baseline]);
+
+        CanonicalObject scopedBaseline = expanded.Single(o =>
+            string.Equals(o.ObjectType, "SecurityBaseline", StringComparison.OrdinalIgnoreCase));
+
+        scopedBaseline.Properties.Should().NotContainKey(CanonicalGraphPropertyKeys.ProtectedTopologyNodeIds);
+    }
 }

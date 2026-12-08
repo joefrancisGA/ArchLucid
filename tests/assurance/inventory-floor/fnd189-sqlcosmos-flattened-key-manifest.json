@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "family": "sqlCosmos",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Sql/servers",
+      "promisedKeys": [
+        "publicNetworkAccess",
+        "restrictOutboundNetworkAccess",
+        "minimalTlsVersion",
+        "firewallRules",
+        "virtualNetworkRules"
+      ]
+    }
+  ]
+}

@@ -6948,6 +6948,15 @@
           "azureResourceId": {
             "type": "string"
           },
+          "entraDirectGroupNodeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
+          },
           "hasIdentityBinding": {
             "type": "boolean"
           },
@@ -8945,6 +8954,15 @@
         "properties": {
           "aiWorkloadKind": {
             "type": "string"
+          },
+          "entraDirectGroupNodeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": [
+              "null",
+              "array"
+            ]
           },
           "hasIdentityBinding": {
             "type": "boolean"
