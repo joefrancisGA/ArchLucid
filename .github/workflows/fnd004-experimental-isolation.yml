@@ -3,6 +3,12 @@ name: FND-004 Experimental Isolation Guards
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd004-experimental-isolation.yml"
+      - "ArchLucid.Core/Configuration/ExperimentalCapabilityGate.cs"
+      - "ArchLucid.Host.Core/Authority/FeatureManagementAuthorityPipelineModeResolver.cs"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd004_experimental_isolation.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
