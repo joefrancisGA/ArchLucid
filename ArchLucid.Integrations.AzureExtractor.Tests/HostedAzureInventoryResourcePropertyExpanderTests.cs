@@ -39,6 +39,38 @@ public sealed class HostedAzureInventoryResourcePropertyExpanderTests
     }
 
     [Fact]
+    public void Expand_flattens_search_shared_private_link_and_storage_hns_properties()
+    {
+        using JsonDocument search = JsonDocument.Parse("""
+            {
+              "publicNetworkAccess": "Disabled",
+              "identity": { "type": "SystemAssigned" },
+              "sharedPrivateLinkResourceIds": [ "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Search/sharedPrivateLinkResources/spl1" ],
+              "networkRuleSet": { "defaultAction": "Deny" }
+            }
+            """);
+        Dictionary<string, object?> searchProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Search/searchServices",
+            search.RootElement,
+            []);
+
+        Assert.Equal("Disabled", searchProperties["publicNetworkAccess"]);
+        Assert.Contains("sharedPrivateLinkResourceIds", searchProperties.Keys);
+        Assert.Contains("identity", searchProperties.Keys);
+
+        using JsonDocument storage = JsonDocument.Parse("""
+            {"isHnsEnabled": true, "privateEndpointConnections": []}
+            """);
+        Dictionary<string, object?> storageProperties = HostedAzureInventoryResourcePropertyExpander.Expand(
+            "Microsoft.Storage/storageAccounts",
+            storage.RootElement,
+            []);
+
+        Assert.True((bool)storageProperties["isHnsEnabled"]!);
+        Assert.Contains("privateEndpointConnections", storageProperties.Keys);
+    }
+
+    [Fact]
     public void Expand_flattens_cosmos_and_iot_hub_network_properties()
     {
         using JsonDocument cosmos = JsonDocument.Parse("""

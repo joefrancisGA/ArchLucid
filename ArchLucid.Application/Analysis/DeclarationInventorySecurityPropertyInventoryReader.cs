@@ -17,6 +17,15 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         string logicalName,
         out string? value)
     {
+        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
+            && cloudProvider is InventoryTopologyCloudProvider.Azure
+            && IsAzureCosmosAccount(inventoryRow)
+            && TryReadCosmosEffectivePublicNetworkAccess(properties, out string? cosmosPublicAccess))
+        {
+            value = cosmosPublicAccess;
+            return true;
+        }
+
         foreach (string key in ResolveInventoryPropertyKeys(cloudProvider, logicalName))
         {
             if (TryReadProperty(properties, key, out string? candidate))
@@ -139,6 +148,7 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
                 || IsAzureKeyVault(inventoryRow)
                 || IsAzureFlexibleDatabase(inventoryRow)
                 || IsAzureRedisCache(inventoryRow)
+                || IsAzureRedisEnterprise(inventoryRow)
                 || IsAzureSearchService(inventoryRow)
                 || IsAzureMachineLearningWorkspace(inventoryRow)
                 || IsAzureSqlManagedInstance(inventoryRow))
@@ -164,15 +174,6 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             && TryReadSqlManagedInstancePublicNetworkAccess(properties, out string? sqlMiPublicAccess))
         {
             value = sqlMiPublicAccess;
-            return true;
-        }
-
-        if (logicalName == DeclarationSecurityPropertyLogicalNames.PublicNetworkAccess
-            && cloudProvider is InventoryTopologyCloudProvider.Azure
-            && IsAzureCosmosAccount(inventoryRow)
-            && TryReadCosmosEffectivePublicNetworkAccess(properties, out string? cosmosPublicAccess))
-        {
-            value = cosmosPublicAccess;
             return true;
         }
 
@@ -336,6 +337,10 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
     private static bool IsAzureRedisCache(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.Cache/redis");
 
+    private static bool IsAzureRedisEnterprise(JsonElement inventoryRow) =>
+        ResourceTypeEquals(inventoryRow, "Microsoft.Cache/redisEnterprise")
+        || ResourceTypeEquals(inventoryRow, "Microsoft.Cache/redisEnterprise/databases");
+
     private static bool IsAzureSearchService(JsonElement inventoryRow) =>
         ResourceTypeEquals(inventoryRow, "Microsoft.Search/searchServices");
 
@@ -433,6 +438,13 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return true;
         }
 
+        if (StorageAccountHasHnsWithRestrictedNetwork(properties)
+            && !TryReadProperty(properties, "publicNetworkAccess", out _))
+        {
+            value = "Disabled";
+            return true;
+        }
+
         if (TryReadNestedNetworkAclDefaultAction(properties, out string? defaultAction)
             && string.Equals(defaultAction, "Deny", StringComparison.OrdinalIgnoreCase)
             && !TryReadProperty(properties, "publicNetworkAccess", out _))
@@ -449,6 +461,31 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
         }
 
         return false;
+    }
+
+    private static bool StorageAccountHasHnsWithRestrictedNetwork(JsonElement properties)
+    {
+        if (!TryGetPropertyIgnoreCase(properties, "isHnsEnabled", out JsonElement isHnsEnabled))
+        {
+            return false;
+        }
+
+        bool hnsEnabled = isHnsEnabled.ValueKind is JsonValueKind.True
+            || (isHnsEnabled.ValueKind is JsonValueKind.String
+                && string.Equals(isHnsEnabled.GetString(), "true", StringComparison.OrdinalIgnoreCase));
+
+        if (!hnsEnabled)
+        {
+            return false;
+        }
+
+        if (TryReadNestedNetworkAclDefaultAction(properties, out string? defaultAction)
+            && string.Equals(defaultAction, "Deny", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return TryReadAzureStorageNetworkAclRuleDefaultAction(properties, out _);
     }
 
     private static bool TryReadAzureKeyVaultEffectivePublicNetworkAccess(JsonElement properties, out string? value)
@@ -588,6 +625,17 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return false;
         }
 
+        if (networkRuleSets.ValueKind is JsonValueKind.String
+            && TryParseJsonElement(networkRuleSets.GetString(), out JsonElement parsedRuleSets))
+        {
+            networkRuleSets = parsedRuleSets;
+        }
+
+        if (TryReadMessagingNetworkRuleSetIpOrVirtualNetworkRules(networkRuleSets, out value))
+        {
+            return true;
+        }
+
         if (networkRuleSets.ValueKind is JsonValueKind.Object
             && TryReadPropertyIgnoreCase(networkRuleSets, "defaultAction", out value))
         {
@@ -601,7 +649,42 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
             return false;
         }
 
+        if (TryReadMessagingNetworkRuleSetIpOrVirtualNetworkRules(nestedProperties, out value))
+        {
+            return true;
+        }
+
         return TryReadPropertyIgnoreCase(nestedProperties, "defaultAction", out value);
+    }
+
+    private static bool TryReadMessagingNetworkRuleSetIpOrVirtualNetworkRules(
+        JsonElement networkRuleSetObject,
+        out string? value)
+    {
+        value = null;
+
+        if (networkRuleSetObject.ValueKind is not JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkRuleSetObject, "ipRules", out JsonElement ipRules)
+            && ipRules.ValueKind is JsonValueKind.Array
+            && ipRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        if (TryGetPropertyIgnoreCase(networkRuleSetObject, "virtualNetworkRules", out JsonElement virtualNetworkRules)
+            && virtualNetworkRules.ValueKind is JsonValueKind.Array
+            && virtualNetworkRules.GetArrayLength() > 0)
+        {
+            value = "Deny";
+            return true;
+        }
+
+        return false;
     }
 
     private static bool TryReadCosmosNetworkAclDefaultAction(JsonElement properties, out string? value)
@@ -652,13 +735,51 @@ internal static class DeclarationInventorySecurityPropertyInventoryReader
     {
         value = null;
 
-        if (TryReadProperty(properties, "publicNetworkAccess", out string? explicitAccess))
+        if (!TryReadProperty(properties, "publicNetworkAccess", out string? explicitAccess))
         {
-            value = explicitAccess;
+            return false;
+        }
+
+        if (string.Equals(explicitAccess, "Disabled", StringComparison.OrdinalIgnoreCase)
+            && CosmosHasPublicIpAllowList(properties))
+        {
+            value = "Enabled";
             return true;
         }
 
-        return false;
+        value = explicitAccess;
+        return true;
+    }
+
+    private static bool CosmosHasPublicIpAllowList(JsonElement properties)
+    {
+        if (!TryGetPropertyIgnoreCase(properties, "ipRules", out JsonElement ipRules)
+            || ipRules.ValueKind is not JsonValueKind.Array
+            || ipRules.GetArrayLength() == 0)
+        {
+            return false;
+        }
+
+        if (TryGetPropertyIgnoreCase(properties, "virtualNetworkRules", out JsonElement virtualNetworkRules)
+            && virtualNetworkRules.ValueKind is JsonValueKind.Array
+            && virtualNetworkRules.GetArrayLength() > 0)
+        {
+            return false;
+        }
+
+        if (TryReadPropertyIgnoreCase(properties, "isVirtualNetworkFilterEnabled", out string? vnetFilter)
+            && string.Equals(vnetFilter, "true", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        if (properties.TryGetProperty("isVirtualNetworkFilterEnabled", out JsonElement vnetFilterElement)
+            && vnetFilterElement.ValueKind is JsonValueKind.True)
+        {
+            return false;
+        }
+
+        return true;
     }
 
     private static bool TryReadSqlManagedInstancePublicNetworkAccess(JsonElement properties, out string? value)

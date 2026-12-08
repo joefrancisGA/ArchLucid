@@ -52,6 +52,15 @@ REQUIRED_CSHARP_TEST_NAMES = (
     "Build_emits_flexible_server_subnet_and_private_dns_associations",
     "Build_emits_logic_app_standard_subnet_from_site_config_property",
     "Expand_flattens_cosmos_and_iot_hub_network_properties",
+    "CompareQuality_Analyze_detects_cosmos_disabled_public_with_ip_rules_as_effective_public_enabled",
+    "CompareQuality_Analyze_detects_event_hub_ip_rules_as_network_acl_deny",
+    "CompareQuality_Analyze_treats_hns_storage_with_network_acl_deny_as_public_network_disabled",
+    "CompareQuality_Analyze_detects_redis_enterprise_public_network_access_mismatch",
+    "Materialize_emits_private_endpoint_edge_for_storage_account_table_connections_json",
+    "Build_emits_application_gateway_to_api_management_backend_from_fqdn",
+    "Build_emits_api_management_and_netapp_subnet_associations",
+    "Build_emits_machine_learning_compute_to_subnet_association",
+    "Expand_flattens_search_shared_private_link_and_storage_hns_properties",
 )
 
 REQUIRED_SOURCE_FILES = (

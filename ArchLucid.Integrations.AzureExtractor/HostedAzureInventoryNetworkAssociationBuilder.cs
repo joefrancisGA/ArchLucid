@@ -35,6 +35,9 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             AddFlexibleDatabaseAssociations(resource, rows, keys);
             AddSqlManagedInstanceAssociations(resource, rows, keys);
             AddRedisCacheAssociations(resource, rows, keys);
+            AddApiManagementAssociations(resource, rows, keys);
+            AddMachineLearningComputeAssociations(resource, rows, keys);
+            AddNetAppVolumeAssociations(resource, rows, keys);
             AddNatGatewayAssociations(resource, rows, keys);
             AddFirewallAssociations(resource, rows, keys);
             AddBastionAssociations(resource, rows, keys);
@@ -51,6 +54,7 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
         }
 
         AddManagedClusterToLoadBalancerAssociations(resources, rows, keys);
+        AddApplicationGatewayApiManagementBackendAssociations(resources, rows, keys);
 
         return rows;
     }
@@ -634,6 +638,263 @@ internal static class HostedAzureInventoryNetworkAssociationBuilder
             resource.ResourceId,
             subnetId,
             AzureInventoryRelationshipAssociationTypes.SqlManagedInstanceToSubnet);
+    }
+
+    private static void AddApiManagementAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "virtualNetworkConfiguration.subnetResourceId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            subnetId = TryReadProperty(resource.Properties, "subnetResourceId");
+        }
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.ApiManagementToSubnet);
+    }
+
+    private static void AddMachineLearningComputeAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("Microsoft.MachineLearningServices/workspaces/computes", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.MachineLearningComputeToSubnet);
+    }
+
+    private static void AddNetAppVolumeAssociations(
+        HostedAzureArmResourceRecord resource,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        if (!resource.ResourceType.Contains("Microsoft.NetApp", StringComparison.OrdinalIgnoreCase)
+            || !resource.ResourceType.Contains("/volumes", StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        string? subnetId = TryReadProperty(resource.Properties, "subnetId");
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            subnetId = TryReadProperty(resource.Properties, "subnetId.id");
+        }
+
+        if (string.IsNullOrWhiteSpace(subnetId))
+        {
+            return;
+        }
+
+        AddRow(
+            rows,
+            keys,
+            resource.ResourceId,
+            subnetId,
+            AzureInventoryRelationshipAssociationTypes.NetAppVolumeToSubnet);
+    }
+
+    private static void AddApplicationGatewayApiManagementBackendAssociations(
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        List<HostedAzureArmNetworkAssociationRecord> rows,
+        HashSet<string> keys)
+    {
+        Dictionary<string, string> apiManagementHostsByResourceId = BuildApiManagementGatewayHosts(resources);
+
+        if (apiManagementHostsByResourceId.Count == 0)
+        {
+            return;
+        }
+
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (!resource.ResourceType.Contains("applicationGateways", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string? backendPoolsJson = TryReadProperty(resource.Properties, "backendAddressPools");
+
+            if (string.IsNullOrWhiteSpace(backendPoolsJson))
+            {
+                continue;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(backendPoolsJson);
+
+                if (document.RootElement.ValueKind is not JsonValueKind.Array)
+                {
+                    continue;
+                }
+
+                foreach (JsonElement pool in document.RootElement.EnumerateArray())
+                {
+                    if (!pool.TryGetProperty("properties", out JsonElement properties)
+                        || properties.ValueKind is not JsonValueKind.Object
+                        || !properties.TryGetProperty("backendAddresses", out JsonElement addresses)
+                        || addresses.ValueKind is not JsonValueKind.Array)
+                    {
+                        continue;
+                    }
+
+                    foreach (JsonElement address in addresses.EnumerateArray())
+                    {
+                        string? fqdn = TryReadAgwBackendFqdn(address);
+
+                        if (string.IsNullOrWhiteSpace(fqdn))
+                        {
+                            continue;
+                        }
+
+                        foreach (KeyValuePair<string, string> apiManagement in apiManagementHostsByResourceId)
+                        {
+                            if (!fqdn.Contains(apiManagement.Value, StringComparison.OrdinalIgnoreCase))
+                            {
+                                continue;
+                            }
+
+                            AddRow(
+                                rows,
+                                keys,
+                                resource.ResourceId,
+                                apiManagement.Key,
+                                AzureInventoryRelationshipAssociationTypes.AgwToBackend);
+                        }
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+    }
+
+    private static Dictionary<string, string> BuildApiManagementGatewayHosts(
+        IReadOnlyList<HostedAzureArmResourceRecord> resources)
+    {
+        Dictionary<string, string> hostsByResourceId = new(StringComparer.OrdinalIgnoreCase);
+
+        foreach (HostedAzureArmResourceRecord resource in resources)
+        {
+            if (!resource.ResourceType.Equals("Microsoft.ApiManagement/service", StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            string? host = TryReadApiManagementGatewayHost(resource);
+
+            if (!string.IsNullOrWhiteSpace(host))
+            {
+                hostsByResourceId[resource.ResourceId] = host;
+            }
+        }
+
+        return hostsByResourceId;
+    }
+
+    private static string? TryReadApiManagementGatewayHost(HostedAzureArmResourceRecord resource)
+    {
+        string? hostnameConfigurations = TryReadProperty(resource.Properties, "hostnameConfigurations");
+
+        if (!string.IsNullOrWhiteSpace(hostnameConfigurations))
+        {
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(hostnameConfigurations);
+
+                if (document.RootElement.ValueKind is JsonValueKind.Array)
+                {
+                    foreach (JsonElement configuration in document.RootElement.EnumerateArray())
+                    {
+                        if (configuration.TryGetProperty("properties", out JsonElement properties)
+                            && properties.TryGetProperty("hostName", out JsonElement hostNameElement)
+                            && hostNameElement.ValueKind is JsonValueKind.String)
+                        {
+                            string? hostName = hostNameElement.GetString();
+
+                            if (!string.IsNullOrWhiteSpace(hostName))
+                            {
+                                return hostName.Trim().ToLowerInvariant();
+                            }
+                        }
+
+                        if (configuration.TryGetProperty("hostName", out JsonElement directHostName)
+                            && directHostName.ValueKind is JsonValueKind.String)
+                        {
+                            string? hostName = directHostName.GetString();
+
+                            if (!string.IsNullOrWhiteSpace(hostName))
+                            {
+                                return hostName.Trim().ToLowerInvariant();
+                            }
+                        }
+                    }
+                }
+            }
+            catch (JsonException)
+            {
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(resource.Name))
+        {
+            return $"{resource.Name.Trim().ToLowerInvariant()}.azure-api.net";
+        }
+
+        return null;
+    }
+
+    private static string? TryReadAgwBackendFqdn(JsonElement address)
+    {
+        if (address.TryGetProperty("fqdn", out JsonElement fqdnElement)
+            && fqdnElement.ValueKind is JsonValueKind.String)
+        {
+            return fqdnElement.GetString()?.Trim().ToLowerInvariant();
+        }
+
+        if (address.TryGetProperty("properties", out JsonElement properties)
+            && properties.ValueKind is JsonValueKind.Object
+            && properties.TryGetProperty("fqdn", out JsonElement nestedFqdn)
+            && nestedFqdn.ValueKind is JsonValueKind.String)
+        {
+            return nestedFqdn.GetString()?.Trim().ToLowerInvariant();
+        }
+
+        return null;
     }
 
     private static void AddRedisCacheAssociations(
