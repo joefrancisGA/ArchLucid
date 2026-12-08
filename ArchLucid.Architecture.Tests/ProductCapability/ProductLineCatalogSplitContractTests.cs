@@ -3,6 +3,8 @@ using FluentAssertions;
 namespace ArchLucid.Architecture.Tests.ProductCapability;
 
 /// <summary>TB-2401 — integration contract published; physical DDL split gated.</summary>
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class ProductLineCatalogSplitContractTests
 {
     [Fact]

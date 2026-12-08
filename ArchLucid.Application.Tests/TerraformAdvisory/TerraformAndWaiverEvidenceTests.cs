@@ -7,6 +7,8 @@ using Xunit;
 
 namespace ArchLucid.Application.Tests.TerraformAdvisory;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class TerraformAndWaiverEvidenceTests
 {
     [Fact]

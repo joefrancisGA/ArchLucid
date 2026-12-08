@@ -52,7 +52,8 @@ describe("resolveRemediationFactoryPriorityQueueEmptyState", () => {
     expect(state.actions?.[0]?.label).toBe("Open collection");
     expect(state.actions?.[0]?.href).toBe(CLOUD_CONNECTIONS_PATH);
     expect(state.actions?.[0]?.variant).toBe("primary");
-    expect(state.actions?.[1]?.href).toBe(REVIEWS_NEW_PATH);
+    expect(state.actions?.[1]?.href).toBe(SECURENOW_FIRST_HOUR_OPERATOR_PATH);
+    expect(state.actions?.[2]?.href).toBe(REVIEWS_NEW_PATH);
   });
 
   it("keeps start review primary when collection is complete and adds synthetic ROI walkthrough", () => {

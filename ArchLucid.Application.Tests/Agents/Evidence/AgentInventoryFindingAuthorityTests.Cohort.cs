@@ -21,6 +21,7 @@ using Xunit.Abstractions;
 
 namespace ArchLucid.Application.Tests.Agents.Evidence;
 
+[Trait("Category", "Unit")]
 public sealed partial class AgentInventoryFindingAuthorityTests(ITestOutputHelper cohortOutput)
 {
     // Pinned structural baseline: master at 941a662d74, immediately before #8800.
@@ -48,9 +49,11 @@ public sealed partial class AgentInventoryFindingAuthorityTests(ITestOutputHelpe
 
         List<CohortOutcome> rows = [];
         var repository = new InMemoryAgentResultRepository(new InMemoryAgentResultEnrichmentRepository());
+
         foreach (CohortCase test in cases)
         {
             var fixture = new Fixture(test.Key, test.Value, stale: test.Id == "stale", foreign: test.Id == "foreign-project");
+
             if (test.Id == "revoked")
                 fixture.Shares.SetupShare(false);
 
@@ -58,10 +61,13 @@ public sealed partial class AgentInventoryFindingAuthorityTests(ITestOutputHelpe
             ArchitectureFinding proposal = result.Findings.Should().ContainSingle().Which;
             proposal.FindingId = test.Id;
             proposal.PolicyRuleId = null;
+
             if (test.Id == "wrong-run")
                 result.RunId = Guid.NewGuid().ToString("D");
+
             if (test.Id == "shared-key-prose")
                 proposal.Message = "allowSharedKeyAccess=false";
+
             if (test.Id == "no-citation")
                 proposal.EvidenceRefs.Clear();
 
@@ -69,6 +75,7 @@ public sealed partial class AgentInventoryFindingAuthorityTests(ITestOutputHelpe
             before.Should().Be(test.Id != "no-citation", test.Id);
 
             // The separate #8801 direct-intake control must still hold the raw Shared Key assertion.
+
             if (test.Id == "shared-key-prose")
             {
                 var submitted = new AgentResult { ResultId = "direct-intake", Findings = [proposal] };

@@ -17,6 +17,8 @@ using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.Operationa
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed partial class RemediationInstanceServiceTests
 {
     [Fact]
@@ -108,6 +110,7 @@ public sealed partial class RemediationInstanceServiceTests
     {
         var f = MakeOperationalReview();
         await f.PrepareAllAsync();
+
         foreach (var instanceId in f.InstanceIds)
             Assert.True((await f.Service.ApproveAsync(f.Scope, instanceId, "reviewer")).Succeeded);
         f.Instances.Evidence.RemoveAt(0);
@@ -357,6 +360,7 @@ public sealed partial class RemediationInstanceServiceTests
     {
         var f = MakeOperationalReview();
         await f.PrepareAllAsync();
+
         foreach (Guid instanceId in f.InstanceIds)
             Assert.True((await f.Service.ApproveAsync(f.Scope, instanceId, "reviewer")).Succeeded);
 
@@ -422,6 +426,7 @@ public sealed partial class RemediationInstanceServiceTests
             }).ToArray(),
         };
         f.Snapshots.Snapshots[SnapshotA] = CreateSnapshot(SnapshotA, CloudResourceId, true, capturedUtc: f.Clock.Now.AddHours(-1).UtcDateTime);
+
         foreach (var item in plan.Stages.SelectMany(stage => stage.Steps))
         {
             f.Instances.Instances.Add(CreateInstance(item.InstanceId, RemediationInstanceStatus.PreflightPassed,
@@ -434,6 +439,7 @@ public sealed partial class RemediationInstanceServiceTests
             .Returns((AuditEvent row, CancellationToken cancellationToken) =>
             {
                 cancellationToken.ThrowIfCancellationRequested();
+
                 if (f.FailAudit)
                     throw new InvalidOperationException("audit unavailable");
                 f.AuditEvents.Add(row);
@@ -489,8 +495,10 @@ public sealed partial class RemediationInstanceServiceTests
             OperationalPlanReviewIntent intent, EmergencyOperationalReview? emergency, CancellationToken cancellationToken)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
             if (ThrowUnavailable)
                 throw new InvalidOperationException("authorization store unavailable");
+
             if (scope != Dossier.Plan.Scope.Project || planId != Dossier.Plan.Id || (DenyApprove && intent == OperationalPlanReviewIntent.Approve)
                 || (intent == OperationalPlanReviewIntent.EmergencyApprove && (!AllowEmergency || emergency is null)))
                 return Task.FromResult<AuthorizedOperationalPlan?>(null);

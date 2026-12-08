@@ -49,6 +49,12 @@ public sealed class AzureInventorySnapshotMaterializeResult
 
     /// <summary>Stable reason token from scoped temporal classification, when computed.</summary>
     public string? ScopedSnapshotTemporalCoherenceReason { get; init; }
+
+    /// <summary>Disposition from bounded temporal reconciliation after materialize.</summary>
+    public string? TemporalRecollectionDisposition { get; init; }
+
+    /// <summary>Refresh attempts consumed during reconciliation, when run.</summary>
+    public int? TemporalRecollectionAttempts { get; init; }
 }
 
 public interface IAzureInventorySnapshotMaterializer

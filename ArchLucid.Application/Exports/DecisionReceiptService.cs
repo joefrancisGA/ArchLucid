@@ -126,7 +126,8 @@ public sealed class DecisionReceiptService(
             return NotFound();
 
         FeasibilityVerdict? verdict = compareDetail.GoldenManifest.FeasibilityVerdict;
-        string? manifestVersion = ManifestDecisionReceiptExportBinder.ResolveSealedReceiptManifestVersion(compareDetail);
+        string? manifestVersion = ManifestDecisionReceiptExportBinder.ResolveSealedReceiptManifestVersion(compareDetail)
+            ?? compareDetail.GoldenManifest.Metadata?.Version;
 
         if (verdict is null)
             return NotFound();

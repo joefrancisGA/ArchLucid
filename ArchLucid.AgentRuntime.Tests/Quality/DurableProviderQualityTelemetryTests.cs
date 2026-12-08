@@ -9,6 +9,8 @@ using Microsoft.Extensions.Options;
 
 namespace ArchLucid.AgentRuntime.Tests.Quality;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class DurableProviderQualityTelemetryTests
 {
     [Fact]
@@ -102,6 +104,7 @@ public sealed class DurableProviderQualityTelemetryTests
         {
             cancellationToken.ThrowIfCancellationRequested();
             var (replacement, result) = update(_state);
+
             if (Fail)
                 return Task.FromException<TResult>(new InvalidOperationException("fixture commit failed"));
             _state = replacement ?? _state;

@@ -29,7 +29,7 @@ def test_discover_app_router_paths_includes_architectures_hub() -> None:
 
 def test_discover_tab_paths_includes_architecture_workspace_tabs() -> None:
     tab_paths = discover_tab_paths()
-    assert "/architecture/reviews/[reviewId]?archTab=evidence" in tab_paths
+    assert "/architecture/reviews/[reviewId]?reviewTab=evidence" in tab_paths
     assert "/architecture/digests?tab=get-started" in tab_paths
     assert "/architecture/digests?tab=browse" not in tab_paths
     assert "/administration/users?tab=roles" in tab_paths
@@ -224,7 +224,7 @@ def test_migrate_workbook_path_maps_architecture_review_run_id_to_review_id() ->
     )
     assert (
         migrate_workbook_path("/architecture/reviews/[runId]?archTab=evidence")
-        == "/architecture/reviews/[reviewId]?archTab=evidence"
+        == "/architecture/reviews/[reviewId]?reviewTab=evidence"
     )
     assert migrate_workbook_path("/reviews/[runId]/provenance") == "/architecture/reviews/[reviewId]/provenance"
 
