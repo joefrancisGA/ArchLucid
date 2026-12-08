@@ -127,8 +127,8 @@ export function RunDetailEvidenceInventorySection(props: RunDetailEvidenceInvent
           className="mt-3"
           data-testid={
             props.hasManifest === true
-              ? "run-detail-evidence-inventory-finalized"
-              : "run-detail-evidence-inventory-unfinalized"
+              ? "run-detail-evidence-inventory-finalized-empty"
+              : "run-detail-evidence-inventory-unfinalized-empty"
           }
         >
           {props.hasManifest === true ? (

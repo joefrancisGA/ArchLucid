@@ -29,6 +29,15 @@ public sealed class EvidenceBoundFindingPairReviewService(
             FindingId is { Length: <= 512 } && !string.IsNullOrWhiteSpace(FindingId);
     }
 
+    /// <summary>HTTP-facing disposition name; keeps Decisioning types off the API assembly.</summary>
+    public async Task<string?> ReviewDispositionNameAsync(
+        ScopeContext scope, Selection left, Selection right, CancellationToken ct)
+    {
+        EvidenceBoundFindingDeduplication.Disposition? disposition =
+            await ReviewAsync(scope, left, right, proposal: null, ct);
+        return disposition?.ToString();
+    }
+
     /// <summary>Returns null when either selected run or anchor is unavailable to the caller.</summary>
     public async Task<EvidenceBoundFindingDeduplication.Disposition?> ReviewAsync(
         ScopeContext scope, Selection left, Selection right, EvidenceBoundFindingDeduplication.Proposal? proposal,
@@ -43,6 +52,7 @@ public sealed class EvidenceBoundFindingPairReviewService(
             return null;
 
         bool sameRun = left.RunId == right.RunId;
+
         if (!await readAccess.CanReadRunAsync(scope, left.RunId, ct) ||
             (!sameRun && !await readAccess.CanReadRunAsync(scope, right.RunId, ct)))
             return null;
@@ -53,23 +63,28 @@ public sealed class EvidenceBoundFindingPairReviewService(
         // Neither run's evidence is loaded before both grants and both sealed anchors have been checked.
         ct.ThrowIfCancellationRequested();
         SealedRun? leftSeal = await ReadSealAsync(scope, left, ct);
+
         if (leftSeal is null)
             return null;
 
         SealedRun? rightSeal = sameRun ? leftSeal : await ReadSealAsync(scope, right, ct);
+
         if (rightSeal is null)
             return null;
 
         ProjectScopeKey project = ProjectScopeKey.From(scope);
         RunDetailDto? leftDetail = await ReadDetailAsync(scope, leftSeal, ct);
+
         if (leftDetail is null)
             return null;
 
         RunDetailDto? rightDetail = sameRun ? leftDetail : await ReadDetailAsync(scope, rightSeal, ct);
+
         if (rightDetail is null)
             return null;
 
         EvidenceBoundFindingDeduplication.Source? leftSource = await ResolveAsync(scope, project, left, leftDetail, ct);
+
         if (leftSource is null)
             return EvidenceBoundFindingDeduplication.Disposition.NotComparable;
 
@@ -83,6 +98,7 @@ public sealed class EvidenceBoundFindingPairReviewService(
     private async Task<SealedRun?> ReadSealAsync(ScopeContext scope, Selection selection, CancellationToken ct)
     {
         RunDetailDto? header = await reader.GetRunDetailForManifestCompareAsync(scope, selection.RunId, ct);
+
         if (header?.Run is not { } run || !CommittedRunEvidenceBinding.MatchesRun(scope, selection.RunId, run) ||
             run.FindingsSnapshotId != selection.FindingsSnapshotId ||
             run.GraphSnapshotId.GetValueOrDefault() == Guid.Empty ||
@@ -101,6 +117,7 @@ public sealed class EvidenceBoundFindingPairReviewService(
     {
         ct.ThrowIfCancellationRequested();
         RunDetailDto? detail = await reader.GetRunDetailForCommittedProjectionAsync(scope, seal.Run, seal.Manifest, ct);
+
         if (detail?.Run is not { } run || !CommittedRunEvidenceBinding.MatchesRun(scope, seal.Run.RunId, run) ||
             !CommittedRunEvidenceBinding.MatchesManifest(scope, run, seal.Manifest) ||
             run.ContextSnapshotId != seal.Manifest.ContextSnapshotId ||
@@ -123,6 +140,7 @@ public sealed class EvidenceBoundFindingPairReviewService(
             .Where(finding => string.Equals(finding.FindingId, selection.FindingId, StringComparison.Ordinal))
             .Take(2)
             .ToArray();
+
         if (matches is not [Finding finding] || finding.RelatedNodeIds is not [string nodeId] ||
             string.IsNullOrWhiteSpace(nodeId) || finding.EvidenceRefs is not [string citation] ||
             citation is not { Length: > 0 and <= 512 })
@@ -132,12 +150,14 @@ public sealed class EvidenceBoundFindingPairReviewService(
             .Where(node => string.Equals(node.NodeId, nodeId, StringComparison.Ordinal))
             .Take(2)
             .ToArray();
+
         if (nodes is not [GraphNode node] || !string.Equals(node.SourceId, citation, StringComparison.Ordinal) ||
             !TryNormalizeArmResource(citation, out string normalizedResource))
             return null;
 
         CloudResourceIdentityRecord? identity =
             await identities.TryGetByCloudResourceIdInScopeAsync(scope, selection.CloudResourceId, ct);
+
         if (identity is null || identity.CloudResourceId != selection.CloudResourceId ||
             identity.Provider != CloudProvider.Azure ||
             !string.Equals(identity.ExternalResourceIdNormalized, normalizedResource, StringComparison.Ordinal))

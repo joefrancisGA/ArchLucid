@@ -15,6 +15,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.Runs.Orchestration.Execute;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AgentLoopReservationCancellationTests
 {
     [Fact]
