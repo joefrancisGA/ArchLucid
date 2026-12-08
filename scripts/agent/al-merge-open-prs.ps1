@@ -34,6 +34,8 @@ param(
 
     [switch] $ContinueOnError,
 
+    [switch] $OnePerRound,
+
     [switch] $DryRun
 )
 
@@ -145,7 +147,7 @@ while ($round -lt $MaxRounds) {
 
         if ($exitCode -ne 0) {
             $msg = "gh pr merge failed for #$n (exit $exitCode)."
-            Write-Error $msg
+            Write-Warning $msg
             $failed.Add([pscustomobject]@{ number = $n; title = $pr.title; reason = $msg }) | Out-Null
 
             if (-not $ContinueOnError) {
@@ -157,6 +159,10 @@ while ($round -lt $MaxRounds) {
 
         Write-Host ("  merged #{0} - {1}" -f $n, $pr.title)
         $merged.Add([pscustomobject]@{ number = $n; title = $pr.title; url = $pr.url }) | Out-Null
+
+        if ($OnePerRound) {
+            break
+        }
     }
 
     if ($DryRun) {
