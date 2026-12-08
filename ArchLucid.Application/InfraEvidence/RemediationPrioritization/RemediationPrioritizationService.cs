@@ -1,6 +1,7 @@
 using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -46,6 +47,13 @@ public sealed class RemediationPrioritizedFinding
     }
 
     public string? PatternKey
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when finding metadata or title marks an AI agent exposure path (FND-187).</summary>
+    public bool AiAgentExposure
     {
         get;
         init;
@@ -188,6 +196,9 @@ public sealed class RemediationPrioritizationService(
                 ComputedUtc = utcNow,
             });
 
+            IReadOnlyList<OperationalSecurityFindingMetadataRecord> findingMetadata =
+                metadataByFindingId[finding.FindingId].ToList();
+
             ranked.Add(new RemediationPrioritizedFinding
             {
                 FindingId = finding.FindingId,
@@ -197,6 +208,7 @@ public sealed class RemediationPrioritizationService(
                 CloudResourceId = finding.CloudResourceId,
                 ControlId = finding.ControlId,
                 PatternKey = match?.PatternKey,
+                AiAgentExposure = OperationalFindingAiAgentExposureDetector.IsTagged(finding, findingMetadata),
             });
         }
 

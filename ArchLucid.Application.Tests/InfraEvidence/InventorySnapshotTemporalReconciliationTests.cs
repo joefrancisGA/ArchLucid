@@ -5,6 +5,9 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceAwareTemporalRecollectionGate;
+using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
+
 using Microsoft.Extensions.Time.Testing;
 
 using static ArchLucid.Application.InfraEvidence.Temporal.TemporalEvidence;
@@ -17,6 +20,25 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 public sealed class InventorySnapshotTemporalReconciliationTests
 {
     private static readonly DateTimeOffset Captured = new(2026, 10, 1, 8, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public async Task Defers_recollection_during_single_authorized_maintenance_window()
+    {
+        AzureInventorySnapshotRecord header = Header(durationMs: 3_000);
+        AzureInventoryResourceRecord resource = Resource();
+
+        InventorySnapshotTemporalReconciliation.Result result =
+            await InventorySnapshotTemporalReconciliation.ReconcileAsync(
+                header,
+                [resource],
+                DecliningTemporalObservationRefreshReader.Instance,
+                new FakeTimeProvider(Captured),
+                Placement.InsideSingleWindow);
+
+        result.RecollectionRun.Should().BeNull();
+        result.Receipt.RecollectionDisposition.Should().Be(DeferralDisposition);
+        result.Receipt.RecollectionAttempts.Should().Be(0);
+    }
 
     [Fact]
     public async Task Skips_recollection_when_coherence_is_substantiated()

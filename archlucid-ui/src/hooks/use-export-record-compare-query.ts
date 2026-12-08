@@ -3,6 +3,7 @@
 import { compareExportRecords } from "@/lib/api/export-record-compare-api";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
+import { isDistinctExportRecordComparePair } from "@/lib/compare/is-distinct-compare-run-pair";
 import { exportRecordCompareBlockedReason } from "@/lib/exports/export-record-compare-blocked-reason";
 import { createOperatorQueryHook } from "@/lib/query/create-operator-query-hook";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
@@ -17,7 +18,8 @@ export function useExportRecordCompareQuery(options: UseExportRecordCompareQuery
   const leftExportRecordId = options.leftExportRecordId.trim();
   const rightExportRecordId = options.rightExportRecordId.trim();
   const enabled =
-    (options.enabled ?? true) && leftExportRecordId.length > 0 && rightExportRecordId.length > 0;
+    (options.enabled ?? true) &&
+    isDistinctExportRecordComparePair(leftExportRecordId, rightExportRecordId);
 
   const query = createOperatorQueryHook({
     queryKey: operatorQueryKeys.exportRecordCompare(leftExportRecordId, rightExportRecordId),
