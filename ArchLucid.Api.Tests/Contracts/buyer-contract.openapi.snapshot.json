@@ -2899,6 +2899,81 @@
         ],
         "type": "string"
       },
+      "AgenticAiMcpProofDispositionCatalogResponse": {
+        "properties": {
+          "frameworkMappingDisclaimer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "packDisplayName": {
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/AgenticAiMcpProofDispositionRow"
+            },
+            "type": "array"
+          },
+          "runId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runProofStatuses": {
+            "items": {
+              "$ref": "#/components/schemas/AgenticAiMcpRunRuleProofStatusRow"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AgenticAiMcpProofDispositionRow": {
+        "properties": {
+          "proofKind": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "satisfactionSummary": {
+            "type": "string"
+          },
+          "severity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "AgenticAiMcpRunRuleProofStatusRow": {
+        "properties": {
+          "proofStatus": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ruleId": {
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "AlertActionLoopResponse": {
         "properties": {
           "alertId": {
@@ -31093,6 +31168,60 @@
         },
         "type": "object"
       },
+      "RecordRiskExceptionConditionalApprovalRequest": {
+        "properties": {
+          "acceptedEvidenceReference": {
+            "type": "string"
+          },
+          "acceptedEvidenceSha256": {
+            "type": "string"
+          },
+          "approvalReceiptId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "approvedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "approverUserId": {
+            "type": "string"
+          },
+          "assetCriticality": {
+            "type": "string"
+          },
+          "businessJustification": {
+            "type": "string"
+          },
+          "compensatingControlId": {
+            "type": "string"
+          },
+          "expiresUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "originalExposure": {
+            "type": "string"
+          },
+          "originalSeverity": {
+            "$ref": "#/components/schemas/FindingSeverity"
+          },
+          "ownerUserId": {
+            "type": "string"
+          },
+          "policyLimitReference": {
+            "type": "string"
+          },
+          "policyRevision": {
+            "type": "string"
+          },
+          "resourceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
       "RecordRunOperatorGovernanceDispositionRequest": {
         "properties": {
           "decision": {
@@ -32491,6 +32620,15 @@
       "RemediationPrioritizedFinding": {
         "properties": {
           "aiAgentExposure": {
+            "type": "boolean"
+          },
+          "aiDeclaredInfluenceExposure": {
+            "type": "boolean"
+          },
+          "aiEgressExposure": {
+            "type": "boolean"
+          },
+          "aiRetrievalStoreWriteExposure": {
             "type": "boolean"
           },
           "breakdownJson": {
@@ -38202,6 +38340,15 @@
       "SecurityEvidencePathRankSummaryResponse": {
         "properties": {
           "aiAgentExposure": {
+            "type": "boolean"
+          },
+          "aiDeclaredInfluenceExposure": {
+            "type": "boolean"
+          },
+          "aiEgressExposure": {
+            "type": "boolean"
+          },
+          "aiRetrievalStoreWriteExposure": {
             "type": "boolean"
           },
           "blastRadiusScore": {

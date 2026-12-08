@@ -18,6 +18,8 @@ public static class ArchLucidConfigurationBridge
 
     public const string SystemSqlConnectionName = "ArchLucidSystem";
 
+    public const string ConditionalApprovalWriterSqlConnectionName = "ArchLucidConditionalApprovalWriter";
+
     /// <summary>
     ///     When true, connection factories force <c>TrustServerCertificate=False</c> (Production only).
     /// </summary>
@@ -58,6 +60,23 @@ public static class ArchLucidConfigurationBridge
         ArgumentNullException.ThrowIfNull(configuration);
 
         string? raw = configuration.GetConnectionString(SystemSqlConnectionName);
+
+        if (string.IsNullOrWhiteSpace(raw))
+            return null;
+
+        return SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(raw, enforceServerCertificateTrust);
+    }
+
+    /// <summary>
+    /// Optional trusted writer catalog connection for FND-136 conditional approval history append.
+    /// </summary>
+    public static string? ResolveSqlConditionalApprovalWriterConnectionString(
+        IConfiguration configuration,
+        bool enforceServerCertificateTrust = false)
+    {
+        ArgumentNullException.ThrowIfNull(configuration);
+
+        string? raw = configuration.GetConnectionString(ConditionalApprovalWriterSqlConnectionName);
 
         if (string.IsNullOrWhiteSpace(raw))
             return null;

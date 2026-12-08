@@ -70,6 +70,11 @@ public interface IGovernanceStickinessFacade
         Guid riskExceptionId,
         CancellationToken ct);
 
+    Task<RiskExceptionConditionalApprovalHistoryView> RecordRiskExceptionConditionalApprovalAsync(
+        Guid riskExceptionId,
+        RecordRiskExceptionConditionalApprovalRequest request,
+        CancellationToken ct);
+
     Task<ArchitectureReviewRecurrenceSchedule> CreateRecurrenceScheduleAsync(
         CreateArchitectureReviewRecurrenceScheduleRequest request,
         CancellationToken ct);
