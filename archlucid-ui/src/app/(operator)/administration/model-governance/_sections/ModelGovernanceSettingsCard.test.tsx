@@ -464,8 +464,23 @@ describe("ModelGovernanceSettingsCard", () => {
   });
 
   it("keeps selected profile focusable and only disables while saving (P0-3)", async () => {
-    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+    let releasePut: (() => void) | undefined;
+    const putGate = new Promise<void>((resolve) => {
+      releasePut = resolve;
+    });
+
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
+      const method = init?.method ?? "GET";
+
+      if (method === "PUT" && url.includes("model-execution-profile")) {
+        await putGate;
+
+        return new Response(
+          JSON.stringify(profileResponse({ effectiveProfile: "HighAssurance", source: "TenantOverride" })),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
 
       if (url.includes("model-execution-profile")) {
         return new Response(JSON.stringify(profileResponse()), {
@@ -497,11 +512,27 @@ describe("ModelGovernanceSettingsCard", () => {
     });
 
     const balancedOption = screen.getByTestId("model-execution-profile-option-Balanced");
+    const highAssuranceOption = screen.getByTestId("model-execution-profile-option-HighAssurance");
 
     expect(balancedOption).toHaveRole("button");
     expect(balancedOption).toHaveAttribute("aria-current", "true");
-    expect(screen.getByTestId("model-execution-profile-option-HighAssurance")).toHaveAttribute("aria-haspopup", "dialog");
+    expect(highAssuranceOption).toHaveAttribute("aria-haspopup", "dialog");
     expect(balancedOption).not.toBeDisabled();
+
+    fireEvent.click(highAssuranceOption);
+    await confirmPendingProfileChange();
+
+    await waitFor(() => {
+      expect(balancedOption).toBeDisabled();
+      expect(highAssuranceOption).toBeDisabled();
+    });
+
+    releasePut?.();
+
+    await waitFor(() => {
+      expect(balancedOption).not.toBeDisabled();
+      expect(highAssuranceOption).not.toBeDisabled();
+    });
   });
 
   it("shows last-changed attribution with audit deep link when API provides fields (P0-2)", async () => {

@@ -162,7 +162,13 @@ public sealed class SecureNowRelationshipRemovalShadow(
             ct.ThrowIfCancellationRequested();
             var hops = ReachabilityPathMaterializer.BuildHopRecords(project.TenantId, Guid.Empty, target.SnapshotId, candidate.Hops);
             byte[] hash = SecurityEvidencePathCanonicalHash.ComputeSha256(hops);
-            var item = IntendedReachabilityEngine.ProjectFinding(candidate, Guid.Empty, target.SnapshotId, target.SubscriptionId, hash);
+            var item = IntendedReachabilityEngine.ProjectFinding(
+                candidate,
+                Guid.Empty,
+                target.SnapshotId,
+                target.SubscriptionId,
+                hash,
+                after.Snapshot);
             if (!projected.TryAdd(item.SourceFindingId, new(
                     SecurityEvidencePathConfidenceBandResolver.ResolveWeakestHopBand(hops), item.CloudResourceId,
                     item.ExternalResourceId?.Trim(), item.ResourceType?.Trim(), item.Title.Trim(), item.Description?.Trim(),

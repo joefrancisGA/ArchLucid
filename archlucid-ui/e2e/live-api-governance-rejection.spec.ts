@@ -25,6 +25,10 @@ import {
   waitForRunDetailCommitted,
 } from "./helpers/live-api-client";
 import { injectDemoWorkspaceOperatorScope } from "./helpers/demo-workspace-live-scope";
+import {
+  REJECTION_AUDIT_EVENT,
+  rejectionAuditReceipts,
+} from "./helpers/approval-audit-receipt";
 import { expectGovernanceRunWorkflowVisible, governancePageMainHeading } from "./helpers/operator-journey";
 
 const liveRejectionForensics: { runId?: string; approvalRequestId?: string } = {};
@@ -155,6 +159,7 @@ test.describe("live-api-governance-rejection", () => {
     const auditEvents = await searchAudit(request, {
       runId,
       take: "200",
+      includeDataJson: true,
       tenantId: tenantScope.tenantId,
       workspaceId: tenantScope.workspaceId,
       projectId: tenantScope.projectId,
@@ -163,18 +168,23 @@ test.describe("live-api-governance-rejection", () => {
     const types = new Set(auditEvents.map((e) => e.eventType).filter(Boolean) as string[]);
 
     expect(types.has("GovernanceApprovalSubmitted"), "audit should include GovernanceApprovalSubmitted").toBe(true);
-    expect(types.has("GovernanceApprovalRejected"), "audit should include GovernanceApprovalRejected").toBe(true);
+    expect(types.has(REJECTION_AUDIT_EVENT), "audit should include GovernanceApprovalRejected").toBe(true);
 
-    const rejectedEvents = auditEvents.filter((e) => e.eventType === "GovernanceApprovalRejected");
+    const rejectedReceipts = rejectionAuditReceipts(
+      auditEvents.filter((event) => event.eventType === REJECTION_AUDIT_EVENT),
+      approvalRequestId,
+    );
 
-    for (const ev of rejectedEvents) {
-      expect
-        .soft(
-          ev.correlationId != null && ev.correlationId.length > 0,
-          "GovernanceApprovalRejected should carry correlationId",
-        )
-        .toBe(true);
-    }
+    expect(rejectedReceipts).toHaveLength(1);
+    expect(rejectedReceipts[0]).toMatchObject({
+      payloadRunId: runId,
+      manifestVersion,
+      actorName: liveE2eRejectorActorName,
+      payloadActorId: rejected.reviewedByActorKey,
+      reviewComment: "E2E rejection test",
+      hasCorrelation: true,
+    });
+    expect(rejectedReceipts[0]?.actorId).toBe(rejected.reviewedByActorKey);
 
     if (resolveLiveAuthMode() === "bypass") {
       await injectDemoWorkspaceOperatorScope(page, tenantScope);
