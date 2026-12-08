@@ -140,6 +140,26 @@ public sealed class AzureInventorySecurityBaselineClassifierTests
     }
 
     [Fact]
+    public void ClassifyFromResourcesJson_omits_isolated_machine_learning_workspace_with_managed_network_and_identity()
+    {
+        const string json =
+            """
+            [
+              {
+                "resourceType": "Microsoft.MachineLearningServices/workspaces",
+                "resourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1",
+                "properties": {
+                  "publicNetworkAccess": false,
+                  "managedNetwork": { "isolationMode": "AllowOnlyApprovedOutbound" },
+                  "identity": { "type": "SystemAssigned" }
+                }
+              }
+            ]
+            """;
+        AzureInventorySecurityBaselineClassifier.ClassifyFromResourcesJson(json).Should().BeEmpty();
+    }
+
+    [Fact]
     public void ClassifyFromResourcesJson_flags_machine_learning_workspace_with_public_network()
     {
         const string json =

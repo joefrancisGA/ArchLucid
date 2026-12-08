@@ -238,6 +238,114 @@ public sealed class AzureInventorySecurityBaselineFindingEngineTests
     }
 
     [Fact]
+    public async Task AnalyzeAsync_machine_learning_workspace_without_properties_bag_records_partial_coverage()
+    {
+        const string resourceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1";
+        string resourcesJson =
+            "[{\"resourceType\":\"Microsoft.MachineLearningServices/workspaces\",\"resourceId\":\"" + resourceId + "\"}]";
+        var package = CreatePackage(resourcesJson);
+        var engineType = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, engineType.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("cis-az-018"), registry);
+        FindingAnalysisContext context = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        Finding finding = findings.Should().ContainSingle().Subject;
+        finding.Payload.Should().BeOfType<RequirementFindingPayload>()
+            .Which.RequirementText.Should().Contain("Insufficient evidence");
+        context.HeldCheckLedger!.HasResourceCoverageGap.Should().BeTrue();
+        ResourceAnalysisCoverageDetail? coverage = context.HeldCheckLedger.ResourceCoverage;
+        coverage.Should().NotBeNull();
+        coverage!.Rows.Should().Contain(row =>
+            row.ResourceId.Equals(resourceId, StringComparison.OrdinalIgnoreCase)
+            && row.Dimension == "network-isolation"
+            && row.State == "partial");
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_machine_learning_workspace_isolated_with_identity_allows_evaluated_without_findings()
+    {
+        const string resourceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1";
+        string resourcesJson =
+            "[{\"resourceType\":\"Microsoft.MachineLearningServices/workspaces\",\"resourceId\":\"" + resourceId
+            + "\",\"properties\":{\"publicNetworkAccess\":false,\"managedNetwork\":{\"isolationMode\":\"AllowOnlyApprovedOutbound\"},"
+            + "\"identity\":{\"type\":\"SystemAssigned\"}}}]";
+        var package = CreatePackage(resourcesJson);
+        var engineType = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, engineType.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("cis-az-018"), registry);
+        FindingAnalysisContext context = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        findings.Should().BeEmpty();
+        context.HeldCheckLedger!.HasResourceCoverageGap.Should().BeFalse();
+        ResourceAnalysisCoverageDetail? coverage = context.HeldCheckLedger.ResourceCoverage;
+        coverage.Should().NotBeNull();
+        coverage!.State.Should().Be("complete");
+        coverage.Rows.Should().ContainSingle(row =>
+            row.State == "evaluated_without_findings"
+            && row.Dimension == "network-isolation");
+    }
+
+    [Fact]
+    public async Task AnalyzeAsync_machine_learning_workspace_public_network_emits_finding_and_complete_coverage()
+    {
+        const string resourceId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.MachineLearningServices/workspaces/ml1";
+        string resourcesJson =
+            "[{\"resourceType\":\"Microsoft.MachineLearningServices/workspaces\",\"resourceId\":\"" + resourceId
+            + "\",\"properties\":{\"publicNetworkAccess\":true}}]";
+        var package = CreatePackage(resourcesJson);
+        var engineType = typeof(AzureInventorySecurityBaselineFindingEngine);
+        var registry = new AnalyticalCapabilityRegistry(
+        [
+            new(new(AzureInventorySecurityBaselineFindingEngine.CapabilityRelease, engineType.Module.ModuleVersionId),
+                AzureInventorySecurityBaselineFindingEngine.DescribeAnalyticalCapability()),
+        ]);
+        var (engine, pinned) = CreateSut(package, CreatePack("cis-az-018"), registry);
+        FindingAnalysisContext context = new()
+        {
+            RunId = pinned.RunId,
+            ContextSnapshotId = pinned.ContextSnapshotId,
+            EvidencePin = pinned.EvidencePin,
+            HeldCheckLedger = new HeldCheckLedger(),
+        };
+
+        IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(new GraphSnapshot(), context, CancellationToken.None);
+
+        Finding finding = findings.Should().ContainSingle().Subject;
+        finding.PolicyRuleId.Should().Be("cis-az-018");
+        finding.Trace.RulesApplied.Should().Contain("network-isolation");
+        context.HeldCheckLedger!.HasResourceCoverageGap.Should().BeFalse();
+        context.HeldCheckLedger.ResourceCoverage!.Rows.Should().Contain(row =>
+            row.Dimension == "network-isolation" && row.State == "evaluated_with_findings");
+    }
+
+    [Fact]
     public async Task AnalyzeAsync_event_grid_with_successful_subscription_companion_allows_evaluated_without_findings()
     {
         const string resourceId =
