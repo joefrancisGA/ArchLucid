@@ -15,12 +15,29 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
     internal const int MaxReaderGetAttemptsPerCollection = 2_000;
 
-    public static async Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
+    public static Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
         GetOnlyHostedAzureArmReadClient armReadClient,
         string accessToken,
         IReadOnlyList<HostedAzureArmResourceRecord> resources,
         IReadOnlyDictionary<string, string>? listDocumentsByResourceId,
         ILogger logger,
+        CancellationToken cancellationToken) =>
+        CollectAsync(
+            armReadClient,
+            accessToken,
+            resources,
+            listDocumentsByResourceId,
+            logger,
+            maxReaderGetAttemptsOverride: null,
+            cancellationToken);
+
+    internal static async Task<HostedAzureForensicArmResourceDocumentCollectResult> CollectAsync(
+        GetOnlyHostedAzureArmReadClient armReadClient,
+        string accessToken,
+        IReadOnlyList<HostedAzureArmResourceRecord> resources,
+        IReadOnlyDictionary<string, string>? listDocumentsByResourceId,
+        ILogger logger,
+        int? maxReaderGetAttemptsOverride,
         CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(armReadClient);
@@ -38,6 +55,7 @@ public static class HostedAzureForensicArmResourceDocumentCollector
         HashSet<string> seenResourceIds = new(StringComparer.OrdinalIgnoreCase);
         int readerGetAttempts = 0;
         bool readerGetBudgetExhausted = false;
+        int maxReaderGetAttempts = maxReaderGetAttemptsOverride ?? MaxReaderGetAttemptsPerCollection;
 
         foreach (HostedAzureArmResourceRecord resource in resources)
         {
@@ -68,12 +86,19 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
             if (needsReaderGet)
             {
-                if (readerGetAttempts >= MaxReaderGetAttemptsPerCollection)
+                if (readerGetAttempts >= maxReaderGetAttempts)
                 {
                     if (!readerGetBudgetExhausted)
                     {
                         readerGetBudgetExhausted = true;
+
+                        // Keep the warning code stable for downstream consumers (telemetry aggregation, alert rules, UI mapping).
                         warnings.Add(AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted);
+
+                        // Emit contextual data (cap) separately so it does not change the warning identifier.
+                        logger.LogWarning(
+                            "Reader GET budget exhausted. MaxReaderGetAttempts={MaxReaderGetAttempts}",
+                            maxReaderGetAttempts);
                     }
                 }
                 else

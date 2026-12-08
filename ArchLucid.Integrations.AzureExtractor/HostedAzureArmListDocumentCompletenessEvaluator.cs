@@ -40,7 +40,12 @@ internal static class HostedAzureArmListDocumentCompletenessEvaluator
 
         foreach (JsonProperty property in propertiesElement.EnumerateObject())
         {
-            if (!IsStatusOnlyPropertyName(property.Name))
+            if (IsStatusOnlyPropertyName(property.Name))
+            {
+                continue;
+            }
+
+            if (!IsTrivialPropertyValue(property.Value))
             {
                 return false;
             }
@@ -50,8 +55,18 @@ internal static class HostedAzureArmListDocumentCompletenessEvaluator
     }
 
     private static bool IsStatusOnlyPropertyName(string propertyName) =>
-      propertyName.Equals("provisioningState", StringComparison.OrdinalIgnoreCase)
-      || propertyName.Equals("state", StringComparison.OrdinalIgnoreCase)
-      || propertyName.Equals("status", StringComparison.OrdinalIgnoreCase)
-      || propertyName.Equals("resourceState", StringComparison.OrdinalIgnoreCase);
+        propertyName.Equals("provisioningState", StringComparison.OrdinalIgnoreCase)
+        || propertyName.Equals("state", StringComparison.OrdinalIgnoreCase)
+        || propertyName.Equals("status", StringComparison.OrdinalIgnoreCase)
+        || propertyName.Equals("resourceState", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsTrivialPropertyValue(JsonElement value) =>
+        value.ValueKind switch
+        {
+            JsonValueKind.Null => true,
+            JsonValueKind.String => string.IsNullOrWhiteSpace(value.GetString()),
+            JsonValueKind.Object => !value.EnumerateObject().Any(),
+            JsonValueKind.Array => value.GetArrayLength() == 0,
+            _ => false,
+        };
 }

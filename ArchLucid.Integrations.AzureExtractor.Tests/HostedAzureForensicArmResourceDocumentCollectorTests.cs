@@ -52,6 +52,102 @@ public sealed class HostedAzureForensicArmResourceDocumentCollectorTests
         Assert.Contains("supportsHttpsTrafficOnly", row.DocumentJson, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task CollectAsync_emits_budget_warning_when_reader_get_cap_is_reached()
+    {
+        const string thinListJson = """{"properties":{"provisioningState":"Succeeded"}}""";
+        const string readerJson = """{"properties":{"provisioningState":"Succeeded","keyVaultUri":"https://vault"}}""";
+
+        int getCalls = 0;
+        StubHttpMessageHandler handler = new(_ =>
+        {
+            getCalls++;
+            return new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new StringContent(readerJson, Encoding.UTF8, "application/json"),
+            };
+        });
+        GetOnlyHostedAzureArmReadClient client = new(new HttpClient(handler), NullLogger<GetOnlyHostedAzureArmReadClient>.Instance);
+
+        HostedAzureArmResourceRecord[] resources =
+        [
+            CreateStorageRecord("/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1"),
+            CreateStorageRecord("/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa2"),
+        ];
+
+        Dictionary<string, string> listDocuments = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [resources[0].ResourceId] = thinListJson,
+            [resources[1].ResourceId] = thinListJson,
+        };
+
+        HostedAzureForensicArmResourceDocumentCollectResult result =
+            await HostedAzureForensicArmResourceDocumentCollector.CollectAsync(
+                client,
+                "token",
+                resources,
+                listDocuments,
+                NullLogger.Instance,
+                maxReaderGetAttemptsOverride: 1,
+                CancellationToken.None);
+
+        Assert.Single(result.CollectionWarnings, warning =>
+            warning.StartsWith(AzureInventoryForensicCompletenessWarningCodes.ReaderGetBudgetExhausted, StringComparison.Ordinal));
+        Assert.Equal(1, getCalls);
+        Assert.Equal(2, result.Documents.Count);
+    }
+
+    [Fact]
+    public async Task Collect_build_zip_read_round_trips_forensic_row_with_redaction()
+    {
+        const string armId =
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string thinListJson = """{"properties":{"provisioningState":"Succeeded"}}""";
+        const string readerJson =
+            """{"type":"Microsoft.Storage/storageAccounts","properties":{"provisioningState":"Succeeded","supportsHttpsTrafficOnly":true,"primaryConnectionString":"secret-value"}}""";
+
+        StubHttpMessageHandler handler = new(_ => new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent(readerJson, Encoding.UTF8, "application/json"),
+        });
+        GetOnlyHostedAzureArmReadClient client = new(new HttpClient(handler), NullLogger<GetOnlyHostedAzureArmReadClient>.Instance);
+
+        HostedAzureForensicArmResourceDocumentCollectResult collected =
+            await HostedAzureForensicArmResourceDocumentCollector.CollectAsync(
+                client,
+                "token",
+                [CreateStorageRecord(armId)],
+                new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { [armId] = thinListJson },
+                NullLogger.Instance,
+                CancellationToken.None);
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            [],
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            forensicArmResourceDocuments: collected.Documents);
+
+        using MemoryStream stream = new(zipBytes);
+        AzureExtractorPackageInventoryReadResult inventory = AzureExtractorPackageInventoryReader.TryReadFromZip(stream);
+
+        Assert.True(inventory.Succeeded);
+        string? document = Assert.Single(inventory.ForensicArmResourceDocuments).DocumentJson;
+        Assert.Contains(AzureExtractorPackageSecretPathCatalog.Placeholder, document, StringComparison.Ordinal);
+        Assert.DoesNotContain("secret-value", document, StringComparison.Ordinal);
+        Assert.Contains("supportsHttpsTrafficOnly", document, StringComparison.Ordinal);
+    }
+
+    private static HostedAzureArmResourceRecord CreateStorageRecord(string armId) =>
+        new(
+            "Microsoft.Storage/storageAccounts",
+            armId,
+            "sa",
+            "eastus",
+            null,
+            new Dictionary<string, string>(),
+            new Dictionary<string, object?>());
+
     private sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponseMessage> responder)
         : HttpMessageHandler
     {
