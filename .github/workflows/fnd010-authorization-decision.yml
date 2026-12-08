@@ -3,6 +3,11 @@ name: FND-010 Authorization Decision Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd010-authorization-decision.yml"
+      - "schemas/authorization/decision/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd010_authorization_decision.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:

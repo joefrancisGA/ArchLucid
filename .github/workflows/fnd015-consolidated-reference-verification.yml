@@ -2,6 +2,42 @@ name: FND-005-010-014-015 Consolidated Reference Verification
 on:
   pull_request:
     branches: [master, main, architecture/fnd014-isolated-dry-run-runner]
+    paths:
+      - ".github/workflows/fnd015-consolidated-reference-verification.yml"
+      - "schemas/**"
+      - "schemas/authorization/decision/**"
+      - "schemas/evidence/canonical-record/**"
+      - "schemas/operations/rollout-rollback/**"
+      - "schemas/operations/rollout-rollback/1.0.0.schema.json"
+      - "schemas/operations/safe-dry-run/**"
+      - "scripts/ci/**"
+      - "scripts/integration/**"
+      - "scripts/tests/test_azure_*.py"
+      - "scripts/tests/test_azure_certificate_trust_advisory.py"
+      - "scripts/tests/test_azure_control_plane_telemetry_evidence.py"
+      - "scripts/tests/test_azure_machine_baseline_remediation.py"
+      - "scripts/tests/test_azure_scoped_service_evidence.py"
+      - "scripts/tests/test_azure_service_exposure_evidence.py"
+      - "scripts/tests/test_fnd005_*.py"
+      - "scripts/tests/test_fnd005_canonical_adapter.py"
+      - "scripts/tests/test_fnd005_evidence_schema.py"
+      - "scripts/tests/test_fnd005_evidence_verifier.py"
+      - "scripts/tests/test_fnd005_signed_envelope.py"
+      - "scripts/tests/test_fnd010_*.py"
+      - "scripts/tests/test_fnd010_adoption_census.py"
+      - "scripts/tests/test_fnd010_authorization_decision.py"
+      - "scripts/tests/test_fnd010_evidence_authorization.py"
+      - "scripts/tests/test_fnd010_integrity_monitor.py"
+      - "scripts/tests/test_fnd010_managed_checkpoint.py"
+      - "scripts/tests/test_fnd010_monitor_runner.py"
+      - "scripts/tests/test_fnd010_signed_checkpoint.py"
+      - "scripts/tests/test_fnd014_*.py"
+      - "scripts/tests/test_fnd014_isolated_dry_run.py"
+      - "scripts/tests/test_fnd014_safe_dry_run.py"
+      - "scripts/tests/test_fnd015_*.py"
+      - "scripts/tests/test_fnd015_rollback_planner.py"
+      - "scripts/tests/test_fnd015_rollback_schema_integration.py"
+      - "scripts/tests/test_fnd015_rollout_rollback.py"
   merge_group:
     branches: [master, main]
   workflow_dispatch:

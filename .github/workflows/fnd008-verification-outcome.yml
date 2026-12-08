@@ -3,6 +3,11 @@ name: FND-008 Verification Outcome Compatibility
 on:
   pull_request:
     branches: [main, master]
+    paths:
+      - ".github/workflows/fnd008-verification-outcome.yml"
+      - "schemas/remediation/verification-outcome/**"
+      - "scripts/ci/**"
+      - "scripts/tests/test_fnd008_verification_outcome.py"
   merge_group:
     branches: [main, master]
   workflow_dispatch:
