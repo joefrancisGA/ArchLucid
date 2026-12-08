@@ -64,6 +64,21 @@ public sealed class CoveragePreviewHttpMapperTests
     }
 
     [Fact]
+    public void Validate_rejects_undefined_cloud_provider_value()
+    {
+        GovernanceHttpValidation? validation = CoveragePreviewHttpMapper.Validate(
+            new CoveragePreviewRequest
+            {
+                CloudProvider = (CloudProvider)999,
+                FocusedPilotModeEnabled = true,
+            });
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+        validation.Message.Should().Contain("cloudProvider");
+    }
+
+    [Fact]
     public void Validate_accepts_null_optional_free_text_fields()
     {
         GovernanceHttpValidation? validation = CoveragePreviewHttpMapper.Validate(

@@ -18,6 +18,16 @@ public sealed class ManifestDiagramQueryValidationTests
     }
 
     [Fact]
+    public void ValidateLayout_rejects_unknown_layout_value()
+    {
+        GovernanceHttpValidation? validation = ManifestDiagramQueryValidation.ValidateLayout("invalid");
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+        validation.Message.Should().Contain("layout");
+    }
+
+    [Fact]
     public void ValidateLayout_rejects_whitespace_only_layout()
     {
         GovernanceHttpValidation? validation = ManifestDiagramQueryValidation.ValidateLayout("   ");
