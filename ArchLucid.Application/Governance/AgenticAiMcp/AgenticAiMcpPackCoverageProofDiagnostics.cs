@@ -7,8 +7,6 @@ namespace ArchLucid.Application.Governance.AgenticAiMcp;
 /// <summary>Rule-level summaries when assigned AI-06 rules lack path or GPI proof.</summary>
 public static class AgenticAiMcpPackCoverageProofDiagnostics
 {
-    private const int MaxDetailSummaries = 5;
-
     public static IReadOnlyList<string> CollectUnprovenAssignedRuleSummaries(
         CommittedGovernancePackAssignmentSnapshot assignment,
         AgenticAiMcpCuratedRulesFileDocument curatedRules,
@@ -107,20 +105,9 @@ public static class AgenticAiMcpPackCoverageProofDiagnostics
         if (ruleSummaries is not { Count: > 0 })
             return headline;
 
-        List<string> shown = ruleSummaries.Take(MaxDetailSummaries).ToList();
-        string joined = string.Join("; ", shown);
+        string joined = string.Join("; ", ruleSummaries);
 
-        bool truncated = ruleSummaries.Count > MaxDetailSummaries;
-
-        if (truncated)
-            joined += $"; and {ruleSummaries.Count - MaxDetailSummaries} more rule(s)";
-
-        string detail = $"{headline} Unproven rules: {joined}.";
-
-        if (truncated)
-            detail += " Full list: policyPackCoverageProof.unprovenAgentRules.";
-
-        return detail;
+        return $"{headline} Unproven rules: {joined}.";
     }
 
     internal static string FormatSummary(string ruleId, string proofKind, string? reason)
