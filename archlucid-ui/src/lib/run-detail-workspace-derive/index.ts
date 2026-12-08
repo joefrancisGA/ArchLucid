@@ -40,6 +40,10 @@ export { shortenNextActionForPrimaryCta } from "./workspace-actions";
 export { normalizeWorkspaceRecommendedActionOwnerOrRole } from "./workspace-actions";
 export { formatDecisionSnapshotGovernanceOutcome } from "./decision-snapshot";
 export { formatDecisionSnapshotFindingsLine } from "./decision-snapshot";
+export {
+  reconcileDecisionSnapshotGovernanceOutcome,
+  DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE,
+} from "./decision-snapshot-governance-honesty";
 export { deriveReviewNextActionLabel } from "./review-presentation";
 export { deriveReviewStatusSummary } from "./review-presentation";
 export { deriveSponsorBottomLineContent } from "./review-presentation";
