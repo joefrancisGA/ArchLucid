@@ -1,6 +1,6 @@
 # FND-191 — AI-06 agentic posture pack (engineering closeout — partial)
 
-**Status:** Partial ship 2026-12-08 (v1.4). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI), and Cognitive Services **content-safety inventory** when `agent-gate-003` (or other `configurationEvidenceAloneInsufficient` path rules) is assigned.
+**Status:** Partial ship 2026-12-08 (v1.5). Full **33-rule** AI-06 corpus, embedded bundle curated JSON, coverage-proof integration for `agent-*` assignments; pre-finalize loads SecureNow operational findings, execute **GoldenManifest** (GPI) with curated **`evidenceHints`** fallback, and Cognitive Services **content-safety inventory** (pinned Azure evidence package first, then newest project snapshot).
 
 ## Shipped
 
@@ -15,8 +15,7 @@
 
 ## Not done (leftovers)
 
-- **Inventory snapshot binding:** content-safety probe uses the newest succeeded Azure inventory snapshot in project scope, not necessarily the run's execute snapshot id.
-- **GPI heuristic depth:** corpus-level manifest keyword proof is shipped; per-rule `evidenceHints` parsing and formal `InvokesTool` relationship type remain follow-up.
+- **GPI relationship contract:** formal `InvokesTool` on `RelationshipType` and richer `evidenceHints` paths beyond governance/services/metadata literals.
 - **SecureNow disposition** surfacing per-rule path proof status in operator UI.
 - Live buyer dogfood narrative (GTM; not engineering closure).
 

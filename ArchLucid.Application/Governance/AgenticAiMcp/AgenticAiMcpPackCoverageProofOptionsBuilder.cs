@@ -16,6 +16,7 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
         IProjectScopedOperationalSecurityFindingRepository? findingRepository,
         IUnifiedGoldenManifestReader? manifestReader,
         IAzureInventorySnapshotRepository? inventorySnapshotRepository = null,
+        Guid? azureEvidencePackageId = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
@@ -46,7 +47,11 @@ public static class AgenticAiMcpPackCoverageProofOptionsBuilder
             && inventorySnapshotRepository is not null)
         {
             bool contentSafetyEnabled = await AgenticAiMcpContentSafetyInventoryLoader
-                .TryDetectContentSafetyEnabledAsync(scope, inventorySnapshotRepository, cancellationToken)
+                .TryDetectContentSafetyEnabledAsync(
+                    scope,
+                    inventorySnapshotRepository,
+                    azureEvidencePackageId,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             options = CopyOptions(options, contentSafetyFilterEnabled: contentSafetyEnabled);

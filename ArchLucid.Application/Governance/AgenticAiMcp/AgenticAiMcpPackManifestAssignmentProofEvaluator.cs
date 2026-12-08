@@ -40,8 +40,10 @@ public static class AgenticAiMcpPackManifestAssignmentProofEvaluator
             if (pathBacked.Contains(ruleId))
                 continue;
 
+            IReadOnlyList<string>? evidenceHints = TryGetEvidenceHints(curatedRules, ruleId);
+
             AgenticAiMcpGoldenManifestRuleProofResult proof =
-                AgenticAiMcpGoldenManifestRuleProofEvaluator.EvaluateRule(ruleId, manifest);
+                AgenticAiMcpGoldenManifestRuleProofEvaluator.EvaluateRule(ruleId, manifest, evidenceHints);
 
             if (proof.Status != AgenticAiMcpGoldenManifestRuleProofStatus.Proven)
                 return false;
@@ -63,6 +65,24 @@ public static class AgenticAiMcpPackManifestAssignmentProofEvaluator
         }
 
         return pathBacked;
+    }
+
+    private static IReadOnlyList<string>? TryGetEvidenceHints(
+        AgenticAiMcpCuratedRulesFileDocument curatedRules,
+        string ruleId)
+    {
+        foreach (AgenticAiMcpCuratedRulesFileRule rule in curatedRules.Rules ?? [])
+        {
+            if (rule?.Id is null)
+                continue;
+
+            if (!string.Equals(rule.Id.Trim(), ruleId, StringComparison.OrdinalIgnoreCase))
+                continue;
+
+            return rule.EvidenceHints;
+        }
+
+        return null;
     }
 
     private static HashSet<string> BuildAssignedAgentKeySet(CommittedGovernancePackAssignmentSnapshot assignment)

@@ -44,7 +44,8 @@ public static class AgenticAiMcpGoldenManifestRuleProofEvaluator
 
     public static AgenticAiMcpGoldenManifestRuleProofResult EvaluateRule(
         string ruleId,
-        GoldenManifest? manifest)
+        GoldenManifest? manifest,
+        IReadOnlyList<string>? evidenceHints = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(ruleId);
 
@@ -53,11 +54,31 @@ public static class AgenticAiMcpGoldenManifestRuleProofEvaluator
             return Unproven(ruleId, "No execute manifest available for GPI proof.");
         }
 
+        AgenticAiMcpGoldenManifestRuleProofResult heuristicResult = EvaluateRuleByPrefixHeuristics(ruleId, manifest);
+
+        if (heuristicResult.Status == AgenticAiMcpGoldenManifestRuleProofStatus.Proven
+            || heuristicResult.Status == AgenticAiMcpGoldenManifestRuleProofStatus.NotApplicable)
+        {
+            return heuristicResult;
+        }
+
+        if (AgenticAiMcpGoldenManifestEvidenceHintsProbe.SatisfiesAnyHint(manifest, evidenceHints))
+        {
+            return Proven(ruleId, "Manifest satisfies curated evidenceHints path.");
+        }
+
+        return heuristicResult;
+    }
+
+    private static AgenticAiMcpGoldenManifestRuleProofResult EvaluateRuleByPrefixHeuristics(
+        string ruleId,
+        GoldenManifest manifest)
+    {
         string normalized = ruleId.Trim();
 
         if (!normalized.StartsWith("agent-", StringComparison.OrdinalIgnoreCase))
         {
-            return NotApplicable(ruleId, "Not an AI-06 agent rule id.");
+            return NotApplicable(normalized, "Not an AI-06 agent rule id.");
         }
 
         if (normalized.StartsWith("agent-registry-", StringComparison.OrdinalIgnoreCase))

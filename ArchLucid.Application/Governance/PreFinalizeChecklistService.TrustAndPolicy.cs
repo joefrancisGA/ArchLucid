@@ -64,6 +64,8 @@ public sealed partial class PreFinalizeChecklistService
             findings,
             findingsSnapshot);
 
+        Guid? azureEvidencePackageId = AgenticAiMcpRunAzureEvidencePackageResolver.TryGetAzureEvidencePackageId(run);
+
         PolicyPackCoverageProofOptions? coverageProofOptions =
             await AgenticAiMcpPackCoverageProofOptionsBuilder
                 .TryBuildAsync(
@@ -73,6 +75,7 @@ public sealed partial class PreFinalizeChecklistService
                     _operationalSecurityFindingRepository,
                     _unifiedGoldenManifestReader,
                     _azureInventorySnapshotRepository,
+                    azureEvidencePackageId,
                     cancellationToken)
                 .ConfigureAwait(false);
 

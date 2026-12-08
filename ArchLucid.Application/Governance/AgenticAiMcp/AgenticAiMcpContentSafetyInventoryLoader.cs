@@ -9,10 +9,41 @@ public static class AgenticAiMcpContentSafetyInventoryLoader
     public static async Task<bool> TryDetectContentSafetyEnabledAsync(
         ScopeContext scope,
         IAzureInventorySnapshotRepository inventorySnapshotRepository,
+        Guid? azureEvidencePackageId = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(inventorySnapshotRepository);
+
+        AzureInventorySnapshotDetailReadModel? detail =
+            await TryLoadSnapshotDetailAsync(
+                scope,
+                inventorySnapshotRepository,
+                azureEvidencePackageId,
+                cancellationToken).ConfigureAwait(false);
+
+        return AgenticAiMcpContentSafetyInventoryProbe.IsAnyCognitiveAccountContentSafetyEnabled(detail);
+    }
+
+    private static async Task<AzureInventorySnapshotDetailReadModel?> TryLoadSnapshotDetailAsync(
+        ScopeContext scope,
+        IAzureInventorySnapshotRepository inventorySnapshotRepository,
+        Guid? azureEvidencePackageId,
+        CancellationToken cancellationToken)
+    {
+        if (azureEvidencePackageId is Guid packageId && packageId != Guid.Empty)
+        {
+            AzureInventorySnapshotRecord? pinnedHeader =
+                await inventorySnapshotRepository.TryGetByPackageIdAsync(scope, packageId, cancellationToken)
+                    .ConfigureAwait(false);
+
+            if (pinnedHeader is not null)
+            {
+                return await inventorySnapshotRepository
+                    .TryGetSnapshotDetailAsync(scope, pinnedHeader.SnapshotId, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+        }
 
         (IReadOnlyList<AzureInventorySnapshotRecord> snapshots, int _) =
             await inventorySnapshotRepository.ListSnapshotsAsync(
@@ -23,14 +54,11 @@ public static class AgenticAiMcpContentSafetyInventoryLoader
                 cancellationToken).ConfigureAwait(false);
 
         if (snapshots.Count == 0)
-            return false;
+            return null;
 
         Guid snapshotId = snapshots[0].SnapshotId;
 
-        AzureInventorySnapshotDetailReadModel? detail =
-            await inventorySnapshotRepository.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken)
-                .ConfigureAwait(false);
-
-        return AgenticAiMcpContentSafetyInventoryProbe.IsAnyCognitiveAccountContentSafetyEnabled(detail);
+        return await inventorySnapshotRepository.TryGetSnapshotDetailAsync(scope, snapshotId, cancellationToken)
+            .ConfigureAwait(false);
     }
 }
