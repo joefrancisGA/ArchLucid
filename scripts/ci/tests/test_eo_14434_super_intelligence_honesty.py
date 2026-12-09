@@ -27,10 +27,11 @@ CROSSWALK = REPO_ROOT / "docs/library/EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_C
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 SI_RMF_PLAN = REPO_ROOT / "docs/library/SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
+_OPTIONAL_PUNCT_WRAPPER = r"(?:\(|\)|\[|\])*"
 FALSE_EO_14434_CLAIM_RE = re.compile(
     rf"\b(?:EO{_FALSE_CLAIM_SEPARATOR}14434|Executive{_FALSE_CLAIM_SEPARATOR}Order{_FALSE_CLAIM_SEPARATOR}14434)"
-    rf"{_FALSE_CLAIM_SEPARATOR}"
+    rf"{_FALSE_CLAIM_SEPARATOR}{_OPTIONAL_PUNCT_WRAPPER}"
     r"(?:aligned|certified|certification|compliant|validated|implements)\b",
     re.IGNORECASE,
 )
@@ -62,7 +63,7 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
     def test_false_eo_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "Scope is not an executive-order conformity assessment.",
+                "We are not EO 14434 compliant for this tenant.",
                 FALSE_EO_14434_CLAIM_RE,
             )
         )
@@ -83,6 +84,18 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "ArchLucid is EO 14434 compliant for federal sales.",
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Buyer sheet: EO 14434: compliant without counsel.",
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Marketing claims EO 14434 (compliant) on the one-pager.",
                 FALSE_EO_14434_CLAIM_RE,
             )
         )
