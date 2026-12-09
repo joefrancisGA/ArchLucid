@@ -53,11 +53,13 @@ public static class EvidenceAcquisitionCandidatePlanner
         }
 
         return DeduplicateRedundant(eligible)
-            .OrderByDescending(c => EvidenceAcquisitionMarginalValueRanking.SortKey(c).tier)
-            .ThenByDescending(c => EvidenceAcquisitionMarginalValueRanking.SortKey(c).score)
-            .ThenByDescending(c => c.MarginalUnresolvedHighSeverityCount)
-            .ThenByDescending(c => c.OpenAssertionCount)
-            .ThenBy(c => c.CandidateId, StringComparer.Ordinal)
+            .Select(c => (candidate: c, key: EvidenceAcquisitionMarginalValueRanking.SortKey(c)))
+            .OrderByDescending(x => x.key.tier)
+            .ThenByDescending(x => x.key.score)
+            .ThenByDescending(x => x.candidate.MarginalUnresolvedHighSeverityCount)
+            .ThenByDescending(x => x.candidate.OpenAssertionCount)
+            .ThenBy(x => x.candidate.CandidateId, StringComparer.Ordinal)
+            .Select(x => x.candidate)
             .ToList();
     }
 
