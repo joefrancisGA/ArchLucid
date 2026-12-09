@@ -43,5 +43,5 @@
       "test": "ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests"
     }
   ],
-  "note": "Candidate receipts for FND-150 promotion review; not mounted-product or live rollout evidence."
+  "note": "Component-level regression pins for FND-150 promotion review; mounted product consumers are TRX-reconciled in fnd146-150-mounted-review-receipt.json."
 }

@@ -33,6 +33,24 @@ class Fnd146150SecondOrderSmokeTests(unittest.TestCase):
         self.assertEqual("verified", receipt.get("status"))
         self.assertEqual(plan.get("revision"), receipt.get("revision"))
 
+    def test_mounted_trx_reconciles_against_committed_plan(self) -> None:
+        import subprocess
+        import sys
+
+        result = subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "unittest",
+                "test_fnd146_150_mounted_receipt_reconcile.Fnd146150MountedReceiptReconcileTests.test_committed_trx_reconciles_to_verified_receipt",
+            ],
+            cwd=str(ROOT / "scripts" / "assurance"),
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(0, result.returncode, msg=result.stdout + result.stderr)
+
     def test_public_gate_and_delta_sources_exist(self) -> None:
         self.assertTrue(GATE.is_file())
         self.assertIn("public static class SecondOrderRemediationSafetyGate", GATE.read_text(encoding="utf-8"))

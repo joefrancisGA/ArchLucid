@@ -25,4 +25,5 @@ jobs:
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
             --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests|FullyQualifiedName~RemediationPortfolioSecondOrderSafetyTests|FullyQualifiedName~ProposedStateWhatIfPlannerTests|FullyQualifiedName~RemediationPortfolioImpactTests.Second_order|FullyQualifiedName~RemediationSecondOrderWorkbenchAdvisoryTests|FullyQualifiedName~CounterfactualPrivilegeConcentrationDeltaTests'
           bash scripts/assurance/record_fnd146_150_mounted_receipt.sh
+          (cd scripts/assurance && python3 -m unittest test_fnd146_150_mounted_receipt_reconcile.py -v)
           python3 scripts/tests/test_fnd146_150_second_order_smoke.py

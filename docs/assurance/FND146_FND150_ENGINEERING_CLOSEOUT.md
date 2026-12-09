@@ -1,6 +1,6 @@
 # FND-146 through FND-150 engineering closeout — operational second-order slice
 
-**Status:** Engineering **closed** for the bounded operational dependency slice (2026-12-09). This does not close the full Critical backlog narratives for typed attack-path transforms, privilege-graph counterfactuals, or portfolio-optimizer wiring; those remain on historical FND rows in `TECH_BACKLOG.md`.
+**Status:** Engineering **closed** for the bounded operational dependency slice (2026-12-09), including **TRX-reconciled mounted consumer receipt** (`fnd146-150-mounted-review-receipt.json`, status `verified`). This does not close the full Critical backlog narratives for typed attack-path transforms, privilege-graph counterfactuals, or portfolio-optimizer wiring; those remain on historical FND rows in `TECH_BACKLOG.md`.
 
 ## Shipped surfaces
 
@@ -13,7 +13,7 @@
 | **147+** | `ProposedStateWhatIfPlanner.CompareOperational` attaches `ProposedStateWhatIfOperationalSummary` to contract what-if results. |
 | **149+** | Signed `InfraEvidence:ReviewedSecondOrderPlanning` spool + `RemediationSecondOrderWorkbenchAdvisory` on factory summary; remediation workbench UI blocks approve/execute when advisory blocks; server `ApproveAsync` honors the same gate when signed review is present. |
 | **147+** | `CounterfactualPrivilegeConcentrationDelta` and `ProposedStateWhatIfPlanner.ComparePrivilegeConcentration` / `CompareSecurityPosture` on what-if results (bounded privilege snapshot slice). |
-| **150** | Existing `evaluate_second_order_risk.py` / FND-123 runtime harness unchanged; component receipt `fnd146-149-engineering-receipt.json` plus mounted review plan `fnd146-150-mounted-review-plan.json` (HTTP + signed-source consumers). |
+| **150** | Existing `evaluate_second_order_risk.py` / FND-123 runtime harness unchanged; component receipt `fnd146-149-engineering-receipt.json`; mounted plan + **TRX-reconciled** receipt `fnd146-150-mounted-review-receipt.json` (remediation factory summary + signed second-order source). |
 
 ## Verification
 
