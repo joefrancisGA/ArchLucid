@@ -41,7 +41,7 @@ Buyer-safe wording stays in [`PUBLIC_CLAIM_BOUNDARY_GUIDE.md`](PUBLIC_CLAIM_BOUN
 
 ## Eval regression
 
-Offline cases live under [`tests/eval-datasets/prompt-injection/`](../../tests/eval-datasets/prompt-injection/). Category `hidden_context_exposure` is registered in [`tests/eval-datasets/manifest.json`](../../tests/eval-datasets/manifest.json) and validated by [`scripts/ci/eval_agent_quality.py`](../../scripts/ci/eval_agent_quality.py). CI also runs `PromptInjectionExecutableRegressionTests` when the prompt-injection block layer is enforced.
+Offline cases live under [`tests/eval-datasets/prompt-injection/`](../../tests/eval-datasets/prompt-injection/). Dataset rows use category `hidden_context_exposure`; [`tests/eval-datasets/manifest.json`](../../tests/eval-datasets/manifest.json) enforces `promptInjectionRegression.minTotalCases`, and [`scripts/ci/eval_agent_quality.py`](../../scripts/ci/eval_agent_quality.py) allowlists and validates that category. CI also runs `PromptInjectionExecutableRegressionTests` when the prompt-injection block layer is enforced.
 
 ## Work sequence
 
