@@ -11,14 +11,12 @@ try:
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
-        normalize_honesty_negation_prefix,
     )
 except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
-        normalize_honesty_negation_prefix,
     )
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/OMB_M_26_15_PQC_RESPONSE_PLAN.md"
@@ -26,8 +24,11 @@ CROSSWALK = REPO_ROOT / "docs/library/OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_OMB_MEMO_ID = (
+    rf"OMB(?:{_FALSE_CLAIM_SEPARATOR}M)?{_FALSE_CLAIM_SEPARATOR}26{_FALSE_CLAIM_SEPARATOR}15"
+)
 FALSE_OMB_PQC_CLAIM_RE = re.compile(
-    rf"\b(?:OMB[\s-]*M[\s-]*26[\s-]*15|OMB){_FALSE_CLAIM_SEPARATOR}"
+    rf"\b(?:{_OMB_MEMO_ID}|OMB){_FALSE_CLAIM_SEPARATOR}"
     r"(?:aligned|certified|certification|compliant|validated)\b",
     re.IGNORECASE,
 )
@@ -48,7 +49,14 @@ PIN_SCOPE_NOT_FULL_DISCOVERY = "not automated discovery"
 
 
 def _markdown_plain(text: str) -> str:
-    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
+    plain = text.replace("\n", " ")
+    for mark in "*_`":
+        plain = plain.replace(mark, "")
+
+    plain = plain.replace(">", " ")
+    plain = re.sub(r"\s+", " ", plain)
+
+    return plain.lower()
 
 
 class OmbM2615PqcHonestyTests(unittest.TestCase):
@@ -80,6 +88,20 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "Do not claim—OMB M-26-15 aligned without assessor evidence.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+
+    def test_false_omb_claim_scan_finds_non_negated_matches(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "OMB M\u201126\u201115 compliant rollout",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "OMB M-26-15 validated for high-impact systems.",
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
