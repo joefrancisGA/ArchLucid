@@ -20,9 +20,9 @@
 - **Do not** promise official **EU model evaluation** results from architecture review.
 - **Do not** substitute path ranking for **NIS2 incident reporting** or **CRA vulnerability handling** workflows.
 
-## Owner vs Cursor
+## Owner vs Engineering
 
-| Work | Owner | Cursor / engineering |
+| Work | Owner | Engineering |
 | --- | --- | --- |
 | NIS2 / CRA / AI Act legal interpretation | Customer DPO / counsel | Crosswalk + honesty tests |
 | Commission policy updates | GTM / security | Re-pin dates and theme labels |
