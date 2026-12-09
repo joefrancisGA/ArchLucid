@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 74 | Aspects-approval-gate | #10417 | `cursor/test-aspects-gov-approval-request-deser-577a` |
 | 73 | Aspects-drift-env-compare | #10416 | `cursor/test-aspects-gov-approval-drift-deser-577a` |
 | 72 | Aspects-gov-env-reviews | #10415 | `cursor/test-aspects-gov-env-reviews-deser-577a` |
 | 71 | Aspects-risk-register | #10413 | `cursor/test-aspects-risk-register-deser-577a` |
