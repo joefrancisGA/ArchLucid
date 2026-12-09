@@ -28,8 +28,11 @@ H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 PATH_RANKING = REPO_ROOT / "docs/library/SECURENOW_PATH_RANKING.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_COM_IDENTIFIER = (
+    rf"COM(?:\s*\(\s*2026\s*\)(?:\s*/?\s*577)?|{_FALSE_CLAIM_SEPARATOR}2026(?:{_FALSE_CLAIM_SEPARATOR}577)?)"
+)
 FALSE_EU_COMMISSION_CLAIM_RE = re.compile(
-    rf"\b(?:European{_FALSE_CLAIM_SEPARATOR}Commission|EU{_FALSE_CLAIM_SEPARATOR}Action{_FALSE_CLAIM_SEPARATOR}Plan|COM[\s(]*2026)"
+    rf"\b(?:European{_FALSE_CLAIM_SEPARATOR}Commission|EU{_FALSE_CLAIM_SEPARATOR}Action{_FALSE_CLAIM_SEPARATOR}Plan|{_COM_IDENTIFIER})"
     rf"{_FALSE_CLAIM_SEPARATOR}"
     r"(?:aligned|certified|certification|compliant|validated|endorsed)\b",
     re.IGNORECASE,
@@ -78,6 +81,18 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "European Commission validated our architecture program",
+                FALSE_EU_COMMISSION_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "COM(2026) 577 compliant procurement narrative",
+                FALSE_EU_COMMISSION_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Unmapped: European Commission certified without filing evidence.",
                 FALSE_EU_COMMISSION_CLAIM_RE,
             )
         )
