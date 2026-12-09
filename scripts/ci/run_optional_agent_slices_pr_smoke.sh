@@ -89,6 +89,7 @@ dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.A
   --filter 'FullyQualifiedName~InventoryFloorFnd189'
 
 python3 scripts/tests/test_fnd190_inventory_data_flow_floor_smoke.py
+python3 scripts/tests/test_fnd190_inventory_data_flow_closeout_smoke.py
 
 log_section "FND-190 data-flow floor package slice (Application.Tests)"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
