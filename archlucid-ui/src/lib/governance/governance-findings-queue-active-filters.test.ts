@@ -16,4 +16,17 @@ describe("governanceFindingsQueueActiveFilterChips", () => {
 
     expect(chips).toEqual([{ id: "search-query", label: 'Search "payments"' }]);
   });
+
+  it("includes register filter chips when the register is narrowed", () => {
+    const chips = governanceFindingsQueueActiveFilterChips({
+      registerFilter: "open",
+      jobView: "all",
+      nlFacets: EMPTY_FINDINGS_NATURAL_LANGUAGE_FACETS,
+      jobViewFilterActive: false,
+      searchQuery: "",
+    });
+
+    expect(chips.some((chip) => chip.id === "register-open")).toBe(true);
+    expect(chips.find((chip) => chip.id === "register-open")?.label).toMatch(/open/i);
+  });
 });
