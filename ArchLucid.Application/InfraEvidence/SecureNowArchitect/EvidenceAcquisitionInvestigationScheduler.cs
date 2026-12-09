@@ -28,7 +28,6 @@ public static class EvidenceAcquisitionInvestigationScheduler
         return eligible
             .Where(candidate => FitsBudget(candidate, remainingBudget))
             .OrderByDescending(ValuePerCostHeuristic)
-            .ThenByDescending(candidate => candidate.MandatoryCriticalInvestigation)
             .ThenByDescending(candidate => EvidenceAcquisitionMarginalValueRanking.SortKey(candidate).tier)
             .ThenByDescending(candidate => EvidenceAcquisitionMarginalValueRanking.SortKey(candidate).score)
             .ThenBy(candidate => candidate.CandidateId, StringComparer.Ordinal)
@@ -84,19 +83,24 @@ public static class EvidenceAcquisitionInvestigationScheduler
     private static decimal ValuePerCostHeuristic(EvidenceAcquisitionInvestigationCandidate candidate)
     {
         (int tier, decimal score) = EvidenceAcquisitionMarginalValueRanking.SortKey(candidate);
-        decimal valueMass = tier * 1_000_000m + score;
 
         if (candidate.CostEstimateUnavailable)
         {
-            return valueMass;
+            return tier * 1_000_000m + score;
         }
 
-        decimal cost = candidate.EstimatedAzureApiCalls + (candidate.EstimatedWorkerMilliseconds / 1000m);
+        decimal cost = 1m + candidate.EstimatedAzureApiCalls + candidate.EstimatedComputeUnits
+            + candidate.EstimatedTokenUnits + candidate.EstimatedWorkerMilliseconds;
         if (cost <= 0m)
         {
-            return valueMass;
+            return tier * 1_000_000m + score;
         }
 
-        return valueMass / cost;
+        if (tier >= 2)
+        {
+            return tier * 1_000_000m + (score / cost);
+        }
+
+        return score / cost;
     }
 }
