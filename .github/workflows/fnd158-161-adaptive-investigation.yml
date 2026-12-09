@@ -18,7 +18,9 @@ jobs:
           global-json-file: global.json
       - run: |
           python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_adaptive_investigation.py -v
+          dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
             --filter 'FullyQualifiedName~EvidenceAcquisitionInvestigationSchedulerTests|FullyQualifiedName~ExposureSeverityHonestyProjectorTests|FullyQualifiedName~EvidenceAcquisitionReviewWorkBridgeTests|FullyQualifiedName~ReviewBoundedWorkTests|FullyQualifiedName~AnalyticalRunAdequacyMapperTests'
+          dotnet restore scripts/assurance/fnd162-budget-reservation/BudgetReservationAssurance.csproj
           dotnet run -c Release --project scripts/assurance/fnd162-budget-reservation/BudgetReservationAssurance.csproj
           python3 -m unittest discover -s scripts/tests -p test_fnd158_161_adaptive_closeout_smoke.py -v
