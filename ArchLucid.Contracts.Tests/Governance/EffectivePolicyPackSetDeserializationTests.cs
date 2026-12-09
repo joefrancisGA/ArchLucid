@@ -45,7 +45,7 @@ public sealed class EffectivePolicyPackSetDeserializationTests
     }
 
     [Fact]
-    public void Deserialize_round_trips_scope_ids_and_resolved_pack_entries()
+    public void Deserialize_preserves_scope_ids_and_resolved_pack_entries()
     {
         const string json = """
             {
