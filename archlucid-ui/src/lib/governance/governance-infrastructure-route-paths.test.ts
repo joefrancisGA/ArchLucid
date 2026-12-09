@@ -30,7 +30,7 @@ describe("governance infrastructure route paths", () => {
     expect(isGovernanceInfrastructureAskRoutePath("/governance/infrastructure/drift")).toBe(false);
   });
 
-  it("keeps SecureNow infrastructure paths distinct from architecture infrastructure paths", () => {
+  it("keeps SecureNow infrastructure paths distinct from governance infrastructure paths", () => {
     expect(SECURENOW_INFRASTRUCTURE_PATH).not.toBe(GOVERNANCE_INFRASTRUCTURE_PATH);
     expect(SECURENOW_INFRASTRUCTURE_DRIFT_PATH).not.toBe(GOVERNANCE_INFRASTRUCTURE_DRIFT_PATH);
     expect(SECURENOW_INFRASTRUCTURE_PATH).toBe("/infrastructure");
