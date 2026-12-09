@@ -40,6 +40,8 @@ public sealed class ApplicationFrameworkIsolationTests
             because: "Application depends on persistence ports and Core notification abstractions; "
                      + "Dapper, SqlClient, and RazorLight belong in adapter assemblies only. Offending types: {0}",
             ArchitectureConstraintFailureReport.FormatFailingTypeNames(result));
+
+        result.FailingTypeNames.Should().BeNullOrEmpty();
     }
 
     [Fact]

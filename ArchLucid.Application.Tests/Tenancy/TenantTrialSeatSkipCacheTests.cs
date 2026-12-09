@@ -28,6 +28,7 @@ public sealed class TenantTrialSeatSkipCacheTests
 
         cache.RememberSeatClaimNotRequired(tenantId);
         cache.IsSeatClaimNotRequired(tenantId).Should().BeTrue();
+        cache.IsSeatClaimNotRequired(Guid.NewGuid()).Should().BeFalse();
     }
 
     private static TenantTrialSeatSkipCache CreateCache()
