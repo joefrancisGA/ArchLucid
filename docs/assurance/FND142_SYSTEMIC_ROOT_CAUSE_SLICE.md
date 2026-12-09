@@ -1,4 +1,4 @@
-# FND-142 — systemic root-cause identification (engineering slices 1–2)
+# FND-142 — systemic root-cause identification (engineering slices 1–3)
 
 **Status:** In progress (2026-12-08). **Backlog:** `ACTIVE_TECHNICAL_BACKLOG.md` **FND-142**.
 
@@ -16,13 +16,20 @@
 - `SystemicRootCauseCandidateQueryService` loads run findings/graph snapshots and inventory path context for correlation at read time.
 - Regressions: `SystemicRootCauseFindingCorrelatorTests`.
 
+## Delivered in slice 3
+
+- `SystemicRootCauseCausalVerifier` with property-level markers (`deployment.moduleAddressUniformity`, `deployment.runtimeObservationCoverage`, `symptom.resourceAlignment`, `configuration.moduleVersionPresent`).
+- `CorrelatedCutPointIds` via collapsed attack-path overlap; gap `cut_point_commonality_absent`.
+- Conservative attribution rollup to `confirmed`, `refuted`, or `inconclusive` (never from correlation alone).
+- Regressions: `SystemicRootCauseCausalVerifierTests`.
+
 ## Explicitly not claimed
 
-- Causal verification, counterfactuals, cut-point promotion, or confirmed/refuted attribution (**FND-142** remainder).
+- Bounded counterfactuals, cut-point **promotion**, or human-review overrides (**FND-142** remainder / **FND-147**).
 - Remediation optimizer integration (**FND-143**), durable verification milestones (**FND-144**), independent assurance worlds (**FND-145**).
 - Confirmed / refuted / inconclusive promotion without separate verification pipeline.
 
 ## Next slices (ordered)
 
-1. Property-level causal verification, refutation, and cut-point commonality.
-2. Portfolio optimizer (`FND-088` / **FND-143**) consumption with deduplicated benefit.
+1. Portfolio optimizer (`FND-088` / **FND-143**) consumption with deduplicated benefit.
+2. Independent regression worlds (**FND-145**) for false-attribution controls.
