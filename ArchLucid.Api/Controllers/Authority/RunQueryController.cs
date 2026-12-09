@@ -43,6 +43,7 @@ public sealed partial class RunQueryController(
     ISystemicRootCauseCandidateQueryService systemicRootCauseCandidateQueryService,
     ISystemicRootCauseRemediationAdvisoryService systemicRootCauseRemediationAdvisoryService,
     IDurableRemediationCoverageApplicationService durableRemediationCoverageApplicationService,
+    ISystemicRootCauseDurableRemediationQueryService systemicRootCauseDurableRemediationQueryService,
     ITraceabilityBundleExportApplicationService traceabilityBundleExport,
     IAuthorityQueryService authorityQueryService,
     IScopeContextProvider scopeProvider,

@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 87 | Aspects-recurrence-preview | #10472 | `cursor/test-aspects-recurrence-preview-deser-577a` |
 | 86 | Aspects-executed-gov-snapshot | #10457 | `cursor/test-aspects-executed-gov-snapshot-deser-577a` |
 | 85 | Aspects-review-standards-snapshot | #10452 | `cursor/test-aspects-review-standards-snapshot-deser-577a` |
 | 84 | Aspects-pack-assignment-snapshot | #10450 | `cursor/test-aspects-pack-assignment-snapshot-deser-577a` |

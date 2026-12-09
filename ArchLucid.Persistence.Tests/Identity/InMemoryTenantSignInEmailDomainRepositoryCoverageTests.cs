@@ -105,6 +105,26 @@ public sealed class InMemoryTenantSignInEmailDomainRepositoryCoverageTests
     }
 
     [Fact]
+    public async Task ListByTenantIdAsync_returns_empty_for_non_owning_tenant()
+    {
+        InMemoryTenantSignInEmailDomainRepository sut = new();
+        Guid tenantA = Guid.NewGuid();
+        Guid tenantB = Guid.NewGuid();
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+
+        await sut.InsertAsync(
+            new TenantSignInEmailDomainRecord
+            {
+                TenantId = tenantA,
+                NormalizedDomain = "corp.example",
+                CreatedUtc = now,
+            },
+            CancellationToken.None);
+
+        (await sut.ListByTenantIdAsync(tenantB, CancellationToken.None)).Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task UpdateAsync_does_not_reassign_domain_to_different_tenant()
     {
         InMemoryTenantSignInEmailDomainRepository sut = new();

@@ -287,6 +287,8 @@ public sealed class RunGraphQueryServiceTests
             Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>(),
             Mock.Of<ArchLucid.Application.Architecture.ISystemicRootCauseCandidateQueryService>(),
             Mock.Of<ArchLucid.Application.Architecture.ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ArchLucid.Application.InfraEvidence.RemediationInstances.IDurableRemediationCoverageApplicationService>(),
+            Mock.Of<ArchLucid.Application.Architecture.ISystemicRootCauseDurableRemediationQueryService>(),
             Mock.Of<ITraceabilityBundleExportApplicationService>(),
             Mock.Of<IAuthorityQueryService>(),
             scopes.Object,

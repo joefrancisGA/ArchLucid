@@ -62,4 +62,20 @@ describe("RunProvenanceInline", () => {
     expect(screen.getByText("Context was not captured.")).toBeInTheDocument();
     expect(screen.queryByText(/· …/)).not.toBeInTheDocument();
   });
+
+  it("does not show Review complete when buyer polished but manifest is missing", () => {
+    render(
+      <RunProvenanceInline
+        buyerPolished
+        run={minimalRun({
+          hasContextSnapshot: true,
+          hasGraphSnapshot: true,
+          hasFindingsSnapshot: true,
+          hasGoldenManifest: false,
+        })}
+      />,
+    );
+
+    expect(screen.getByTestId("run-provenance-inline-summary")).not.toHaveTextContent("Review complete");
+  });
 });

@@ -21,13 +21,11 @@
 
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
-<<<<<<< HEAD
 - **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** Root-cause slices 1–3, causal advisory slices 1–2 (portfolio binder), durable milestone evaluation API, and offline FND-145 oracle CI (`cursor/fnd-critical-wave-1-7-2916`); see [FND142](assurance/FND142_ENGINEERING_CLOSEOUT.md), [FND143](assurance/FND143_ENGINEERING_CLOSEOUT.md), [FND144](assurance/FND144_ENGINEERING_CLOSEOUT.md), [FND145](assurance/FND145_ENGINEERING_CLOSEOUT.md) closeouts. Rows removed from the active Critical table.
 
 - **Closed FND-151–156, FND-173–176, and FND-181–184 foundation slices (2026-12-09):** Attacker security-state contracts/evaluator (**FND-151**), customer capability prerequisite evaluator (**FND-173/174**), tenant intelligence contribution admission gate (**FND-181**); long-form pipelines for composition, reachability, aggregation, training, and independent oracles remain on historical intent — [FND151_156](assurance/FND151_156_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND173_176](assurance/FND173_176_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND181_184](assurance/FND181_184_FOUNDATION_ENGINEERING_CLOSEOUT.md). Rows removed from the active Critical table.
-=======
+
 - **Proposed FND-195–FND-199 (2026-12-09):** Modular replacement of five named units (chat provider, secret provider, object store, catalog engine, product-line host). Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). Medium 2.0 foundations. Not a 1.0 release blocker. Rows do not authorize implementation, a second production host, a second DDL file, or a change to INV-006, ADR 0037, ADR 0104, TB-2400, or the TB-2401 `physicalCatalogSplitAuthorized` flag.
->>>>>>> origin/master
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -228,8 +226,7 @@
 
 - **Closed FND-141 for delivered deployment provenance graph (2026-12-09):** Terraform-show-json builder, advisory join, inventory resource join, SA-12 four-reality drift markers on inventory-linked nodes, read API, operator summary, and `deployment-provenance.json` in run export ZIP ([engineering closeout](assurance/FND141_ENGINEERING_CLOSEOUT.md)). SQL tables, pipeline/policy lineage, and pre-finalize gates remain long-form intent.
 
-- **FND-142 systemic root-cause slices 1–3 (2026-12-08):** Shared-module identification, symptom/path correlation, property-level verification rollup. See [engineering slice](assurance/FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md).
-- **FND-143 remediation optimizer slice 1 (2026-12-08):** Causal-layer remediation advisory API with deduplicated systemic benefit (`SystemicRootCauseRemediationAdvisoryService`) and portfolio tie-break preference (`VerifiedSharedModulePreference`). See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md). Workbench proposal binding and durable verification remain open.
+- **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** FND-142 slice 4 (bounded counterfactual, cut-point promotion flags), FND-143 slice 2 (reviewed portfolio binder), FND-144 durable milestone API, FND-145 pipeline receipt + existing offline oracle ([engineering closeout](assurance/FND142_145_ENGINEERING_CLOSEOUT.md); slice logs [FND142](assurance/FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md), [FND143](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md), [FND145](assurance/FND145_SYSTEMIC_REMEDIATION.md)). FND-147 human adjudication, live deploy/runtime collection, and exhaustive production worlds remain long-form intent. Rows removed from the active Critical table.
 
 - **Closed FND-137, FND-138, FND-139, and FND-140 for delivered engineering scope (2026-12-08, owner sign-off):** Change-driven revalidation index and trusted writer handoff (**FND-137**), durable lifecycle validity + disposition suppression routing (**FND-138**), reconsideration episodes + inspect/pre-commit/pre-finalize suppression (**FND-139**), offline receipts + live suppression path on inspect/disposition (**FND-140**) ([#10290](https://github.com/joefrancisGA/ArchLucid/pull/10290), [#10293](https://github.com/joefrancisGA/ArchLucid/pull/10293), [#10310](https://github.com/joefrancisGA/ArchLucid/pull/10310)). Closeouts: [FND137](assurance/FND137_ENGINEERING_CLOSEOUT.md), [FND138](assurance/FND138_ENGINEERING_CLOSEOUT.md), [FND139](assurance/FND139_ENGINEERING_CLOSEOUT.md), [FND140](assurance/FND140_ENGINEERING_CLOSEOUT.md). Owner remainder → **G-ASSURANCE-46** (staging promotion receipts), **G-ASSURANCE-31** (authorized customer notices for FND-139). Rows removed from the active Critical queue.
 
@@ -276,7 +273,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 29 | 0 | 0 | 29 |
+| Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
 | Medium | 14 | 2 | 20 | 36 |
 | Low | 0 | 0 | 59 | 59 |

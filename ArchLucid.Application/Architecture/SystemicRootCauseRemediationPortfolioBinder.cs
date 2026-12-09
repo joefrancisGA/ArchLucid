@@ -3,72 +3,90 @@ using ArchLucid.Contracts.Architecture;
 
 namespace ArchLucid.Application.Architecture;
 
-/// <summary>Links advisory layer options to independently reviewed portfolio causes (FND-143 slice 2).</summary>
+/// <summary>FND-143 slice 2 — bind reviewed portfolio causes/actions to systemic layer options by finding overlap.</summary>
 public static class SystemicRootCauseRemediationPortfolioBinder
 {
-    public static void AttachPortfolioBindings(
-        IList<SystemicRootCauseRemediationLayerOption> layerOptions,
-        RemediationPortfolioProposal reviewedProposal,
+    public static void Apply(
+        SystemicRootCauseRemediationAdvisoryResponse response,
+        RemediationPortfolioProposal proposal,
         string reviewedProposalSha256)
     {
-        ArgumentNullException.ThrowIfNull(layerOptions);
-        ArgumentNullException.ThrowIfNull(reviewedProposal);
+        ArgumentNullException.ThrowIfNull(response);
+        ArgumentNullException.ThrowIfNull(proposal);
+
         if (string.IsNullOrWhiteSpace(reviewedProposalSha256))
         {
-            throw new ArgumentException("A reviewed proposal digest is required.", nameof(reviewedProposalSha256));
+            throw new ArgumentException("Reviewed proposal digest is required.", nameof(reviewedProposalSha256));
         }
 
-        foreach (SystemicRootCauseRemediationLayerOption option in layerOptions)
-        {
-            option.PortfolioLinkedCauseKeys.Clear();
-            option.PortfolioEvidenceSha256Pins.Clear();
+        Dictionary<Guid, PortfolioCauseProposal> causesByKey = proposal.Causes
+            .Where(static row => row.FindingIds.Count > 0)
+            .ToDictionary(static row => row.Key);
 
-            HashSet<Guid> affected = ParseFindingGuids(option.AffectedFindingIds);
-            if (affected.Count == 0)
+        Dictionary<Guid, PortfolioActionProposal> actionsByKey = proposal.Actions
+            .Where(static row => row.FindingIds.Count > 0)
+            .ToDictionary(static row => row.Key);
+
+        foreach (SystemicRootCauseRemediationLayerOption option in response.LayerOptions)
+        {
+            HashSet<string> findingIds = option.AffectedFindingIds
+                .Where(static id => !string.IsNullOrWhiteSpace(id))
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            HashSet<Guid> findingGuids = option.AffectedFindingIds
+                .Select(static id => Guid.TryParse(id, out Guid parsed) ? parsed : Guid.Empty)
+                .Where(static id => id != Guid.Empty)
+                .ToHashSet();
+
+            if (findingIds.Count == 0 && findingGuids.Count == 0)
             {
                 continue;
             }
 
-            foreach (PortfolioCauseProposal cause in reviewedProposal.Causes)
+            List<string> causeKeys = [];
+            List<string> actionKeys = [];
+            HashSet<string> evidenceSha = new(StringComparer.OrdinalIgnoreCase);
+
+            foreach (PortfolioCauseProposal cause in causesByKey.Values)
             {
-                if (!cause.FindingIds.Any(findingId => affected.Contains(findingId)))
+                if (!cause.FindingIds.Any(id =>
+                        findingGuids.Contains(id) || findingIds.Contains(id.ToString("D"))))
                 {
                     continue;
                 }
 
-                option.PortfolioLinkedCauseKeys.Add(cause.Key.ToString("D"));
-                foreach (PortfolioEvidenceReference evidence in cause.Evidence)
-                {
-                    if (!string.IsNullOrWhiteSpace(evidence.Sha256))
-                    {
-                        option.PortfolioEvidenceSha256Pins.Add(evidence.Sha256);
-                    }
-                }
+                causeKeys.Add(cause.Key.ToString("D"));
+                CollectEvidence(cause.Evidence, evidenceSha);
             }
 
-            option.PortfolioLinkedCauseKeys = option.PortfolioLinkedCauseKeys
-                .Distinct(StringComparer.Ordinal)
-                .Order(StringComparer.Ordinal)
-                .ToList();
-            option.PortfolioEvidenceSha256Pins = option.PortfolioEvidenceSha256Pins
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .Order(StringComparer.OrdinalIgnoreCase)
-                .ToList();
+            foreach (PortfolioActionProposal action in actionsByKey.Values)
+            {
+                if (!action.FindingIds.Any(id =>
+                        findingGuids.Contains(id) || findingIds.Contains(id.ToString("D"))))
+                {
+                    continue;
+                }
+
+                actionKeys.Add(action.Key.ToString("D"));
+                CollectEvidence(action.Evidence, evidenceSha);
+            }
+
+            option.LinkedPortfolioCauseKeys = causeKeys.Order(StringComparer.Ordinal).ToList();
+            option.LinkedPortfolioActionKeys = actionKeys.Order(StringComparer.Ordinal).ToList();
+            option.PortfolioEvidenceSha256 = evidenceSha.Order(StringComparer.Ordinal).ToList();
         }
+
+        response.ReviewedPortfolioProposalSha256 = reviewedProposalSha256.Trim();
     }
 
-    private static HashSet<Guid> ParseFindingGuids(IReadOnlyList<string> findingIds)
+    private static void CollectEvidence(IReadOnlyList<PortfolioEvidenceReference> evidence, ISet<string> sink)
     {
-        HashSet<Guid> parsed = [];
-
-        foreach (string findingId in findingIds)
+        foreach (PortfolioEvidenceReference reference in evidence)
         {
-            if (Guid.TryParse(findingId, out Guid guid) && guid != Guid.Empty)
+            if (!string.IsNullOrWhiteSpace(reference.Sha256))
             {
-                parsed.Add(guid);
+                sink.Add(reference.Sha256.Trim());
             }
         }
-
-        return parsed;
     }
 }

@@ -132,7 +132,7 @@ public sealed class SystemicRootCauseCausalVerifierTests
             CorrelatedFindingIds = correlatedFindingIds.ToList(),
         };
 
-    private static DeploymentConfigurationProvenanceGraph BuildGraphWithResources(
+    internal static DeploymentConfigurationProvenanceGraph BuildGraphWithResources(
         string? configuredByVersion,
         params (string TfNodeId, string ModuleAddress, string ArmId, string ObservedNodeId)[] resources)
     {
