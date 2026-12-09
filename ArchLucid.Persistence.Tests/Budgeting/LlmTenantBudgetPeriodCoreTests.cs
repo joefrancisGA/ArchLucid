@@ -1,1 +1,39 @@
-using ArchLucid.Persistence.Budgeting;using FluentAssertions;namespace ArchLucid.Persistence.Tests.Budgeting;[Trait("Category","Unit")] public sealed class LlmTenantBudgetPeriodCoreTests { [Fact] public void round_trip(){var k=LlmTenantBudgetPeriodCore.FormatUtcYearMonth(2026,3);LlmTenantBudgetPeriodCore.ParseUtcYearMonth(k).Should().Be((2026,3));} [Fact] public void hard_cap(){LlmTenantBudgetPeriodCore.IsMonthlyHardCapBlocked(90,5,10,100).Should().BeTrue();} }
+using ArchLucid.Persistence.Budgeting;
+
+using FluentAssertions;
+
+namespace ArchLucid.Persistence.Tests.Budgeting;
+
+[Trait("Category", "Unit")]
+public sealed class LlmTenantBudgetPeriodCoreTests
+{
+    [Fact]
+    public void FormatUtcYearMonth_round_trips_through_ParseUtcYearMonth()
+    {
+        string key = LlmTenantBudgetPeriodCore.FormatUtcYearMonth(2026, 3);
+
+        LlmTenantBudgetPeriodCore.ParseUtcYearMonth(key).Should().Be((2026, 3));
+    }
+
+    [Fact]
+    public void IsMonthlyHardCapBlocked_when_sum_exceeds_cap_returns_true()
+    {
+        LlmTenantBudgetPeriodCore.IsMonthlyHardCapBlocked(90, 5, 10, 100).Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsMonthlyHardCapBlocked_when_sum_equals_cap_returns_false()
+    {
+        LlmTenantBudgetPeriodCore.IsMonthlyHardCapBlocked(90, 5, 5, 100).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ResolveMonthlyPeriodKeyMismatch_flags_wrong_year_month()
+    {
+        (bool mismatch, string expectedKey) =
+            LlmTenantBudgetPeriodCore.ResolveMonthlyPeriodKeyMismatch("2025-12", 2026, 3);
+
+        mismatch.Should().BeTrue();
+        expectedKey.Should().Be("2026-03");
+    }
+}
