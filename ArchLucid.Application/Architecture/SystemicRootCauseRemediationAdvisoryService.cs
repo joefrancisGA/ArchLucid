@@ -1,0 +1,182 @@
+using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
+
+namespace ArchLucid.Application.Architecture;
+
+public interface ISystemicRootCauseRemediationAdvisoryService
+{
+    Task<SystemicRootCauseRemediationAdvisoryResponse?> TryGetByRunIdAsync(
+        string runId,
+        CancellationToken cancellationToken = default);
+}
+
+public sealed class SystemicRootCauseRemediationAdvisoryService(
+    ISystemicRootCauseCandidateQueryService candidateQueryService,
+    IRunRepository runRepository,
+    IOperationalSecurityFindingRepository operationalSecurityFindingRepository,
+    IScopeContextProvider scopeContextProvider) : ISystemicRootCauseRemediationAdvisoryService
+{
+    private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
+        candidateQueryService ?? throw new ArgumentNullException(nameof(candidateQueryService));
+
+    private readonly IRunRepository _runRepository =
+        runRepository ?? throw new ArgumentNullException(nameof(runRepository));
+
+    private readonly IOperationalSecurityFindingRepository _operationalSecurityFindingRepository =
+        operationalSecurityFindingRepository ?? throw new ArgumentNullException(nameof(operationalSecurityFindingRepository));
+
+    private readonly IScopeContextProvider _scopeContextProvider =
+        scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
+
+    public async Task<SystemicRootCauseRemediationAdvisoryResponse?> TryGetByRunIdAsync(
+        string runId,
+        CancellationToken cancellationToken = default)
+    {
+        SystemicRootCauseCandidateResponse? candidates =
+            await _candidateQueryService.TryGetByRunIdAsync(runId, cancellationToken).ConfigureAwait(false);
+
+        if (candidates is null || candidates.Candidates.Count == 0)
+        {
+            return null;
+        }
+
+        SystemicBenefitDedupSummary dedup = SystemicRootCauseBenefitDedupCalculator.Compute(candidates.Candidates);
+        List<SystemicRootCauseRemediationLayerOption> options = BuildLayerOptions(candidates.Candidates, dedup);
+
+        SystemicRootCauseRemediationAdvisoryResponse response = new()
+        {
+            ContextSnapshotId = candidates.ContextSnapshotId,
+            BenefitDedup = dedup,
+            LayerOptions = options,
+            RecommendedOptionId = SelectRecommendedOption(options),
+            AuthorizesExecution = false,
+        };
+
+        response.PortfolioProposalBinding = await TryBuildPortfolioBindingAsync(runId, candidates, cancellationToken)
+            .ConfigureAwait(false);
+
+        return response;
+    }
+
+    private async Task<SystemicRootCausePortfolioProposalBinding?> TryBuildPortfolioBindingAsync(
+        string runId,
+        SystemicRootCauseCandidateResponse candidates,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(runId, out Guid runGuid) || runGuid == Guid.Empty)
+        {
+            return SystemicRootCausePortfolioProposalBinder.Bind(candidates, null, new Dictionary<string, Guid>());
+        }
+
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        RunRecord? run = await _runRepository.GetByIdAsync(scope, runGuid, cancellationToken).ConfigureAwait(false);
+        ProjectScopeKey? projectScope = run is null ? null : ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+
+        IEnumerable<string> architectureFindingIds = candidates.Candidates.SelectMany(static c => c.CorrelatedFindingIds);
+        IReadOnlyDictionary<string, Guid> operationalMap = projectScope is null
+            ? new Dictionary<string, Guid>()
+            : await SystemicRootCausePortfolioProposalBinder.ResolveArchitectureFindingOperationalMapAsync(
+                    projectScope,
+                    architectureFindingIds.ToList(),
+                    _operationalSecurityFindingRepository,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+        return SystemicRootCausePortfolioProposalBinder.Bind(candidates, projectScope, operationalMap);
+    }
+
+    private static List<SystemicRootCauseRemediationLayerOption> BuildLayerOptions(
+        IReadOnlyList<SystemicRootCauseCandidate> candidates,
+        SystemicBenefitDedupSummary dedup)
+    {
+        List<SystemicRootCauseRemediationLayerOption> options = [];
+
+        foreach (SystemicRootCauseCandidate candidate in candidates.OrderBy(static c => c.CandidateId, StringComparer.Ordinal))
+        {
+            bool requiresHumanApproval = !string.Equals(
+                candidate.AttributionStatus,
+                SystemicRootCauseAttributionStatus.Confirmed,
+                StringComparison.Ordinal);
+
+            List<string> gaps = [];
+
+            if (requiresHumanApproval)
+            {
+                gaps.Add("systemic_cause_not_confirmed");
+            }
+
+            if (candidate.AttributionGaps.Count > 0)
+            {
+                gaps.Add("provenance_or_correlation_gaps");
+            }
+
+            options.Add(new SystemicRootCauseRemediationLayerOption
+            {
+                OptionId = $"shared-module:{candidate.CandidateId}",
+                Layer = RemediationCausalLayerKind.SharedModule,
+                CandidateId = candidate.CandidateId,
+                SharedModuleReferenceId = candidate.SharedModuleReferenceId,
+                AffectedFindingIds = candidate.CorrelatedFindingIds.ToList(),
+                ModeledCoveragePoints = dedup.DedupedModeledCoveragePoints,
+                RequiresHumanApproval = requiresHumanApproval,
+                AdvisoryGaps = gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+            });
+
+            foreach (string findingId in candidate.CorrelatedFindingIds.Order(StringComparer.Ordinal))
+            {
+                options.Add(new SystemicRootCauseRemediationLayerOption
+                {
+                    OptionId = $"resource:{candidate.CandidateId}:{findingId}",
+                    Layer = RemediationCausalLayerKind.Resource,
+                    CandidateId = candidate.CandidateId,
+                    SharedModuleReferenceId = candidate.SharedModuleReferenceId,
+                    AffectedFindingIds = [findingId],
+                    ModeledCoveragePoints = SystemicRootCauseBenefitDedupCalculator.ScoreFindings([findingId]),
+                    RequiresHumanApproval = false,
+                    AdvisoryGaps = ["resource_layer_does_not_repair_shared_module_by_default"],
+                });
+            }
+        }
+
+        if (dedup.DedupedCutPointCount > 0)
+        {
+            options.Add(new SystemicRootCauseRemediationLayerOption
+            {
+                OptionId = "guardrail:cut-point-commonality",
+                Layer = RemediationCausalLayerKind.Guardrail,
+                AffectedFindingIds = [],
+                ModeledCoveragePoints = dedup.DedupedCutPointCount * 3,
+                RequiresHumanApproval = true,
+                AdvisoryGaps = ["guardrail_scope_requires_explicit_policy_binding"],
+            });
+        }
+
+        return options;
+    }
+
+    private static string? SelectRecommendedOption(IReadOnlyList<SystemicRootCauseRemediationLayerOption> options)
+    {
+        SystemicRootCauseRemediationLayerOption? sharedModule = options
+            .Where(row => string.Equals(row.Layer, RemediationCausalLayerKind.SharedModule, StringComparison.Ordinal))
+            .Where(row => !row.RequiresHumanApproval)
+            .OrderByDescending(row => row.ModeledCoveragePoints)
+            .ThenBy(row => row.OptionId, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+        if (sharedModule is not null)
+        {
+            return sharedModule.OptionId;
+        }
+
+        SystemicRootCauseRemediationLayerOption? resource = options
+            .Where(row => string.Equals(row.Layer, RemediationCausalLayerKind.Resource, StringComparison.Ordinal))
+            .OrderByDescending(row => row.ModeledCoveragePoints)
+            .ThenBy(row => row.OptionId, StringComparer.Ordinal)
+            .FirstOrDefault();
+
+        return resource?.OptionId;
+    }
+}

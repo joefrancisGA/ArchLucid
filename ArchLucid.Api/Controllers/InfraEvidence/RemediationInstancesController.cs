@@ -26,6 +26,7 @@ namespace ArchLucid.Api.Controllers.InfraEvidence;
 public sealed partial class RemediationInstancesController(
     IRemediationInstanceService instanceService,
     IRemediationInstanceQueryService queryService,
+    IDurableRemediationVerificationService durableRemediationVerificationService,
     IScopeContextProvider scopeProvider,
     IActorContext actorContext) : ControllerBase
 {

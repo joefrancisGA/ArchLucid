@@ -79,6 +79,8 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IArchitectureRunProvenanceService, ArchitectureRunProvenanceService>();
         services.AddScoped<IDeploymentConfigurationProvenanceQueryService, DeploymentConfigurationProvenanceQueryService>();
         services.AddScoped<ISystemicRootCauseCandidateQueryService, SystemicRootCauseCandidateQueryService>();
+        services.AddScoped<ISystemicRootCauseRemediationAdvisoryService, SystemicRootCauseRemediationAdvisoryService>();
+        services.AddScoped<ISystemicRootCauseRemediationPortfolioCompareService, SystemicRootCauseRemediationPortfolioCompareService>();
         services.AddScoped<IExportReplayService, ExportReplayService>();
         services.AddScoped<IArchitectureKnowledgeModelIntakeBuilder, ArchitectureKnowledgeModelIntakeBuilder>();
         services.AddScoped<IArchitectureSynthesisKernel, ArchitectureSynthesisKernel>();

@@ -193,6 +193,7 @@ public sealed class RemediationInstancesControllerTests
         return new RemediationInstancesController(
             instanceService ?? new Mock<IRemediationInstanceService>().Object,
             queryService ?? new Mock<IRemediationInstanceQueryService>().Object,
+            new DurableRemediationVerificationService(),
             scopeProvider.Object,
             actorContext.Object)
         {

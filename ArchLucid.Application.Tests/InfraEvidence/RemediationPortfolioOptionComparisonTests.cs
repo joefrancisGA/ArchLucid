@@ -117,4 +117,26 @@ public sealed class RemediationPortfolioOptionComparisonTests
 
     private static PortfolioOptionsComparison Compare(Fixture fixture, PortfolioPrerequisiteReceipt receipt) =>
         RemediationPortfolioOptionComparison.Compare(fixture.Pin, fixture.Graph, fixture.Request, Options, receipt, Now)!;
+
+    [Fact]
+    public void Verified_shared_module_preference_breaks_an_objective_tie()
+    {
+        var fixture = new Fixture(
+            [new("resource-a", Cost: 3, Disruption: 2), new("resource-b", Cost: 3, Disruption: 2), new("module", Cost: 3, Disruption: 2)],
+            [new("instance-a", 7, [["resource-a"], ["resource-b"], ["module"]]),
+             new("instance-b", 5, [["resource-b"], ["module"]])]);
+        PortfolioOption[] tied =
+        [
+            new("alpha-resource", RemediationCausalLayer.Resource, ["resource-a", "resource-b"]),
+            new("zzz-module", RemediationCausalLayer.SharedModule, ["module"]),
+        ];
+        var proof = Receipt(fixture);
+        var without = RemediationPortfolioOptionComparison.Compare(fixture.Pin, fixture.Graph, fixture.Request, tied, proof, Now)!;
+        var withPreference = RemediationPortfolioOptionComparison.Compare(
+            fixture.Pin, fixture.Graph, fixture.Request, tied, proof, Now, new VerifiedSharedModulePreference("zzz-module"))!;
+
+        Assert.Equal(12, without.BestReadyOption!.Plan!.ModeledCoveragePoints);
+        Assert.Equal("alpha-resource", without.BestReadyOption.OptionId);
+        Assert.Equal("zzz-module", withPreference.BestReadyOption!.OptionId);
+    }
 }
