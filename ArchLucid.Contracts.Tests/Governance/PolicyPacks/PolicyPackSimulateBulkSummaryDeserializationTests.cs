@@ -100,6 +100,13 @@ public sealed class PolicyPackSimulateBulkSummaryDeserializationTests
         restored.PolicyPackId.Should().Be(summary.PolicyPackId);
         restored.WouldBlockCommitCount.Should().Be(1);
         restored.Results.Should().HaveCount(2);
+
+        restored.Results[0].RunId.Should().Be("run-found");
+        restored.Results[0].Found.Should().BeTrue();
+        restored.Results[0].WouldBlockCommit.Should().BeTrue();
+
         restored.Results[1].RunId.Should().Be("run-missing");
+        restored.Results[1].Found.Should().BeFalse();
+        restored.Results[1].WouldBlockCommit.Should().BeNull();
     }
 }
