@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 67 | Aspects-gov-dashboard | `cursor/test-aspects-governance-dashboard-deser-577a` | `GovernanceDashboardSummary` omitted lists + token/change round-trip |
 
 ## Completed (merged / trunk)
 
