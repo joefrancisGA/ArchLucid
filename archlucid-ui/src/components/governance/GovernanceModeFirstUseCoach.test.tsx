@@ -22,6 +22,14 @@ describe("GovernanceModeFirstUseCoach (TB-2392)", () => {
     expect(screen.queryByTestId("governance-mode-first-use-coach")).not.toBeInTheDocument();
   });
 
+  it("hides the coach when teaching was previously dismissed in localStorage", () => {
+    window.localStorage.setItem(GOVERNANCE_MODE_TEACHING_DISMISS_KEY, "1");
+
+    render(<GovernanceModeFirstUseCoach enabled />);
+
+    expect(screen.queryByTestId("governance-mode-first-use-coach")).not.toBeInTheDocument();
+  });
+
   it("persists dismiss to localStorage", () => {
     render(<GovernanceModeFirstUseCoach enabled />);
 

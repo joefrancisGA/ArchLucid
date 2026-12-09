@@ -42,4 +42,39 @@ public sealed class ExaminationStateResolutionDeserializationTests
         result.Should().NotBeNull();
         result!.State.Should().Be(expected);
     }
+
+    [Fact]
+    public void Deserialize_null_reason_text_with_default_serializer_yields_empty_string()
+    {
+        const string json = """
+            {
+              "state": 1,
+              "reasonText": null
+            }
+            """;
+
+        ExaminationStateResolution? result =
+            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.State.Should().Be(PillarExaminationState.PartiallyExamined);
+        result.ReasonText.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_omitted_state_with_default_serializer_defaults_to_unavailable()
+    {
+        const string json = """
+            {
+              "reasonText": "No posture run linked"
+            }
+            """;
+
+        ExaminationStateResolution? result =
+            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.State.Should().Be(PillarExaminationState.Unavailable);
+        result.ReasonText.Should().Be("No posture run linked");
+    }
 }
