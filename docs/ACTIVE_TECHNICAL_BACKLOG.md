@@ -27,9 +27,11 @@
 
 - **Closed FND-195 for delivered replaceable-unit registry (2026-12-09):** Machine-readable [`replaceable-unit-registry.v1.json`](architecture/data/replaceable-unit-registry.v1.json) beside the OP-01 capability map, MODULAR_DEPLOYMENT_REVIEW cross-links, and `ReplaceableUnitRegistryContractTests` ([engineering closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md)). Production DI, Terraform, and SQL unchanged. Row removed from the active Medium 2.0 modular table.
 
+- **Closed FND-196 for delivered engineering scope (2026-12-09):** Three-capability boot proof without `AddAuthorityCapability` — `ValidateOnBuild` composition test, `GET /health/live` integration test, boot-proof-only DI adapters gated by `ArchLucid:Composition:AuthorityCapabilityOmitted`, CI `check_fnd196_capability_omission_boot.sh` (includes TB-2400 compile boundary) ([engineering closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
+
 - **Closed FND-199 for delivered engineering scope (2026-12-09):** Hosting-mode Terraform leaf declaration (`hosting-mode-terraform-leaves.v1.json`), plan guard in `apply-saas.ps1`, host binding fail-fast rules, and CI (`check_fnd199_hosting_mode_terraform_leaves.sh`; [engineering closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
 
-- **Proposed FND-196–FND-198 and gated FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195** and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-198** on open PR [#10501](https://github.com/joefrancisGA/ArchLucid/pull/10501). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+- **Proposed gated FND-197 and FND-198 follow-on (2026-12-09):** After **FND-195**, **FND-196**, and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-198** vendor-neutral ports on open PR [#10501](https://github.com/joefrancisGA/ArchLucid/pull/10501). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -756,13 +758,12 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
 
-#### 2.0 foundations — modular component replacement (2)
+#### 2.0 foundations — modular component replacement (1)
 
-Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. **FND-195** registry and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Ship **FND-196** next; **FND-198** on open PR [#10501](https://github.com/joefrancisGA/ArchLucid/pull/10501). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** registry, **FND-196** boot proof, and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-198** vendor-neutral ports on open PR [#10501](https://github.com/joefrancisGA/ArchLucid/pull/10501). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. The opt-in strict probe reproduces remaining boot failures without `AddAuthorityCapability`. Close when the real three-facade graph starts and passes health. TB-2400 still rejects a direct reference to `ArchLucid.Application.Runs`. No production Container App, Terraform worker, or second migrator. |
 | FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
 
 ### Low
