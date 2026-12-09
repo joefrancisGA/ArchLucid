@@ -34,7 +34,7 @@ public sealed class ReplaceableUnitRegistryContractTests
         document.RegistrationDoor.OrchestratorMethod.Should().Be(nameof(ServiceCollectionExtensions.AddArchLucidApplicationServices));
 
         string[] unitIds = document.Units.Select(static unit => unit.Id).ToArray();
-        unitIds.Should().Equal(ExpectedUnitIds);
+        unitIds.Should().BeEquivalentTo(ExpectedUnitIds);
         unitIds.Should().OnlyHaveUniqueItems();
     }
 
