@@ -22,7 +22,7 @@ class Fnd193EngineeringCloseoutSmokeTests(unittest.TestCase):
     def test_active_backlog_has_no_fnd193_table_row(self) -> None:
         text = ACTIVE.read_text(encoding="utf-8")
         self.assertIn("Closed FND-193", text, msg="missing ACTIVE closed-FND-193 changelog bullet")
-        row = re.search(r"^\|\s*FND-193\s*\|", text, re.MULTILINE)
+        row = re.search(r"^\|+\s*\**FND-193\**\s*\|", text, re.MULTILINE)
         self.assertIsNone(row, msg="FND-193 must not remain in the ACTIVE table after engineering closeout")
 
     def test_oracle_scope_covers_fnd190(self) -> None:
