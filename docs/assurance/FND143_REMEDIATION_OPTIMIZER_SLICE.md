@@ -21,7 +21,12 @@
 - `portfolioProposalBinding` on remediation advisory response; operational finding resolution via natural key `architecture.run.finding`.
 - Regressions: `SystemicRootCausePortfolioProposalBinderTests`.
 
+## Delivered in slice 3
+
+- `POST …/systemic-root-cause-remediation-advisory/portfolio-compare` — prerequisite receipt + reviewed graph binding compare with `VerifiedSharedModulePreference` from confirmed shared-module advisory recommendation.
+- `SystemicRootCauseRemediationPortfolioCompareService`.
+
 ## Next slices (ordered)
 
-1. Pareto frontier integration with operational prerequisite receipts and human approval gates.
-2. Signed reviewed capture attachment for custodian submission.
+1. Signed reviewed capture attachment for custodian submission.
+2. Automated action-id resolution from `portfolioProposalBinding` drafts.

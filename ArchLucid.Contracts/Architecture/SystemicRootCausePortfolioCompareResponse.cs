@@ -1,0 +1,40 @@
+using ArchLucid.Contracts.Serialization;
+
+namespace ArchLucid.Contracts.Architecture;
+
+public sealed class SystemicRootCausePortfolioCompareResponse
+{
+    private List<SystemicRootCausePortfolioOptionAssessment> options = [];
+
+    public List<SystemicRootCausePortfolioOptionAssessment> Options
+    {
+        get => options;
+        set => options = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    public string? BestReadyOptionId
+    {
+        get;
+        set;
+    }
+
+    public string? VerifiedSharedModulePreferenceOptionId
+    {
+        get;
+        set;
+    }
+
+    private List<string> advisoryGaps = [];
+
+    public List<string> AdvisoryGaps
+    {
+        get => advisoryGaps;
+        set => advisoryGaps = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    public bool AuthorizesExecution
+    {
+        get;
+        set;
+    }
+}

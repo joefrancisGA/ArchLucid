@@ -14,6 +14,10 @@
 - Persistent receipt ingestion from live rollout pipelines, recurrence-prevention binding, or automatic remediation closure.
 - Product-wide event-driven reassessment (**FND-144** remainder).
 
+## Delivered in slice 2
+
+- `durableMilestoneAdvisory` on remediation instance detail (`RemediationInstanceDurableMilestoneReader` over verification JSON + deployment proof readback).
+
 ## Next slices (ordered)
 
 1. Bind milestones to remediation instance verify flow and Terraform deployment trace (`TerraformDeploymentPropertyTrace`).

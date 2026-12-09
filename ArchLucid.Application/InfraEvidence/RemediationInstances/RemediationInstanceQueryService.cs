@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
@@ -154,6 +155,9 @@ public sealed class RemediationInstanceDetail
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public RemediationDeploymentProofReadback? DeploymentProof { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DurableRemediationInstanceMilestone? DurableMilestoneAdvisory { get; init; }
 
     public IReadOnlyList<VerifiedRemediationAssociationIdentifier> VerifiedRemediationAssociations
     {
@@ -324,12 +328,15 @@ public sealed class RemediationInstanceQueryService(
                 instance.PatternVersionId, recommendation, cancellationToken);
         }
 
+        RemediationDeploymentProofReadback? deploymentProof = inventory is null ? null :
+            await RemediationDeploymentProofReader.ReadAsync(inventory, scope, instance, cancellationToken);
+
         return new RemediationInstanceDetail
         {
             Instance = summary,
             TimingAdvisory = timing,
-            DeploymentProof = inventory is null ? null :
-                await RemediationDeploymentProofReader.ReadAsync(inventory, scope, instance, cancellationToken),
+            DeploymentProof = deploymentProof,
+            DurableMilestoneAdvisory = RemediationInstanceDurableMilestoneReader.TryRead(instance, deploymentProof),
             Finding = finding,
             ActiveMatch = activeMatch,
             Evidence = evidence
