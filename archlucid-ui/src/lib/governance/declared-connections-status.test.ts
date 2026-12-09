@@ -72,5 +72,20 @@ describe("declared-connections-status", () => {
 
   it("rejects past expiration values", () => {
     expect(isExpirationUtcInFuture("2020-01-01T00:00:00Z")).toBe(false);
+    expect(isExpirationUtcInFuture("invalid")).toBe(false);
+  });
+
+  it("marks Active rows inside the 14-day near-expiry window", () => {
+    const nowMs = Date.parse("2026-06-01T12:00:00Z");
+    const insideWindow = new Date(nowMs + 14 * 24 * 60 * 60 * 1000).toISOString();
+    const outsideWindow = new Date(nowMs + 15 * 24 * 60 * 60 * 1000).toISOString();
+
+    expect(
+      resolveDeclaredConnectionDisplayStatus({ ...baseRow, expirationUtc: insideWindow }, nowMs),
+    ).toBe("NearExpiry");
+    expect(
+      resolveDeclaredConnectionDisplayStatus({ ...baseRow, expirationUtc: outsideWindow }, nowMs),
+    ).toBe("Active");
+    expect(isExpirationUtcInFuture(outsideWindow, nowMs)).toBe(true);
   });
 });

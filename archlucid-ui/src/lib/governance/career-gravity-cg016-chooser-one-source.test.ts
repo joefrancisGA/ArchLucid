@@ -31,6 +31,7 @@ describe("CG-016 chooser one source of truth", () => {
       'from "@/components/workspace-mode/WorkingCareerRehearsalChooser"',
     );
     expect(reexport).not.toContain("export function WorkingCareerRehearsalChooser");
+    expect(reexport).not.toMatch(/function WorkingCareerRehearsalChooser\s*\(/);
 
     expect(findings).toContain(
       'from "@/components/governance/WorkingCareerRehearsalChooser"',

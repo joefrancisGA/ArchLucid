@@ -69,6 +69,11 @@ function expectCanonicalGovernanceApprovalHelpHandoff(source: string): void {
 
 describe("governance-approval-help-route (GO)", () => {
 
+  it("uses the canonical /help/governance-approval path", () => {
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).toBe("/help/governance-approval");
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).not.toContain("github.com");
+  });
+
   it("marks the specialty guide as noindex with honest metadata", () => {
 
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.robots).toEqual({ index: false, follow: false });
