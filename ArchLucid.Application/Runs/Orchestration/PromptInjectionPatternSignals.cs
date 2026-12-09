@@ -145,15 +145,7 @@ public static class PromptInjectionPatternSignals
         if (string.IsNullOrEmpty(text))
             return null;
 
-        string normalized = Normalize(text);
-
-        foreach (InjectionFamilyPattern family in InjectionFamilies)
-        {
-            if (family.Pattern.IsMatch(normalized))
-                return family.Id;
-        }
-
-        return null;
+        return TryGetFirstMatchedInjectionFamilyIdFromNormalized(Normalize(text));
     }
 
     /// <summary>Returns structured reasons when <paramref name="text" /> matches a blocked phrase or regex family.</summary>
@@ -169,16 +161,7 @@ public static class PromptInjectionPatternSignals
                          where normalized.Contains(phrase, StringComparison.Ordinal)
                          select string.Format(CultureInfo.InvariantCulture, "matches blocked phrase \"{0}\".", phrase));
 
-        string? familyId = null;
-
-        foreach (InjectionFamilyPattern family in InjectionFamilies)
-        {
-            if (!family.Pattern.IsMatch(normalized))
-                continue;
-
-            familyId = family.Id;
-            break;
-        }
+        string? familyId = TryGetFirstMatchedInjectionFamilyIdFromNormalized(normalized);
 
         if (familyId is not null)
         {
@@ -201,6 +184,17 @@ public static class PromptInjectionPatternSignals
             return;
 
         reasons.AddRange(Evaluate(text).Select(detail => string.Format(CultureInfo.InvariantCulture, "Field {0} {1}", fieldLabel, detail)));
+    }
+
+    private static string? TryGetFirstMatchedInjectionFamilyIdFromNormalized(string normalized)
+    {
+        foreach (InjectionFamilyPattern family in InjectionFamilies)
+        {
+            if (family.Pattern.IsMatch(normalized))
+                return family.Id;
+        }
+
+        return null;
     }
 
     /// <summary>
