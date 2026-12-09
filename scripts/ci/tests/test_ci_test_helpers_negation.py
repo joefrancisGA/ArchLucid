@@ -35,11 +35,12 @@ class CiTestHelpersNegationTests(unittest.TestCase):
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
-        padding = "x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)
-        text = f"{padding}Do not claim Anthropic certified."
+        padding = " " + ("x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)) + " "
+        text = f"Do not claim.{padding}Anthropic certified."
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)
         self.assertIsNotNone(match)
         self.assertFalse(is_negated_false_claim_before_match(text, match.start()))
+        self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
 
 
 if __name__ == "__main__":

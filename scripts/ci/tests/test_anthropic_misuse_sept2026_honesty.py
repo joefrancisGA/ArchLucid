@@ -68,6 +68,8 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
                 FALSE_ANTHROPIC_CLAIM_RE,
             )
         )
+
+    def test_false_anthropic_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match("Anthropic validated our safety program", FALSE_ANTHROPIC_CLAIM_RE)
         )

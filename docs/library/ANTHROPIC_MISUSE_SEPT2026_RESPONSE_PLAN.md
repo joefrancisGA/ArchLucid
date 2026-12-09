@@ -20,9 +20,9 @@
 - **Do not** merge OWASP or ATT&CK pack language into an Anthropic **endorsement** sentence.
 - **Do not** promise continuous monitoring of model prompts or outputs from inventory snapshots alone.
 
-## Owner vs Cursor
+## Owner vs Engineering
 
-| Work | Owner | Cursor / engineering |
+| Work | Owner | Engineering |
 | --- | --- | --- |
 | Provider abuse programs & customer contracts | Customer / vendor | Crosswalk + honesty tests |
 | Residual-risk procurement language | GTM / security | Plan + pin |
