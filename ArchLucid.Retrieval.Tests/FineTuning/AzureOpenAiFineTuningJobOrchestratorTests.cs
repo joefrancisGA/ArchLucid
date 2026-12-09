@@ -40,7 +40,7 @@ public sealed class AzureOpenAiFineTuningJobOrchestratorTests
 
         Func<Task<FineTunedModelRegistryEntry>> act = () => sut.SubmitJobAsync(
             Guid.NewGuid(),
-            "{\"messages\":[]}",
+            [new FineTuningTrainingRecord { SystemPrompt = "system", UserPrompt = "user", AssistantCompletion = "assistant" }],
             "gpt-4o-mini",
             CancellationToken.None);
 
