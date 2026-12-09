@@ -71,10 +71,11 @@ public sealed class EffectivePolicyPackSetDeserializationTests
         result!.TenantId.Should().Be(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
         result.WorkspaceId.Should().Be(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"));
         result.ProjectId.Should().Be(Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
-        result.Packs.Should().ContainSingle();
-        result.Packs[0].Name.Should().Be("Security baseline");
-        result.Packs[0].PackType.Should().Be("baseline");
-        result.Packs[0].ContentJson.Should().Be("{\"keys\":[]}");
-        result.Packs[0].QualityDimension.Should().BeNull();
+
+        var pack = result.Packs.Should().ContainSingle().Which;
+        pack.Name.Should().Be("Security baseline");
+        pack.PackType.Should().Be("baseline");
+        pack.ContentJson.Should().Be("{\"keys\":[]}");
+        pack.QualityDimension.Should().BeNull();
     }
 }
