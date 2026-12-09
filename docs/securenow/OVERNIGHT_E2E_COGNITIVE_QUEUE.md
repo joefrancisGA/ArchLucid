@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 79 | E2E-sn-waves-empty | *(pending push)* | `cursor/e2e-sn-waves-empty-mock-577a` |
+| 79 | E2E-sn-waves-empty | #10424 | `cursor/e2e-sn-waves-empty-mock-577a` |
 | 78 | Aspects-exam-elicitation | #10423 | `cursor/test-aspects-gov-examination-elicitation-deser-577a` |
 | 77 | Aspects-policy-pack-content | #10422 | `cursor/test-aspects-policy-pack-content-deser-577a` |
 | 76 | Aspects-effective-resolution | #10419 | `cursor/test-aspects-effective-gov-resolution-deser-577a` |
