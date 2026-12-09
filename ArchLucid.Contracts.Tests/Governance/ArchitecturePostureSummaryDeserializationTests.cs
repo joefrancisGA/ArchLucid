@@ -61,7 +61,7 @@ public sealed class ArchitecturePostureSummaryDeserializationTests
     }
 
     [Fact]
-    public void Deserialize_round_trips_headline_fields_and_pillar_rows()
+    public void Deserialize_headline_fields_and_pillar_rows_are_mapped()
     {
         const string json = """
             {
