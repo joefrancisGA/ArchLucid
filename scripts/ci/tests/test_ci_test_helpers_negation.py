@@ -11,7 +11,7 @@ try:
         first_non_negated_pattern_match,
         is_negated_false_claim_before_match,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         HONESTY_FALSE_CLAIM_LOOKBACK_CHARS,
         first_non_negated_pattern_match,

@@ -29,8 +29,10 @@ PATH_RANKING = REPO_ROOT / "docs/library/SECURENOW_PATH_RANKING.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 _COM_IDENTIFIER = (
-    rf"COM(?:\s*\(\s*2026\s*\)\s*(?:/\s*)?577"
-    rf"|{_FALSE_CLAIM_SEPARATOR}2026{_FALSE_CLAIM_SEPARATOR}577)"
+    r"COM(?:"
+    rf"\s*\(\s*2026\s*\)(?:{_FALSE_CLAIM_SEPARATOR})?577"
+    rf"|{_FALSE_CLAIM_SEPARATOR}2026(?:{_FALSE_CLAIM_SEPARATOR}|/\s*)577"
+    r")"
 )
 FALSE_EU_COMMISSION_CLAIM_RE = re.compile(
     rf"\b(?:European{_FALSE_CLAIM_SEPARATOR}Commission|EU{_FALSE_CLAIM_SEPARATOR}Action{_FALSE_CLAIM_SEPARATOR}Plan|{_COM_IDENTIFIER})"
@@ -107,6 +109,9 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
     def test_com_identifier_requires_577_in_com_variants(self) -> None:
         self.assertIsNone(FALSE_EU_COMMISSION_CLAIM_RE.search("COM(2026) compliant procurement narrative"))
         self.assertIsNone(FALSE_EU_COMMISSION_CLAIM_RE.search("COM 2026 compliant without dossier number"))
+        self.assertIsNone(
+            FALSE_EU_COMMISSION_CLAIM_RE.search("Calendar year 2026 577 compliant rollout narrative.")
+        )
 
     def test_theme_pin_lists_five_action_plan_themes(self) -> None:
         self.assertTrue(PIN.is_file())
