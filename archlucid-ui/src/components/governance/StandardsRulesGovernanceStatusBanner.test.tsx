@@ -36,6 +36,15 @@ describe("StandardsRulesGovernanceStatusBanner", () => {
     expect(screen.getByRole("link", { name: "View finalized review record" })).toHaveClass("text-[13px]");
     expect(screen.getByRole("link", { name: "View evidence trail" })).toHaveClass("text-[13px]");
     expect(screen.getByRole("link", { name: "View audit trail" })).toHaveClass("text-[13px]");
+    expect(screen.getByRole("link", { name: "View finalized review record" })).toHaveAttribute(
+      "href",
+      sampleHrefs.sealedRecordHref,
+    );
+    expect(screen.getByRole("link", { name: "View evidence trail" })).toHaveAttribute(
+      "href",
+      sampleHrefs.evidenceTrailHref,
+    );
+    expect(screen.getByRole("link", { name: "View audit trail" })).toHaveAttribute("href", sampleHrefs.auditTrailHref);
     expect(screen.queryByText(/→/)).not.toBeInTheDocument();
   });
 });

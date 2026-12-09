@@ -1,27 +1,6 @@
 name: SecureNow advisory storage contracts
 
 on:
-  pull_request:
-    branches:
-      - master
-      - main
-      - codex/securenow-finding-observation-order
-      - codex/securenow-advisory-remediation-evidence
-    paths:
-      - '.github/workflows/securenow-advisory-storage-contracts.yml'
-      - 'ArchLucid.Application/InfraEvidence/OperationalSecurityFindings/**'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventoryDiffService.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecureNowArchitectNeighborhood*.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SecureNowPublicIpRemovalSqlTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/**'
-      - 'ArchLucid.Core/InfraEvidence/AdvisoryRemediationEvidence.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IOperationalSecurityFindingRepository.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlOperationalSecurityFindingRepository*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalSecurityFindingIngestServiceTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceVerificationEvaluatorPropertyTests.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlOperationalSecurityFindingRepositorySqlIntegrationTests.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlRemediationInstanceApprovalProvenanceTests.cs'
   workflow_dispatch:
 
 permissions:

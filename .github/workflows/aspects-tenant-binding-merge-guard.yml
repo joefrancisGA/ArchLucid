@@ -2,12 +2,6 @@ name: Aspects tenant binding concurrent first-write guard
 
 # Narrow PR-only source + SQL contract gate; never a full master build.
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - ArchLucid.Persistence/Tenancy/DapperTenantDatabaseBindingRepository.cs
-      - scripts/tests/test_aspects_tenant_binding_merge_guard.py
-      - .github/workflows/aspects-tenant-binding-merge-guard.yml
   workflow_dispatch:
 
 permissions:

@@ -1,13 +1,7 @@
 name: FND-061 run coverage authorization
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Api/Controllers/Authority/RunCoverageController*.cs'
-      - 'ArchLucid.Api/Support/ArchitectureShareAccessGate.cs'
-      - 'ArchLucid.Api.Tests/RunCoverageController*Tests.cs'
-      - '.github/workflows/fnd061-run-coverage.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

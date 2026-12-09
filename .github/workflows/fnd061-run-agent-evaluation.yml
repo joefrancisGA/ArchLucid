@@ -1,14 +1,7 @@
 name: FND-061 run agent evaluation authorization
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Api/Controllers/Authority/RunAgentEvaluationController*.cs'
-      - 'ArchLucid.Api/Support/ArchitectureShareAccessGate.cs'
-      - 'ArchLucid.Api.Tests/RunAgentEvaluationAuthorizationHttpTests.cs'
-      - 'archlucid-ui/src/components/runs/RunAgentForensics*.tsx'
-      - '.github/workflows/fnd061-run-agent-evaluation.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

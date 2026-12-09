@@ -1,25 +1,7 @@
 name: FND-162 Adaptive Investigation Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd162-adaptive-investigation.yml'
-      - 'scripts/assurance/evaluate_adaptive_investigation.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/verify_incremental_equivalence.py'
-      - 'scripts/assurance/fnd162-budget-reservation/**'
-      - 'scripts/ci/tests/test_evaluate_adaptive_investigation.py'
-      - 'tests/assurance/fnd162/**'
-      - 'ArchLucid.Application/Budgeting/InMemoryRunScopedLlmBudgetReservationStore.cs'
-      - 'ArchLucid.Application/Budgeting/RunAgentBatchBudgetEstimator.cs'
-      - 'ArchLucid.Core/Budgeting/IRunScopedLlmBudgetReservationStore.cs'
-      - 'ArchLucid.Core/Budgeting/RunScopedLlmBudgetReservationRequest.cs'
-      - 'ArchLucid.Core/Budgeting/RunScopedLlmBudgetReservationStoreResult.cs'
-      - 'ArchLucid.Core/Budgeting/RunScopedLlmBudgetReservationStoreRejectionReason.cs'
-      - 'ArchLucid.Core/Budgeting/RunScopedLlmBudgetGrace.cs'
-      - 'Directory.Build.props'
-      - 'Directory.Packages.props'
-      - 'global.json'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

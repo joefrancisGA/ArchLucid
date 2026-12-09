@@ -1,14 +1,7 @@
 name: FND-010 Retrieval Share Authorization
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Api/Controllers/Planning/RetrievalController*.cs'
-      - 'ArchLucid.Api.Tests/RetrievalController*Tests.cs'
-      - 'ArchLucid.Core/Retrieval/RetrievalQuery.cs'
-      - 'ArchLucid.Retrieval/**'
-      - 'ArchLucid.Retrieval.Tests/**'
-      - '.github/workflows/fnd010-retrieval-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

@@ -16,7 +16,7 @@ public sealed class RemediationPortfolioImpactEvaluator(TimeProvider timeProvide
 
     public PortfolioImpactResult Evaluate(PortfolioImpactPin authorizedPin, RemediationPortfolioGraph graph,
         PortfolioImpactCapture capture, PortfolioImpactPlan plan, PortfolioImpactLimits limits,
-        CancellationToken cancellationToken = default)
+        RemediationPortfolioSecondOrderReview? secondOrder = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(authorizedPin);
         ArgumentNullException.ThrowIfNull(graph);
@@ -92,7 +92,7 @@ public sealed class RemediationPortfolioImpactEvaluator(TimeProvider timeProvide
             var fullBaseline = PortfolioImpactObservations.Full(source, original, work);
             var fullProposed = PortfolioImpactObservations.Full(proposed, patched, work);
             work.Spend(0);
-            return Reconcile(graph, source, baselineHash, proposedHash, planHash, baseline, incremental, fullBaseline, fullProposed, work);
+            return Reconcile(graph, source, baselineHash, proposedHash, planHash, baseline, incremental, fullBaseline, fullProposed, work, secondOrder);
         }
         catch (PortfolioImpactStoppedException stopped)
         {
@@ -103,7 +103,8 @@ public sealed class RemediationPortfolioImpactEvaluator(TimeProvider timeProvide
     internal static PortfolioImpactResult Reconcile(RemediationPortfolioGraph graph, PortfolioImpactCapture source, string baselineHash,
         string proposedHash, string planHash, IReadOnlyDictionary<string, PortfolioExposureState> baseline,
         IReadOnlyDictionary<string, PortfolioExposureState> proposed, IReadOnlyDictionary<string, PortfolioExposureState> fullBaseline,
-        IReadOnlyDictionary<string, PortfolioExposureState> fullProposed, PortfolioImpactWork work)
+        IReadOnlyDictionary<string, PortfolioExposureState> fullProposed, PortfolioImpactWork work,
+        RemediationPortfolioSecondOrderReview? secondOrder = null)
     {
         work.Spend(baseline.Count + proposed.Count);
         if (!PortfolioImpactObservations.Agree(baseline, fullBaseline) || !PortfolioImpactObservations.Agree(proposed, fullProposed))
@@ -134,9 +135,25 @@ public sealed class RemediationPortfolioImpactEvaluator(TimeProvider timeProvide
             results.Add(impact);
         }
 
+        bool secondOrderBlocks = false;
+        if (secondOrder is not null)
+        {
+            work.Spend();
+            IReadOnlyList<PortfolioIssue> secondOrderIssues = RemediationPortfolioSecondOrderSafety.Evaluate(secondOrder);
+            issues.AddRange(secondOrderIssues);
+            secondOrderBlocks = secondOrderIssues.Any(static issue =>
+                string.Equals(issue.Reason, "second_order_operational_blocked", StringComparison.Ordinal));
+        }
+
         work.Spend(0);
-        return new(Version, issues.Count == 0 ? PortfolioImpactStatus.Modeled : PortfolioImpactStatus.IncompleteCoverage,
-            baselineHash, proposedHash, planHash, true, RemediationPortfolioGraph.Freeze(results),
+        PortfolioImpactStatus status = issues.Count == 0 ? PortfolioImpactStatus.Modeled : PortfolioImpactStatus.IncompleteCoverage;
+
+        if (secondOrderBlocks)
+        {
+            status = PortfolioImpactStatus.InfeasiblePlan;
+        }
+
+        return new(Version, status, baselineHash, proposedHash, planHash, true, RemediationPortfolioGraph.Freeze(results),
             RemediationPortfolioGraph.SortIssues(issues), work.Used);
     }
 

@@ -78,6 +78,8 @@ Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The own
 
 **Requirement:** Preserve deliberate cost controls; define validated explicit base/head inputs for an authorized differential run or reuse an existing scoped Mutation Aspects workflow instead. Confirm source revisions and baseline test health, nonzero test execution, scoped report provenance, completion status and actual mutation coverage. Keep broad mutation scheduled and critical-kernel work bounded by existing budget; reconcile documentation and actual ten-target baseline/config inventory without silently changing thresholds. Do not re-enable broad per-PR mutation or dispatch comprehensive master CI without owner approval.
 
+**Engineering (FND-169 closed 2026-12-09):** [`FND169_ENGINEERING_CLOSEOUT.md`](../assurance/FND169_ENGINEERING_CLOSEOUT.md) — manual `stryker-pr.yml` dispatch inputs, planner verification, scheduled/`FULL_MATRIX`/baseline parity tests, doc ten-target reconcile. Audit finding text above remains the historical 2026-12-03 observation; ACTIVE row removed.
+
 ### TG-AUD-08 — High: risk-adjusted verification evidence and integration review
 
 **Gap:** The governance workflow already calls for impact-based tests and independent review, but a common machine-readable proof of relevant test execution and integrated-revision evidence was not established.

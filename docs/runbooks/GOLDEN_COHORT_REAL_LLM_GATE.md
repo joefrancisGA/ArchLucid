@@ -6,7 +6,7 @@
 
 ## 1. What this gate does
 
-[`golden-cohort-nightly.yml`](../../.github/workflows/golden-cohort-nightly.yml) includes:
+[`ci.yml`](../../.github/workflows/ci.yml) runs **`cohort-real-llm-gate`** on every CI event so the required check name stays on the pull request. [`golden-cohort-nightly.yml`](../../.github/workflows/golden-cohort-nightly.yml) runs the same job on its schedule, plus:
 
 | Job | Purpose |
 |-----|---------|

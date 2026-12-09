@@ -12,11 +12,18 @@ namespace ArchLucid.Api.Tests;
 [Trait("Suite", "Core")]
 public sealed class TenantTrialLinkEntraEndpointTests
 {
+    private const string SqlExplicitUnavailable =
+        "Tenant link-entra endpoint test requires SQL integration env (ARCHLUCID_API_TEST_SQL or ARCHLUCID_SQL_TEST).";
+
     private const string EndpointPath = "/v1/tenant/link-entra";
 
     [SkippableFact]
     public async Task Post_WithReaderRole_Returns403_BecauseAdminAuthorityIsRequired()
     {
+        Skip.IfNot(
+            Security.AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(),
+            SqlExplicitUnavailable);
+
         await using ReaderRoleArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         IntegrationTestBase.WireDefaultSqlIntegrationScopeHeaders(client);

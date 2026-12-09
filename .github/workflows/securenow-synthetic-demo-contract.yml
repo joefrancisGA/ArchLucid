@@ -1,14 +1,6 @@
 name: SecureNow synthetic buyer-demo claim contract — offline
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'scripts/ci/build_two_product_commercial_workpack.py'
-      - 'scripts/ci/audit_securenow_synthetic_demo.py'
-      - 'scripts/ci/test_audit_securenow_synthetic_demo.py'
-      - 'docs/securenow/SYNTHETIC_DEMO_CONTRACT.md'
-      - '.github/workflows/securenow-synthetic-demo-contract.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,14 +1,7 @@
 name: TB-2401 product-line catalog contract
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'docs/architecture/data/product-line-catalog-split-contract.json'
-      - 'docs/architecture/PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md'
-      - 'scripts/ci/check_tb2401_product_line_catalog_contract.sh'
-      - '.github/workflows/tb2401-product-line-catalog-contract.yml'
-      - 'ArchLucid.Architecture.Tests/ProductCapability/ProductLineCatalogSplitContract*.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

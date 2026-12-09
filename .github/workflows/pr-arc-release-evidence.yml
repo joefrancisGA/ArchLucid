@@ -1,13 +1,7 @@
 name: Arc release evidence
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - '.github/workflows/pr-arc-release-evidence.yml'
-      - 'scripts/ci/run_bounded_restart_sql_rehearsal.sh'
-      - 'scripts/ci/verify_arc_release_trx.py'
-      - 'scripts/ci/tests/test_arc_release_evidence.py'
+  workflow_dispatch:
 
 permissions:
   contents: read

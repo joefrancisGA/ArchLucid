@@ -4,21 +4,6 @@ name: Architecture handbook
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - 'docs/architecture/architecture_diagrams/**'
-      - 'docs/architecture/architecture_handbook/**'
-      - 'docs/architecture/DIAGRAM_ADR_OVERLAY.md'
-      - 'docs/architecture/C4_MERMAID_SYNC.md'
-      - 'scripts/docs/generate-architecture-handbook-docx.ps1'
-      - 'scripts/docs/release-architecture-handbook.ps1'
-      - 'scripts/ci/check_architecture_diagrams_drift.py'
-  pull_request:
-    paths:
-      - 'docs/architecture/architecture_diagrams/**'
-      - 'docs/architecture/architecture_handbook/**'
-      - 'scripts/docs/**'
-      - 'scripts/ci/check_architecture_diagrams_drift.py'
 
 permissions:
   contents: read

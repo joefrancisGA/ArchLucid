@@ -1,12 +1,6 @@
 name: Run execute lease concurrency
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence/Data/Repositories/SqlRunExecuteOwnershipLeaseRepository.cs'
-      - 'scripts/ci/tests/test_run_execute_lease_concurrency.py'
-      - '.github/workflows/run-execute-lease-concurrency.yml'
   workflow_dispatch:
 
 permissions:

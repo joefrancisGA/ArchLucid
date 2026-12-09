@@ -26,6 +26,19 @@ describe("FindingDispositionRecordCorrectionControl (WA-11)", () => {
     expect(screen.getByTestId("finding-disposition-record-correction")).toBeInTheDocument();
   });
 
+  it("renders nothing when no disposition was recorded", () => {
+    const { container } = render(
+      <FindingDispositionRecordCorrectionControl
+        findingId="finding-1"
+        runId="run-1"
+        hasRecordedDisposition={false}
+      />,
+    );
+
+    expect(container).toBeEmptyDOMElement();
+    expect(screen.queryByTestId("finding-disposition-record-correction")).not.toBeInTheDocument();
+  });
+
   it("keeps record correction available after the undo window on the success callout", () => {
     render(
       <ReversibleMutationSuccessCallout

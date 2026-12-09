@@ -27,5 +27,7 @@ describe("RiskExceptionsNextReviewFooter", () => {
       "href",
       "/governance/exceptions?runId=run-2",
     );
+    expect(screen.getByText("Q2 review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open next exceptions" })).toBeInTheDocument();
   });
 });

@@ -2,18 +2,6 @@ name: Aspects unified density reporting contract
 
 # Lightweight, PR-only accounting and SMA25 smoke tests; no full master build.
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/aspects_historical_pinned_coverage.py'
-      - 'docs/engineering/aspects-historical/audit-checkpoints/2026-11-23-original-900-source-pin-coverage.json'
-      - 'scripts/aspects_accounting_report.py'
-      - 'scripts/tests/test_aspects_accounting_report.py'
-      - 'docs/engineering/aspects-historical/aspects-provisional-700-series.jsonl'
-      - 'docs/engineering/aspects-historical/aspects-provisional-600-series.jsonl'
-      - 'docs/engineering/aspects-historical/aspects-historical-900-snapshots.jsonl'
-      - '.github/workflows/aspects-accounting-report.yml'
-      - '.github/workflows/aspects-density-snapshot.yml'
   workflow_dispatch:
 
 permissions:

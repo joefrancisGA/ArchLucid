@@ -139,6 +139,7 @@ import {
   type RemediationInstanceDetail,
   type RemediationInstanceSummary,
   type RemediationPortfolioAdvisory,
+  type RemediationSecondOrderPlanningAdvisory,
   type RemediationWorkbenchColumn,
 } from "@/lib/infra-evidence/infra-evidence-remediation-types";
 import {
@@ -381,6 +382,8 @@ export function RemediationWorkbenchClient() {
   const [summaryRemediatedWeek, setSummaryRemediatedWeek] = useState(0);
   const [summaryBlocked, setSummaryBlocked] = useState(0);
   const [portfolioAdvisory, setPortfolioAdvisory] = useState<RemediationPortfolioAdvisory | null>(null);
+  const [secondOrderPlanningAdvisory, setSecondOrderPlanningAdvisory] =
+    useState<RemediationSecondOrderPlanningAdvisory | null>(null);
   const [rankedFindings, setRankedFindings] = useState<Array<{ findingId: string; explanationSummary: string }>>([]);
   const [wavePlanner, setWavePlanner] = useState<Array<{ waveId: string; name: string; memberCount: number; targetSize: number | null }>>([]);
   const [findingIdInput, setFindingIdInput] = useState(urlFindingId);
@@ -495,6 +498,7 @@ export function RemediationWorkbenchClient() {
     setLoading(true);
     setLoadError(null);
     setPortfolioAdvisory(null);
+    setSecondOrderPlanningAdvisory(null);
 
     try {
       const [instanceRows, summary, prioritized, waveRows, snapshotResponse] = await Promise.all([
@@ -517,6 +521,7 @@ export function RemediationWorkbenchClient() {
       setSummaryRemediatedWeek(summary.factoryMetrics.remediatedThisWeek);
       setSummaryBlocked(summary.factoryMetrics.businessBlockedCount);
       setPortfolioAdvisory(summary.portfolioAdvisory ?? null);
+      setSecondOrderPlanningAdvisory(summary.secondOrderPlanningAdvisory ?? null);
       setRankedFindings(
         prioritized.map((row) => ({
           findingId: row.findingId,
@@ -796,8 +801,18 @@ export function RemediationWorkbenchClient() {
       findingIdInput,
       selectedWaveId,
       selectedSnapshotId,
+      secondOrderBlocksApproval: secondOrderPlanningAdvisory?.blocksApproval === true,
+      secondOrderVerdict: secondOrderPlanningAdvisory?.verdict ?? null,
     }),
-    [actionBusy, findingIdInput, selectedSnapshotId, selectedStatus, selectedWaveId, transitionsBlocked],
+    [
+      actionBusy,
+      findingIdInput,
+      secondOrderPlanningAdvisory,
+      selectedSnapshotId,
+      selectedStatus,
+      selectedWaveId,
+      transitionsBlocked,
+    ],
   );
 
   const createBlockedReason = remediationLifecycleActionBlockedReason("create", lifecycleBlockedContext);
@@ -1169,6 +1184,31 @@ export function RemediationWorkbenchClient() {
           <p className={OPERATOR_TYPOGRAPHY.sectionTitle}>{summaryBlocked}</p>
         </div>
       </section>
+
+      {secondOrderPlanningAdvisory && secondOrderPlanningAdvisory.verdict !== "not_reviewed" ? (
+        <section className={cnCard} aria-label="Second-order operational planning advisory">
+          <h2 className={OPERATOR_TYPOGRAPHY.sectionTitle}>Second-order operational risk</h2>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>
+            Reviewed contingency planning only. This does not approve or execute remediation.
+          </p>
+          <p>
+            {secondOrderPlanningAdvisory.verdict === "eligible"
+              ? "Modeled second-order checks passed within the reviewed evidence."
+              : secondOrderPlanningAdvisory.verdict === "blocked"
+                ? "Approval is blocked: correlated contingency failure exceeds reviewed operational bounds."
+                : secondOrderPlanningAdvisory.verdict === "hold"
+                  ? "Approval is on hold until second-order evidence gaps are resolved."
+                  : "Second-order operational review is inconclusive within the reviewed model."}
+          </p>
+          {secondOrderPlanningAdvisory.reasons.length ? (
+            <ul className="list-disc pl-5" aria-label="Second-order review reasons">
+              {secondOrderPlanningAdvisory.reasons.map((reason, index) => (
+                <li key={`${index}:${reason}`}>{reason}</li>
+              ))}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
 
       {portfolioAdvisory ? (
         <section className={cnCard} aria-label="Portfolio planning advisory">
