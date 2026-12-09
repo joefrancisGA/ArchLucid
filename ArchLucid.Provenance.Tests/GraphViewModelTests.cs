@@ -37,7 +37,7 @@ public sealed class GraphViewModelTests
     }
 
     [Fact]
-    public void GraphNodesPageResponse_Preserves_paging_metadata_and_collections()
+    public void GraphNodesPageResponse_Preserves_Paging_Metadata_And_Collections()
     {
         GraphNodesPageResponse sut = new()
         {
