@@ -106,12 +106,17 @@ def main() -> None:
     ledger = read_records(ledger_path)
     appended = 0
 
-    for item in batch:
+    # Resolve all baseline:path entries in a single git invocation to avoid
+    # spawning a subprocess per batch item.
+    specs = [f"{args.baseline}:{item['path']}" for item in batch]
+    blob_lines = subprocess.check_output(
+        ["git", "-C", str(REPO), "rev-parse", *specs],
+        text=True,
+    ).splitlines()
+
+    for i, item in enumerate(batch):
         path = item["path"]
-        blob = subprocess.check_output(
-            ["git", "-C", str(REPO), "rev-parse", f"{args.baseline}:{path}"],
-            text=True,
-        ).strip()
+        blob = blob_lines[i].strip()
         spans = item.get("spans")
 
         if spans is None:
