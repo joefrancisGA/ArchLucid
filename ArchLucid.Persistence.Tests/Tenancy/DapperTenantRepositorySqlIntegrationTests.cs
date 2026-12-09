@@ -26,7 +26,8 @@ public sealed class DapperTenantRepositorySqlIntegrationTests(SqlServerPersisten
 
         Func<Task> act = async () => await sut.GetBySlugAsync("   ", CancellationToken.None);
 
-        (await act.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("slug");
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithParameterName("slug");
     }
 
     [SkippableFact]
@@ -39,7 +40,8 @@ public sealed class DapperTenantRepositorySqlIntegrationTests(SqlServerPersisten
 
         Func<Task> act = async () => await sut.GetBySlugAsync(string.Empty, CancellationToken.None);
 
-        (await act.Should().ThrowAsync<ArgumentException>()).Which.ParamName.Should().Be("slug");
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithParameterName("slug");
     }
 
     [SkippableFact]
