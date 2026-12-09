@@ -34,7 +34,12 @@
 
 - `GET …/systemic-remediation-assurance-receipt/harness-wire?suiteSha256=&releaseSha=` exports FND-145 compare input JSON (architecture-run scope; compare vs synthetic worlds expected to block).
 
+## Delivered in slice 7
+
+- `SystemicRemediationSyntheticReceiptEvaluator` — C# test producer from harness **request** JSON only (parity with `test_evaluate_systemic_remediation.project_candidate`).
+- `scripts/assurance/fnd145-systemic-receipt/` stdin producer (`ArchLucidSystemicRemediationReceipt`) for offline `compare` wiring alongside Python producers.
+
 ## Next slices (ordered)
 
 1. Full SecureNow independent read-model receipt (not ArchLucid projection).
-2. Product receipt producer parity with `test_evaluate_systemic_remediation.project_candidate` for both products.
+2. End-to-end `evaluate_systemic_remediation.py compare` against both .NET and Python receipts on every synthetic world (full digest parity, not spot checks).
