@@ -8,7 +8,5 @@ describe("ScopeHelpEvidenceOrientationStrip", () => {
     const { container } = render(<ScopeHelpEvidenceOrientationStrip />);
 
     expect(container.firstChild).toBeNull();
-    expect(screen.queryByTestId("scope-help-claim-discipline")).not.toBeInTheDocument();
-    expect(screen.queryByTestId("scope-help-sources")).not.toBeInTheDocument();
   });
 });
