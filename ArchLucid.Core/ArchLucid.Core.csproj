@@ -27,6 +27,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="AzureExtractor\InventoryFloor\fnd189-promised-key-index.json"
+                      LogicalName="ArchLucid.Core.AzureExtractor.InventoryFloor.fnd189-promised-key-index.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="ArchLucid.AgentRuntime" />
     <InternalsVisibleTo Include="ArchLucid.AgentRuntime.Tests" />
     <InternalsVisibleTo Include="ArchLucid.Api.Tests" />

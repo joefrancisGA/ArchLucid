@@ -12,6 +12,7 @@ describe("risk-exceptions-page-copy buyer page chrome", () => {
   it("uses buyer subtitle only in polished shell", () => {
     expect(riskExceptionsPageSubtitle(true)).toBe(RISK_EXCEPTIONS_PAGE_SUBTITLE_BUYER);
     expect(riskExceptionsPageSubtitle(false)).toBe(RISK_EXCEPTIONS_PAGE_SUBTITLE);
+    expect(RISK_EXCEPTIONS_PAGE_SUBTITLE_BUYER).not.toBe(RISK_EXCEPTIONS_PAGE_SUBTITLE);
   });
 
   it("keeps claim heading register-first", () => {
