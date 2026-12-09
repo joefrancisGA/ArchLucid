@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 71 | Aspects-risk-register | `cursor/test-aspects-risk-register-deser-577a` | Risk register response/list-options/bundle `ContractJson.Default` boundaries |
 
 ## Completed (merged / trunk)
 
