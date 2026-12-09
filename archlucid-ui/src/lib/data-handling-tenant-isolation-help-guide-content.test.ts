@@ -20,6 +20,8 @@ describe("data-handling-tenant-isolation-help-guide-content", () => {
     expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PAGE_TITLE).toBe("Data handling and tenant isolation");
     expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_ACTIONS.openTrustCenter.href).toBe("/trust");
     expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_ACTIONS.openAuditTrail.href).toBe("/governance/audit");
+    expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_ACTIONS.openTrustCenter.label.length).toBeGreaterThan(0);
+    expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_ACTIONS.openAuditTrail.label.length).toBeGreaterThan(0);
   });
 
   it("aligns registry, help center, and markdown H1 titles", () => {
