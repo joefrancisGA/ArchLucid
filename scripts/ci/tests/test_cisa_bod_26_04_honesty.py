@@ -103,6 +103,9 @@ class CisaBod2604HonestyTests(unittest.TestCase):
                 "Known exploitation | — | Unmapped at path rank | later BOD 26-04 compliant rollout.",
             ),
         )
+        self.assertIsNotNone(
+            _first_false_bod_claim("Path rank | Unmapped: BOD 26-04 compliant rollout."),
+        )
 
     def test_verify_triage_pin_lists_five_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -140,6 +143,9 @@ class CisaBod2604HonestyTests(unittest.TestCase):
     def test_h2_index_links_cisa_bod_implementation_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", h2_text)
+        self.assertNotIn("=======", h2_text)
+        self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md", h2_text)
         self.assertIn("cisa-bod-26-04-verify-triage-pin.json", h2_text)
 
