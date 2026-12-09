@@ -534,6 +534,7 @@ public sealed class RunQueryControllerTests
             Mock.Of<IDeploymentConfigurationProvenanceQueryService>(),
             Mock.Of<ISystemicRootCauseCandidateQueryService>(),
             Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ArchLucid.Application.InfraEvidence.RemediationInstances.IDurableRemediationCoverageApplicationService>(),
             Mock.Of<ISystemicRootCauseDurableRemediationQueryService>(),
             traceabilityExport ?? Mock.Of<ITraceabilityBundleExportApplicationService>(),
             Mock.Of<IAuthorityQueryService>(),
