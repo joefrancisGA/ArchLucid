@@ -25,13 +25,24 @@ def join_honesty_corpus(*parts: str) -> str:
     return "\n\n".join(parts)
 
 
+def normalize_honesty_negation_prefix(prefix: str) -> str:
+    """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
+    normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
+    normalized = normalized.replace(">", " ")
+    normalized = re.sub(r"\s+", " ", normalized)
+
+    return normalized.rstrip()
+
+
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
     prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
 
     if not prefix:
         return False
 
-    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(prefix) is not None
+    normalized_prefix = normalize_honesty_negation_prefix(prefix)
+
+    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
 
 
 def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:

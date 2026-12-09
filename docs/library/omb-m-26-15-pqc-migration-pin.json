@@ -16,7 +16,7 @@
     {
       "id": "cryptography-inventory-in-review",
       "ombTheme": "Agencies must know where public-key cryptography is used",
-      "archlucidPosture": "Committed manifests, diagrams, and TLS/certificate references in intake become citeable inventory rows — not a live CMDB or passive network scan."
+      "archlucidPosture": "Committed manifests, diagrams, and TLS/certificate references in intake become citable inventory rows — not a live CMDB or passive network scan."
     },
     {
       "id": "algorithm-agility",

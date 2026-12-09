@@ -7,7 +7,10 @@ import re
 import unittest
 from pathlib import Path
 
-from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+try:
+    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+except ImportError:
+    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
@@ -22,7 +25,7 @@ FALSE_OMB_PQC_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 FALSE_PQC_COMPLIANCE_ENGINE_RE = re.compile(
-    r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+(?:PQC|post[\s-]quantum)\s+",
+    r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+(?:PQC|post[\s-]quantum)\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -54,6 +57,15 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim OMB M-26-15 compliant without inventory evidence.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ArchLucid files federal PQC.", FALSE_PQC_COMPLIANCE_ENGINE_RE)
+        )
 
     def test_pin_lists_five_pqc_migration_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -62,7 +74,15 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         themes = document.get("themes")
         self.assertIsInstance(themes, list)
         self.assertEqual(len(themes), 5)
-        self.assertEqual(tuple(item["id"] for item in themes), EXPECTED_THEME_IDS)
+        theme_ids: list[str] = []
+        for index, item in enumerate(themes):
+            self.assertIsInstance(item, dict, f"themes[{index}] must be an object")
+            theme_id = item.get("id")
+            self.assertIsInstance(theme_id, str, f"themes[{index}] must include id string")
+            self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
+            theme_ids.append(theme_id)
+
+        self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(SCOPE_NOT_OMB_CONFORMITY, scope.lower())
         self.assertIn(PIN_SCOPE_NOT_FULL_DISCOVERY, scope.lower())
