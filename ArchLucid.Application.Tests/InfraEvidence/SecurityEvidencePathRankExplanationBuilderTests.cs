@@ -10,6 +10,15 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 [Trait("Suite", "Application")]
 public sealed class SecurityEvidencePathRankExplanationBuilderTests
 {
+    private static readonly string[] PinnedMitreAttackV20AiTechniqueIds =
+    [
+        "T1698",
+        "T1699",
+        "T1700",
+        "T1608.007",
+        "T1685.007",
+    ];
+
     [Fact]
     public void BuildDimensionProse_includes_defender_posture_band_in_blast_radius_prose()
     {
@@ -112,8 +121,11 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
                 prose.ConfidenceBand,
             ]);
 
-        searchable.Should().NotContain("T1699");
-        searchable.Should().NotContain("T1700");
+        foreach (string techniqueId in PinnedMitreAttackV20AiTechniqueIds)
+        {
+            searchable.Should().NotContain(techniqueId, because: "path rank is not ATT&CK labeling");
+        }
+
         searchable.Should().NotContain("MITRE", because: "path rank is not ATT&CK labeling");
         searchable.Should().NotContain("ATT&CK", because: "path rank is not ATT&CK labeling");
         searchable.Should().NotContain("prompt injection", because: "rank dimensions are topology-only");

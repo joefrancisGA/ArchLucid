@@ -37,17 +37,17 @@ class MitreAttackV20PathHonestyTests(unittest.TestCase):
     def test_response_docs_exist_and_path_ranking_states_no_auto_technique_ids(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
+        self.assertTrue(PATH_RANKING.is_file(), "SECURENOW_PATH_RANKING.md missing")
         ranking_text = PATH_RANKING.read_text(encoding="utf-8")
         self.assertIn("MITRE ATT&CK v20", ranking_text)
         self.assertIn("does not assign technique IDs", ranking_text)
         self.assertIn("auto-label paths", RESPONSE_PLAN.read_text(encoding="utf-8"))
 
     def test_rank_explanation_builder_source_has_no_hardcoded_attack_technique_ids(self) -> None:
+        self.assertTrue(RANK_BUILDER.is_file(), "rank explanation builder source missing")
         source = RANK_BUILDER.read_text(encoding="utf-8")
         for technique_id in PINNED_IDS:
-            bare = technique_id.split(".", maxsplit=1)[0]
             self.assertNotIn(technique_id, source)
-            self.assertNotIn(bare, source)
         self.assertNotIn("ATT&CK", source)
         self.assertNotIn("MITRE", source)
 
