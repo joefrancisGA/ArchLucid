@@ -5,7 +5,7 @@
   "pinnedDateUtc": "2026-10-27",
   "nistUrl": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
   "h2Rank": 23,
-  "scope": "Themes cited in rank #23 of SECURITY_AI_PUBLICATIONS_2026_H2.md. NIST transition schedules for customer workloads — not NIST conformity certification, not automated PQC migration execution.",
+  "scope": "Themes cited in rank #23 of SECURITY_AI_PUBLICATIONS_2026_H2.md. NIST transition schedules for customer workloads — not a NIST conformity assessment, not automated PQC migration execution.",
   "themes": [
     {
       "id": "deprecation-timeline-2030-2035",

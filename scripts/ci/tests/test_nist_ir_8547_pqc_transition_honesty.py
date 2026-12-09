@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -45,6 +45,7 @@ EXPECTED_THEME_IDS = (
     "customer-owned-migration-plan",
 )
 PLAN_SCOPE_NOT_NIST_CONFORMITY = "not a nist conformity assessment"
+PIN_SCOPE_NOT_NIST_CONFORMITY = "not a nist conformity assessment"
 PIN_SCOPE_NOT_MIGRATION_EXEC = "not automated pqc migration execution"
 
 
@@ -56,13 +57,27 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
     def test_false_nist_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "Scope is not a NIST conformity assessment.",
+                "We are not IR 8547 compliant for this tenant.",
+                FALSE_NIST_IR_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim NIST IR 8547 validated without cryptography inventory.",
                 FALSE_NIST_IR_CLAIM_RE,
             )
         )
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "Do not claim: IR 8547 compliant without inventory evidence.",
+                FALSE_NIST_IR_CLAIM_RE,
+            )
+        )
+
+    def test_false_nist_claim_scan_finds_non_negated_matches(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Marketing claims NIST IR 8547 compliant for federal tenants.",
                 FALSE_NIST_IR_CLAIM_RE,
             )
         )
@@ -92,6 +107,7 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
 
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
+        self.assertIn(PIN_SCOPE_NOT_NIST_CONFORMITY, scope.lower())
         self.assertIn(PIN_SCOPE_NOT_MIGRATION_EXEC, scope.lower())
 
     def test_docs_exist_without_false_nist_certification_wording(self) -> None:
@@ -115,7 +131,7 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md", h2_text)
         self.assertIn("nist-ir-8547-pqc-transition-pin.json", h2_text)
-        self.assertIn("NIST_IR_8587_RESPONSE_PLAN.md", h2_text)
+        self.assertRegex(h2_text, r"\*\*Rank 23\b")
 
 
 if __name__ == "__main__":
