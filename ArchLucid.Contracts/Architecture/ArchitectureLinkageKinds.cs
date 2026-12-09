@@ -40,6 +40,30 @@ public static class ArchitectureLinkageKinds
         public const string RunMaterializedDecision = "runMaterializedDecision";
     }
 
+    /// <summary>
+    ///     FND-141 deployment and configuration provenance nodes and edges (IaC state → module instances → runtime IDs).
+    /// </summary>
+    public static class DeploymentConfiguration
+    {
+        public static class Nodes
+        {
+            public const string InfrastructureDeclaration = "infrastructureDeclaration";
+            public const string TerraformModuleInstance = "terraformModuleInstance";
+            public const string TerraformResource = "terraformResource";
+            public const string ObservedRuntimeResource = "observedRuntimeResource";
+        }
+
+        public static class Edges
+        {
+            public const string GovernedBy = "governedBy";
+            public const string DerivedFrom = "derivedFrom";
+            public const string DeployedBy = "deployedBy";
+            public const string ConfiguredBy = "configuredBy";
+            public const string ObservedFrom = "observedFrom";
+            public const string ExplicitDependsOn = "explicitDependsOn";
+        }
+    }
+
     public static class Timeline
     {
         public const string RunCreated = "runCreated";

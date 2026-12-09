@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd190-hosted-golden-zip-adf-floor",
+  "description": "Hosted Azure extractor ZIP layout (schema v2) with ADF companions must round-trip through the package reader and feed the same data-flow floor oracle inputs as the minimal manual package slice.",
+  "zipBuilder": "HostedAzureExtractorZipBuilder",
+  "expectManifestSchemaVersionAtLeast": 2,
+  "expectZipEntries": [
+    "resources.json",
+    "manifest.json",
+    "adf-linked-services.json",
+    "adf-datasets.json",
+    "adf-pipeline-flows.json"
+  ],
+  "expectAdfCompanionFilesPresent": true,
+  "expectDataFlowFloorGapKinds": [
+    "SourceCard",
+    "MovementEdge"
+  ]
+}

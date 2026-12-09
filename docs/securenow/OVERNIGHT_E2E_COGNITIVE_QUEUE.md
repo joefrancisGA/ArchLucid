@@ -21,6 +21,13 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 62 | Aspects-posture-summary | #10365 |
+| 61 | Aspects-effective-packs | #10358 |
+| 60 | Aspects-resolution-deser | #10355 |
+| 59 | Aspects-dryrun-runitem | #10351 |
+| 58 | Aspects-density-resolver | #10338 |
+| 57 | Aspects-portfolio-resolver | #10334 |
+| 56 | Aspects-engine-mutate | #10330 |
 | 55 | Aspects-trial-oid | #10303 |
 | 54 | Aspects-tenant-bool | #10298 |
 | 53 | Aspects-density-merger | #10291 |
@@ -46,14 +53,6 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 | 63 | Aspects-schema-key-node | #10367 | `cursor/test-aspects-schema-key-node-deser-577a` |
-| 62 | Aspects-posture-summary | #10365 | `cursor/test-aspects-architecture-posture-deser-577a` |
-| 61 | Aspects-effective-packs | #10358 | `cursor/test-aspects-effective-policy-pack-deser-577a` |
-| 60 | Aspects-resolution-deser | #10355 | `cursor/test-aspects-governance-resolution-deser-577a` |
-| 59 | Aspects-dryrun-runitem | #10351 | `cursor/test-aspects-policy-dryrun-runitem-577a` |
-| 58 | Aspects-density-resolver | #10338 | `cursor/test-aspects-insight-density-resolver-577a` |
-| 57 | Aspects-portfolio-resolver | #10334 | `cursor/test-aspects-portfolio-recurrence-resolver-577a` |
-| 56 | Aspects-engine-mutate | #10330 | `cursor/test-aspects-engine-controls-mutations-577a` |
-| 55 | Aspects-trial-oid | #10303 | `cursor/test-aspects-trial-entra-oid-577a` |
 
 ## Queued (dequeue in order)
 
