@@ -128,6 +128,16 @@ public class ContextIngestionRequest
         get;
         set;
     }
+
+    /// <summary>
+    ///     Optional Azure inventory snapshot id whose advisory Terraform mappings enrich FND-141 provenance graphs.
+    ///     When omitted, the authority pipeline may resolve the bound architecture inventory snapshot.
+    /// </summary>
+    public Guid? AdvisoryTerraformInventorySnapshotId
+    {
+        get;
+        set;
+    }
 }
 
 
