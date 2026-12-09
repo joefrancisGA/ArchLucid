@@ -44,6 +44,41 @@ public sealed class GraphCoverageAnalyzerWorkloadScopeTests
         result.MissingCategories.Should().Contain(GraphTopologyCategories.Data);
     }
 
+    [Fact]
+    public void AnalyzeTopology_WhenLegacyDefaultScope_ExpectsStorageAndDataCategories()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                ContextNode(string.Empty),
+                new GraphNode
+                {
+                    NodeId = "net-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "vnet",
+                    Category = GraphTopologyCategories.Network,
+                    Properties = new()
+                },
+                new GraphNode
+                {
+                    NodeId = "cmp-1",
+                    NodeType = GraphNodeTypes.TopologyResource,
+                    Label = "vm",
+                    Category = GraphTopologyCategories.Compute,
+                    Properties = new()
+                }
+            ]
+        };
+
+        TopologyCoverageResult result = _analyzer.AnalyzeTopology(graph);
+
+        result.MissingCategories.Should().Contain(GraphTopologyCategories.Storage);
+        result.MissingCategories.Should().Contain(GraphTopologyCategories.Data);
+        result.MissingCategories.Should().NotContain(GraphTopologyCategories.Network);
+        result.MissingCategories.Should().NotContain(GraphTopologyCategories.Compute);
+    }
+
     private static GraphNode ContextNode(string requiredCapabilities)
     {
         return new GraphNode

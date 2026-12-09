@@ -19,7 +19,9 @@ jobs:
       - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
       - name: JSON oracle schema smoke
         run: python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
-      - name: Pinned synthetic regression gate (FND-187 scope)
+      - name: Engineering closeout and ACTIVE backlog smoke
+        run: python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py
+      - name: Pinned synthetic regression gate (FND-187–FND-190 scope)
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
           --filter "FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|FullyQualifiedName~AiAgentExposureRegressionTests"
