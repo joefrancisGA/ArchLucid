@@ -10,6 +10,7 @@ describe("GovernanceFindingsContinueLastViewedRow", () => {
         target={{
           findingId: "finding-1",
           title: "Private endpoint gap",
+          reviewLabel: "Prod subscription review",
           href: "/architecture/reviews/run-1/findings/finding-1?runId=run-scope",
         }}
       />,
@@ -20,6 +21,9 @@ describe("GovernanceFindingsContinueLastViewedRow", () => {
       "href",
       "/architecture/reviews/run-1/findings/finding-1?runId=run-scope",
     );
+    expect(screen.getByText("Private endpoint gap")).toBeInTheDocument();
+    expect(screen.getByText(/Prod subscription review/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open finding" })).toBeInTheDocument();
   });
 
   it("renders continue row with open link without queue scope", () => {
@@ -28,6 +32,7 @@ describe("GovernanceFindingsContinueLastViewedRow", () => {
         target={{
           findingId: "finding-1",
           title: "Private endpoint gap",
+          reviewLabel: "Recorded review",
           href: "/architecture/reviews/run-1/findings/finding-1",
         }}
       />,
