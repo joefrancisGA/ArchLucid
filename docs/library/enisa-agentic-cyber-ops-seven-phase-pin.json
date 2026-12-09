@@ -3,7 +3,7 @@
   "kind": "archlucid.enisaAgenticCyberOps.phasePin.v1",
   "reportTitle": "Report on the Current State of Agentic AI in Cyber Security Operations",
   "reportVersion": "2.1.0-draft",
-  "publishedDateUtc": "2026-11-01",
+  "publishedDate": "2026-11-01",
   "sourcePdf": "https://www.enisa.europa.eu/sites/default/files/2026-11/Report%20on%20the%20Current%20State%20of%20Agentic%20Ai%20in%20Cyber%20Security%20Operations_DRAFT.pdf",
   "scope": "Seven deployment phases from ENISA section 2.6 (rank #6, SECURITY_AI_PUBLICATIONS_2026_H2.md). Interpretative mapping only — not ENISA endorsement.",
   "phases": [
