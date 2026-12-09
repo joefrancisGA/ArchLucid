@@ -1202,7 +1202,9 @@ export function RemediationWorkbenchClient() {
           </p>
           {secondOrderPlanningAdvisory.reasons.length ? (
             <ul className="list-disc pl-5" aria-label="Second-order review reasons">
-              {secondOrderPlanningAdvisory.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+              {secondOrderPlanningAdvisory.reasons.map((reason, index) => (
+                <li key={`${index}:${reason}`}>{reason}</li>
+              ))}
             </ul>
           ) : null}
         </section>
