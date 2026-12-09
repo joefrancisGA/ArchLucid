@@ -28,7 +28,11 @@ public static class FailureDomainIndependenceAdvisoryService
             ? FailureDomainIndependence.InspectRecordedGraph(graph, primaryNodeId, standbyNodeId)
             : CompareProjectedRoutes(graph, primaryNodeId, standbyNodeId, required);
 
-        return Map(result);
+        FailureDomainIndependenceAdvisoryResponse response = Map(result);
+
+        ApplyProvenanceBasis(graph, primaryNodeId, standbyNodeId, response);
+
+        return response;
     }
 
     private static FailureDomainIndependence.Result CompareProjectedRoutes(
@@ -152,5 +156,67 @@ public static class FailureDomainIndependenceAdvisoryService
             FailureDomainIndependence.Kind.ControlPlane => "control_plane",
             FailureDomainIndependence.Kind.KeyManagement => "key_management",
             _ => "unknown",
+        };
+
+    private static void ApplyProvenanceBasis(
+        OperationalDependencyGraph graph,
+        string primaryNodeId,
+        string standbyNodeId,
+        FailureDomainIndependenceAdvisoryResponse response)
+    {
+        foreach (FailureDomainSharedDependencyReceipt row in response.SharedDependencies)
+        {
+            if (!TryParseReceiptKind(row.Kind, out FailureDomainIndependence.Kind kind))
+            {
+                row.ProvenanceBasis = "hypothesis";
+                continue;
+            }
+
+            bool primaryConfirmed = HasObservedFactEdge(graph, primaryNodeId, row.DependencyId, kind);
+            bool standbyConfirmed = HasObservedFactEdge(graph, standbyNodeId, row.DependencyId, kind);
+            row.ProvenanceBasis = primaryConfirmed && standbyConfirmed ? "confirmed" : "hypothesis";
+        }
+    }
+
+    private static bool TryParseReceiptKind(string token, out FailureDomainIndependence.Kind kind)
+    {
+        kind = token.ToLowerInvariant() switch
+        {
+            "dns" => FailureDomainIndependence.Kind.Dns,
+            "identity" => FailureDomainIndependence.Kind.Identity,
+            "network" => FailureDomainIndependence.Kind.Network,
+            "region" => FailureDomainIndependence.Kind.Region,
+            "control_plane" => FailureDomainIndependence.Kind.ControlPlane,
+            "key_management" => FailureDomainIndependence.Kind.KeyManagement,
+            _ => FailureDomainIndependence.Kind.Dns,
+        };
+
+        return token.ToLowerInvariant() is "dns" or "identity" or "network" or "region" or "control_plane" or "key_management";
+    }
+
+    private static bool HasObservedFactEdge(
+        OperationalDependencyGraph graph,
+        string dependentId,
+        string dependencyId,
+        FailureDomainIndependence.Kind kind)
+    {
+        return graph.Edges.Any(edge => edge.DependentId == dependentId
+            && edge.DependencyId == dependencyId
+            && edge.Evidence.Source == graph.Snapshot
+            && edge.Evidence.Provenance == ProvenanceKind.ObservedFact
+            && edge.Semantics.Requirement == OperationalDependencyRequirement.Required
+            && edge.Semantics.Alternative == OperationalDependencyAlternative.Unspecified
+            && string.IsNullOrWhiteSpace(edge.Semantics.ActivationCondition)
+            && MapsFailureDomainKind(edge.Kind) == kind);
+    }
+
+    private static FailureDomainIndependence.Kind MapsFailureDomainKind(OperationalDependencyKind kind) =>
+        kind switch
+        {
+            OperationalDependencyKind.DnsConfiguration => FailureDomainIndependence.Kind.Dns,
+            OperationalDependencyKind.Identity => FailureDomainIndependence.Kind.Identity,
+            OperationalDependencyKind.NetworkAttachment => FailureDomainIndependence.Kind.Network,
+            OperationalDependencyKind.PrivateEndpointTarget => FailureDomainIndependence.Kind.Network,
+            _ => FailureDomainIndependence.Kind.ControlPlane,
         };
 }

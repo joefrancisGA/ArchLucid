@@ -49,6 +49,37 @@ public sealed class OperationalDependencyConcentrationGraphScenarioBuilderTests
     }
 
     [Fact]
+    public void TryBuild_honors_explicit_additional_contingencies_without_auto_fan_in()
+    {
+        OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        OperationalDependencySnapshot stamp = new(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "v1", DateTime.UtcNow);
+        ArchLucid.Application.OperationalDependencies.OperationalDependencyNode[] nodes =
+        [
+            new("service", "Service", OperationalDependencyNodeKind.BusinessService, OperationalDependencyCriticality.Critical),
+            new("shared-dns", "DNS", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Standard),
+        ];
+
+        OperationalDependencyEdge edge = new(
+            "service",
+            "shared-dns",
+            OperationalDependencyKind.DnsConfiguration,
+            new(OperationalDependencyRequirement.Required),
+            new(stamp, "edge-1", "requires-dns", ProvenanceKind.ObservedFact, null));
+
+        OperationalDependencyGraph graph = new(scope, stamp, nodes, [edge]);
+
+        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
+            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
+                graph,
+                maxContingencies: 0,
+                additionalContingencies: [["shared-dns"]]);
+
+        built.Should().NotBeNull();
+        built!.Request.Should().NotBeNull();
+        built.Request!.Contingencies.Should().ContainSingle();
+    }
+
+    [Fact]
     public void TryPreviewFromRecordedGraph_surfaces_partial_collection_gap()
     {
         OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

@@ -122,10 +122,10 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (request.IncludeRecordedConcentrationPreview)
+        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
         {
             secondOrderGaps.AddRange(
-                await EvaluateConcentrationGapsAsync(scope, projectScope, runGuid, graphSnapshotId, cancellationToken)
+                await EvaluateConcentrationGapsAsync(scope, projectScope, runGuid, graphSnapshotId, request, cancellationToken)
                     .ConfigureAwait(false));
         }
 
@@ -194,11 +194,17 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         ProjectScopeKey projectScope,
         Guid runId,
         Guid graphSnapshotId,
+        SystemicRootCausePortfolioCompareRequest request,
         CancellationToken cancellationToken)
     {
         if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
             return ["concentration_graph_unavailable"];
+        }
+
+        if (request.ConcentrationContingencies.Count > 8)
+        {
+            return ["concentration_contingency_budget_exceeded"];
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -210,8 +216,19 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             return ["concentration_graph_unavailable"];
         }
 
-        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
-            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph);
+        IReadOnlyList<IReadOnlyList<string>>? additional = request.ConcentrationContingencies.Count == 0
+            ? null
+            : request.ConcentrationContingencies
+                .Select(row => (IReadOnlyList<string>)row.UnavailableDependencyIds.Order(StringComparer.Ordinal).ToList())
+                .ToList();
+
+        bool includeAuto = request.IncludeRecordedConcentrationPreview;
+        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built = includeAuto
+            ? OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph, additionalContingencies: additional)
+            : OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
+                graph,
+                maxContingencies: 0,
+                additionalContingencies: additional);
 
         if (built is null)
         {

@@ -17,7 +17,11 @@
 
 - Optional `requiredClasses` query (comma-separated) with route projection + `FailureDomainIndependence.Compare`.
 
+## Delivered in slice 3
+
+- `FailureDomainSharedDependencyReceipt.provenanceBasis` — `confirmed` when both routes have observed-fact edges to the shared dependency; otherwise `hypothesis`.
+
 ## Next slices (ordered)
 
-1. Hypothesis vs confirmed provenance labeling on shared dependency receipts.
-2. SecureNow snapshot path without sealed architecture run.
+1. SecureNow snapshot path without sealed architecture run.
+2. Portfolio compare distinguishes hypothesis-only shared domains from blocking gaps.

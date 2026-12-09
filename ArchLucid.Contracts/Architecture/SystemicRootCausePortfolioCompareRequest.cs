@@ -41,4 +41,13 @@ public sealed class SystemicRootCausePortfolioCompareRequest
         get;
         set;
     }
+
+    private List<SystemicRootCauseConcentrationContingency> concentrationContingencies = [];
+
+    /// <summary>Explicit contingency loss sets (merged with recorded graph contingencies when both are present).</summary>
+    public List<SystemicRootCauseConcentrationContingency> ConcentrationContingencies
+    {
+        get => concentrationContingencies;
+        set => concentrationContingencies = ContractCollectionDefaults.Coalesce(value);
+    }
 }

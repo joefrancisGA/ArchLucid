@@ -13,11 +13,14 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
         OperationalDependencyConcentrationPreviewRequest? Request,
         IReadOnlyList<string> CompletenessGaps);
 
-    public static BuildResult? TryBuild(OperationalDependencyGraph graph, int maxContingencies = DefaultMaxContingencies)
+    public static BuildResult? TryBuild(
+        OperationalDependencyGraph graph,
+        int maxContingencies = DefaultMaxContingencies,
+        IReadOnlyList<IReadOnlyList<string>>? additionalContingencies = null)
     {
         ArgumentNullException.ThrowIfNull(graph);
 
-        if (graph.Nodes.Count is < 1 or > 128 || maxContingencies is < 1 or > 24)
+        if (graph.Nodes.Count is < 1 or > 128 || maxContingencies is < 0 or > 24)
         {
             return null;
         }
@@ -99,6 +102,7 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
             criticalFanIn[edge.DependencyId] = criticalFanIn.GetValueOrDefault(edge.DependencyId) + 1;
         }
 
+        HashSet<string> nodeIds = graph.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
         List<OperationalDependencyConcentrationPreviewContingency> contingencies = criticalFanIn
             .OrderByDescending(row => row.Value)
             .ThenBy(row => row.Key, StringComparer.Ordinal)
@@ -109,9 +113,35 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
             })
             .ToList();
 
+        if (additionalContingencies is not null)
+        {
+            foreach (IReadOnlyList<string> row in additionalContingencies)
+            {
+                if (row is null || row.Count is < 1 or > 2)
+                {
+                    return null;
+                }
+
+                List<string> ids = row.Where(id => nodeIds.Contains(id)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+
+                if (ids.Count != row.Count)
+                {
+                    return null;
+                }
+
+                contingencies.Add(new OperationalDependencyConcentrationPreviewContingency
+                {
+                    UnavailableDependencyIds = ids,
+                });
+            }
+        }
+
+        contingencies = DeduplicateContingencies(contingencies).Take(24).ToList();
+
         if (contingencies.Count == 0)
         {
             completenessGaps.Add("no_critical_dependency_edges");
+
             return new BuildResult(null, completenessGaps);
         }
 
@@ -123,6 +153,25 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
         };
 
         return new BuildResult(request, completenessGaps);
+    }
+
+    private static List<OperationalDependencyConcentrationPreviewContingency> DeduplicateContingencies(
+        IReadOnlyList<OperationalDependencyConcentrationPreviewContingency> rows)
+    {
+        HashSet<string> seen = new(StringComparer.Ordinal);
+        List<OperationalDependencyConcentrationPreviewContingency> result = [];
+
+        foreach (OperationalDependencyConcentrationPreviewContingency row in rows)
+        {
+            string key = string.Join('|', row.UnavailableDependencyIds.Order(StringComparer.Ordinal));
+
+            if (seen.Add(key))
+            {
+                result.Add(row);
+            }
+        }
+
+        return result;
     }
 
     private static IEnumerable<OperationalDependencyEdge> SelectRecordedRequiredEdges(OperationalDependencyGraph graph) =>
