@@ -1,3 +1,4 @@
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -56,6 +57,37 @@ public static class OperationalDependencyConcentrationAdvisoryService
                     PossibleNewCriticalOutages = row.PossibleNewCriticalOutages.ToList(),
                 })
                 .ToList(),
+            AuthorizesExecution = false,
+        };
+    }
+
+    public static OperationalDependencyConcentrationGraphPreviewResponse? TryPreviewFromRecordedGraph(
+        ProjectScopeKey scope,
+        Guid snapshotId,
+        OperationalDependencyGraph graph,
+        int maxContingencies = OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies)
+    {
+        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
+            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph, maxContingencies);
+
+        if (built is null)
+        {
+            return null;
+        }
+
+        OperationalDependencyConcentrationPreviewResponse? preview = built.Request is null
+            ? null
+            : TryPreview(scope, snapshotId, built.Request);
+
+        if (built.Request is not null && preview is null)
+        {
+            return null;
+        }
+
+        return new OperationalDependencyConcentrationGraphPreviewResponse
+        {
+            CompletenessGaps = built.CompletenessGaps.ToList(),
+            Preview = preview,
             AuthorizesExecution = false,
         };
     }

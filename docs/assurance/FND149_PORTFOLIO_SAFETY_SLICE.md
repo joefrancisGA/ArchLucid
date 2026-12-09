@@ -11,7 +11,12 @@
 - Introduced attack-path or privilege concentration in the Pareto objective.
 - Automatic compensating-control recommendations.
 
+## Delivered in slice 2
+
+- Portfolio compare `includeRecordedConcentrationPreview` projects graph contingencies (FND-148) into `secondOrderAdvisoryGaps` (`concentration_completeness:*`, `concentration_definite:*`).
+- `secondOrderBlocksRecommendation` and `second_order_concentration_risk` when definite critical outages appear.
+
 ## Next slices (ordered)
 
-1. Fold concentration preview outcomes into compare when contingencies are supplied.
+1. Explicit caller-supplied concentration contingencies (not only recorded graph).
 2. Human-approval requirement flags on layered options with material second-order risk.

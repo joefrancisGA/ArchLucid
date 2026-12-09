@@ -198,7 +198,8 @@
 - **FND-143 remediation optimizer slices 1–8 (2026-12-08–09):** Through spool read; **[custodian runbook](engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md)**. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
-- **FND-148 concentration slice 1 (2026-12-09):** Explicit-scenario **`operational-dependency-concentration/preview`**. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-149 portfolio safety slice 2 (2026-12-09):** Compare **`includeRecordedConcentrationPreview`** folds FND-148 graph contingencies into concentration advisory gaps. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 1 (2026-12-09):** Compare **`secondOrderBlocksRecommendation`** withholds best ready option on shared failure domains. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-144 durable remediation slice 8 (2026-12-09):** Verify bundle includes **peer runtime observations** from correlated verified instances. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-150 second-order receipt slice 2–3 (2026-12-09):** C# producer + CLI; **`test_fnd150_product_receipt.py`** harness compare CI. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).

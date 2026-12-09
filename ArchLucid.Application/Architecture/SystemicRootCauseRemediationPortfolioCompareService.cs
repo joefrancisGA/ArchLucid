@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Architecture;
@@ -121,6 +122,13 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 cancellationToken)
             .ConfigureAwait(false);
 
+        if (request.IncludeRecordedConcentrationPreview)
+        {
+            secondOrderGaps.AddRange(
+                await EvaluateConcentrationGapsAsync(scope, projectScope, runGuid, graphSnapshotId, cancellationToken)
+                    .ConfigureAwait(false));
+        }
+
         return Map(comparison, preference, secondOrderGaps);
     }
 
@@ -179,6 +187,68 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         }
 
         return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+    }
+
+    private async Task<List<string>> EvaluateConcentrationGapsAsync(
+        ScopeContext scope,
+        ProjectScopeKey projectScope,
+        Guid runId,
+        Guid graphSnapshotId,
+        CancellationToken cancellationToken)
+    {
+        if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
+        {
+            return ["concentration_graph_unavailable"];
+        }
+
+        OperationalDependencyGraph? graph = await dependencyGraphQuery
+            .ReadForArchitectureRunAsync(scope, new OperationalArchitectureEvidencePin(runId, graphSnapshotId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (graph is null)
+        {
+            return ["concentration_graph_unavailable"];
+        }
+
+        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
+            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph);
+
+        if (built is null)
+        {
+            return ["concentration_scenario_unavailable"];
+        }
+
+        List<string> gaps = built.CompletenessGaps
+            .Select(row => $"concentration_completeness:{row}")
+            .ToList();
+
+        if (built.Request is null)
+        {
+            return gaps;
+        }
+
+        OperationalDependencyConcentrationPreviewResponse? preview =
+            OperationalDependencyConcentrationAdvisoryService.TryPreview(projectScope, graphSnapshotId, built.Request);
+
+        if (preview is null)
+        {
+            gaps.Add("concentration_preview_invalid");
+            return gaps;
+        }
+
+        foreach (OperationalDependencyConcentrationPreviewCase row in preview.Cases)
+        {
+            if (row.DefiniteNewCriticalOutages.Count == 0)
+            {
+                continue;
+            }
+
+            string unavailable = string.Join(',', row.UnavailableDependencyIds.Order(StringComparer.Ordinal));
+            string outages = string.Join(',', row.DefiniteNewCriticalOutages.Order(StringComparer.Ordinal));
+            gaps.Add($"concentration_definite:{unavailable}:{outages}");
+        }
+
+        return gaps;
     }
 
     private static SystemicRootCausePortfolioCompareResponse Hold(string gap) =>
@@ -294,7 +364,20 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         IReadOnlyList<string> secondOrderAdvisoryGaps)
     {
         bool blocksRecommendation = secondOrderAdvisoryGaps.Any(static gap =>
-            gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal));
+            gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
+            || gap.StartsWith("concentration_definite:", StringComparison.Ordinal));
+
+        List<string> advisoryGaps = [];
+
+        if (secondOrderAdvisoryGaps.Any(static gap => gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)))
+        {
+            advisoryGaps.Add("second_order_shared_failure_domain");
+        }
+
+        if (secondOrderAdvisoryGaps.Any(static gap => gap.StartsWith("concentration_definite:", StringComparison.Ordinal)))
+        {
+            advisoryGaps.Add("second_order_concentration_risk");
+        }
 
         return new SystemicRootCausePortfolioCompareResponse
         {
@@ -303,7 +386,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             SecondOrderBlocksRecommendation = blocksRecommendation,
-            AdvisoryGaps = blocksRecommendation ? ["second_order_shared_failure_domain"] : [],
+            AdvisoryGaps = advisoryGaps,
             AuthorizesExecution = false,
         };
     }

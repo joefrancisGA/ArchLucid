@@ -13,7 +13,12 @@
 - Automatic scenario projection from mounted operational dependency graphs.
 - Privilege concentration or second-order risk gates (**FND-147** / **FND-149**).
 
+## Delivered in slice 2
+
+- `OperationalDependencyConcentrationGraphScenarioBuilder` — projects sealed `OperationalDependencyGraph` into bounded N-1 contingencies (critical fan-in dependencies).
+- `GET …/operational-dependency-concentration/graph-preview` returns preview + `completenessGaps` (`partial_collection`, `permission_gap`, `no_critical_dependency_edges`, …).
+
 ## Next slices (ordered)
 
-1. Graph-backed scenario builder for sealed runs with completeness gaps surfaced.
-2. Integration with portfolio optimizer safety gating.
+1. Custom contingency budgets and explicit N-2 pair selection on graph preview.
+2. Privilege concentration coupling (**FND-150**).

@@ -116,6 +116,60 @@ public sealed class OperationalDependencyCoverageController(
         }
     }
 
+    /// <summary>FND-148: N-1/N-2 preview from the sealed run dependency graph (explicit completeness gaps).</summary>
+    [HttpGet("runs/{runId:guid}/operational-dependency-concentration/graph-preview")]
+    [ProducesResponseType(typeof(OperationalDependencyConcentrationGraphPreviewResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetOperationalDependencyConcentrationGraphPreviewForRun(
+        Guid runId,
+        [FromQuery] int maxContingencies,
+        CancellationToken cancellationToken)
+    {
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            if (graph is null)
+            {
+                return Unavailable();
+            }
+
+            int contingencyBudget = maxContingencies <= 0
+                ? OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies
+                : maxContingencies;
+
+            ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+            OperationalDependencyConcentrationGraphPreviewResponse? response =
+                OperationalDependencyConcentrationAdvisoryService.TryPreviewFromRecordedGraph(
+                    projectScope,
+                    anchor.Value.GraphSnapshotId,
+                    graph,
+                    contingencyBudget);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
     /// <summary>FND-146: compare recorded DNS/identity failure domains for two dependency-graph nodes on a sealed run.</summary>
     [HttpGet("runs/{runId:guid}/failure-domain-independence")]
     [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
