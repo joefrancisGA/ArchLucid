@@ -76,7 +76,6 @@ public sealed class SqlGraphSnapshotRepositoryScopeIsolationSqlIntegrationTests(
 
         GraphSnapshot? owned = await repository.GetByIdAsync(ScopeA, graphId, CancellationToken.None);
 
-        owned.Should().NotBeNull();
-        owned!.GraphSnapshotId.Should().Be(graphId);
+        owned.Should().NotBeNull().Which.GraphSnapshotId.Should().Be(graphId);
     }
 }
