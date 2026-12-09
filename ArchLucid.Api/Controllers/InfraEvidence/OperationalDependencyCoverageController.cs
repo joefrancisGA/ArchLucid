@@ -69,6 +69,54 @@ public sealed class OperationalDependencyCoverageController(
         }
     }
 
+    /// <summary>FND-146: compare recorded DNS/identity failure domains for two dependency-graph nodes on a sealed run.</summary>
+    [HttpGet("runs/{runId:guid}/failure-domain-independence")]
+    [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetFailureDomainIndependenceForRun(
+        Guid runId,
+        [FromQuery] string primaryNodeId,
+        [FromQuery] string standbyNodeId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        {
+            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            FailureDomainIndependenceAdvisoryResponse? response =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(graph, primaryNodeId.Trim(), standbyNodeId.Trim());
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
     /// <summary>Assessment and evidence drill-down for an authorized SecureNow inventory capture.</summary>
     [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/operational-dependency-coverage")]
     [RequiresCommercialTenantTier(TenantTier.Standard)]

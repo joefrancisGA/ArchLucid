@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 
@@ -86,6 +88,44 @@ public sealed partial class RunQueryController
         catch (ConflictException ex)
         {
             return MapProductRunQuerySealedManifestConflict(ex);
+        }
+    }
+
+    /// <summary>FND-145: export harness-wire receipt JSON for offline <c>evaluate_systemic_remediation.py compare</c>.</summary>
+    [HttpGet("reviews/{runId}/systemic-remediation-assurance-receipt/harness-wire")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSystemicRemediationAssuranceReceiptHarnessWire(
+        [FromRoute] string runId,
+        [FromQuery] string suiteSha256,
+        [FromQuery] string releaseSha,
+        [FromQuery] string product = "ArchLucid",
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(suiteSha256) || string.IsNullOrWhiteSpace(releaseSha))
+        {
+            return BadRequest(new { error = "suiteSha256 and releaseSha query parameters are required." });
+        }
+
+        SystemicRemediationAssuranceReceiptResponse? receipt =
+            await systemicRemediationAssuranceReceiptQueryService
+                .TryBuildAsync(runId, product, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (receipt is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            JsonObject wire = SystemicRemediationAssuranceReceiptHarnessWireMapper.ToWireObject(receipt, suiteSha256, releaseSha);
+            return Content(wire.ToJsonString(), "application/json");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
     }
 

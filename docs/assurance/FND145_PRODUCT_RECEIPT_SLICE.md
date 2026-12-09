@@ -30,7 +30,11 @@
 
 - `SystemicRemediationAssuranceHarnessShapeValidator` + `GET …?harnessShapeValidation=true` wrapper response.
 
+## Delivered in slice 6
+
+- `GET …/systemic-remediation-assurance-receipt/harness-wire?suiteSha256=&releaseSha=` exports FND-145 compare input JSON (architecture-run scope; compare vs synthetic worlds expected to block).
+
 ## Next slices (ordered)
 
 1. Full SecureNow independent read-model receipt (not ArchLucid projection).
-2. Python `compare` integration against `tests/assurance/fnd145/systemic-worlds.json` expected worlds (promotion still blocked).
+2. Product receipt producer parity with `test_evaluate_systemic_remediation.project_candidate` for both products.
