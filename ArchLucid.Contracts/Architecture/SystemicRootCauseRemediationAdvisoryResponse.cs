@@ -38,4 +38,10 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         get;
         set;
     }
+
+    public SystemicRootCausePortfolioProposalBinding? PortfolioProposalBinding
+    {
+        get;
+        set;
+    }
 }

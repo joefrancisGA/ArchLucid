@@ -132,6 +132,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<IRemediationOperationalPlanReview>(sp => sp.GetRequiredService<RemediationInstanceService>());
         services.AddScoped<IRemediationPathNarrativeBuilder, RemediationPathNarrativeBuilder>();
         services.AddScoped<IRemediationInstanceQueryService, RemediationInstanceQueryService>();
+        services.AddScoped<IDurableRemediationVerificationService, DurableRemediationVerificationService>();
         services.AddScoped<IRemediationPrioritizationService, RemediationPrioritizationService>();
         services.AddScoped<IRemediationWaveService, RemediationWaveService>();
         services.AddScoped<IRemediationFactoryMetricsService, RemediationFactoryMetricsService>();

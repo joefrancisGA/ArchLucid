@@ -1,4 +1,8 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.Architecture;
 
@@ -10,10 +14,22 @@ public interface ISystemicRootCauseRemediationAdvisoryService
 }
 
 public sealed class SystemicRootCauseRemediationAdvisoryService(
-    ISystemicRootCauseCandidateQueryService candidateQueryService) : ISystemicRootCauseRemediationAdvisoryService
+    ISystemicRootCauseCandidateQueryService candidateQueryService,
+    IRunRepository runRepository,
+    IOperationalSecurityFindingRepository operationalSecurityFindingRepository,
+    IScopeContextProvider scopeContextProvider) : ISystemicRootCauseRemediationAdvisoryService
 {
     private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
         candidateQueryService ?? throw new ArgumentNullException(nameof(candidateQueryService));
+
+    private readonly IRunRepository _runRepository =
+        runRepository ?? throw new ArgumentNullException(nameof(runRepository));
+
+    private readonly IOperationalSecurityFindingRepository _operationalSecurityFindingRepository =
+        operationalSecurityFindingRepository ?? throw new ArgumentNullException(nameof(operationalSecurityFindingRepository));
+
+    private readonly IScopeContextProvider _scopeContextProvider =
+        scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
 
     public async Task<SystemicRootCauseRemediationAdvisoryResponse?> TryGetByRunIdAsync(
         string runId,
@@ -30,7 +46,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
         SystemicBenefitDedupSummary dedup = SystemicRootCauseBenefitDedupCalculator.Compute(candidates.Candidates);
         List<SystemicRootCauseRemediationLayerOption> options = BuildLayerOptions(candidates.Candidates, dedup);
 
-        return new SystemicRootCauseRemediationAdvisoryResponse
+        SystemicRootCauseRemediationAdvisoryResponse response = new()
         {
             ContextSnapshotId = candidates.ContextSnapshotId,
             BenefitDedup = dedup,
@@ -38,6 +54,38 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
             RecommendedOptionId = SelectRecommendedOption(options),
             AuthorizesExecution = false,
         };
+
+        response.PortfolioProposalBinding = await TryBuildPortfolioBindingAsync(runId, candidates, cancellationToken)
+            .ConfigureAwait(false);
+
+        return response;
+    }
+
+    private async Task<SystemicRootCausePortfolioProposalBinding?> TryBuildPortfolioBindingAsync(
+        string runId,
+        SystemicRootCauseCandidateResponse candidates,
+        CancellationToken cancellationToken)
+    {
+        if (!Guid.TryParse(runId, out Guid runGuid) || runGuid == Guid.Empty)
+        {
+            return SystemicRootCausePortfolioProposalBinder.Bind(candidates, null, new Dictionary<string, Guid>());
+        }
+
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+        RunRecord? run = await _runRepository.GetByIdAsync(scope, runGuid, cancellationToken).ConfigureAwait(false);
+        ProjectScopeKey? projectScope = run is null ? null : ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+
+        IEnumerable<string> architectureFindingIds = candidates.Candidates.SelectMany(static c => c.CorrelatedFindingIds);
+        IReadOnlyDictionary<string, Guid> operationalMap = projectScope is null
+            ? new Dictionary<string, Guid>()
+            : await SystemicRootCausePortfolioProposalBinder.ResolveArchitectureFindingOperationalMapAsync(
+                    projectScope,
+                    architectureFindingIds.ToList(),
+                    _operationalSecurityFindingRepository,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+        return SystemicRootCausePortfolioProposalBinder.Bind(candidates, projectScope, operationalMap);
     }
 
     private static List<SystemicRootCauseRemediationLayerOption> BuildLayerOptions(

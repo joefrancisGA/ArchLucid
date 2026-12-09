@@ -15,7 +15,13 @@
 - Full reviewed workbench capture binding, staged rollout execution, or Terraform/workbench mutation.
 - Durable verification milestones (**FND-144**) or independent assurance worlds (**FND-145**).
 
+## Delivered in slice 2
+
+- `SystemicRootCausePortfolioProposalBinder` — draft cause/action rows with evidence refs (findings, paths, cut points, systemic candidates).
+- `portfolioProposalBinding` on remediation advisory response; operational finding resolution via natural key `architecture.run.finding`.
+- Regressions: `SystemicRootCausePortfolioProposalBinderTests`.
+
 ## Next slices (ordered)
 
-1. Bind advisory layer options to reviewed `RemediationPortfolioProposal` actions/causes with evidence references.
-2. Pareto frontier integration with operational prerequisite receipts and human approval gates.
+1. Pareto frontier integration with operational prerequisite receipts and human approval gates.
+2. Signed reviewed capture attachment for custodian submission.

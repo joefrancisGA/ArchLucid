@@ -37,11 +37,10 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
             CorrelatedFindingIds = ["finding-1"],
         };
 
-        Mock<ISystemicRootCauseCandidateQueryService> query = new();
-        query.Setup(service => service.TryGetByRunIdAsync("run", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SystemicRootCauseCandidateResponse { Candidates = [shared, sibling] });
-
-        SystemicRootCauseRemediationAdvisoryService service = new(query.Object);
+        SystemicRootCauseRemediationAdvisoryService service = CreateService(new SystemicRootCauseCandidateResponse
+        {
+            Candidates = [shared, sibling],
+        });
         SystemicRootCauseRemediationAdvisoryResponse? advisory =
             await service.TryGetByRunIdAsync("run");
 
@@ -76,15 +75,27 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
             CorrelatedFindingIds = ["finding-1"],
         };
 
-        Mock<ISystemicRootCauseCandidateQueryService> query = new();
-        query.Setup(service => service.TryGetByRunIdAsync("run", It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new SystemicRootCauseCandidateResponse { Candidates = [candidate] });
-
-        SystemicRootCauseRemediationAdvisoryService service = new(query.Object);
+        SystemicRootCauseRemediationAdvisoryService service = CreateService(new SystemicRootCauseCandidateResponse
+        {
+            Candidates = [candidate],
+        });
         SystemicRootCauseRemediationAdvisoryResponse? advisory =
             await service.TryGetByRunIdAsync("run");
 
         advisory!.RecommendedOptionId.Should().Be("resource:cand-b:finding-1");
         advisory.LayerOptions.Single(row => row.OptionId == "shared-module:cand-b").RequiresHumanApproval.Should().BeTrue();
+    }
+
+    private static SystemicRootCauseRemediationAdvisoryService CreateService(SystemicRootCauseCandidateResponse response)
+    {
+        Mock<ISystemicRootCauseCandidateQueryService> query = new();
+        query.Setup(service => service.TryGetByRunIdAsync("run", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(response);
+
+        return new SystemicRootCauseRemediationAdvisoryService(
+            query.Object,
+            Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
+            Mock.Of<ArchLucid.Persistence.InfraEvidence.IOperationalSecurityFindingRepository>(),
+            Mock.Of<ArchLucid.Core.Scoping.IScopeContextProvider>());
     }
 }
