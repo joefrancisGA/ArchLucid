@@ -1,0 +1,90 @@
+using System.ComponentModel.DataAnnotations;
+
+using ArchLucid.Contracts.Serialization;
+
+namespace ArchLucid.Contracts.Architecture;
+
+/// <summary>
+///     Evidence-bound shared cause suggested from deployment provenance (FND-142). Candidates require independent
+///     verification before promotion to confirmed systemic causes.
+/// </summary>
+public sealed class SystemicRootCauseCandidate
+{
+    [Required]
+    public string CandidateId
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    /// <summary>Use <see cref="SystemicRootCauseAttributionStatus" /> values.</summary>
+    [Required]
+    public string AttributionStatus
+    {
+        get;
+        set;
+    } = SystemicRootCauseAttributionStatus.Candidate;
+
+    /// <summary>Shared infrastructure cause kind (for example <c>terraformModuleInstance</c>).</summary>
+    [Required]
+    public string SharedCauseKind
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    [Required]
+    public string SourceDeclarationId
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    /// <summary>Deployment provenance node id for the shared module instance.</summary>
+    [Required]
+    public string SharedModuleNodeId
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    [Required]
+    public string SharedModuleReferenceId
+    {
+        get;
+        set;
+    } = string.Empty;
+
+    private List<string> affectedTerraformResourceNodeIds = [];
+
+    public List<string> AffectedTerraformResourceNodeIds
+    {
+        get => affectedTerraformResourceNodeIds;
+        set => affectedTerraformResourceNodeIds = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> affectedObservedRuntimeNodeIds = [];
+
+    public List<string> AffectedObservedRuntimeNodeIds
+    {
+        get => affectedObservedRuntimeNodeIds;
+        set => affectedObservedRuntimeNodeIds = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> evidenceEdgeIds = [];
+
+    /// <summary>Deployment provenance edge ids supporting the shared-module linkage.</summary>
+    public List<string> EvidenceEdgeIds
+    {
+        get => evidenceEdgeIds;
+        set => evidenceEdgeIds = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> attributionGaps = [];
+
+    public List<string> AttributionGaps
+    {
+        get => attributionGaps;
+        set => attributionGaps = ContractCollectionDefaults.Coalesce(value);
+    }
+}
