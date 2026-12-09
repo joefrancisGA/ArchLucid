@@ -169,9 +169,13 @@ public sealed class InventoryFloorFnd190PackageSliceTests
 
         AzureInventorySecurityEdgeMaterializeResult securityEdges = MaterializeInventorySecurityEdges(inventory);
 
+        string expectedToId = ArmResourceIdNormalizer.Normalize(storageId);
+        string expectedFromId = ArmResourceIdNormalizer.Normalize(peId);
+
         securityEdges.Relationships.Should().Contain(relationship =>
             relationship.InferenceSource == GraphEdgeInferenceSources.InventoryPrivateEndpoint
-            && relationship.ToAzureResourceId == ArmResourceIdNormalizer.Normalize(storageId));
+            && relationship.FromAzureResourceId == expectedFromId
+            && relationship.ToAzureResourceId == expectedToId);
 
         IReadOnlyList<AzureInventoryDataFlowFloorGap> storeHopGaps = AzureInventoryDataFlowFloorOracle.FindGaps(
             resources: [],
