@@ -1,0 +1,70 @@
+"""Guard ENISA frontier AI 2026 pin and honesty (rank #10 slice)."""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+PIN = REPO_ROOT / "docs/library/enisa-frontier-ai-2026-theme-pin.json"
+RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md"
+CROSSWALK = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md"
+H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
+
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+FALSE_ENISA_CLAIM_RE = re.compile(
+    rf"\bENISA(?:'s)?{_FALSE_CLAIM_SEPARATOR}"
+    r"(?:aligned|certified|certification|compliant|approved|endorsed|validated)\b",
+    re.IGNORECASE,
+)
+EXPECTED_THEME_IDS = (
+    "risk-based-triage",
+    "security-architecture-not-scanner-only",
+    "machine-speed-defender-workflow",
+    "european-buyer-framing",
+    "separate-from-rank-6-agentic-soc",
+)
+SCOPE_NOT_ENISA_CONFORMITY = "not an enisa conformity assessment"
+PIN_SCOPE_NOT_ENISA_ENDORSEMENT = "not enisa endorsement"
+
+
+def _markdown_plain(text: str) -> str:
+    return text.replace("*", "").lower()
+
+
+class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
+    def test_theme_pin_lists_five_frontier_ai_themes(self) -> None:
+        self.assertTrue(PIN.is_file())
+        document = json.loads(PIN.read_text(encoding="utf-8"))
+        self.assertEqual(document.get("h2Rank"), 10)
+        themes = document.get("themes")
+        self.assertIsInstance(themes, list)
+        self.assertEqual(len(themes), 5)
+        self.assertEqual(tuple(item["id"] for item in themes), EXPECTED_THEME_IDS)
+        scope = document.get("scope", "")
+        self.assertIn(PIN_SCOPE_NOT_ENISA_ENDORSEMENT, scope.lower())
+        self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, scope.lower())
+
+    def test_docs_exist_without_false_enisa_certification_wording(self) -> None:
+        self.assertTrue(RESPONSE_PLAN.is_file())
+        self.assertTrue(CROSSWALK.is_file())
+        combined = (
+            RESPONSE_PLAN.read_text(encoding="utf-8")
+            + CROSSWALK.read_text(encoding="utf-8")
+            + PIN.read_text(encoding="utf-8")
+        )
+        self.assertIsNone(FALSE_ENISA_CLAIM_RE.search(combined))
+        plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
+        self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, plan_plain)
+        self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
+
+    def test_h2_index_links_enisa_frontier_ai_response_plan(self) -> None:
+        h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertIn("ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md", h2_text)
+        self.assertIn("enisa-frontier-ai-2026-theme-pin.json", h2_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
