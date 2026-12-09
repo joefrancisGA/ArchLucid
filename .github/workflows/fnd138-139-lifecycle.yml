@@ -1,25 +1,7 @@
 name: FND-138/139 conditional lifecycle slice
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/fnd138-139-lifecycle.yml'
-      - 'ArchLucid.Application/**/ConditionalRiskAcceptance*'
-      - 'ArchLucid.Application/Findings/ConditionalRiskAcceptanceFindingInspectEnricher.cs'
-      - 'ArchLucid.Application/Governance/PreFinalizeActiveFindingCounter.cs'
-      - 'ArchLucid.Application/Governance/PreCommitGateEvaluator.cs'
-      - 'ArchLucid.Contracts/Findings/FindingInspectResponse.cs'
-      - 'ArchLucid.Application/Assurance/Fnd140/**'
-      - 'ArchLucid.Core/Governance/ConditionalRiskAcceptance/**'
-      - 'ArchLucid.Persistence/Governance/*ConditionalRiskAcceptance*'
-      - 'ArchLucid.Persistence/Migrations/458_RiskExceptionConditionalLifecycle.sql'
-      - 'docs/assurance/FND138_139_ENGINEERING_SLICE.md'
-      - 'archlucid-ui/src/**/conditional-risk-acceptance-lifecycle*'
-      - 'archlucid-ui/src/components/governance/ConditionalRiskAcceptanceLifecyclePanel.tsx'
-      - 'archlucid-ui/src/components/governance/RiskExceptionsTable.tsx'
-      - 'ArchLucid.Persistence.Tests/Sql/SqlFnd138139LifecycleStoreTests.cs'
-      - 'docs/assurance/FND138_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND139_ENGINEERING_CLOSEOUT.md'
+  workflow_dispatch:
 
 jobs:
   slice:

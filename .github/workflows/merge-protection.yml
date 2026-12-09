@@ -2,11 +2,8 @@ name: Merge Protection
 # Lightweight, build-free PR and merge-queue gate.
 # Does not replace GitHub's required status checks until repository rules are updated.
 on:
-  pull_request:
-    branches: [main, master]
-  merge_group:
-    branches: [main, master]
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

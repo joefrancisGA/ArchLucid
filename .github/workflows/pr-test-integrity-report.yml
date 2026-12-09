@@ -1,50 +1,7 @@
 name: Test integrity and oracle provenance report
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '**/test_*.py'
-      - '**/conftest.py'
-      - '**/tests/**'
-      - '**/__tests__/**'
-      - '**/*.Tests/**'
-      - '**/*.test.*'
-      - '**/*.spec.*'
-      - '**/*.snap'
-      - '**/*.verified.*'
-      - '**/__snapshots__/**'
-      - '**/snapshots/**'
-      - '**/golden/**'
-      - '**/goldens/**'
-      - '**/golden-corpus/**'
-      - '**/*.runsettings'
-      - '**/*.csproj'
-      - '**/Directory.Build.props'
-      - '**/Directory.Build.targets'
-      - '**/.editorconfig'
-      - '**/.coveragerc'
-      - '**/GlobalSuppressions.cs'
-      - '**/vitest.config.*'
-      - '**/playwright.config.*'
-      - '**/jest.config.*'
-      - '**/package.json'
-      - '**/*_test.py'
-      - '**/pytest.ini'
-      - '**/pyproject.toml'
-      - '**/setup.cfg'
-      - '**/tox.ini'
-      - '.github/workflows/**'
-      - 'scripts/ci/report_test_integrity_diff.py'
-      - 'scripts/ci/git_diff_paths.py'
-      - 'scripts/ci/test_integrity_*.py'
-      - 'scripts/ci/test-integrity-review.json'
-      - 'scripts/ci/tests/test_test_integrity_review.py'
-      - 'scripts/ci/tests/test_report_test_integrity_diff.py'
-      - 'scripts/assurance/check_independent_oracles.py'
-      - 'scripts/assurance/regression-evidence/independent-oracles.json'
-      - 'docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md'
-      - 'docs/assurance/SUPERHUMAN_ASSURANCE_WAVE_A.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

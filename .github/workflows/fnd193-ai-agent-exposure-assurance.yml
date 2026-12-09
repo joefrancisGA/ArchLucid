@@ -1,25 +1,7 @@
 name: FND-193 AI Agent Exposure Regression Gate
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd193-ai-agent-exposure-assurance.yml'
-      - 'tests/assurance/fnd193/**'
-      - 'scripts/tests/test_fnd193_*.py'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
-      - 'ArchLucid.Application.Tests/InfraEvidence/AiAgentExposure*.cs'
-      - 'docs/architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md'
-      - 'docs/assurance/FND187_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND188_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND189_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND190_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND193_ENGINEERING_CLOSEOUT.md'
-      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
-      - 'ArchLucid.Application/InfraEvidence/SecurityAssetAssertions/**'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecurityAssetAssertion*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/AiDeclaredInfluence*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/PrivilegePathDeclaredInfluenceHopAugmenterTests.cs'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

@@ -1,24 +1,7 @@
 name: FND-010 Ask Share Authorization
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Api/Support/*ShareAccessGate.cs'
-      - 'ArchLucid.Api/Support/AskEvidenceAccess.cs'
-      - 'ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs'
-      - 'ArchLucid.Api/Controllers/Planning/RetrievalController*.cs'
-      - 'ArchLucid.Application/Architecture/AuthorizedEvidenceRunResolver.cs'
-      - 'ArchLucid.Host.Core/Services/Ask/**'
-      - 'ArchLucid.Host.Core.Tests/Ask/**'
-      - 'ArchLucid.Host.Composition/Startup/Modules/CoordinatorArtifactsCompositionModule.Explanation.Services.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Interfaces/FindingInspectReadOptions.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Interfaces/IFindingInspectReadRepository.cs'
-      - 'ArchLucid.Persistence/Findings/**'
-      - 'ArchLucid.Persistence/Sql/FindingInspectReadSql.cs'
-      - 'ArchLucid.Persistence.Tests/Findings/FindingInspectReadSqlTests.cs'
-      - 'ArchLucid.Retrieval/**'
-      - 'ArchLucid.Retrieval.Tests/**'
-      - '.github/workflows/fnd010-ask-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

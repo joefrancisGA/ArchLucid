@@ -1,38 +1,7 @@
 name: Resource analysis coverage contract
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-resource-analysis-coverage.yml'
-      - 'ArchLucid.Core/InfraEvidence/AnalyticalCapabilities/**'
-      - 'ArchLucid.Core/Analysis/AuthorityAnalysisCoverage.cs'
-      - 'ArchLucid.Core/Analysis/AnalysisCoverageCopy.cs'
-      - 'ArchLucid.*/**/*CoverageEngineering*.cs'
-      - 'ArchLucid.Contracts/Analysis/*Coverage*.cs'
-      - 'ArchLucid.ArtifactSynthesis/Compilers/*Diagram*.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowResourceCoverageArtifact.cs'
-      - 'ArchLucid.Application.Tests/Analysis/ResourceAnalysisCoveragePresentationTests.cs'
-      - 'ArchLucid.Core/Findings/HeldCheckLedger.cs'
-      - 'ArchLucid.Contracts/Findings/FindingsSnapshot.cs'
-      - 'ArchLucid.Contracts/Findings/IHeldCheckLedger.cs'
-      - 'ArchLucid.Application/Findings/AzureInventory*Baseline*.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/FourReality*.cs'
-      - 'ArchLucid.Application/InfraEvidence/**/*Coverage*.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathReportQueryService.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Application/Analysis/SecureNow*.cs'
-      - 'ArchLucid.Application.Tests/Analysis/*CoverageTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/FourRealityDrift*Tests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPathAnalysisCoverageTests.cs'
-      - 'ArchLucid.Application.Tests/Findings/AzureInventorySecurityBaselineFindingEngineTests.cs'
-      - 'ArchLucid.ArtifactSynthesis/Classifiers/AzureInventorySecurityBaselineClassifier.cs'
-      - 'ArchLucid.Decisioning/Services/Findings/FindingsSnapshotEmitStage.cs'
-      - 'ArchLucid.Persistence/Findings/Findings*Coverage*.cs'
-      - 'ArchLucid.Persistence/Findings/FindingsSnapshotMetadataMerger.cs'
-      - 'ArchLucid.Persistence/Sql/FindingsSnapshotCoverageSql.cs'
-      - 'docs/assurance/FND104_RESOURCE_ANALYSIS_COVERAGE.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -55,7 +55,7 @@ Machine-readable lines printed for CI (the workflow greps for these):
 
 ## GitHub Actions
 
-Workflow: [`.github/workflows/golden-cohort-nightly.yml`](../../.github/workflows/golden-cohort-nightly.yml), job **`cohort-real-llm-gate`**.
+Workflows: [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) on pull request, merge queue, and manual CI, and [`.github/workflows/golden-cohort-nightly.yml`](../../.github/workflows/golden-cohort-nightly.yml) on the nightly schedule. Both use job **`cohort-real-llm-gate`**.
 
 **Both gates must pass** for the real-LLM path to be eligible:
 

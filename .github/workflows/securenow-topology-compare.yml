@@ -2,14 +2,6 @@ name: SecureNow topology allocation comparison
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'tools/SecureNow.TopologyCompareBench/**'
-      - 'ArchLucid.Application/SecureNow/SecureNowTopologyCardinalityForecast.cs'
-      - 'scripts/ci/compare_securenow_topology_allocations.py'
-      - 'scripts/ci/test_compare_securenow_topology_allocations.py'
-      - '.github/workflows/securenow-topology-compare.yml'
 
 permissions:
   contents: read

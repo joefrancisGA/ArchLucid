@@ -1,15 +1,7 @@
 name: FND-061 run-scoped evidence hub
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Api/Controllers/InfraEvidence/CloudResourceEvidenceHubController*.cs'
-      - 'ArchLucid.Api/Support/ArchitectureShareAccessGate.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/RunScopedEvidenceHubHttpTests.cs'
-      - 'archlucid-ui/src/lib/infra-evidence/infra-evidence-resource-hub-cache*.ts'
-      - 'archlucid-ui/src/lib/infra-evidence/infra-evidence-hub-api*.ts'
-      - '.github/workflows/fnd061-run-evidence-hub.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

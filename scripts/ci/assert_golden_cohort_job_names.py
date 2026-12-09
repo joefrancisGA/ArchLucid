@@ -7,6 +7,8 @@ import re
 import sys
 from pathlib import Path
 
+from check_workflow_pull_request_branches import on_trigger_keys
+
 
 PR_SKIP_MARKER = "github.event_name != 'pull_request'"
 
@@ -31,7 +33,7 @@ AUTHORITY_CONTRACT_CASES: tuple[str, ...] = (
     "ArchLucid.Api.Tests.AuthorityGoldenCohortEvidenceTests.Golden_brief_commits_requested_target_platforms_without_observed_inventory",
 )
 
-# Required merge path: only the gate is a live required check (~20s on PRs).
+# The gate still runs on the nightly schedule. Pull-request runs of the same job id live in ci.yml.
 PR_KEEP_JOBS: tuple[str, ...] = ("cohort-real-llm-gate",)
 
 _JOB_HEADER = re.compile(r"^  ([a-z0-9-]+):\s*$")
@@ -203,10 +205,24 @@ def check_workflow_text(text: str) -> list[str]:
 
         if PR_SKIP_MARKER in _job_level_if_text(body):
             errors.append(
-                f"{job_id} must remain on pull_request (it is on the merge-required path)"
+                f"{job_id} must stay runnable on schedule and workflow_dispatch "
+                "(do not add the pull_request skip)"
             )
 
     return errors
+
+
+def nightly_trigger_errors(text: str) -> list[str]:
+    """The nightly file keeps the gate job for the schedule. CI owns the pull-request run."""
+    keys = on_trigger_keys(text)
+
+    if "pull_request" in keys or "merge_group" in keys:
+        return [
+            "golden-cohort-nightly.yml must not register pull_request or merge_group; "
+            "cohort-real-llm-gate runs in ci.yml"
+        ]
+
+    return []
 
 
 def check_authority_contract_job(job_body: str, allowlist_text: str) -> list[str]:
@@ -241,6 +257,14 @@ def main() -> int:
     path = root / ".github" / "workflows" / "golden-cohort-nightly.yml"
     workflow = _normalize_newlines(path.read_text(encoding="utf-8"))
     errors = check_workflow_text(workflow)
+    errors.extend(nightly_trigger_errors(workflow))
+    ci_workflow = _normalize_newlines(
+        (root / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    )
+
+    if "\n  cohort-real-llm-gate:\n" not in f"\n{ci_workflow}":
+        errors.append("ci.yml missing cohort-real-llm-gate job")
+
     allowlist = (root / "scripts" / "ci" / "focused-api-sql-cases.txt").read_text(encoding="utf-8")
     errors.extend(
         check_authority_contract_job(_job_blocks(workflow).get(AUTHORITY_JOB_ID, ""), allowlist)

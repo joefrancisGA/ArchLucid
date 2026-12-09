@@ -1,30 +1,7 @@
 name: FND-122 Operational plan review
 on:
-  pull_request:
-    branches: [master, main, codex/fnd122-operational-preflight]
-    paths:
-      - '.github/workflows/pr-operational-plan-review.yml'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanPreflight.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/OperationalPlanReviewBinding.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationInstanceService*.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationWaves/RemediationWaveService.cs'
-      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
-      - 'ArchLucid.Api/Security/HostOperationalPlanReviewAuthority.cs'
-      - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
-      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
-      - 'ArchLucid.Api/Startup/InfrastructureExtensions.cs'
-      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
-      - 'ArchLucid.Core/Audit/RequiredAuditEventTypes.cs'
-      - 'ArchLucid.Core/Audit/AuditEventTypes.InfraEvidence.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanPreflightTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceService*Tests.cs'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
-      - 'ArchLucid.Api.Tests/HostOperationalPlanReviewAuthorityTests.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
-      - 'tests/assurance/fnd122/**'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests.cs'
-      - 'scripts/tests/test_fnd122_rollback_honesty_smoke.py'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

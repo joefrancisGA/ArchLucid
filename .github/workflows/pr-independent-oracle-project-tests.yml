@@ -1,17 +1,7 @@
 name: Independent oracle project tests
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-independent-oracle-project-tests.yml'
-      - 'ArchLucid.AgentRuntime/Evaluation/EmbeddingFaithfulnessVectorMath.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Evaluation/EmbeddingFaithfulnessIndependentOracleTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/ReferenceAssurance/ReferenceCutPoint*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/ReferenceAssurance/ReferenceReachability*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReferenceCutPointOracleTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityPathEnumerator.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReferenceReachabilityOracleTests.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

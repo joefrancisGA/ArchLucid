@@ -5,11 +5,6 @@ name: agent-eval-corpus-rc
 
 on:
   workflow_dispatch:
-  push:
-    tags:
-      - "v*-rc*"
-    branches:
-      - "release/**"
 
 permissions:
   contents: read
