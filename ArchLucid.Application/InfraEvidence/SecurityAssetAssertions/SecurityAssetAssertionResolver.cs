@@ -78,4 +78,23 @@ public sealed class SecurityAssetAssertionResolver(ISecurityAssetAssertionReposi
                && assertion.ExpirationUtc > asOfUtc
                && assertion.QualifiesAsCrownJewel();
     }
+
+    public async Task<IReadOnlySet<Guid>> GetActiveDeclaredInfluenceAssertionIdsAsync(
+        ProjectScopeKey scope,
+        DateTime asOfUtc,
+        CancellationToken cancellationToken = default)
+    {
+        IReadOnlyList<SecurityAssetAssertionRecord> assertions =
+            await assertionRepository.ListByScopeAsync(scope, cancellationToken);
+
+        HashSet<Guid> activeIds = assertions
+            .Where(assertion =>
+                assertion.Status == SecurityAssetAssertionStatus.Active
+                && assertion.ExpirationUtc > asOfUtc
+                && AiDeclaredInfluenceEvidenceReference.TryParse(assertion.EvidenceReference, out _))
+            .Select(assertion => assertion.AssertionId)
+            .ToHashSet();
+
+        return activeIds;
+    }
 }

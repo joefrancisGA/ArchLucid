@@ -99,21 +99,6 @@ class TestCheckLiveApiPrivateBetaAccessCiWiring(unittest.TestCase):
 
         self.assertEqual(errors, [])
 
-    def test_push_workflow_requires_failure_triage_rollup(self) -> None:
-        push_text = (REPO_ROOT / ".github/workflows/private-beta-access-on-push.yml").read_text(
-            encoding="utf-8",
-        )
-        errors: list[str] = []
-
-        sut._require_private_beta_failure_triage_wiring(
-            sut._PUSH_REL,
-            push_text,
-            sut._PUSH_TRIAGE_ARTIFACT,
-            errors,
-        )
-
-        self.assertEqual(errors, [])
-
     def test_ci_workflow_requires_failure_triage_rollup(self) -> None:
         ci_text = (REPO_ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         errors: list[str] = []
@@ -127,44 +112,14 @@ class TestCheckLiveApiPrivateBetaAccessCiWiring(unittest.TestCase):
 
         self.assertEqual(errors, [])
 
-    def test_push_workflow_requires_ref_level_concurrency(self) -> None:
-        push_text = (REPO_ROOT / ".github/workflows/private-beta-access-on-push.yml").read_text(
-            encoding="utf-8",
-        )
+    def test_ci_workflow_restart_api_after_enterprise_grant(self) -> None:
         errors: list[str] = []
-
-        if "private-beta-access-on-push-${{ github.ref }}" not in push_text:
-            errors.append("missing ref-level concurrency group")
-
-        if "cancel-in-progress: false" not in push_text:
-            errors.append("missing cancel-in-progress: false")
-
+        sut._require_enterprise_grant_api_restart(
+            sut._CI_REL,
+            (REPO_ROOT / sut._CI_REL).read_text(encoding="utf-8"),
+            errors,
+        )
         self.assertEqual(errors, [])
-
-    def test_push_workflow_requires_invite_flow_spec(self) -> None:
-        push_text = (REPO_ROOT / ".github/workflows/private-beta-access-on-push.yml").read_text(
-            encoding="utf-8",
-        )
-
-        self.assertIn(sut._INVITE_FLOW_SPEC, push_text)
-
-    def test_push_workflow_runs_claim_boundary_checks_before_the_access_smoke(self) -> None:
-        push_text = (REPO_ROOT / ".github/workflows/private-beta-access-on-push.yml").read_text(
-            encoding="utf-8",
-        )
-
-        self.assertIn("python3 scripts/ci/check_buyer_claim_drift.py", push_text)
-        self.assertIn("python3 scripts/ci/check_claim_evidence_consistency.py", push_text)
-
-    def test_private_beta_workflows_restart_api_after_enterprise_grant(self) -> None:
-        for rel_path in (sut._CI_REL, sut._PUSH_REL, sut._SMOKE_REL):
-            errors: list[str] = []
-            sut._require_enterprise_grant_api_restart(
-                rel_path,
-                (REPO_ROOT / rel_path).read_text(encoding="utf-8"),
-                errors,
-            )
-            self.assertEqual(errors, [], msg=rel_path)
 
     def test_tb927_invitee_role_wiring_requires_direct_me_helper(self) -> None:
         helper_text = (REPO_ROOT / sut._PRIVATE_BETA_HELPER_REL).read_text(encoding="utf-8")
@@ -226,13 +181,6 @@ class TestCheckLiveApiPrivateBetaAccessCiWiring(unittest.TestCase):
         errors: list[str] = []
 
         sut._require_sandbox_mock_json_import_attribute(errors)
-
-        self.assertEqual(errors, [])
-
-    def test_smoke_branch_wiring_requires_frozen_pin(self) -> None:
-        errors: list[str] = []
-
-        sut._require_smoke_branch_wiring(REPO_ROOT, errors)
 
         self.assertEqual(errors, [])
 

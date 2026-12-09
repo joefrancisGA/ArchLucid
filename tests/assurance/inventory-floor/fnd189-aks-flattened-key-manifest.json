@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "family": "aks",
+  "entries": [
+    {
+      "resourceType": "Microsoft.ContainerService/managedClusters",
+      "promisedKeys": [
+        "agentPoolProfiles",
+        "addonProfiles",
+        "nodeResourceGroup",
+        "networkProfile",
+        "apiServerAccessProfile",
+        "apiServerAccessProfile.enablePrivateCluster",
+        "apiServerAccessProfile.authorizedIPRanges"
+      ]
+    }
+  ]
+}

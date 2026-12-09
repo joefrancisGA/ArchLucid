@@ -51,4 +51,21 @@ describe("DriftChangesPagination", () => {
 
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("shows out-of-range guidance when the current page exceeds the page count", () => {
+    render(
+      <DriftChangesPagination
+        page={99}
+        pageSize={50}
+        totalCount={621}
+        onPageChange={vi.fn()}
+        onPageSizeChange={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByTestId("infra-drift-changes-showing-line")).toHaveTextContent(
+      "This page is no longer available.",
+    );
+    expect(screen.getByTestId("infra-drift-changes-page-select")).toHaveValue("");
+  });
 });

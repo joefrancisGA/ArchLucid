@@ -46,7 +46,7 @@ Full operation-level rows: **Operations → durable audit** and **Baseline mutat
 
 ---
 
-<!-- audit-core-const-count:480 -->
+<!-- audit-core-const-count:481 -->
 
 The HTML comment above is a **CI anchor**: `.github/workflows/ci.yml` runs `scripts/ci/assert_audit_const_count.py`, which parses every `public const string` across the `ArchLucid.Core/Audit/AuditEventTypes*.cs` family partials (top-level, `Run`, `Operation`, and `Baseline.*`), cross-checks names against the three appendix tables in this file, and compares the count to this comment. Update the comment whenever constants change, and extend the appendix rows below.
 
@@ -499,6 +499,7 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `FindingReviewDispositionRecorded` | `FindingReviewDispositionRecorded` | `GovernanceStickinessController` (`POST /v1/governance/findings/{findingId}/dispositions`); `FindingReviewTrailAppendService` (`RecordDisposition`) |
 | `FindingMergeConflictResolved` | `FindingMergeConflictResolved` | `GovernanceStickinessFacade.TryResolveFindingMergeConflictAsync` (`GovernanceStickinessController` `POST /v1/governance/runs/{runId}/finding-merge-conflicts/{findingId}/resolve`) |
 | `PreSealFindingConflictAccepted` | `PreSealFindingConflictAccepted` | `PreSealFindingConflictReviewService.AcceptPrimaryAsync` (`POST /v1/governance/runs/{runId}/pre-seal-finding-conflicts/{conflictId}/accept-primary`). Required audit, bound to the reviewed checkpoint and delegated actor. |
+| `RiskExceptionConditionalApprovalRecorded` | `RiskExceptionConditionalApprovalRecorded` | `RiskExceptionConditionalApprovalRecordingService` (`GovernanceStickinessController` `POST /v1/governance/risk-exceptions/{riskExceptionId}/conditional-approval-history`; FND-136 trusted writer append then `DurableAuditLogRetry.LogOrThrowAsync` → `IAuditService.LogAsync`; controller `[MutatingAuditExcluded]`) |
 | `RiskExceptionCreated` | `RiskExceptionCreated` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions`); `RiskExceptionService` |
 | `RiskExceptionRevoked` | `RiskExceptionRevoked` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions/{riskExceptionId}/revoke`); `RiskExceptionService` |
 | `RiskExceptionRenewed` | `RiskExceptionRenewed` | `GovernanceStickinessController` (`POST /v1/governance/risk-exceptions/{riskExceptionId}/renew`); `RiskExceptionService` |
@@ -708,13 +709,10 @@ Neither weakens **DENY UPDATE/DELETE** on `dbo.AuditEvents` ([`051_AuditEvents_D
 | `AnalyticalDependencyCheckpointRecorded` | `Analysis.DependencyCheckpointRecorded` | `AnalysisDependencyAudit` (FND-083 versioned graph stages, transactionally paired with the scoped checkpoint) |
 | `SecureNowArchitectNeighborhoodRecomputed` | `SecureNowArchitect.NeighborhoodRecomputed` | `SecureNowArchitectNeighborhoodRunner` (infra-evidence neighborhood diff recompute) |
 | `SecureNowCollectionRunTriggered` | `SecureNowCollectionRun.Triggered` | `CollectionRunTriggerService` (`CollectionRunsController` `POST /v1/collection-runs:trigger`) |
-| `SecureNowQuestionDispositionAnswered` | `SecureNowQuestionDisposition.Answered` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/answer`; **Required** when SQL UoW can enlist) |
-| `SecureNowQuestionDispositionIgnored` | `SecureNowQuestionDisposition.Ignored` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/ignore`; **Required** when SQL UoW can enlist) |
-| `SecureNowQuestionDispositionReopened` | `SecureNowQuestionDisposition.Reopened` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/reopen`; **Required** when SQL UoW can enlist) |
+| `SecureNowQuestionDispositionAnswered` | `SecureNowQuestionDisposition.Answered` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/answer`) — **Required**; same-TX with enlisted disposition MERGE when SQL UoW can enlist (**TB-956**) |
+| `SecureNowQuestionDispositionIgnored` | `SecureNowQuestionDisposition.Ignored` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/ignore`) — **Required**; same-TX with enlisted disposition MERGE when SQL UoW can enlist (**TB-956**) |
+| `SecureNowQuestionDispositionReopened` | `SecureNowQuestionDisposition.Reopened` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/reopen`) — **Required**; same-TX with enlisted disposition MERGE when SQL UoW can enlist (**TB-956**) |
 | `SecureNowPilotPathDispositionRecorded` | `SecureNowPilotPath.DispositionRecorded` | `SecureNowPilotPathDispositionService` (`PUT /v1/operational-security/paths/{pathId}/pilot-disposition`; operator Proceed / Extend / Stop choice; tenant/workspace/project-scoped `IAuditService.LogAsync`) |
-| `SecureNowQuestionDispositionAnswered` | `SecureNowQuestionDisposition.Answered` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/answer`; **Required**; same-TX with enlisted disposition MERGE when SQL UoW can enlist) |
-| `SecureNowQuestionDispositionIgnored` | `SecureNowQuestionDisposition.Ignored` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/ignore`; **Required**; same-TX when enlistment available) |
-| `SecureNowQuestionDispositionReopened` | `SecureNowQuestionDisposition.Reopened` | `SecureNowQuestionDispositionService` (`InfraEvidenceSecureNowQuestionsController` `POST /v1/infra-evidence/snapshots/{snapshotId}/questions/reopen`; **Required**; same-TX when enlistment available) |
 | `SecureNowInvestigationEffortInputsRecorded` | `SecureNowInvestigationEffort.InputsRecorded` | `SecureNowInvestigationEffortInputService` (`PUT /v1/operational-security/investigation-effort-inputs`; operator-entered investigation effort inputs, not customer ROI; tenant/workspace/project-scoped `IAuditService.LogAsync`) |
 | `TenantProvisioned` | `TenantProvisioned` | `TenantProvisioningService` |
 | `TenantSelfRegistered` | `TenantSelfRegistered` | `RegistrationController` |

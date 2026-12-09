@@ -28,7 +28,7 @@ describe("PolicyPacksPageHeader", () => {
 
     expect(screen.getByRole("heading", { level: 2, name: "Policy packs" })).toBeInTheDocument();
     expect(screen.getByText(policyPacksPageSubtitle(false))).toBeInTheDocument();
-    expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
+    expect(screen.getAllByTestId("page-contextual-help-button")).toHaveLength(1);
     expect(screen.getByTestId("policy-packs-header-actions")).toBeInTheDocument();
     expect(screen.getByTestId("policy-packs-refresh-button")).toBeInTheDocument();
     expect(screen.getByTestId("policy-packs-resolution-link")).toHaveAttribute(

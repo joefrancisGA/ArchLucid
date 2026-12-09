@@ -22,6 +22,12 @@ type PostureView = {
   latestIntendedExposureCount: number | null;
   baselineDelta: number | null;
   newlyExposedCount: number | null;
+  newlyResolvedCount: number | null;
+  newlyExposedCriticalCount: number | null;
+  rollingWindowDelta: number | null;
+  changePerDay: number | null;
+  observedAboveBaselineDays: number | null;
+  sustainedAboveBaseline: boolean | null;
   recentSampleLimited: boolean;
   completeObservations: readonly {
     captureId: string;
@@ -58,6 +64,7 @@ function withheldComparisonCopy(view: PostureView): string {
     case "latest-coverage-incomplete": return "Coverage from the latest observation is incomplete.";
     case "recent-observation-missing": return "No observation is recent enough to compare.";
     case "accepted-baseline-unavailable": return "An accepted observation is needed before a change can be measured.";
+    case "window-coverage-unavailable": return "Baseline change is shown; the rolling window does not have enough sampled observations for a rate.";
     default: return "The available evidence does not support a change count.";
   }
 }
@@ -232,8 +239,22 @@ export function PostureComparison({ view, onReview }: Readonly<{
       ) : (
         <p>Latest observation <strong>{latest}</strong> assets with intended exposure. Net change since baseline{" "}
           <strong>{signedCount(delta)}</strong>.
-          {view.newlyExposedCount != null ? ` Newly observed since baseline ${view.newlyExposedCount}.` : null}</p>
+          {view.newlyExposedCount != null ? ` Newly observed since baseline ${view.newlyExposedCount}.` : null}
+          {view.newlyResolvedCount != null && view.newlyResolvedCount > 0
+            ? ` No longer exposed since baseline ${view.newlyResolvedCount}.`
+            : null}
+          {view.newlyExposedCriticalCount != null && view.newlyExposedCriticalCount > 0
+            ? ` New exposure with evidenced criticality ${view.newlyExposedCriticalCount}.`
+            : null}</p>
       )}
+      {delta !== null && view.rollingWindowDelta != null && view.changePerDay != null ? (
+        <p>Rolling window net change <strong>{signedCount(view.rollingWindowDelta)}</strong>
+          {" "}({view.changePerDay.toFixed(3)} per day).
+          {view.observedAboveBaselineDays != null && view.observedAboveBaselineDays > 0
+            ? ` Observed above baseline for ${view.observedAboveBaselineDays} days.`
+            : null}
+          {view.sustainedAboveBaseline ? " Sustained deterioration above baseline across the window." : null}</p>
+      ) : null}
       <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>Recent complete observations</h3>
       {view.completeObservations.length === 0 ? <p>No complete observations in the recent sample.</p> : (
         <ul className="space-y-2">

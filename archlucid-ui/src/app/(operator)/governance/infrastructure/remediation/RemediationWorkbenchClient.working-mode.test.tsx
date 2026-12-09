@@ -38,20 +38,47 @@ vi.mock("@/lib/infra-evidence/infra-evidence-drift-api", () => ({
 }));
 
 vi.mock("@/lib/infra-evidence/infra-evidence-remediation-api", () => ({
-  fetchRemediationInstances: vi.fn(async () => []),
+  fetchRemediationInstances: vi.fn(async () => [
+    {
+      instanceId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      findingId: "22222222-2222-2222-2222-222222222222",
+      patternKey: "storage.encrypt-at-rest",
+      status: "PreflightBlocked",
+      automationLevel: "Guided",
+      cloudResourceId: "33333333-3333-3333-3333-333333333333",
+      waveId: null,
+      createdUtc: "2026-09-01T12:00:00Z",
+      updatedUtc: "2026-09-01T12:00:00Z",
+    },
+  ]),
   fetchRemediationFactorySummary: vi.fn(async () => ({
     factoryMetrics: {
-      openFindings: 0,
+      openFindings: 1,
       remediatedThisWeek: 0,
       verificationFailureCount: 0,
       businessBlockedCount: 0,
     },
-    openInstancesByStatus: {},
+    openInstancesByStatus: { PreflightBlocked: 1 },
     waves: [],
   })),
   fetchRemediationPrioritizedFindings: vi.fn(async () => []),
   fetchRemediationWaves: vi.fn(async () => []),
-  fetchRemediationInstanceDetail: vi.fn(),
+  fetchRemediationInstanceDetail: vi.fn(async () => ({
+    instance: {
+      instanceId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+      findingId: "22222222-2222-2222-2222-222222222222",
+      patternKey: "storage.encrypt-at-rest",
+      status: "PreflightBlocked",
+      automationLevel: "Guided",
+      cloudResourceId: "33333333-3333-3333-3333-333333333333",
+      waveId: null,
+      createdUtc: "2026-09-01T12:00:00Z",
+      updatedUtc: "2026-09-01T12:00:00Z",
+    },
+    finding: null,
+    activeMatch: null,
+    evidence: [],
+  })),
   matchOperationalFinding: vi.fn(),
   createRemediationInstance: vi.fn(),
   runRemediationPreflight: vi.fn(),
@@ -105,9 +132,28 @@ describe("RemediationWorkbenchClient working mode", () => {
     expect(screen.getByTestId("infra-remediation-page-shortcuts")).toBeInTheDocument();
     expect(screen.getByTestId("remediation-workbench-context-strip")).toBeInTheDocument();
     expect(screen.getByTestId("infra-remediation-refresh-button")).toBeInTheDocument();
+    expect(screen.queryByTestId("governance-infrastructure-remediation-sources")).not.toBeInTheDocument();
 
     await waitFor(() => {
       expect(screen.getByTestId("remediation-workbench-context-freshness")).toBeInTheDocument();
+      expect(screen.getByTestId("infra-remediation-board")).toBeInTheDocument();
     });
+  });
+
+  it("shows inline scoped resource and finding ids in working desk chrome (not buyer disclosures)", async () => {
+    searchParams = new URLSearchParams(
+      "cloudResourceId=33333333-3333-3333-3333-333333333333&findingId=22222222-2222-2222-2222-222222222222",
+    );
+
+    render(<RemediationWorkbenchClient />);
+
+    expect(await screen.findByTestId("infra-remediation-resource-scope-banner")).toHaveTextContent(
+      "33333333-3333-3333-3333-333333333333",
+    );
+    expect(screen.getByTestId("infra-remediation-finding-scope-banner")).toHaveTextContent(
+      "22222222-2222-2222-2222-222222222222",
+    );
+    expect(screen.queryByTestId("infra-remediation-resource-id-disclosure")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("infra-remediation-finding-id-disclosure")).not.toBeInTheDocument();
   });
 });

@@ -18,6 +18,7 @@ public sealed class RelationshipTypeJsonConverterTests
     [InlineData("\"ReadsFrom\"", RelationshipType.ReadsFrom)]
     [InlineData("\"reads from\"", RelationshipType.ReadsFrom)]
     [InlineData("\"depends on\"", RelationshipType.Calls)]
+    [InlineData("\"invokes tool\"", RelationshipType.InvokesTool)]
     public void Read_maps_enum_and_aliases(string json, RelationshipType expected)
     {
         RelationshipType value = JsonSerializer.Deserialize<RelationshipType>(json, Options);

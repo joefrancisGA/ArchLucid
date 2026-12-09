@@ -1,0 +1,17 @@
+{
+  "archlucidBoundary": "Fnd140ProductReceiptEvaluator",
+  "oracleCompareStatus": "pass",
+  "promotionAuthorized": false,
+  "receiptProducer": "Fnd140-ConditionalRiskAcceptance-v1",
+  "receiptSha256": {
+    "ArchLucid:full": "4eedba738fe9c8268fb942b7680ca1826c89f74c863a4bfd704dbea1ed4e0a12",
+    "ArchLucid:incremental": "ac75d0cedc1c7b29e2c8af296ae1c16e3c81a6515045847bebb625c2eeff1e2e",
+    "SecureNow:full": "3b6f342a717c4904feb539a20594754401a36520498fb9c0495bb373bc362c21",
+    "SecureNow:incremental": "c1b67c8a8ffc8515b64ab17fda8bb760698b4360228c0235b23729e2e6f7022d"
+  },
+  "releaseSha": "3387cc5fdb94323cd2f5120cccdcbd408ba91d67",
+  "schemaVersion": 1,
+  "scope": "fnd140-synthetic-risk-acceptance",
+  "secureNowBoundary": "SecureNow.ConditionalRiskAcceptance.Fnd138Fnd139SharedBoundary.v1",
+  "suiteSha256": "53aadf7f9c74d3e514b59fcf31f06d3d21b758e14379cb0c05cc62332c769931"
+}

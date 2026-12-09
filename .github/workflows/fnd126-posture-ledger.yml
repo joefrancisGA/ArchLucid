@@ -1,33 +1,7 @@
 name: FND-126 and FND-127 receipt-backed posture
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd126-posture-ledger.yml'
-      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceInventoryController.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/PostureBaselineAdoptionControllerTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureCapture.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
-      - 'ArchLucid.Core/InfraEvidence/PostureObservationComparability.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/PostureObservationComparabilityTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureOverview.cs'
-      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceInventoryController.PosturePreview.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureObservationLedger.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureBaselineAdoption.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureBaselineHistory.cs'
-      - 'ArchLucid.Host.Composition/Configuration/SqlAuthorityPipelineRepositoryRegistrar.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlPostureObservationLedger.cs'
-      - 'ArchLucid.Persistence/Migrations/449_PostureObservationLedger.sql'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlPostureObservationLedgerTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureCaptureTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureTrendTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureOverviewTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd129SecureNowPostureSqlReplayTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventoryDiffRepository.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

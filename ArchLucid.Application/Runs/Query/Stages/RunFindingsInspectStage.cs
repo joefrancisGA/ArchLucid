@@ -1,6 +1,7 @@
 using ArchLucid.Application;
 using ArchLucid.Application.Explanation;
 using ArchLucid.Application.Findings;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Traceability;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Runs;
@@ -17,7 +18,8 @@ public sealed class RunFindingsInspectStage(
     IFindingTrustLabelMapper findingTrustLabelMapper,
     IReasoningSummaryBuilder reasoningSummaryBuilder,
     IScopeContextProvider scopeContextProvider,
-    IAuthorityQueryService authorityQueryService) : IRunFindingsInspectStage
+    IAuthorityQueryService authorityQueryService,
+    ConditionalRiskAcceptanceFindingDispositionSuppressionResolver conditionalSuppressionResolver) : IRunFindingsInspectStage
 {
     public async Task<FindingInspectQueryResult> GetFindingInspectForRunAsync(
         string runId,
@@ -113,12 +115,22 @@ public sealed class RunFindingsInspectStage(
             };
         }
 
+        ConditionalRiskAcceptanceFindingSuppressionState suppressionState =
+            await conditionalSuppressionResolver.ResolveAsync(
+                scope.ToProjectScopeKey(),
+                body.FindingId,
+                cancellationToken).ConfigureAwait(false);
+
+        FindingInspectResponse enriched = ConditionalRiskAcceptanceFindingInspectEnricher.Enrich(
+            FindingInspectTrustLabelEnricher.Enrich(
+                body.WithReasoningSummaryFromBuilder(reasoningSummaryBuilder),
+                findingTrustLabelMapper),
+            suppressionState);
+
         return new FindingInspectQueryResult
         {
             Outcome = RunFindingsQueryOutcome.Success,
-            Response = FindingInspectTrustLabelEnricher.Enrich(
-                body.WithReasoningSummaryFromBuilder(reasoningSummaryBuilder),
-                findingTrustLabelMapper)
+            Response = enriched,
         };
     }
 }

@@ -406,6 +406,56 @@ describe("SecurityEvidencePathInspectPanel", () => {
     expect(screen.getByTestId("securenow-ai-agent-exposure-tag")).toHaveTextContent("AI agent exposure");
   });
 
+  it("shows declared influence exposure status when finding metadata is tagged", () => {
+    vi.mocked(useOperationalSecurityFindingDetailQuery).mockReturnValue({
+      data: {
+        findingId: "finding-influence",
+        pathId: "path-1",
+        title: "Declared influence exposure: Privilege path",
+        metadata: [{ metadataKey: "aiDeclaredInfluenceExposure", metadataValue: "true" }],
+      },
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useOperationalSecurityFindingDetailQuery>);
+    vi.mocked(useSecurityEvidencePathDetailQuery).mockReturnValue({
+      data: {
+        pathId: "path-1",
+        snapshotId: "snapshot-1",
+        pathKind: "Privilege",
+        pathConfidenceBand: "HighlyLikely",
+        weakestHopOrdinal: 1,
+        weakestHopReason: "Gap",
+        hops: [],
+        weakestHop: null,
+        explanationTemplate: {
+          actor: null,
+          identity: null,
+          network: null,
+          asset: null,
+          weakControl: null,
+          proposedChange: "",
+          verify: "",
+          architectSentence: null,
+        },
+        relatedCutPoints: [],
+        routing: [],
+      },
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathDetailQuery>);
+    vi.mocked(useSecurityEvidencePathRankQuery).mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: false,
+    } as ReturnType<typeof useSecurityEvidencePathRankQuery>);
+
+    renderPanel("finding-influence");
+
+    expect(screen.getByTestId("securenow-ai-declared-influence-exposure-tag")).toHaveTextContent(
+      "Declared influence exposure",
+    );
+  });
+
   it("shows resource-scoped empty copy when finding has no pathId", () => {
     vi.mocked(useOperationalSecurityFindingDetailQuery).mockReturnValue({
       data: { findingId: "finding-1", pathId: null, title: "Test finding" },

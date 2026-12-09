@@ -33,5 +33,8 @@ describe("diagrams workbench SecureNow question-queue compiler boundary", () => 
     expect(fallback).toContain('"use no memo"');
     expect(viewer).toContain('"use no memo"');
     expect(hookSource).toContain('"use no memo"');
+    expect(workbench).not.toContain("securenow-question-queue-provider");
+    expect(fallback).toContain("useSecureNowQuestionQueue(");
+    expect(viewer).toContain("useSecureNowQuestionQueue(");
   });
 });

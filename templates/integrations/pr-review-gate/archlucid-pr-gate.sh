@@ -103,8 +103,9 @@ while :; do
   curl -sS -o "$RUN_JSON" -H "X-Api-Key: $ARCHLUCID_API_KEY" \
     "$API_BASE/v1/architecture/run/$RUN_ID" || true
   ST="$(jq -r '.run.status // empty' < "$RUN_JSON")"
-  if [[ "$ST" == "4" || "$ST" == "5" || "$ST" == "6" || \
-        "$ST" == "ReadyForCommit" || "$ST" == "Committed" || "$ST" == "Failed" ]]; then
+  if [[ "$ST" == "4" || "$ST" == "5" || "$ST" == "6" || "$ST" == "8" || \
+        "$ST" == "ReadyForCommit" || "$ST" == "Committed" || "$ST" == "Failed" || \
+        "$ST" == "ExecutionCompletedQualityRejected" ]]; then
     break
   fi
   NOW="$(date +%s)"
@@ -117,6 +118,12 @@ while :; do
 done
 
 ST="$(jq -r '.run.status // empty' < "$RUN_JSON")"
+if [[ "$ST" == "8" || "$ST" == "ExecutionCompletedQualityRejected" ]]; then
+  echo "archlucid-pr-gate: run $RUN_ID ended with ExecutionCompletedQualityRejected (quality gate)" >&2
+  cat "$RUN_JSON" >&2
+  rm -f "$RUN_JSON"
+  exit 2
+fi
 if [[ "$ST" == "6" || "$ST" == "Failed" ]]; then
   echo "archlucid-pr-gate: run $RUN_ID failed" >&2
   cat "$RUN_JSON" >&2

@@ -105,6 +105,8 @@ public static class ArchitectureManifestMarkdownSummaryExport
                 "has a stored subscription link. Observed consumption was not stored.",
             RelationshipType.AuthenticatesWith =>
                 "has a stored authentication link. Observed sign-in was not stored.",
+            RelationshipType.InvokesTool =>
+                "has a stored tool-invocation link. Observed tool call was not stored.",
             _ => RelationshipTypeNotStored,
         };
     }

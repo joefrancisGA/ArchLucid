@@ -30,5 +30,7 @@ describe("RunDetailAuthorityChainSection manifest label", () => {
     expect(resolveDecisionTraceIdLabel(undefined)).toBe("Decision trace id was not stored.");
     expect(resolveContextSnapshotIdLabel("ctx-1")).toBe("ctx-1");
     expect(resolveGraphSnapshotIdLabel("")).toBe("Graph snapshot id was stored empty.");
+    expect(resolveGraphSnapshotIdLabel("   ")).toBe("Graph snapshot id was stored empty.");
+    expect(resolveArtifactBundleIdLabel("   ")).toBe("Artifact bundle id was stored empty.");
   });
 });

@@ -815,6 +815,25 @@ export interface components {
             warnings?: string[];
         };
         AgentType: "Topology" | "Cost" | "Compliance" | "Critic";
+        AgenticAiMcpProofDispositionCatalogResponse: {
+            frameworkMappingDisclaimer?: null | string;
+            packDisplayName?: string;
+            rules?: components["schemas"]["AgenticAiMcpProofDispositionRow"][];
+            runId?: null | string;
+            runProofStatuses?: components["schemas"]["AgenticAiMcpRunRuleProofStatusRow"][];
+        };
+        AgenticAiMcpProofDispositionRow: {
+            proofKind?: string;
+            ruleId?: string;
+            satisfactionSummary?: string;
+            severity?: null | string;
+            title?: null | string;
+        };
+        AgenticAiMcpRunRuleProofStatusRow: {
+            proofStatus?: string;
+            reason?: null | string;
+            ruleId?: string;
+        };
         AlertActionLoopResponse: {
             /** Format: uuid */
             alertId?: string;
@@ -1819,6 +1838,26 @@ export interface components {
             responderLabel?: null | string;
             value?: string;
         };
+        /** @enum {string} */
+        AssessmentCorrectionInvestigationState: "OriginalSealed" | "InvestigationPending" | "ConfirmedInvalidity" | "ApprovedSuccessor";
+        AssessmentCorrectionSupersession: {
+            actorPrincipalId: string;
+            /** Format: uuid */
+            campaignId?: null | string;
+            /** Format: uuid */
+            correctedAssessmentId: string;
+            correctedOutputSha256: string;
+            investigationState: components["schemas"]["AssessmentCorrectionInvestigationState"];
+            /** Format: uuid */
+            originalAssessmentId: string;
+            originalDescriptorSha256: string;
+            /** Format: date-time */
+            recordedAtUtc: string;
+            /** Format: uuid */
+            supersessionApprovalId?: null | string;
+            /** Format: uuid */
+            supersessionId: string;
+        };
         AssignPolicyPackRequest: {
             isOrganizationRequired?: boolean;
             isPinned: boolean;
@@ -1997,6 +2036,19 @@ export interface components {
             status: string;
             /** Format: date-time */
             updatedUtc?: string;
+        };
+        AzureAiWorkloadIdentityBindingSummary: {
+            aiWorkloadKind?: string;
+            azureResourceId?: string;
+            entraDirectGroupNodeIds?: null | string[];
+            hasIdentityBinding?: boolean;
+            identityAzureResourceId?: null | string;
+            identityBindingProvenance?: null | string;
+        };
+        AzureAiWorkloadIdentityBindingsResponse: {
+            items?: components["schemas"]["AzureAiWorkloadIdentityBindingSummary"][];
+            /** Format: uuid */
+            snapshotId?: string;
         };
         AzureBoardsConnectionTestResponse: {
             ok?: boolean;
@@ -2542,6 +2594,13 @@ export interface components {
         };
         /** @enum {string} */
         CloudProvider: "None" | "Azure" | "Aws" | "Gcp";
+        CloudResourceAiWorkloadExposureSection: {
+            aiWorkloadKind?: string;
+            entraDirectGroupNodeIds?: null | string[];
+            hasIdentityBinding?: boolean;
+            identityAzureResourceId?: null | string;
+            identityBindingProvenance?: null | string;
+        };
         CloudResourceAuditLineageLink: {
             /** Format: uuid */
             assessmentId?: null | string;
@@ -2603,6 +2662,7 @@ export interface components {
             totalCount?: number;
         };
         CloudResourceEvidenceHubResponse: {
+            aiWorkloadExposure?: null | components["schemas"]["CloudResourceAiWorkloadExposureSection"];
             architectureReviewFindings?: components["schemas"]["CloudResourceEvidenceFindingStreamPage"];
             auditLineageLink?: components["schemas"]["CloudResourceAuditLineageLink"];
             /** Format: uuid */
@@ -2674,6 +2734,7 @@ export interface components {
             totalCount?: number;
         };
         CloudResourceSummary: {
+            aiWorkloadKind?: null | string;
             /** Format: uuid */
             cloudResourceId?: string;
             displayName?: null | string;
@@ -2979,6 +3040,8 @@ export interface components {
             controls?: components["schemas"]["CompliancePostureItem"][];
             gaps?: string[];
         };
+        /** @enum {string} */
+        ComponentKind: "Component" | "Algorithm" | "Configuration" | "Policy";
         CompositeAlertRule: {
             /** Format: uuid */
             compositeRuleId?: string;
@@ -3941,6 +4004,8 @@ export interface components {
             /** Format: uuid */
             workspaceId?: string;
         };
+        /** @enum {string} */
+        DisplayState: "OriginalSealed" | "InvestigationPending" | "AuthoritativeCorrected" | "ConfirmedInvalid" | "Ambiguous" | "Unverified";
         DraftAdmissionResponse: {
             admitted?: boolean;
             draft?: components["schemas"]["DraftRequestResponse"];
@@ -4268,6 +4333,11 @@ export interface components {
         EvidenceContradictedBriefAssumption: {
             assumption?: string;
             evidenceNote?: string;
+        };
+        EvidenceContradictionEngineeringCaseLinkResponse: {
+            engineeringImpactsPath: null | string;
+            /** Format: uuid */
+            reviewCaseId: null | string;
         };
         EvidenceNote: {
             message?: string;
@@ -4816,6 +4886,10 @@ export interface components {
             /** Format: uuid */
             auditRowId?: null | string;
             classification?: null | components["schemas"]["FindingClassification"];
+            conditionalRiskAcceptanceFindingSuppressed?: boolean;
+            conditionalRiskAcceptanceLifecycleOutcomeWire?: null | string;
+            /** Format: uuid */
+            conditionalRiskAcceptanceSuppressingRiskExceptionId?: null | string;
             confidenceLevel?: null | components["schemas"]["FindingConfidenceLevel"];
             /** Format: double */
             confidenceScore?: null | number | string;
@@ -5525,6 +5599,28 @@ export interface components {
             status?: components["schemas"]["HeldCheckSecondPassStatus"];
             /** Format: int32 */
             unblockedEngineCount?: number;
+        };
+        HistoricalProductDefectDraftRequest: {
+            affectedSha256Digests?: string[];
+            affectedVersions?: string[];
+            componentId?: string;
+            componentKind?: components["schemas"]["ComponentKind"];
+            correctedSha256?: string;
+            correctedVersion?: string;
+            /** Format: uuid */
+            defectId?: string;
+            severity?: components["schemas"]["Severity"];
+        };
+        HistoricalProductDefectImageRequest: {
+            canonicalizationVersion?: string;
+            configurationVersion?: string;
+            dependencyVersion?: string;
+            engineBuild?: string;
+            imageId?: string;
+            mode?: string;
+            outputSchema?: string;
+            product?: string;
+            runtimeVersion?: string;
         };
         HolisticCriticRequest: {
             focus?: null | string;
@@ -7977,6 +8073,16 @@ export interface components {
             /** Format: int32 */
             metadataEntryCount?: number;
         };
+        PolicyPackCoverageProofChecklistPayload: {
+            agenticPolicyPackId?: null | string;
+            headline?: null | string;
+            unprovenAgentRules?: components["schemas"]["PolicyPackCoverageProofUnprovenAgentRuleRow"][];
+        };
+        PolicyPackCoverageProofUnprovenAgentRuleRow: {
+            proofKind?: string;
+            reason?: null | string;
+            ruleId?: string;
+        };
         PolicyPackDryRunDeltaCounts: {
             /** Format: int32 */
             evaluated?: number;
@@ -8247,6 +8353,7 @@ export interface components {
             count?: number;
             detail?: null | string;
             itemId?: string;
+            policyPackCoverageProof?: null | components["schemas"]["PolicyPackCoverageProofChecklistPayload"];
             status?: components["schemas"]["PreFinalizeChecklistItemStatus"];
             title?: string;
         };
@@ -8966,6 +9073,27 @@ export interface components {
             runId?: string;
             subjectId?: string;
         };
+        RecordRiskExceptionConditionalApprovalRequest: {
+            acceptedEvidenceReference?: string;
+            acceptedEvidenceSha256?: string;
+            /** Format: uuid */
+            approvalReceiptId?: string;
+            /** Format: date-time */
+            approvedUtc?: string;
+            approverUserId?: string;
+            assetCriticality?: string;
+            businessJustification?: string;
+            compensatingControlId?: string;
+            /** Format: date-time */
+            expiresUtc?: string;
+            originalExposure?: string;
+            originalSeverity?: components["schemas"]["FindingSeverity"];
+            ownerUserId?: string;
+            policyLimitReference?: string;
+            policyRevision?: string;
+            /** Format: uuid */
+            resourceId?: string;
+        };
         RecordRunOperatorGovernanceDispositionRequest: {
             decision: components["schemas"]["RunOperatorGovernanceDecision"];
             rationale?: null | string;
@@ -8995,9 +9123,16 @@ export interface components {
             targetId?: string;
         };
         /** @enum {string} */
-        RelationshipType: "Calls" | "ReadsFrom" | "WritesTo" | "PublishesTo" | "SubscribesTo" | "AuthenticatesWith";
+        RelationshipType: "Calls" | "ReadsFrom" | "WritesTo" | "PublishesTo" | "SubscribesTo" | "AuthenticatesWith" | "InvokesTool";
         /** @enum {string} */
         RemediationAutomationLevel: "Manual" | "Guided" | "SemiAutomated" | "Automated";
+        RemediationDeploymentProofReadback: {
+            observedArtifactSha256?: null | string;
+            /** Format: date-time */
+            observedUtc?: null | string;
+            state: string;
+            verifiedArtifactSha256: string;
+        };
         /** @enum {string} */
         RemediationEvidencePhase: "Before" | "ExecuteRequest" | "ExecuteResult" | "Verify" | "Approval";
         RemediationFactoryMetrics: {
@@ -9039,6 +9174,8 @@ export interface components {
             openInstancesByStatus?: {
                 [key: string]: number;
             };
+            portfolioAdvisory?: null | components["schemas"]["RemediationPortfolioAdvisory"];
+            secondOrderPlanningAdvisory?: null | components["schemas"]["RemediationSecondOrderPlanningAdvisory"];
             waves?: components["schemas"]["RemediationWaveProgressSummary"][];
         };
         RemediationInstanceAssignWaveRequest: {
@@ -9051,6 +9188,7 @@ export interface components {
         };
         RemediationInstanceDetail: {
             activeMatch?: null | components["schemas"]["RemediationPatternMatchResultRecord"];
+            deploymentProof?: null | components["schemas"]["RemediationDeploymentProofReadback"];
             evidence?: components["schemas"]["RemediationInstanceEvidenceSummary"][];
             finding?: null | components["schemas"]["OperationalSecurityFindingRecord"];
             instance?: components["schemas"]["RemediationInstanceSummary"];
@@ -9313,6 +9451,20 @@ export interface components {
             /** Format: uuid */
             versionId?: string;
         };
+        RemediationPortfolioAdvisory: {
+            authorizesExecution?: boolean;
+            evidenceGaps: string[];
+            stagedAlternative: null | components["schemas"]["RemediationPortfolioStagedAlternative"];
+            status: string;
+        };
+        RemediationPortfolioStagedAlternative: {
+            /** Format: int32 */
+            actionCount: number;
+            rolloutId: string;
+            stageIds: string[];
+            /** Format: int64 */
+            worstCaseServiceSeconds: number;
+        };
         RemediationPrioritizationExplanation: {
             breakdownJson?: string;
             explanationSummary?: string;
@@ -9326,6 +9478,10 @@ export interface components {
             };
         };
         RemediationPrioritizedFinding: {
+            aiAgentExposure?: boolean;
+            aiDeclaredInfluenceExposure?: boolean;
+            aiEgressExposure?: boolean;
+            aiRetrievalStoreWriteExposure?: boolean;
             breakdownJson?: string;
             /** Format: uuid */
             cloudResourceId?: null | string;
@@ -9336,6 +9492,12 @@ export interface components {
             patternKey?: null | string;
             /** Format: double */
             totalScore?: number | string;
+        };
+        RemediationSecondOrderPlanningAdvisory: {
+            authorizesExecution?: boolean;
+            blocksApproval: boolean;
+            reasons: string[];
+            verdict: string;
         };
         RemediationTimingAdvisory: {
             recommendation: string;
@@ -9722,6 +9884,48 @@ export interface components {
         };
         RewriteArchitectureOverviewResponse: {
             rewrittenOverview?: string;
+        };
+        RiskExceptionConditionalApprovalBasis: {
+            acceptedEvidenceReference: string;
+            acceptedEvidenceSha256: string;
+            /** Format: uuid */
+            approvalReceiptId: string;
+            /** Format: date-time */
+            approvedUtc: string;
+            approverUserId: string;
+            assetCriticality: string;
+            businessJustification: string;
+            compensatingControlId: string;
+            /** Format: date-time */
+            expiresUtc: string;
+            findingId: string;
+            originalExposure: string;
+            originalSeverity: components["schemas"]["FindingSeverity"];
+            ownerUserId: string;
+            policyLimitReference: string;
+            policyRevision: string;
+            /** Format: int32 */
+            previousRevision: null | number;
+            /** Format: uuid */
+            projectId: string;
+            /** Format: uuid */
+            resourceId: string;
+            /** Format: int32 */
+            revision: number;
+            /** Format: uuid */
+            riskExceptionId: string;
+            /** Format: int32 */
+            schemaVersion: number;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            workspaceId: string;
+        };
+        /** @enum {string} */
+        RiskExceptionConditionalApprovalHistoryStatus: "NotFound" | "LegacyWithoutConditionalBasis" | "Unverified" | "Recorded";
+        RiskExceptionConditionalApprovalHistoryView: {
+            recordedBasis: null | components["schemas"]["RiskExceptionConditionalApprovalBasis"];
+            status: components["schemas"]["RiskExceptionConditionalApprovalHistoryStatus"];
         };
         RiskExceptionRecord: {
             /** Format: date-time */
@@ -10916,6 +11120,10 @@ export interface components {
             technicalExposure?: string;
         };
         SecurityEvidencePathRankSummaryResponse: {
+            aiAgentExposure?: boolean;
+            aiDeclaredInfluenceExposure?: boolean;
+            aiEgressExposure?: boolean;
+            aiRetrievalStoreWriteExposure?: boolean;
             /** Format: double */
             blastRadiusScore?: number | string;
             /** Format: double */
@@ -11101,6 +11309,8 @@ export interface components {
         SetWorkspaceModeRequest: {
             mode?: string;
         };
+        /** @enum {string} */
+        Severity: "Low" | "Medium" | "High" | "Critical";
         SignInMethodConfirmedResponse: {
             /** Format: uuid */
             identityId?: string;
@@ -12729,6 +12939,14 @@ export interface components {
             updatedUtc?: string;
             /** Format: uuid */
             verificationSnapshotId?: string;
+        };
+        View: {
+            /** Format: uuid */
+            authoritativeAssessmentId: null | string;
+            history: components["schemas"]["AssessmentCorrectionSupersession"][];
+            /** Format: uuid */
+            originalAssessmentId: string;
+            state: components["schemas"]["DisplayState"];
         };
         VisionDiagramIngestRequest: {
             contentBase64?: string;

@@ -28,7 +28,10 @@ public sealed class SecureNowDependencyInputs(
 {
     internal async Task<SecureNowDependencyVersions> ConfigurationAsync(ProjectScopeKey scope, Guid snapshotId, CancellationToken ct)
     {
-        var assertionIds = await assertions.GetActiveCrownJewelAssertionIdsAsync(scope, clock.UtcNowDateTime(), ct);
+        DateTime asOfUtc = clock.UtcNowDateTime();
+        var assertionIds = await assertions.GetActiveCrownJewelAssertionIdsAsync(scope, asOfUtc, ct);
+        var declaredInfluenceAssertionIds =
+            await assertions.GetActiveDeclaredInfluenceAssertionIdsAsync(scope, asOfUtc, ct);
         var weights = await ranks.TryGetWeightsAsync(scope.TenantId, ct);
         var patterns = await remediationPatterns.ListApprovedVersionsForTenantAsync(scope.TenantId, ct);
 
@@ -39,7 +42,13 @@ public sealed class SecureNowDependencyInputs(
             Engine = typeof(SecureNowDependencyInputs).Module.ModuleVersionId,
             Settings = settings
         });
-        string ranking = AnalysisDependencyFingerprint.Digest(new { Paths = pathsVersion, Assertions = assertionIds.Order().ToArray(), Weights = weights });
+        string ranking = AnalysisDependencyFingerprint.Digest(new
+        {
+            Paths = pathsVersion,
+            Assertions = assertionIds.Order().ToArray(),
+            DeclaredInfluenceAssertions = declaredInfluenceAssertionIds.Order().ToArray(),
+            Weights = weights,
+        });
         string cuts = AnalysisDependencyFingerprint.Digest(new
         {
             Ranking = ranking,

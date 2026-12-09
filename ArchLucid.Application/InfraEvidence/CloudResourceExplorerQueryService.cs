@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -53,6 +54,9 @@ public sealed class CloudResourceExplorerQueryService(ICloudResourceIdentityDire
                     ? GetResourceName(row.Identity.ExternalResourceIdNormalized)
                     : row.Identity.DisplayName,
                 ResourceType = row.Identity.ResourceType,
+                AiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.ResolveForExplorer(
+                    row.Identity.AiWorkloadKind,
+                    row.Identity.ResourceType),
                 ResourceGroup = row.Identity.ResourceGroupOrProject,
                 Region = row.Identity.Region,
                 LastSeenUtc = row.Identity.LastSeenUtc,
@@ -70,4 +74,5 @@ public sealed class CloudResourceExplorerQueryService(ICloudResourceIdentityDire
         int start = normalizedResourceId.LastIndexOf('/') + 1;
         return start < normalizedResourceId.Length ? normalizedResourceId[start..] : null;
     }
+
 }

@@ -33,6 +33,8 @@ public static class AzureInventoryDataFlowStageResolver
 
     private const string MicrosoftCognitiveServicesProviderPrefix = "Microsoft.CognitiveServices/";
 
+    private const string MicrosoftMachineLearningServicesProviderPrefix = "Microsoft.MachineLearningServices/";
+
     private const string MicrosoftSearchProviderPrefix = "Microsoft.Search/";
 
     public static string? Resolve(string? resourceType, bool isExternalSource)
@@ -95,6 +97,7 @@ public static class AzureInventoryDataFlowStageResolver
 
         if (resourceType.StartsWith(MicrosoftSynapseProviderPrefix, StringComparison.OrdinalIgnoreCase)
             || resourceType.StartsWith(MicrosoftDatabricksProviderPrefix, StringComparison.OrdinalIgnoreCase)
+            || resourceType.StartsWith(MicrosoftMachineLearningServicesProviderPrefix, StringComparison.OrdinalIgnoreCase)
             || resourceType.StartsWith(MicrosoftCognitiveServicesProviderPrefix, StringComparison.OrdinalIgnoreCase))
         {
             return AzureInventoryDataFlowStageNames.Transform;

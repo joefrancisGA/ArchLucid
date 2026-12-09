@@ -17,7 +17,10 @@ from pathlib import Path
 import re
 import subprocess
 
-from aspects_review_evidence import SHA, normalize_path, parse_spans, read_records, record, verified_observation
+from aspects_review_evidence import (
+    SHA, decode_git_blob_payload, normalize_path, parse_spans, read_records,
+    record, split_source_lines, verified_observation,
+)
 
 SOURCE_SUFFIXES = frozenset({
     '.cs', '.csx', '.fs', '.fsx', '.py', '.js', '.jsx', '.mjs', '.cjs',
@@ -160,7 +163,14 @@ def nonblank_counts(repo: Path, blobs: list[str]) -> dict[str, int]:
             payload = response[start:start + size]
             if len(payload) != size or response[start + size:start + size + 1] != b'\n':
                 raise ValueError('Truncated Git batch blob response')
-            results[blob] = sum(bool(line.strip()) for line in payload.splitlines())
+            try:
+                text = decode_git_blob_payload(payload)
+            except UnicodeDecodeError:
+                # Keep the pre-decode denominator for unsupported blobs.
+                # Checkpoint creation and evidence validation still decode strictly.
+                results[blob] = sum(bool(line.strip()) for line in payload.splitlines())
+            else:
+                results[blob] = sum(bool(line.strip()) for line in split_source_lines(text))
             pos = start + size + 1
         if pos != len(response):
             raise ValueError('Unexpected trailing Git batch output')

@@ -47,4 +47,32 @@ describe("PolicyRulePlainEnglishDraftPanel", () => {
     expect(screen.getByText(/requires human review/i)).toBeTruthy();
     expect(screen.getByText("Expected schema")).toBeTruthy();
   });
+
+  it("adds the parsed draft rule to the curated document", async () => {
+    const onCuratedDocChange = vi.fn();
+    const curatedDoc = createEmptyCuratedRulesDocument({});
+
+    render(
+      <PolicyRulePlainEnglishDraftPanel
+        canMutatePacks
+        curatedDoc={curatedDoc}
+        onCuratedDocChange={onCuratedDocChange}
+      />,
+    );
+
+    fireEvent.change(screen.getByTestId("policy-rule-plain-english-intent"), {
+      target: { value: "Require TLS 1.2 on all public-facing load balancers in this architecture." },
+    });
+    fireEvent.click(screen.getByTestId("policy-rule-plain-english-draft-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("policy-rule-plain-english-add-button")).toBeEnabled();
+    });
+
+    fireEvent.click(screen.getByTestId("policy-rule-plain-english-add-button"));
+
+    expect(onCuratedDocChange).toHaveBeenCalledOnce();
+    expect(onCuratedDocChange.mock.calls[0]?.[0]?.rules).toHaveLength(1);
+    expect(onCuratedDocChange.mock.calls[0]?.[0]?.rules[0]?.id).toBe("tls-lb-001");
+  });
 });

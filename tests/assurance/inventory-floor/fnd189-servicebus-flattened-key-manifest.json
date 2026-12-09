@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "family": "messaging",
+  "entries": [
+    {
+      "resourceType": "Microsoft.ServiceBus/namespaces",
+      "promisedKeys": [
+        "publicNetworkAccess",
+        "networkRuleSets"
+      ]
+    }
+  ]
+}

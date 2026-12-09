@@ -73,6 +73,7 @@ public sealed class InfraEvidenceCompositionModuleTests
 
         services.Should().Contain(static d => d.ServiceType == typeof(ICloudResourceEvidenceHubService));
         services.Should().Contain(static d => d.ServiceType == typeof(ICloudResourceExplorerQueryService));
+        services.Should().Contain(static d => d.ServiceType == typeof(IAzureAiWorkloadIdentityBindingsQueryService));
         services.Should().Contain(static d => d.ServiceType == typeof(IAuditEvidenceSelectorRegistry));
         services.Should().Contain(static d => d.ServiceType == typeof(ITenantBrandingCacheInvalidator));
         services.Should().Contain(static d => d.ServiceType == typeof(ISecurityCrosswalkService));

@@ -332,6 +332,13 @@ public sealed class DiagramAstFromGraphCompiler : IDiagramAstFromGraphCompiler
         {
             ast.FlowchartDirection = "LR";
             ast.CaptionLines = DiagramDataFlowCaptionBuilder.BuildCaptions(topologyNodes, includedEdges).ToList();
+
+            HashSet<string> paintedGraphNodeIds = ast.Nodes
+                .Where(node => !string.IsNullOrWhiteSpace(node.SeedNodeId))
+                .Select(node => node.SeedNodeId!)
+                .ToHashSet(StringComparer.Ordinal);
+
+            InventoryDiagramDataFlowFloorGapCaptionApplier.Apply(ast, graph, paintedGraphNodeIds);
         }
         else if (isDataArchitectureMode)
         {

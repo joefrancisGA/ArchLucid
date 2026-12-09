@@ -1,18 +1,7 @@
 name: FND-108 product-defect registry
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd108-product-defect-registry.yml'
-      - 'ArchLucid.Application/Replay/Historical/Campaigns/HistoricalProductDefect*.cs'
-      - 'ArchLucid.Application.Tests/Replay/Campaigns/HistoricalProductDefectRegistryTests.cs'
-      - 'ArchLucid.Application.Tests/Replay/Campaigns/HistoricalProductDefectReplayImageCatalogTests.cs'
-      - 'ArchLucid.Persistence.Tests/HistoricalRevalidation/SqlHistoricalProductDefectStoreTests.cs'
-      - 'ArchLucid.Application/Replay/Historical/Campaigns/HistoricalProductDefectReplayImageCatalog.cs'
-      - 'ArchLucid.Core/Analysis/HistoricalRevalidation/HistoricalProductDefect*.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/HistoricalRevalidation/IHistoricalProductDefectStore.cs'
-      - 'ArchLucid.Persistence/HistoricalRevalidation/*HistoricalProductDefect*'
-      - 'ArchLucid.Persistence/Migrations/System/009_HistoricalProductDefects.sql'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

@@ -14,8 +14,27 @@ import {
   CUSTOMER_INTAKE_POLICY_PACK_DETAIL_HREF,
 } from "@/lib/samples/customer-intake-modernization/definition";
 import { RESPONSIBLE_AI_POLICY_PACK_BREADCRUMB_LABEL } from "@/lib/responsible-ai-policy-pack-detail-content";
+import { AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME } from "@/lib/policy/agentic-ai-mcp-policy-pack";
 
 describe("policy-pack-detail-resolver", () => {
+  it("maps agentic AI MCP pack by display name", () => {
+    expect(
+      resolvePolicyPackDetailKind("pack-guid", {
+        policyPackId: "pack-guid",
+        tenantId: "t",
+        workspaceId: "w",
+        projectId: "p",
+        name: AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME,
+        description: "",
+        packType: "PlatformDefault",
+        distributionScope: "Tenant",
+        status: "Active",
+        createdUtc: "2026-01-01T00:00:00.000Z",
+        currentVersion: "1.1.0",
+      }),
+    ).toBe("agentic-ai-mcp");
+  });
+
   it("maps bundled Responsible AI ids without numeric aliases", () => {
     expect(isResponsibleAiPolicyPackId("1")).toBe(false);
     expect(resolvePolicyPackDetailKind("1", null)).toBe("unknown");

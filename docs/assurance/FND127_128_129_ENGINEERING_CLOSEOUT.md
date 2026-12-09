@@ -1,13 +1,14 @@
 # FND-127 / FND-128 / FND-129 — engineering closeout (2026-12-07)
 
-**Status:** Engineering tracking **closed** for offline longitudinal deterioration, shadow longitudinal alerting, and independent cumulative posture replay assurance. **Live** trajectory validation, authorized alert delivery, and release-custody paired receipts remain **GTM only**.
+**Status:** Engineering tracking **closed** for offline longitudinal deterioration, shadow longitudinal alerting, independent cumulative posture replay assurance, and operator **posture-preview** longitudinal receipt ([#10213](https://github.com/joefrancisGA/ArchLucid/pull/10213)). **Live** trajectory validation, authorized alert delivery, and release-custody paired receipts remain **GTM only** (**G-ASSURANCE-39**–**41**).
 
 ## FND-127 — deterioration and trend (verified)
 
 | Slice | Evidence |
 | --- | --- |
 | Evidence-bound exposure, baseline delta, rolling window, rate/persistence | `SecureNowPostureDeterioration`, `SecureNowPostureTrend` |
-| Regression | `SecureNowPostureDeteriorationTests`, `SecureNowPostureTrendTests` |
+| Regression | `SecureNowPostureDeteriorationTests`, `SecureNowPostureTrendTests`, `PostureExposureAssetDeltaTests` |
+| Operator preview receipt | `SecureNowPostureOverview`, `SecureNowPosturePreview` ([#10213](https://github.com/joefrancisGA/ArchLucid/pull/10213)) |
 | Design note | [FND127 / FND128 longitudinal slice](FND127_FND128_POSTURE_LONGITUDINAL_SLICE.md) |
 
 **GTM:** **[G-ASSURANCE-39](../go-to-market/GTM_BACKLOG.md)** — representative live longitudinal posture trajectory on an authorized deployment (format **2** history + real capture cadence).
@@ -35,11 +36,16 @@
 
 **GTM:** **[G-ASSURANCE-41](../go-to-market/GTM_BACKLOG.md)** — archive paired ArchLucid/SecureNow cumulative replay receipts under release custody for an authorized candidate build (advisory gate input; not automatic promotion).
 
+## Product preview extension (FND-127 receipt)
+
+Posture preview (`SecureNowPostureOverview` / operator UI) exposes rolling-window delta, change-per-day, observed above-baseline days, sustained-above-baseline (bounded 7-day minimum span), asset churn (newly resolved), and **evidenced** critical-new counts via `PostureExposureAssetDelta`. Criticality is never inferred without a versioned method binding. This does not reopen the engineering row; live trajectory evidence remains **G-ASSURANCE-39**.
+
 ## Explicitly not closed in engineering
 
-- Customer-visible longitudinal alerting, notification delivery, or obligation enforcement.
-- Universal live-estate trajectory claims or performance benchmarks from self-reported replay counters.
-- Reopen engineering only on a confirmed deterioration/replay contract bypass or explicit owner authorization for a new producer/UI batch.
+- Customer-visible longitudinal alerting, notification delivery, or obligation enforcement (**G-ASSURANCE-40**).
+- Universal live-estate trajectory claims or performance benchmarks from self-reported replay counters (**G-ASSURANCE-39**, **G-ASSURANCE-41**).
+- **Evidenced asset criticality on capture** — `SecureNowPostureCapture` keeps `CriticalityMethodId: unavailable` until an owner-approved versioned tier/criticality producer exists on snapshot paths (do not infer from severity or naming). Reopen only via explicit owner authorization for that producer batch.
+- Reopen engineering only on a confirmed deterioration/replay contract bypass or explicit owner authorization for another producer/UI batch.
 
 ## Commands (local regression)
 

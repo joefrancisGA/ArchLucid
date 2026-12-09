@@ -29,6 +29,46 @@ public sealed class SecureNowPostureDeteriorationTests
         result.ChangePerDay.Should().Be(3d / 90);
         result.ObservedAboveBaselineSpan.Should().Be(TimeSpan.FromDays(66));
         result.NewlyExposedAssets.Should().Equal(Assets.Take(3).Order());
+        result.ResolvedAssets.Should().BeEmpty();
+        result.SustainedAboveBaseline.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Replacement_churn_reports_resolved_assets_separately_from_net_delta()
+    {
+        Guid retained = Assets[0];
+        Guid dropped = Assets[1];
+        Guid added = Assets[2];
+        Observation baselineObservation = new(Guid.NewGuid(), Subscription, Start, new string('A', 64), new string('B', 64),
+            true, [Exposure(retained), Exposure(dropped)]);
+        Accepted baseline = new(Guid.NewGuid(), Start, baselineObservation);
+        Observation latest = new(Guid.NewGuid(), Subscription, Start.AddDays(30), new string('A', 64), new string('B', 64),
+            true, [Exposure(retained), Exposure(added)]);
+
+        Result result = Evaluate(Subscription, baseline, [baselineObservation, latest], Start.AddDays(30),
+            TimeSpan.FromDays(90), TimeSpan.FromDays(35));
+
+        result.State.Should().Be(Status.Known);
+        result.BaselineDelta.Should().Be(0);
+        result.NewlyExposedAssets.Should().Equal([added]);
+        result.ResolvedAssets.Should().Equal([dropped]);
+    }
+
+    [Fact]
+    public void Evidenced_critical_new_exposure_is_counted_without_inferring_criticality_from_severity()
+    {
+        Guid critical = Assets[3];
+        Exposure criticalExposure = new(critical, [Guid.NewGuid()], CriticalityMethodId: "tier-v1",
+            CriticalityValue: "critical");
+        Observation baselineObservation = At(0, 0);
+        Accepted baseline = new(Guid.NewGuid(), Start, baselineObservation);
+        Observation latest = new(Guid.NewGuid(), Subscription, Start.AddDays(14), new string('A', 64), new string('B', 64),
+            true, [.. baselineObservation.Exposures, criticalExposure]);
+
+        Result result = Evaluate(Subscription, baseline, [baselineObservation, latest], Start.AddDays(14),
+            TimeSpan.FromDays(90), TimeSpan.FromDays(35));
+
+        result.NewlyExposedCriticalAssets.Should().Equal([critical]);
     }
 
     [Fact]
@@ -117,6 +157,8 @@ public sealed class SecureNowPostureDeteriorationTests
 
     private static Result AtDay(int day, Observation[] history, int window, int gap) =>
         Evaluate(Subscription, Baseline, history, Start.AddDays(day), TimeSpan.FromDays(window), TimeSpan.FromDays(gap));
+
+    private static Exposure Exposure(Guid assetId) => new(assetId, [Guid.NewGuid()]);
 
     private static Observation At(int day, int amount) => new(Guid.NewGuid(), Subscription, Start.AddDays(day),
         new string('A', 64), new string('B', 64), true,

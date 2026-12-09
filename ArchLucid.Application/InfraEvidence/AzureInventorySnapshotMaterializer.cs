@@ -3,9 +3,10 @@ using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.AzureExtractor;
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Application.InfraEvidence.Temporal;
 using ArchLucid.Application.OperationalDependencies;
-using ArchLucid.Application.AzureExtractor;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
@@ -13,6 +14,7 @@ using ArchLucid.Core.InfraEvidence.Temporal;
 using ArchLucid.Core.Scoping;
 
 using static ArchLucid.Core.InfraEvidence.Temporal.MaintenanceWindowInstantClassification;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 
@@ -26,11 +28,14 @@ public sealed class AzureInventorySnapshotMaterializer(
     ICloudResourceIdentityDirectory cloudResourceIdentityDirectory,
     IAzureInventorySnapshotPostMaterializeCoordinator postMaterializeCoordinator,
     ILogger<AzureInventorySnapshotMaterializer> logger,
+    IArtifactBlobStore? artifactBlobStore = null,
     SecureNowAnalysisDurableRecovery? durableRecovery = null,
     IOptions<SecureNowArchitectNeighborhoodOptions>? neighborhoodOptions = null,
     IOptions<InventoryChangeDeliveryCheckpointOptions>? deliveryCheckpointOptions = null,
     OperationalSafetyPolicySettings? operationalSafetyPolicySettings = null) : IAzureInventorySnapshotMaterializer
 {
+    private readonly IArtifactBlobStore? _artifactBlobStore = artifactBlobStore;
+
     public async Task<AzureInventorySnapshotMaterializeResult> TryMaterializePackageAsync(
         ScopeContext scope,
         Guid snapshotId,
@@ -76,6 +81,43 @@ public sealed class AzureInventorySnapshotMaterializer(
                 };
             }
 
+            int forensicArmResourceDocumentCount = inventory.ForensicArmResourceDocumentsFilePresent
+                ? inventory.ForensicArmResourceDocuments.Count
+                : 0;
+            IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> forensicArmResourceDocuments =
+                inventory.ForensicArmResourceDocuments;
+
+            int forensicArmResourceDocumentHydratedCount = forensicArmResourceDocuments.Count(static row =>
+                !string.IsNullOrWhiteSpace(row.DocumentJson));
+
+            if (inventory.ForensicArmResourceDocumentsFilePresent
+                && _artifactBlobStore is not null)
+            {
+                forensicArmResourceDocuments =
+                    await AzureExtractorForensicArmDocumentBlobHydrator.HydrateAsync(
+                        inventory.ForensicArmResourceDocuments,
+                        _artifactBlobStore,
+                        cancellationToken).ConfigureAwait(false);
+
+                forensicArmResourceDocumentHydratedCount = forensicArmResourceDocuments.Count(static row =>
+                    !string.IsNullOrWhiteSpace(row.DocumentJson));
+
+                int missingBlobPayloadCount = forensicArmResourceDocuments.Count(static row =>
+                    row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledToArtifactBlob
+                    && string.IsNullOrWhiteSpace(row.DocumentJson));
+
+                if (missingBlobPayloadCount > 0)
+                {
+                    logger.LogWarning(
+                        "Forensic ARM documents missing blob payload for {MissingCount} resources on PackageId={PackageId}.",
+                        missingBlobPayloadCount,
+                        packageId);
+                }
+            }
+
+            Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> forensicDocumentsByArmId =
+                BuildForensicDocumentIndex(forensicArmResourceDocuments);
+
             List<AzureInventoryResourceRecord> resources = [];
             List<AzureInventoryResourcePropertyWrite> properties = [];
             List<AzureInventoryTagWrite> tags = [];
@@ -87,7 +129,8 @@ public sealed class AzureInventorySnapshotMaterializer(
                     scope, CloudProvider.Azure, snapshotId,
                     inventory.Resources.Select(row => new CloudResourceIdentitySnapshotWrite(
                         ArmResourceIdNormalizer.Normalize(row.AzureResourceId), row.ResourceType,
-                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name)).ToList(),
+                        header.SubscriptionId, row.ResourceGroup, row.Location, row.Name,
+                        CloudResourceIdentityAiWorkloadKindResolver.ClassifyWireName(row.ResourceType))).ToList(),
                     cancellationToken);
 
             // Canonical evidence must retain imported resources independently of diagram visibility.
@@ -125,14 +168,29 @@ public sealed class AzureInventorySnapshotMaterializer(
                     });
                 }
 
-                foreach (KeyValuePair<string, string> property in row.Properties)
+                Dictionary<string, string> mergedProperties =
+                    new(row.Properties, StringComparer.OrdinalIgnoreCase);
+
+                if (forensicDocumentsByArmId.TryGetValue(normalizedArmId, out AzureInventoryForensicArmResourceDocumentRow? forensicRow))
                 {
-                    if (!IsAllowedImportedRuntimeProperty(row.ResourceType, property.Key))
+                    AzureInventoryForensicArmPropertyAutoFlattener.MergeFromForensicDocument(
+                        mergedProperties,
+                        row.ResourceType,
+                        forensicRow.DocumentJson);
+                }
+
+                foreach (KeyValuePair<string, string> property in mergedProperties)
+                {
+                    if (!AzureInventoryImportedSnapshotPropertyGate.IsAllowedPropertyKey(row.ResourceType, property.Key))
                     {
                         continue;
                     }
 
-                    bool redacted = AzureExtractorSensitivePropertyRedactor.IsSensitiveKey(property.Key);
+                    bool redacted = AzureExtractorSensitivePropertyRedactor.IsSensitiveKey(property.Key)
+                        || string.Equals(
+                            property.Value,
+                            AzureExtractorPackageSecretPathCatalog.Placeholder,
+                            StringComparison.Ordinal);
 
                     properties.Add(new AzureInventoryResourcePropertyWrite
                     {
@@ -154,8 +212,10 @@ public sealed class AzureInventorySnapshotMaterializer(
                         AzureResourceId = normalizedArmId,
                         ResourceType = row.ResourceType,
                         ResourceGroup = row.ResourceGroup,
-                        CappedPropertiesJson = JsonSerializer.Serialize(row.Properties
-                            .Where(property => IsAllowedImportedRuntimeProperty(row.ResourceType, property.Key))
+                        CappedPropertiesJson = JsonSerializer.Serialize(mergedProperties
+                            .Where(property => AzureInventoryImportedSnapshotPropertyGate.IsAllowedPropertyKey(
+                                row.ResourceType,
+                                property.Key))
                             .ToDictionary(property => property.Key, property => property.Value)),
                         SourceEvidenceReference = AzureExtractorPackageZipEntryNames.Resources,
                     });
@@ -293,9 +353,12 @@ public sealed class AzureInventorySnapshotMaterializer(
                 properties,
                 inventory.RecoveryServicesProtectedItems);
 
+            IReadOnlyList<AzureInventoryResourceRelationshipWrite> persistableRelationships =
+                AzureInventoryIngestRelationshipPolicy.ExcludeHumanDeclaredOnlyEdges(securityEdges.Relationships);
+
             byte[] contentHash = ComputeContentHash(
                 resources,
-                securityEdges.Relationships,
+                persistableRelationships,
                 securityEdges.AdfExternalSources);
             IReadOnlyList<string> collectionWarnings = manifest?.CollectionWarnings ?? [];
             string[] completenessWarnings = securityEdges.CompletenessWarnings
@@ -348,6 +411,9 @@ public sealed class AzureInventorySnapshotMaterializer(
                     snapshotId, contentHash, status, subscriptionId, resources.Count);
             }
 
+            IReadOnlyList<AzureAiWorkloadIdentityBindingWrite> aiWorkloadIdentityBindings =
+                AzureAiWorkloadIdentityBindingMaterializer.Materialize(resources, persistableRelationships);
+
             await snapshotRepository.MaterializeSnapshotAsync(
                 scope,
                 snapshotId,
@@ -357,7 +423,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     DeliveryCheckpoint = deliveryCheckpoint,
                     CaptureStatus = status,
                     ResourceCount = resources.Count,
-                    RelationshipCount = securityEdges.Relationships.Count,
+                    RelationshipCount = persistableRelationships.Count,
                     CompletenessScore = resources.Count == 0 || incompleteCapture ? 0m : 1.0m,
                     WarningCount = completenessWarnings.Length,
                     CompletenessWarningsJson = AzureInventorySnapshotCompletenessWarningsJson.Serialize(
@@ -370,7 +436,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     SubscriptionName = subscriptionName,
                     Resources = resources,
                     Properties = properties,
-                    Relationships = securityEdges.Relationships,
+                    Relationships = persistableRelationships,
                     AdfExternalSources = securityEdges.AdfExternalSources,
                     RoleAssignments = roleAssignments,
                     Tags = tags,
@@ -389,6 +455,7 @@ public sealed class AzureInventorySnapshotMaterializer(
                     DefenderAttackPaths = defenderAttackPaths,
                     DefenderVulnerabilityCounts = defenderVulnerabilityCounts,
                     DefenderVulnerabilityFindings = defenderVulnerabilityFindings,
+                    AiWorkloadIdentityBindings = aiWorkloadIdentityBindings,
                 },
                 cancellationToken);
 
@@ -464,13 +531,15 @@ public sealed class AzureInventorySnapshotMaterializer(
                 CaptureStatus = status,
                 PostMaterializationAnalysisOutcome = analysisOutcome,
                 ResourceCount = resources.Count,
-                RelationshipCount = securityEdges.Relationships.Count,
+                RelationshipCount = persistableRelationships.Count,
                 ContentHashSha256 = contentHash,
                 ScopedSnapshotTemporalCoherenceBand = temporalReconciliation?.Coherence.Band.ToString(),
                 ScopedSnapshotTemporalCoherenceReason = temporalReconciliation?.Coherence.Reason,
                 TemporalRecollectionDisposition = temporalReconciliation?.Receipt.RecollectionDisposition,
                 TemporalRecollectionAttempts = temporalReconciliation?.Receipt.RecollectionAttempts,
                 MaintenanceCapturePlacement = temporalHeader is null ? null : maintenancePlacement.ToString(),
+                ForensicArmResourceDocumentCount = forensicArmResourceDocumentCount,
+                ForensicArmResourceDocumentHydratedCount = forensicArmResourceDocumentHydratedCount,
             };
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -486,30 +555,24 @@ public sealed class AzureInventorySnapshotMaterializer(
         }
     }
 
-    // Imported inventory properties are not an authenticated runtime observation channel.
-    // Reserve the runtime namespace; allow only the configuration fields collected from ARM.
-    private static bool IsAllowedImportedRuntimeProperty(string resourceType, string key)
+    private static Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> BuildForensicDocumentIndex(
+        IReadOnlyList<AzureInventoryForensicArmResourceDocumentRow> rows)
     {
-        string normalized = key.Trim();
+        Dictionary<string, AzureInventoryForensicArmResourceDocumentRow> index =
+            new(StringComparer.OrdinalIgnoreCase);
 
-        if (!normalized.Equals("runtime", StringComparison.OrdinalIgnoreCase)
-            && !normalized.StartsWith("runtime.", StringComparison.OrdinalIgnoreCase))
+        foreach (AzureInventoryForensicArmResourceDocumentRow row in rows)
         {
-            return true;
+            if (string.IsNullOrWhiteSpace(row.ResourceId))
+            {
+                continue;
+            }
+
+            string normalized = ArmResourceIdNormalizer.Normalize(row.ResourceId);
+            index[normalized] = row;
         }
 
-        if (!resourceType.Equals("Microsoft.Web/sites", StringComparison.OrdinalIgnoreCase)
-            && !resourceType.Equals("Microsoft.Web/sites/slots", StringComparison.OrdinalIgnoreCase))
-        {
-            return false;
-        }
-
-        // Reject noncanonical spellings rather than letting different consumers normalize differently.
-        return key is "runtime.configured.linuxFxVersion" or "runtime.configured.windowsFxVersion"
-            or "runtime.configured.javaVersion" or "runtime.configured.javaContainer"
-            or "runtime.configured.javaContainerVersion" or "runtime.configured.netFrameworkVersion"
-            or "runtime.configured.nodeVersion" or "runtime.configured.pythonVersion"
-            or "runtime.configured.phpVersion" or "runtime.configured.powerShellVersion";
+        return index;
     }
 
     private static byte[] ComputeContentHash(

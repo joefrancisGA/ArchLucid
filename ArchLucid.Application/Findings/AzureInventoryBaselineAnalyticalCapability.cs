@@ -13,6 +13,8 @@ public static class AzureInventoryBaselineAnalyticalCapability
     internal const string EventGridSubscriptionCollectionObservationSource =
         "azure.event-grid-subscription-collection-observed";
     internal const string ApimCredentialPostureObservationSource = "azure.apim-credential-posture-observed";
+    internal const string MachineLearningWorkspaceNetworkIsolationObservationSource =
+        "azure.machine-learning-workspace-network-isolation-observed";
 
     public static EvidenceSchema ExtractorResourcesSchema => new("azure-extractor-resources", 1);
 
@@ -32,6 +34,9 @@ public static class AzureInventoryBaselineAnalyticalCapability
                 EventGridSubscriptionCollectionObservationSource),
             RuleFor("Microsoft.ApiManagement/service", "api-management-credential-posture",
                 ["publicNetworkAccess", "virtualNetworkType", "identity", "namedValues"], ApimCredentialPostureObservationSource),
+            RuleFor("Microsoft.MachineLearningServices/workspaces", "network-isolation",
+                ["publicNetworkAccess", "managedNetwork", "identity", "privateEndpointConnections"],
+                MachineLearningWorkspaceNetworkIsolationObservationSource),
         ]);
 
     /// <summary>Project the existing effective policy gate, not the presence of a generic tenant policy.</summary>

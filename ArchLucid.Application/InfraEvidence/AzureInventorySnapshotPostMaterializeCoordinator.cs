@@ -1,5 +1,6 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Analysis.HistoricalImpact;
+using ArchLucid.Application.Governance;
 using ArchLucid.Core.Analysis.HistoricalImpact;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Resilience;
@@ -45,7 +46,8 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
     ILogger<AzureInventorySnapshotPostMaterializeCoordinator>? logger = null,
     HistoricalImpactCapture? historicalImpact = null,
     SecureNowPostureCapture? postureCapture = null,
-    SecureNowRelationshipRemovalShadow? relationshipRemovalShadow = null) : IAzureInventorySnapshotPostMaterializeCoordinator
+    SecureNowRelationshipRemovalShadow? relationshipRemovalShadow = null,
+    IConditionalRiskAcceptanceRevalidationListener? conditionalRiskAcceptanceRevalidation = null) : IAzureInventorySnapshotPostMaterializeCoordinator
 {
     public async Task OnSnapshotMaterializedAsync(
         ScopeContext scope,
@@ -151,36 +153,59 @@ public sealed class AzureInventorySnapshotPostMaterializeCoordinator(
             }
         }
 
-        if (budget.RecoverySession is { Versioned: true } recovery)
+        try
         {
-            await RunVersionedAsync(scope, target!, version!, priorSnapshotId, diffResult, budget, recovery, cancellationToken);
+            if (budget.RecoverySession is { Versioned: true } recovery)
+            {
+                await RunVersionedAsync(scope, target!, version!, priorSnapshotId, diffResult, budget, recovery, cancellationToken);
 
+                return;
+            }
+
+            if (budget.RecoverySession is not null &&
+                diffResult is ({ Succeeded: false } or { ConsumerFanOutSucceeded: false }))
+                throw new AnalysisStageExecutionException("securenow.diff", AnalysisStageOutcome.Failed);
+
+            bool fullRecompute = fullRecomputeRequested
+                || priorSnapshotId is null
+                || diffResult is { Succeeded: false }
+                || diffResult is { ConsumerFanOutSucceeded: false };
+
+            if (fullRecompute)
+            {
+                await RunFullSecureNowPipelineAsync(scope, snapshotId, budget);
+
+                return;
+            }
+
+            if (diffResult is { Succeeded: true, Changes.Count: 0 })
+            {
+                await budget.ExecuteAsync("securenow.carry_forward", token =>
+                    neighborhoodRunner.CarryForwardAllAsync(scope, priorSnapshotId!.Value, snapshotId, token), cancellationToken);
+            }
+
+            await RunDownstreamSecureNowPipelineAsync(scope, snapshotId, budget);
+        }
+        finally
+        {
+            await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, snapshotId, diffResult, cancellationToken);
+        }
+    }
+
+    private async Task NotifyConditionalRiskAcceptanceRevalidationAsync(
+        ScopeContext scope,
+        Guid snapshotId,
+        AzureInventoryDiffComputeResult? diffResult,
+        CancellationToken cancellationToken)
+    {
+        if (conditionalRiskAcceptanceRevalidation is null)
             return;
-        }
 
-        if (budget.RecoverySession is not null &&
-            diffResult is ({ Succeeded: false } or { ConsumerFanOutSucceeded: false }))
-            throw new AnalysisStageExecutionException("securenow.diff", AnalysisStageOutcome.Failed);
-
-        bool fullRecompute = fullRecomputeRequested
-            || priorSnapshotId is null
-            || diffResult is { Succeeded: false }
-            || diffResult is { ConsumerFanOutSucceeded: false };
-
-        if (fullRecompute)
-        {
-            await RunFullSecureNowPipelineAsync(scope, snapshotId, budget);
-
-            return;
-        }
-
-        if (diffResult is { Succeeded: true, Changes.Count: 0 })
-        {
-            await budget.ExecuteAsync("securenow.carry_forward", token =>
-                neighborhoodRunner.CarryForwardAllAsync(scope, priorSnapshotId!.Value, snapshotId, token), cancellationToken);
-        }
-
-        await RunDownstreamSecureNowPipelineAsync(scope, snapshotId, budget);
+        await conditionalRiskAcceptanceRevalidation.NotifyInventoryMaterializedAsync(
+            scope,
+            snapshotId,
+            diffResult,
+            cancellationToken);
     }
 
     private async Task RunVersionedAsync(ScopeContext scope, AzureInventorySnapshotRecord target, SecureNowDependencyVersions version,

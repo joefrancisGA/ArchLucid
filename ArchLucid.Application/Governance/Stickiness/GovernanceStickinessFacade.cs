@@ -23,6 +23,7 @@ public sealed partial class GovernanceStickinessFacade(
     IActorContext actorContext,
     IFindingDispositionService findingDispositionService,
     IRiskExceptionService riskExceptionService,
+    RiskExceptionConditionalApprovalRecordingService conditionalApprovalRecordingService,
     IArchitectureRiskRegisterService riskRegisterService,
     IArchitectureDecisionRegisterService decisionRegisterService,
     IArchitectureReviewRecurrenceScheduleRepository recurrenceScheduleRepository,
@@ -46,6 +47,9 @@ public sealed partial class GovernanceStickinessFacade(
 
     private readonly IFindingDispositionService _findingDispositionService =
         findingDispositionService ?? throw new ArgumentNullException(nameof(findingDispositionService));
+
+    private readonly RiskExceptionConditionalApprovalRecordingService _conditionalApprovalRecordingService =
+        conditionalApprovalRecordingService ?? throw new ArgumentNullException(nameof(conditionalApprovalRecordingService));
 
     private readonly IRiskExceptionService _riskExceptionService =
         riskExceptionService ?? throw new ArgumentNullException(nameof(riskExceptionService));

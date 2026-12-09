@@ -110,6 +110,8 @@ Every slice below reuses the architect plane:
 
 **Done when:** Pack tests cover one supported finding, one “guard enabled but no path evidence” non-pass, and the framework-mapping disclaimer. No `Critical` severity. No rule claims runtime resistance to prompt injection.
 
+**Engineering (complete, 2026-12-08):** AI-06 corpus **1.1.2**, path + GPI coverage proof, pre-finalize and pack-detail operator UX, FND-191 smoke ratchet. See [`../assurance/FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md). GTM buyer dogfood remains open.
+
 ## FND-192 — Foundry agent, tool, and MCP visibility
 
 **Question:** Can Reader-role collection see Foundry agent definitions, tool connections, and MCP server registrations?
@@ -117,6 +119,8 @@ Every slice below reuses the architect plane:
 **Build:** A short decision record from read-only API inspection. No product edges.
 
 **Done when:** The record states the API surface checked and one of two outcomes. **Visible:** name the smallest optional companion, still fail-soft, for a later FND. **Not visible:** MCP and tool-configuration posture stays deferred. Either outcome closes this FND. Guessed tool graphs do not.
+
+**Engineering (complete, 2026-12-08):** Decision **Not visible** — SecureNow does not surface Foundry agents, tools, or MCP for operators today; MCP/tool posture stays on **AI-06** and human assertions. Microsoft ARM child types for projects/agents are documented; optional lab capture runbook remains for a future companion FND. See [`FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md`](FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md) and [`../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md`](../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md).
 
 ## FND-193 — Regression gate
 
@@ -151,15 +155,15 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 
 | FND | Shipped in repo | Not done yet |
 | --- | --- | --- |
-| **185** | `AzureAiWorkloadClassifier`, tests | Baseline classifier parity with existing resolvers; no UI tag |
-| **186** | `AzureAiWorkloadIdentityBinder`, tests | No persisted binding rows or API |
-| **187** | Matchers, seed augmenter, finding projector, factory filters + UI tags, neighborhood capability-to-flow with `runScope`, privilege E2E + regression negatives | Buyer-demo workspace; FND-193 full matrix |
-| **188** | Write matcher + `aiRetrievalStoreWriteExposure` metadata on tagged privilege findings | Pack copy; standalone finding type if product wants split |
-| **189** | — | Capability-to-flow from AI-bound identities |
-| **190** | Evidence reference parser, `AiDeclaredInfluenceCatalog`, tests | `INFLUENCED_BY` graph edges; assertion authoring UX |
-| **191** | — | AI-06 pack rule extensions |
-| **192** | Decision doc shell | API verification and closed outcome |
-| **193** | Partial fixtures | Full matrix per plan; pinned ranker-independent gate |
+| **185** | **Engineering closed** — classifier, explorer/hub tags, list `aiWorkloadKind`, ML data-flow Transform, optional SQL `AiWorkloadKind` on identities (migration **458**, [#10328](https://github.com/joefrancisGA/ArchLucid/pull/10328)) ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | GTM live demo SQL only |
+| **186** | **Engineering closed** — binder, hub exposure, bindings list API + hub panel, materialized bindings + Entra companion (migrations **459**–**460**, [#10344](https://github.com/joefrancisGA/ArchLucid/pull/10344)) ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | GTM live demo SQL only |
+| **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM) |
+| **193** | **Engineering closed** — JSON oracle + harness + CI + Python mirror ([`FND193_ENGINEERING_CLOSEOUT.md`](../assurance/FND193_ENGINEERING_CLOSEOUT.md)) | Live dogfood (GTM); oracle extension only when new exposure kinds ship |
+| **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |
+| **189** | **Engineering closed** — AI egress destinations in C2F enumerator, `aiEgressExposure` metadata/narratives, factory views ([`FND189_ENGINEERING_CLOSEOUT.md`](../assurance/FND189_ENGINEERING_CLOSEOUT.md)) | Public-endpoint correlation beyond NSG egress; dependency-only logging edges without privilege hops |
+| **190** | **Engineering closed** — `INFLUENCED_BY` edges + persisted privilege-path hops, factory/path UX, resource-hub assertion panel (create/renew/revoke), create validation, FND-193 oracle ([`FND190_ENGINEERING_CLOSEOUT.md`](../assurance/FND190_ENGINEERING_CLOSEOUT.md)) | Live demo SQL (GTM) only |
+| **191** | **Engineering closed** — AI-06 v1.1.2 (33 rules), path + GPI proof, pre-finalize/pack-detail UX ([#10277](https://github.com/joefrancisGA/ArchLucid/pull/10277)–[#10284](https://github.com/joefrancisGA/ArchLucid/pull/10284); [`FND191_ENGINEERING_CLOSEOUT.md`](../assurance/FND191_ENGINEERING_CLOSEOUT.md)) | GTM buyer dogfood; optional corpus/GPI tweaks on product request |
+| **192** | **Engineering closed** — **Not visible** decision + lab runbook ([#10288](https://github.com/joefrancisGA/ArchLucid/pull/10288)) | Optional owner lab capture for future companion FND |
 
 ## Session rule
 

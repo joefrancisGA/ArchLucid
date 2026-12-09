@@ -21,7 +21,7 @@ inputs:
     description: >
       Pull-request number to comment on. For pull_request workflows pass
       github.event.pull_request.number from the calling workflow (see
-      .github/workflows/example-manifest-delta-pr-comment.yml). Required because
+      docs/integrations/GITHUB_ACTION_MANIFEST_DELTA_PR_COMMENT.md). Required because
       workflow_dispatch runs do not have a PR context.
     required: true
   repository:

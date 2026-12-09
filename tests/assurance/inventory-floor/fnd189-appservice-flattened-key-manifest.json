@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "family": "subnetPlacement",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Web/sites",
+      "promisedKeys": [
+        "virtualNetworkSubnetId",
+        "siteConfig.virtualNetworkSubnetId"
+      ]
+    }
+  ]
+}

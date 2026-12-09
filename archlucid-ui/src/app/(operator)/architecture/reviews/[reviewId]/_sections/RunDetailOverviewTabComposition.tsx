@@ -80,6 +80,9 @@ export function composeRunDetailOverviewTab(
       ) : null}
       <RunDetailInfeasibleDecisionLead feasibilityVerdict={feasibilityVerdict} runId={m.resolvedDetail.run.runId} />
       <RunDetailWorkspaceSummaryStripDeferred
+        runId={m.resolvedDetail.run.runId}
+        reconcileGovernanceOutcomeForProofGate={Boolean(m.manifestId)}
+        liveRunRecordVerified={!m.usedStaticDemoRun}
         outcomeHeading={m.manifestId ? "Governance decision" : "Review posture"}
         reviewOutcome={m.manifestId ? governanceOutcomeLine : reviewStatusSummary.reviewOutcome}
         highestUnresolvedSeverity={reviewStatusSummary.highestUnresolvedSeverity}

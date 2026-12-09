@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd194-forensic-reader-get-budget-policy",
+  "maxReaderGetAttemptsPerCollection": 2000,
+  "maxReaderGetAttemptsPerSubscription": 500,
+  "warningCodes": {
+    "collectionBudgetExhausted": "forensic-arm-reader-get-budget-exhausted",
+    "subscriptionBudgetExhaustedPrefix": "forensic-arm-reader-get-subscription-budget-exhausted:"
+  },
+  "packageManifestField": "warnings"
+}

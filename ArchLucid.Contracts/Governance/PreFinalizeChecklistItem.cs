@@ -32,4 +32,11 @@ public sealed class PreFinalizeChecklistItem
         get;
         init;
     }
+
+    /// <summary>Populated only when <see cref="ItemId"/> is policy-pack-coverage-proof and AI-06 rules need proof.</summary>
+    public PolicyPackCoverageProofChecklistPayload? PolicyPackCoverageProof
+    {
+        get;
+        init;
+    }
 }

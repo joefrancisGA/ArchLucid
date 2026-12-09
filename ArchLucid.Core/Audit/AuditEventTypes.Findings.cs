@@ -47,6 +47,9 @@ public static partial class AuditEventTypes
     /// <summary>System expired a TB-059 risk exception when listing active waivers past <c>ExpiresAtUtc</c>.</summary>
     public const string RiskExceptionExpired = "RiskExceptionExpired";
 
+    /// <summary>Trusted writer appended a FND-136 conditional approval history revision.</summary>
+    public const string RiskExceptionConditionalApprovalRecorded = "RiskExceptionConditionalApprovalRecorded";
+
     /// <summary>TB-2193 scanner sent an escalating expiry reminder for a risk exception at a cadence boundary.</summary>
     public const string RiskExceptionExpiryReminderSent = "RiskExceptionExpiryReminderSent";
 

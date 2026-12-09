@@ -49,6 +49,7 @@
     "aws-paas-security.json",
     "gcp-paas-security.json",
     "aws-data-layer-security.json",
-    "gcp-data-layer-security.json"
+    "gcp-data-layer-security.json",
+    "agentic-ai-mcp.json"
   ]
 }

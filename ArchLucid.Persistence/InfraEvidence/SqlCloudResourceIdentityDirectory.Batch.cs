@@ -28,13 +28,18 @@ public sealed partial class SqlCloudResourceIdentityDirectory
             ArgumentException.ThrowIfNullOrWhiteSpace(resource.ExternalResourceId);
             string key = ArmResourceIdNormalizer.Normalize(resource.ExternalResourceId);
             distinct.TryGetValue(key, out CloudResourceIdentitySnapshotWrite? previous);
+            string? mergedResourceType = resource.ResourceType ?? previous?.ResourceType;
             distinct[key] = resource with
             {
-                ResourceType = resource.ResourceType ?? previous?.ResourceType,
+                ResourceType = mergedResourceType,
                 SubscriptionOrAccountId = resource.SubscriptionOrAccountId ?? previous?.SubscriptionOrAccountId,
                 ResourceGroupOrProject = resource.ResourceGroupOrProject ?? previous?.ResourceGroupOrProject,
                 Region = resource.Region ?? previous?.Region,
                 DisplayName = resource.DisplayName ?? previous?.DisplayName,
+                AiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.MergeOnUpsert(
+                    previous?.AiWorkloadKind,
+                    resource.AiWorkloadKind,
+                    mergedResourceType),
             };
         }
         if (distinct.Count == 0)
@@ -52,7 +57,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory
                 CloudResourceId = Guid.NewGuid(), scope.TenantId, scope.WorkspaceId, scope.ProjectId,
                 Provider = (int)provider, ExternalResourceIdNormalized = pair.Key,
                 pair.Value.ResourceType, pair.Value.SubscriptionOrAccountId, pair.Value.ResourceGroupOrProject,
-                pair.Value.Region, pair.Value.DisplayName,
+                pair.Value.Region, pair.Value.DisplayName, pair.Value.AiWorkloadKind,
                 FirstSeenSnapshotId = snapshotId, LastSeenSnapshotId = snapshotId,
                 FirstSeenUtc = utcNow, LastSeenUtc = utcNow,
             }), cancellationToken);
@@ -61,10 +66,10 @@ public sealed partial class SqlCloudResourceIdentityDirectory
         const string upsertSql = """
             INSERT INTO dbo.CloudResourceIdentities
                 (CloudResourceId, TenantId, WorkspaceId, ProjectId, Provider, ExternalResourceIdNormalized,
-                 ResourceType, SubscriptionOrAccountId, ResourceGroupOrProject, Region, DisplayName,
+                 ResourceType, SubscriptionOrAccountId, ResourceGroupOrProject, Region, DisplayName, AiWorkloadKind,
                  FirstSeenSnapshotId, LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc)
             SELECT s.CloudResourceId, s.TenantId, s.WorkspaceId, s.ProjectId, s.Provider, s.ExternalResourceIdNormalized,
-                s.ResourceType, s.SubscriptionOrAccountId, s.ResourceGroupOrProject, s.Region, s.DisplayName,
+                s.ResourceType, s.SubscriptionOrAccountId, s.ResourceGroupOrProject, s.Region, s.DisplayName, s.AiWorkloadKind,
                 s.FirstSeenSnapshotId, s.LastSeenSnapshotId, s.FirstSeenUtc, s.LastSeenUtc
             FROM #IdentitySnapshot s
             WHERE NOT EXISTS (
@@ -76,14 +81,15 @@ public sealed partial class SqlCloudResourceIdentityDirectory
                 ResourceType = COALESCE(s.ResourceType, d.ResourceType),
                 SubscriptionOrAccountId = COALESCE(s.SubscriptionOrAccountId, d.SubscriptionOrAccountId),
                 ResourceGroupOrProject = COALESCE(s.ResourceGroupOrProject, d.ResourceGroupOrProject),
-                Region = COALESCE(s.Region, d.Region), DisplayName = COALESCE(s.DisplayName, d.DisplayName)
+                Region = COALESCE(s.Region, d.Region), DisplayName = COALESCE(s.DisplayName, d.DisplayName),
+                AiWorkloadKind = COALESCE(s.AiWorkloadKind, d.AiWorkloadKind)
             FROM dbo.CloudResourceIdentities d
             INNER JOIN #IdentitySnapshot s ON d.TenantId = s.TenantId AND d.Provider = s.Provider
                 AND d.ExternalResourceIdNormalized = s.ExternalResourceIdNormalized;
 
             SELECT d.CloudResourceId, d.TenantId, d.WorkspaceId, d.ProjectId, d.Provider,
                 d.ExternalResourceIdNormalized, d.ResourceType, d.SubscriptionOrAccountId, d.ResourceGroupOrProject,
-                d.Region, d.DisplayName, d.FirstSeenSnapshotId, d.LastSeenSnapshotId, d.FirstSeenUtc, d.LastSeenUtc
+                d.Region, d.DisplayName, d.AiWorkloadKind, d.FirstSeenSnapshotId, d.LastSeenSnapshotId, d.FirstSeenUtc, d.LastSeenUtc
             FROM dbo.CloudResourceIdentities d
             INNER JOIN #IdentitySnapshot s ON d.TenantId = s.TenantId AND d.Provider = s.Provider
                 AND d.ExternalResourceIdNormalized = s.ExternalResourceIdNormalized;
@@ -106,7 +112,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory
         const string stageSql = """
             SELECT TOP (0) CloudResourceId, TenantId, WorkspaceId, ProjectId, Provider,
                 ExternalResourceIdNormalized, ResourceType, SubscriptionOrAccountId, ResourceGroupOrProject,
-                Region, DisplayName, FirstSeenSnapshotId, LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc
+                Region, DisplayName, AiWorkloadKind, FirstSeenSnapshotId, LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc
             INTO #IdentitySnapshot FROM dbo.CloudResourceIdentities;
             """;
         return connection.ExecuteAsync(new CommandDefinition(stageSql, transaction: transaction,

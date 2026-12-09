@@ -66,4 +66,11 @@ internal sealed class CuratedRulesRuleEntry
         get;
         set;
     }
+
+    [JsonPropertyName("secureNowPathEvidence")]
+    public CuratedRulesSecureNowPathEvidenceSection? SecureNowPathEvidence
+    {
+        get;
+        set;
+    }
 }

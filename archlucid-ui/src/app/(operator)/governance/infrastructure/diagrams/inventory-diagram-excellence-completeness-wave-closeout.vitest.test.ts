@@ -22,5 +22,7 @@ describe("InventoryDiagramExcellence completeness wave closeout", () => {
     for (const token of requiredIndexFilterTokens) {
       expect(source).toContain(token);
     }
+
+    expect(source.match(new RegExp(completenessCompleteHeading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))?.length).toBe(1);
   });
 });

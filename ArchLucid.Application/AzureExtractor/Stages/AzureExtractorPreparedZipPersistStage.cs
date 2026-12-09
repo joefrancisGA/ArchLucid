@@ -16,6 +16,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
@@ -32,6 +33,7 @@ public sealed class AzureExtractorPreparedZipPersistStage(
     IAzureInventorySnapshotMaterializer inventorySnapshotMaterializer,
     IAgentTaskRepository agentTaskRepository,
     IEvidenceBundleRepository evidenceBundleRepository,
+    IArtifactBlobStore artifactBlobStore,
     ILogger<AzureExtractorPreparedZipPersistStage> logger,
     IHeldCheckSecondPassService? heldCheckSecondPassService = null) : IAzureExtractorPreparedZipPersistStage
 {
@@ -39,6 +41,7 @@ public sealed class AzureExtractorPreparedZipPersistStage(
     private readonly IAgentTaskRepository _agentTaskRepository = agentTaskRepository ?? throw new ArgumentNullException(nameof(agentTaskRepository));
     private readonly IAuditService _auditService = auditService ?? throw new ArgumentNullException(nameof(auditService));
     private readonly IEvidenceBundleRepository _evidenceBundleRepository = evidenceBundleRepository ?? throw new ArgumentNullException(nameof(evidenceBundleRepository));
+    private readonly IArtifactBlobStore _artifactBlobStore = artifactBlobStore ?? throw new ArgumentNullException(nameof(artifactBlobStore));
     private readonly IAzureInventorySnapshotHeaderService _inventorySnapshotHeaderService = inventorySnapshotHeaderService ?? throw new ArgumentNullException(nameof(inventorySnapshotHeaderService));
     private readonly IAzureInventorySnapshotMaterializer _inventorySnapshotMaterializer = inventorySnapshotMaterializer ?? throw new ArgumentNullException(nameof(inventorySnapshotMaterializer));
     private readonly ILogger<AzureExtractorPreparedZipPersistStage> _logger = logger ?? throw new ArgumentNullException(nameof(logger));
@@ -50,7 +53,10 @@ public sealed class AzureExtractorPreparedZipPersistStage(
         ArgumentNullException.ThrowIfNull(context);
         AzureExtractorNormalizedManifest manifest = context.Manifest;
         ScopeContext scope = context.Scope;
-        byte[] zipBytes = context.ZipBytes;
+        byte[] zipBytes = await AzureExtractorForensicArmDocumentBlobOffloader.TryOffloadPackageSpillEntriesAsync(
+            context.ZipBytes,
+            _artifactBlobStore,
+            ct).ConfigureAwait(false);
         Guid? runId = context.RunId;
             Guid packageId = Guid.NewGuid();
             Guid? snapshotId = null;

@@ -6,12 +6,13 @@
 
 **Auth mode focus:** JwtBearer (CI mint + session injection). Full Entra OIDC browser redirect not witnessed in this pass.
 
-## RC35 refresh — 2026-10-10
+## RC35 refresh — 2026-10-10 (historical)
 
-The access-path verdict above is a historical snapshot. The new private-beta
-release cut is **`RC35`** at `c059d8a2e2` (master merged with `origin/RC34`,
-trunk-preferred conflict resolution). Re-run private-beta and push-corset
-witnesses on `RC35` before treating CI as current.
+The access-path verdict above is a historical snapshot. **`RC35`** and
+`private-beta-access-on-push.yml` are **retired** (see
+[`GITHUB_ACTIONS_HYGIENE.md`](../engineering/GITHUB_ACTIONS_HYGIENE.md)).
+Current operations: push corset on **`master`/`main`**, private-beta JwtBearer via
+manual **`ci.yml`** dispatch — [`PRIVATE_BETA_TRUNK_SMOKE.md`](../runbooks/PRIVATE_BETA_TRUNK_SMOKE.md).
 
 ## RC34 refresh — 2026-10-10 (superseded by RC35)
 
@@ -33,7 +34,7 @@ owner work.
 | # | Proof | Status | Evidence |
 | ---: | --- | --- | --- |
 | 1 | Receive and use invitation | **PROVEN (harness)** | `POST /v1/admin/users/invite`, `live-api-invite-flow.spec.ts`, TB-927 Done |
-| 2 | Authenticate successfully | **PROVEN (CI harness)** | JwtBearer mint in `private-beta-access-on-push.yml`; not full IdP redirect |
+| 2 | Authenticate successfully | **PROVEN (CI harness)** | JwtBearer mint in **`ci.yml`** private-beta job; not full IdP redirect |
 | 3 | Correct tenant/workspace | **PROVEN (tests)** | Scope headers + `live-api-private-beta-access.spec.ts` |
 | 4 | Reach core workflows | **PROVEN (tests)** | Operator paths to `/reviews/new`, first-review guide |
 | 5 | First meaningful action | **PROVEN (tests)** | Create run → visible in `/reviews` (core-pilot + private-beta specs) |
@@ -69,7 +70,7 @@ owner work.
 
 ## P0 operational (not access-path logic)
 
-1. Witness **`private-beta-access-on-push` green** on `master` (run `34904897194` or later).
+1. Witness **`ci.yml`** private-beta job **green** on `master` (re-dispatch per trunk smoke runbook).
 2. Owner: run `scripts/release-smoke.ps1` / `./scripts/release-smoke.sh` for Gate 1 UNKNOWN.
 3. Owner: first Real proof toward **G-REAL-06**.
 

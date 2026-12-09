@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "family": "subnetPlacement",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Network/virtualNetworks",
+      "promisedKeys": [
+        "subnets"
+      ]
+    }
+  ]
+}

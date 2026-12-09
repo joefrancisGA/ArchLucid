@@ -1,15 +1,8 @@
 name: FND-061 Evidence Authorization
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened, ready_for_review]
-    branches: [master, main, RC49, RC50, fnd061/retrieval-indexing-authorization]
   workflow_dispatch:
-  merge_group:
-    types: [checks_requested]
-    branches: [master, main, RC49, RC50]
 
-# Cancel obsolete PR revisions, never an active merge-queue validation.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

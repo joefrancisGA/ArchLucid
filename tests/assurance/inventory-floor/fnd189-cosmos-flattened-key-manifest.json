@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "family": "sqlCosmos",
+  "entries": [
+    {
+      "resourceType": "Microsoft.DocumentDB/databaseAccounts",
+      "promisedKeys": [
+        "publicNetworkAccess",
+        "isVirtualNetworkFilterEnabled",
+        "disableLocalAuth",
+        "networkAclBypass",
+        "ipRules",
+        "virtualNetworkRules"
+      ]
+    }
+  ]
+}

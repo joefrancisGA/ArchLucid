@@ -173,6 +173,9 @@ type SecurityEvidencePathRankCore = {
   pathConfidenceBand: string;
   computedUtc: string;
   aiAgentExposure?: boolean;
+  aiRetrievalStoreWriteExposure?: boolean;
+  aiEgressExposure?: boolean;
+  aiDeclaredInfluenceExposure?: boolean;
 };
 
 function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore {
@@ -192,6 +195,9 @@ function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore
     pathConfidenceBand: mapRawCodeField(raw.pathConfidenceBand),
     computedUtc: mapStoredUtc(raw.computedUtc),
     aiAgentExposure: raw.aiAgentExposure === true,
+    aiRetrievalStoreWriteExposure: raw.aiRetrievalStoreWriteExposure === true,
+    aiEgressExposure: raw.aiEgressExposure === true,
+    aiDeclaredInfluenceExposure: raw.aiDeclaredInfluenceExposure === true,
   };
 }
 

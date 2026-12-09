@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Private-beta access path: ci.yml job plus an RC push workflow that fires before invites."""
+"""Private-beta access path: ci.yml workflow_dispatch JwtBearer job wiring."""
 
 from __future__ import annotations
 
@@ -9,10 +9,6 @@ import sys
 from pathlib import Path
 
 _CI_REL = ".github/workflows/ci.yml"
-_PUSH_REL = ".github/workflows/private-beta-access-on-push.yml"
-_SMOKE_REL = ".github/workflows/private-beta-access-smoke-branch.yml"
-_FROZEN_BRANCH = "cursor/al-beta-private-beta-frozen-7730"
-_FROZEN_SHA_REL = "scripts/ci/private_beta_frozen_branch.sha"
 _SPEC = "live-api-private-beta-access.spec.ts"
 _WAVE3_SPEC = "live-api-private-beta-wave-3.spec.ts"
 _INVITE_FLOW_SPEC = "live-api-invite-flow.spec.ts"
@@ -34,7 +30,6 @@ _WAIT_FOR_API_READY = "wait-for-api-ready.sh"
 _RESTART_API_MARKER = "Restart API after Enterprise grant"
 _JWT_REFRESH_SCRIPT = "refresh_private_beta_ci_jwt.sh"
 _TRIAGE_SCRIPT = "report_private_beta_playwright_failure_triage.py"
-_PUSH_TRIAGE_ARTIFACT = "ui-e2e-live-beta-access-on-push-failure-triage"
 _CI_TRIAGE_ARTIFACT = "ui-e2e-live-beta-access-failure-triage"
 _RETRIGGER_SCRIPT = "scripts/ci/retrigger_private_beta_access_on_push.sh"
 _DISPATCH_FULL_CI_SCRIPT = "scripts/ci/dispatch_full_ci_matrix.sh"
@@ -105,7 +100,7 @@ def _extract_yaml_job_block(text: str, job_marker: str) -> str | None:
 
 
 def _require_private_beta_install_and_typecheck(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -131,7 +126,7 @@ def _require_private_beta_install_and_typecheck(rel_path: str, text: str, errors
 
 
 def _require_live_e2e_build(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -252,7 +247,7 @@ def _require_private_beta_create_run_wiring(spec_text: str, client_text: str, er
 
 
 def _require_private_beta_inline_pipeline_env(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -267,7 +262,7 @@ def _require_private_beta_inline_pipeline_env(rel_path: str, text: str, errors: 
 
 
 def _require_post_warm_api_ready(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -288,7 +283,7 @@ def _require_post_warm_api_ready(rel_path: str, text: str, errors: list[str]) ->
 
 
 def _require_jwt_refresh_before_playwright(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -303,7 +298,7 @@ def _require_jwt_refresh_before_playwright(rel_path: str, text: str, errors: lis
 
 
 def _require_enterprise_grant_api_restart(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -333,7 +328,7 @@ def _require_private_beta_failure_triage_wiring(
     artifact_name: str,
     errors: list[str],
 ) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -358,7 +353,7 @@ def _require_private_beta_failure_triage_wiring(
 
 
 def _require_private_beta_job_timeout(rel_path: str, text: str, errors: list[str]) -> None:
-    job_text = text if rel_path == _PUSH_REL else _extract_yaml_job_block(text, _JOB_MARKER)
+    job_text = _extract_yaml_job_block(text, _JOB_MARKER) or text
 
     if job_text is None:
         errors.append(f"{rel_path}: missing job marker {_JOB_MARKER}")
@@ -436,50 +431,6 @@ def _require_invite_flow_jwt_priming_wiring(invite_flow_text: str, errors: list[
         )
 
 
-def _require_smoke_branch_wiring(root: Path, errors: list[str]) -> None:
-    smoke_path = root / _SMOKE_REL
-    pin_path = root / _FROZEN_SHA_REL
-
-    if not smoke_path.is_file():
-        errors.append(
-            f"missing {_SMOKE_REL} (frozen invite-wave lane when trunk cancel-in-progress buries JwtBearer)",
-        )
-        return
-
-    text = smoke_path.read_text(encoding="utf-8", errors="replace")
-
-    if _FROZEN_BRANCH not in text:
-        errors.append(f"{_SMOKE_REL}: must pin push branch {_FROZEN_BRANCH}")
-
-    if "cancel-in-progress: false" not in text:
-        errors.append(
-            f"{_SMOKE_REL}: must set cancel-in-progress: false so frozen-lane Playwright is not cancelled",
-        )
-
-    if _JOB_NAME not in text:
-        errors.append(f"{_SMOKE_REL}: missing job name {_JOB_NAME}")
-
-    _require_jwt_bearer_and_spec(_SMOKE_REL, text, errors)
-    _require_private_beta_job_timeout(_SMOKE_REL, text, errors)
-    _require_live_e2e_build(_SMOKE_REL, text, errors)
-    _require_private_beta_install_and_typecheck(_SMOKE_REL, text, errors)
-    _require_private_beta_inline_pipeline_env(_SMOKE_REL, text, errors)
-    _require_post_warm_api_ready(_SMOKE_REL, text, errors)
-    _require_jwt_refresh_before_playwright(_SMOKE_REL, text, errors)
-    _require_enterprise_grant_api_restart(_SMOKE_REL, text, errors)
-
-    if _SPEC not in text or _INVITE_FLOW_SPEC not in text or _WAVE3_SPEC not in text:
-        errors.append(
-            f"{_SMOKE_REL}: must run {_INVITE_FLOW_SPEC}, {_WAVE3_SPEC}, and {_SPEC} "
-            "(parity with private-beta-access-on-push.yml)",
-        )
-
-    if not pin_path.is_file():
-        errors.append(f"missing {_FROZEN_SHA_REL}")
-    elif _FROZEN_BRANCH not in pin_path.read_text(encoding="utf-8", errors="replace"):
-        errors.append(f"{_FROZEN_SHA_REL}: must name {_FROZEN_BRANCH}")
-
-
 def _require_wait_for_api_ready_http_000_fail_fast(errors: list[str]) -> None:
     path = repo_root() / "scripts" / "ci" / _WAIT_FOR_API_READY
 
@@ -525,7 +476,6 @@ def main(argv: list[str] | None = None) -> int:
 
     root = repo_root()
     ci_path = root / _CI_REL
-    push_path = root / _PUSH_REL
     spec_path = root / "archlucid-ui" / "e2e" / _SPEC
     client_path = root / _CLIENT_REL
 
@@ -559,6 +509,17 @@ def main(argv: list[str] | None = None) -> int:
         errors.append(f"missing {_CI_REL}")
     else:
         ci_text = ci_path.read_text(encoding="utf-8", errors="replace")
+        beta_job = _extract_yaml_job_block(ci_text, _JOB_MARKER) or ""
+
+        if "if: github.event_name == 'workflow_dispatch'" not in beta_job:
+            errors.append(
+                f"{_CI_REL}: {_JOB_MARKER} must run on workflow_dispatch "
+                "(private-beta JwtBearer smoke is manual full-CI dispatch on trunk)",
+            )
+
+        if _JOB_NAME not in ci_text:
+            errors.append(f"{_CI_REL}: missing job name {_JOB_NAME}")
+
         _require_jwt_bearer_and_spec(_CI_REL, ci_text, errors)
         _require_private_beta_job_timeout(_CI_REL, ci_text, errors)
         _require_live_e2e_build(_CI_REL, ci_text, errors)
@@ -568,62 +529,9 @@ def main(argv: list[str] | None = None) -> int:
         _require_enterprise_grant_api_restart(_CI_REL, ci_text, errors)
         _require_private_beta_failure_triage_wiring(_CI_REL, ci_text, _CI_TRIAGE_ARTIFACT, errors)
 
-    if not push_path.is_file():
-        errors.append(f"missing {_PUSH_REL} (RC push must run private-beta Playwright before invites)")
-    else:
-        text = push_path.read_text(encoding="utf-8", errors="replace")
-
-        if "push:" not in text:
-            errors.append(f"{_PUSH_REL}: missing on.push trigger")
-
-        if not re.search(r"(?m)^  push:\n    branches: \[RC35\]$", text):
-            errors.append(f"{_PUSH_REL}: automatic pushes must be limited to RC35")
-
-        push_job = _extract_yaml_job_block(text, _JOB_MARKER) or ""
-        if "    if: startsWith(github.ref, 'refs/heads/RC')\n" not in push_job:
-            errors.append(f"{_PUSH_REL}: the private-beta build must run only on RC branches")
-
-        if _JOB_NAME not in text:
-            errors.append(f"{_PUSH_REL}: missing job name {_JOB_NAME}")
-
-        _require_jwt_bearer_and_spec(_PUSH_REL, text, errors)
-        _require_private_beta_job_timeout(_PUSH_REL, text, errors)
-        _require_live_e2e_build(_PUSH_REL, text, errors)
-        _require_private_beta_install_and_typecheck(_PUSH_REL, text, errors)
-        _require_private_beta_inline_pipeline_env(_PUSH_REL, text, errors)
-        _require_post_warm_api_ready(_PUSH_REL, text, errors)
-        _require_jwt_refresh_before_playwright(_PUSH_REL, text, errors)
-        _require_enterprise_grant_api_restart(_PUSH_REL, text, errors)
-        _require_private_beta_failure_triage_wiring(_PUSH_REL, text, _PUSH_TRIAGE_ARTIFACT, errors)
-
-        if "private-beta-access-on-push-${{ github.ref }}" not in text:
+        if _WAVE3_SPEC not in beta_job:
             errors.append(
-                f"{_PUSH_REL}: concurrency group must be private-beta-access-on-push-${{ github.ref }} "
-                "(one smoke per ref; later RC pushes queue behind the current invite-wave witness)",
-            )
-
-        if "cancel-in-progress: false" not in text:
-            errors.append(
-                f"{_PUSH_REL}: must set cancel-in-progress: false so the current invite-wave witness "
-                "runs to completion instead of being cancelled by a later RC push; "
-                "the active JwtBearer witness must not be cancelled",
-            )
-
-        if _FULL_REGRESSION_NEED in text:
-            errors.append(
-                f"{_PUSH_REL}: must not wait on {_FULL_REGRESSION_NEED} "
-                "(invite-wave path must start without full ci.yml regression)",
-            )
-
-        if _INVITE_FLOW_SPEC not in text:
-            errors.append(
-                f"{_PUSH_REL}: must run {_INVITE_FLOW_SPEC} on RC push "
-                "(admin invite round-trip guards private-beta invite surfaces)",
-            )
-
-        if _WAVE3_SPEC not in text:
-            errors.append(
-                f"{_PUSH_REL}: must run {_WAVE3_SPEC} on RC push "
+                f"{_CI_REL}: {_JOB_MARKER} must run {_WAVE3_SPEC} "
                 "(diagnostics, sign-in recovery, deep-link returnUrl, duplicate-invite idempotency)",
             )
 
@@ -651,7 +559,6 @@ def main(argv: list[str] | None = None) -> int:
 
     _require_wait_for_api_ready_http_000_fail_fast(errors)
     _require_sandbox_mock_json_import_attribute(errors)
-    _require_smoke_branch_wiring(root, errors)
 
     if errors:
         for error in errors:

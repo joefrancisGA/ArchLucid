@@ -17,9 +17,9 @@ class TestRetriggerPrivateBetaAccessOnPush(unittest.TestCase):
 
     def test_script_references_workflow_dispatch_target(self) -> None:
         text = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("private-beta-access-on-push.yml", text)
+        self.assertIn("ci.yml", text)
         self.assertIn("gh workflow run", text)
-        self.assertIn('REF="${1:-RC35}"', text)
+        self.assertIn('REF="${1:-master}"', text)
 
 
 if __name__ == "__main__":

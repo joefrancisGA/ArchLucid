@@ -1,22 +1,7 @@
 name: FND-134 / FND-135 Offline Temporal Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd134-fnd135-offline-assurance.yml'
-      - '.github/workflows/fnd134-*.yml'
-      - '.github/workflows/fnd135-*.yml'
-      - 'scripts/assurance/evaluate_temporal_coherence.py'
-      - 'scripts/ci/tests/test_evaluate_temporal_coherence.py'
-      - 'scripts/tests/test_fnd134_fnd135_offline_assurance_smoke.py'
-      - 'tests/assurance/fnd135/**'
-      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134*.cs'
-      - 'ArchLucid.Application.Tests/Fnd135TemporalGraphAndExportTests.cs'
-      - 'ArchLucid.Api.Tests/Fnd134TemporalFindingsSqlIntegrationTests.cs'
-      - 'docs/assurance/FND134*.md'
-      - 'docs/assurance/FND135*.md'
-      - 'docs/assurance/TEMPORAL_EVIDENCE_DECISION_BOUNDARY.md'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

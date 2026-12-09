@@ -1,0 +1,22 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/azureFirewalls/fwfixture",
+  "name": "fwfixture",
+  "type": "Microsoft.Network/azureFirewalls",
+  "location": "eastus",
+  "properties": {
+    "ipConfigurations": [
+      {
+        "name": "configuration",
+        "properties": {
+          "subnet": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnetfixture/subnets/AzureFirewallSubnet"
+          },
+          "privateIPAddress": "10.0.0.4",
+          "publicIPAddress": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/publicIPAddresses/pipfixture"
+          }
+        }
+      }
+    ]
+  }
+}

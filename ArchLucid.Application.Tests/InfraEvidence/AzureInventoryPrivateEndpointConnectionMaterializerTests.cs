@@ -118,6 +118,22 @@ public sealed class AzureInventoryPrivateEndpointConnectionMaterializerTests
     }
 
     [Fact]
+    public void Materialize_emits_private_endpoint_edge_for_storage_account_table_connections_json()
+    {
+        const string storageArmId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/st1";
+        const string privateEndpointArmId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe-st-table";
+        AzureExtractorExtendedResourceRow storage = CreatePeConnectionResource(
+            "Microsoft.Storage/storageAccounts",
+            storageArmId,
+            privateEndpointArmId,
+            groupId: "table");
+
+        AssertPrivateEndpointEdge(storage, storageArmId, privateEndpointArmId);
+    }
+
+    [Fact]
     public void Materialize_emits_private_endpoint_edge_for_redis_cache_connections_json()
     {
         const string redisArmId =
@@ -150,8 +166,14 @@ public sealed class AzureInventoryPrivateEndpointConnectionMaterializerTests
     private static AzureExtractorExtendedResourceRow CreatePeConnectionResource(
         string resourceType,
         string resourceArmId,
-        string privateEndpointArmId) =>
-        new()
+        string privateEndpointArmId,
+        string? groupId = null)
+    {
+        string groupIdJson = string.IsNullOrWhiteSpace(groupId)
+            ? string.Empty
+            : $$""", "groupIds": [ "{{groupId}}" ]""";
+
+        return new AzureExtractorExtendedResourceRow
         {
             ResourceType = resourceType,
             AzureResourceId = resourceArmId,
@@ -163,13 +185,14 @@ public sealed class AzureInventoryPrivateEndpointConnectionMaterializerTests
                         "id": "{{resourceArmId}}/privateEndpointConnections/conn1",
                         "properties": {
                           "privateLinkServiceConnectionState": { "status": "Approved" },
-                          "privateEndpoint": { "id": "{{privateEndpointArmId}}" }
+                          "privateEndpoint": { "id": "{{privateEndpointArmId}}" }{{groupIdJson}}
                         }
                       }
                     ]
                     """,
             },
         };
+    }
 
     private static void AssertPrivateEndpointEdge(
         AzureExtractorExtendedResourceRow resource,

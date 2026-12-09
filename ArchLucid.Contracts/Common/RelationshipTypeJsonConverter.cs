@@ -39,6 +39,7 @@ public sealed class RelationshipTypeJsonConverter : JsonConverter<RelationshipTy
             "publishes to" or "publish to" or "publishes" or "publish" or "emit" or "emits" => RelationshipType.PublishesTo,
             "subscribes to" or "subscribe to" or "subscribes" or "subscribe" or "consume" or "consumes" => RelationshipType.SubscribesTo,
             "authenticates with" or "authenticate with" or "auth" or "authenticates" => RelationshipType.AuthenticatesWith,
+            "invokes tool" or "invoke tool" or "tool invocation" or "invokes mcp" or "invoke mcp" or "mcp tool" => RelationshipType.InvokesTool,
             _ => throw new JsonException($"Unknown relationship type value '{raw}'."),
         };
     }

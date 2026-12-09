@@ -394,6 +394,8 @@ export function FindingInspectView({
           recommendedActions={payload.recommendedActions}
           approvedDecisionTitles={approvedDecisionTitles}
           latestDispositionRowVersionBase64={payload.latestDispositionRowVersionBase64}
+          conditionalRiskAcceptanceFindingSuppressed={payload.conditionalRiskAcceptanceFindingSuppressed === true}
+          conditionalRiskAcceptanceLifecycleOutcomeWire={payload.conditionalRiskAcceptanceLifecycleOutcomeWire}
         />
 
         <FindingInspectItsmWorkflowPanel

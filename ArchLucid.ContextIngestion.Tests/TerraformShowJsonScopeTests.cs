@@ -19,4 +19,21 @@ public sealed class TerraformShowJsonScopeTests
         objects.Should().ContainSingle();
         objects[0].Properties["tf.scope"].Should().Be("regional");
     }
+
+    [Fact]
+    public async Task ParseAsync_omits_tf_scope_when_resource_has_no_scope_property()
+    {
+        InfrastructureDeclarationReference decl = new()
+        {
+            Name = "no-scope.json",
+            Format = "terraform-show-json",
+            DeclarationId = "d2",
+            Content = """{"values":{"root_module":{"resources":[{"type":"azurerm_resource_group","name":"main","mode":"managed","provider_name":"registry.terraform.io/hashicorp/azurerm","values":{"name":"rg-a"}}]}}}""",
+        };
+
+        IReadOnlyList<CanonicalObject> objects = await _sut.ParseAsync(decl, CancellationToken.None);
+
+        objects.Should().ContainSingle();
+        objects[0].Properties.Should().NotContainKey("tf.scope");
+    }
 }

@@ -30,6 +30,8 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
 
     private const string DataProtection = "data-protection";
     private const string ApimCredentialPosture = "api-management-credential-posture";
+    private const string NetworkIsolation = "network-isolation";
+    private const string MachineLearningWorkspaceType = "Microsoft.MachineLearningServices/workspaces";
 
     public static AzureInventoryBaselineResourceCoverage? TryCreate(AnalyticalCapabilityRegistry registry, ScopeContext scope,
         Guid packageId, string resourcesJson, IReadOnlySet<string> activeRuleIds,
@@ -70,6 +72,13 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
             if (rule.SecurityDimension == "event-grid-local-authentication")
             {
                 RecordEventGridLocalAuthentication(identity, properties, finding, rule.SecurityDimension, observations);
+                continue;
+            }
+
+            if (rule.SecurityDimension == NetworkIsolation
+                && string.Equals(type, MachineLearningWorkspaceType, StringComparison.OrdinalIgnoreCase))
+            {
+                RecordMachineLearningWorkspaceNetworkIsolation(identity, properties, finding, rule.SecurityDimension, observations);
                 continue;
             }
 
@@ -133,6 +142,37 @@ internal sealed class AzureInventoryBaselineResourceCoverage(AnalyticalCapabilit
         };
 
         int? findingCount = !localAuthUnderstood
+            ? null
+            : finding is not null && finding.ControlFamily == dimension ? 1 : 0;
+
+        var observed = AzureInventoryBaselineAnalyticalCapability.WithEffectivePolicy(dimension, activeRuleIds, observations);
+        _receipts.Add(new(binding, _engine, identity, dimension, observed, execution, findingCount));
+    }
+
+    private void RecordMachineLearningWorkspaceNetworkIsolation(string identity, JsonElement properties,
+        InventorySecurityBaselineFinding? finding, string dimension, Dictionary<string, bool> observations)
+    {
+        bool workspaceCollectionSucceeded = properties.ValueKind == JsonValueKind.Object;
+        AzureInventorySecurityBaselineClassifier.MachineLearningWorkspaceIsolationPosture posture =
+            AzureInventorySecurityBaselineClassifier.EvaluateMachineLearningWorkspaceIsolation(properties);
+        bool signalsUnderstood =
+            posture != AzureInventorySecurityBaselineClassifier.MachineLearningWorkspaceIsolationPosture.InsufficientEvidence;
+
+        AzureMachineLearningWorkspaceIsolationReview.Verdict verdict =
+            AzureMachineLearningWorkspaceIsolationReview.Evaluate(posture, workspaceCollectionSucceeded);
+
+        if (signalsUnderstood)
+            observations[AzureInventoryBaselineAnalyticalCapability.MachineLearningWorkspaceNetworkIsolationObservationSource] = true;
+
+        Execution execution = verdict switch
+        {
+            AzureMachineLearningWorkspaceIsolationReview.Verdict.SatisfiedForReviewedScope => Execution.Completed,
+            AzureMachineLearningWorkspaceIsolationReview.Verdict.PublicNetworkNonCompliant => Execution.Completed,
+            AzureMachineLearningWorkspaceIsolationReview.Verdict.OutboundNotRestricted => Execution.Completed,
+            _ => Execution.Partial,
+        };
+
+        int? findingCount = !workspaceCollectionSucceeded || !signalsUnderstood
             ? null
             : finding is not null && finding.ControlFamily == dimension ? 1 : 0;
 

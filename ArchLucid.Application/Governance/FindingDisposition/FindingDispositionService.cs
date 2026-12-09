@@ -13,7 +13,9 @@ public sealed class FindingDispositionService(
     IFindingDispositionConcurrencyRepository concurrencyRepository,
     IFindingReviewTrailRepository trailRepository,
     IFindingReviewTrailAppendService trailAppendService,
-    IUserWorkspaceModeReader userWorkspaceModeReader) : IFindingDispositionService
+    IUserWorkspaceModeReader userWorkspaceModeReader,
+    ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? conditionalSuppressionResolver = null,
+    IConditionalRiskAcceptanceRevalidationFindingListener? conditionalRiskAcceptanceRevalidation = null) : IFindingDispositionService
 {
     private readonly IFindingDispositionConcurrencyRepository _concurrencyRepository =
         concurrencyRepository ?? throw new ArgumentNullException(nameof(concurrencyRepository));
@@ -26,6 +28,12 @@ public sealed class FindingDispositionService(
 
     private readonly IUserWorkspaceModeReader _userWorkspaceModeReader =
         userWorkspaceModeReader ?? throw new ArgumentNullException(nameof(userWorkspaceModeReader));
+
+    private readonly IConditionalRiskAcceptanceRevalidationFindingListener? _conditionalRiskAcceptanceRevalidation =
+        conditionalRiskAcceptanceRevalidation;
+
+    private readonly ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? _conditionalSuppressionResolver =
+        conditionalSuppressionResolver;
 
     public async Task<FindingDispositionEventDto> RecordAsync(
         RecordFindingDispositionRequest request,
@@ -42,6 +50,8 @@ public sealed class FindingDispositionService(
         FindingDispositionValidation.Validate(request);
         bool isWorkingDesk = await _userWorkspaceModeReader.IsWorkingDeskAsync(reviewerUserId, cancellationToken);
         FindingDispositionValidation.ValidateWorkingRemediatedImpactPreviewAttestation(request, isWorkingDesk);
+        await EnsureDispositionAllowedForConditionalSuppressionAsync(request, scope, cancellationToken)
+            .ConfigureAwait(false);
 
         FindingReviewEventRecord record = BuildReviewEventRecord(request, scope, reviewerUserId, isWorkingDesk);
 
@@ -62,7 +72,10 @@ public sealed class FindingDispositionService(
 
         await _trailAppendService.LogAuditAsync(record, cancellationToken);
 
-        return ToDto(record, recordResult.NewCurrentRowVersion);
+        FindingDispositionEventDto dto = ToDto(record, recordResult.NewCurrentRowVersion);
+        await NotifyFindingRevalidationAsync(scope, [record.FindingId], cancellationToken);
+
+        return dto;
     }
 
     public async Task<IReadOnlyList<FindingDispositionEventDto>> RecordBulkAsync(
@@ -91,6 +104,8 @@ public sealed class FindingDispositionService(
             ArgumentNullException.ThrowIfNull(request);
             FindingDispositionValidation.Validate(request);
             FindingDispositionValidation.ValidateWorkingRemediatedImpactPreviewAttestation(request, isWorkingDesk);
+            await EnsureDispositionAllowedForConditionalSuppressionAsync(request, scope, cancellationToken)
+                .ConfigureAwait(false);
 
             string normalizedFindingId = request.FindingId.Trim();
 
@@ -133,7 +148,23 @@ public sealed class FindingDispositionService(
             result.Add(ToDto(record, rowVersions[index]));
         }
 
+        await NotifyFindingRevalidationAsync(
+            scope,
+            records.Select(static record => record.FindingId).ToArray(),
+            cancellationToken);
+
         return result;
+    }
+
+    private Task NotifyFindingRevalidationAsync(
+        ScopeContext scope,
+        IReadOnlyList<string> touchedFindingIds,
+        CancellationToken cancellationToken)
+    {
+        if (_conditionalRiskAcceptanceRevalidation is null || touchedFindingIds.Count == 0)
+            return Task.CompletedTask;
+
+        return _conditionalRiskAcceptanceRevalidation.NotifyFindingTouchesAsync(scope, touchedFindingIds, cancellationToken);
     }
 
     private static FindingReviewEventRecord BuildReviewEventRecord(
@@ -316,5 +347,22 @@ public sealed class FindingDispositionService(
             OccurredAtUtc = record.OccurredAtUtc,
             RunId = record.RunId,
         };
+    }
+
+    private async Task EnsureDispositionAllowedForConditionalSuppressionAsync(
+        RecordFindingDispositionRequest request,
+        ScopeContext scope,
+        CancellationToken cancellationToken)
+    {
+        if (_conditionalSuppressionResolver is null)
+            return;
+
+        ConditionalRiskAcceptanceFindingSuppressionState state =
+            await _conditionalSuppressionResolver.ResolveAsync(
+                scope.ToProjectScopeKey(),
+                request.FindingId,
+                cancellationToken).ConfigureAwait(false);
+
+        ConditionalRiskAcceptanceDispositionSuppressionGuard.EnsureDispositionAllowed(state, request.Disposition);
     }
 }

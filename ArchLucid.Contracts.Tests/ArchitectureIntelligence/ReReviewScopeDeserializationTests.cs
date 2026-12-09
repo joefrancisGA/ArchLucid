@@ -25,4 +25,21 @@ public sealed class ReReviewScopeDeserializationTests
         scope.Should().NotBeNull();
         scope!.AffectedElementIds.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_ignores_unknown_properties()
+    {
+        const string json = """
+            {
+              "affectedElementIds": [],
+              "unexpectedField": "ignored"
+            }
+            """;
+
+        ReReviewScope? scope =
+            JsonSerializer.Deserialize<ReReviewScope>(json, ContractJson.CamelCaseCompact);
+
+        scope.Should().NotBeNull();
+        scope!.AffectedElementIds.Should().BeEmpty();
+    }
 }

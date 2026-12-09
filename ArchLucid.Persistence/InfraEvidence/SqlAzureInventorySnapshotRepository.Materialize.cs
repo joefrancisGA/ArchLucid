@@ -165,6 +165,24 @@ public sealed partial class SqlAzureInventorySnapshotRepository
                 cancellationToken);
 
             await SqlBufferedBulkCopy.WriteAsync(
+                sqlConn, tx, "dbo.AzureAiWorkloadIdentityBindings",
+                writeRequest.AiWorkloadIdentityBindings.Select(binding => new
+                {
+                    BindingRowId = Guid.NewGuid(),
+                    SnapshotId = snapshotId,
+                    scope.TenantId,
+                    binding.WorkloadAzureResourceId,
+                    binding.AiWorkloadKind,
+                    binding.HasIdentityBinding,
+                    binding.IdentityAzureResourceId,
+                    BindingProvenance = binding.BindingProvenance.HasValue
+                        ? (int?)binding.BindingProvenance.Value
+                        : null,
+                    EntraDirectGroupNodeIdsJson = SerializeEntraDirectGroupNodeIds(binding.EntraDirectGroupNodeIds),
+                }),
+                cancellationToken);
+
+            await SqlBufferedBulkCopy.WriteAsync(
                 sqlConn, tx, "dbo.AzureInventoryAdfExternalSources",
                 writeRequest.AdfExternalSources.Select(source => new
                 {

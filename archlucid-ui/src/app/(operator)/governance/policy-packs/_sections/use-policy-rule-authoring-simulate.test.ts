@@ -90,4 +90,22 @@ describe("usePolicyRuleAuthoringSimulate", () => {
     expect(result.current.publishDisabled).toBe(true);
     expect(presentPolicyPackSimulateToast).not.toHaveBeenCalled();
   });
+
+  it("keeps publish disabled when the author cannot mutate packs", () => {
+    const { result } = renderHook(usePolicyRuleAuthoringSimulate, {
+      initialProps: { ...initialProps, canMutatePacks: false },
+    });
+
+    expect(result.current.publishDisabled).toBe(true);
+  });
+
+  it("keeps publish disabled when bundled publish is blocked", async () => {
+    const { result, rerender } = renderSimulation();
+    await act(() => result.current.runSimulation());
+    expect(result.current.publishDisabled).toBe(false);
+
+    rerender({ ...initialProps, bundledPublishBlocked: true });
+
+    expect(result.current.publishDisabled).toBe(true);
+  });
 });

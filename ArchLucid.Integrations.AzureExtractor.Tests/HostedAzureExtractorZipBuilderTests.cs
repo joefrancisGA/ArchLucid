@@ -672,4 +672,140 @@ public sealed class HostedAzureExtractorZipBuilderTests
         Assert.Contains(AzureInventoryRelationshipCompletenessWarningCodes.AppSettingsNotCollectedHostedGetOnly, warnings);
         Assert.Null(archive.GetEntry(AzureExtractorPackageZipEntryNames.AppSettingsHosts));
     }
+
+    [Fact]
+    public void BuildZip_replaces_classified_secrets_before_the_package_is_written()
+    {
+        const string connectionSecret = "Server=sql.example;Password=package-hunter";
+        const string connectionId = "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Web/connections/blob";
+        string connections = $$"""
+            { "blob": { "connectionId": "{{connectionId}}", "parameterValues": { "accessKey": "package-access-key" } } }
+            """;
+        HostedAzureArmResourceRecord resource = new(
+            "Microsoft.Web/sites",
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Web/sites/app1",
+            "app1",
+            "eastus",
+            null,
+            null,
+            new Dictionary<string, object?>
+            {
+                ["connectionString"] = connectionSecret,
+                ["parameters.$connections.value"] = connections,
+                ["provisioningState"] = "Succeeded",
+            });
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            [resource],
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"));
+
+        using MemoryStream stream = new(zipBytes);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream resourcesStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.Resources)!.Open();
+        using StreamReader reader = new(resourcesStream);
+        string resourcesJson = reader.ReadToEnd();
+
+        Assert.Contains(AzureExtractorPackageSecretPathCatalog.Placeholder, resourcesJson, StringComparison.Ordinal);
+        Assert.Contains(connectionId, resourcesJson, StringComparison.Ordinal);
+        Assert.Contains("Succeeded", resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain(connectionSecret, resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("package-hunter", resourcesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("package-access-key", resourcesJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildZip_writes_forensic_arm_resource_documents_entry()
+    {
+        const string armId =
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string document =
+            """{"id":"ARM","type":"Microsoft.Storage/storageAccounts","properties":{"provisioningState":"Succeeded","supportsHttpsTrafficOnly":true}}""";
+        AzureInventoryForensicArmResourceDocumentRow forensicRow = new()
+        {
+            ResourceId = armId,
+            ResourceType = "Microsoft.Storage/storageAccounts",
+            CaptureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.List,
+            Status = AzureInventoryForensicArmResourceDocumentStatuses.Succeeded,
+            DocumentJson = document,
+        };
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            Array.Empty<HostedAzureArmResourceRecord>(),
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            forensicArmResourceDocuments: [forensicRow]);
+
+        using MemoryStream stream = new(zipBytes);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream forensicStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments)!.Open();
+        using StreamReader reader = new(forensicStream);
+        string forensicJson = reader.ReadToEnd();
+
+        Assert.Contains(armId, forensicJson, StringComparison.Ordinal);
+        Assert.Contains("supportsHttpsTrafficOnly", forensicJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void BuildZip_writes_spilled_forensic_arm_document_to_package_entry()
+    {
+        const string armId =
+            "/subscriptions/11111111-1111-1111-1111-111111111111/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string document =
+            """{"id":"ARM","type":"Microsoft.Storage/storageAccounts","properties":{"provisioningState":"Succeeded","padding":"xxxxxxxxxx"}}""";
+        string spillEntry = AzureInventoryForensicArmResourceDocumentSpillPaths.BuildEntryPath(armId);
+        AzureInventoryForensicArmResourceDocumentRow forensicRow = new()
+        {
+            ResourceId = armId,
+            ResourceType = "Microsoft.Storage/storageAccounts",
+            CaptureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.ReaderGet,
+            Status = AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage,
+            DocumentJson = document,
+            PackageSpillEntry = spillEntry,
+        };
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            Array.Empty<HostedAzureArmResourceRecord>(),
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            forensicArmResourceDocuments: [forensicRow]);
+
+        using MemoryStream stream = new(zipBytes);
+        AzureExtractorPackageInventoryReadResult inventory = AzureExtractorPackageInventoryReader.TryReadFromZip(stream);
+
+        Assert.True(inventory.Succeeded);
+        Assert.True(inventory.ForensicArmResourceDocumentsFilePresent);
+        AzureInventoryForensicArmResourceDocumentRow resolved = Assert.Single(inventory.ForensicArmResourceDocuments);
+        Assert.Equal(armId, resolved.ResourceId);
+        Assert.Equal(spillEntry, resolved.PackageSpillEntry);
+        Assert.Contains("padding", resolved.DocumentJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AppendManifestWarnings_merges_warnings_without_dropping_entries()
+    {
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "11111111-1111-1111-1111-111111111111",
+            Array.Empty<HostedAzureArmResourceRecord>(),
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-05-21T12:00:00Z"),
+            collectionWarnings: ["existing-warning"]);
+
+        byte[] patched = HostedAzureExtractorZipBuilder.AppendManifestWarnings(
+            zipBytes,
+            [AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge]);
+
+        using MemoryStream stream = new(patched);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        using Stream manifestStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Open();
+        using StreamReader reader = new(manifestStream);
+        string manifestJson = reader.ReadToEnd();
+
+        Assert.Contains("existing-warning", manifestJson, StringComparison.Ordinal);
+        Assert.Contains(AzureInventoryComprehensiveCollectionWarningCodes.PackageByteSizeLarge, manifestJson, StringComparison.Ordinal);
+        Assert.NotNull(archive.GetEntry(AzureExtractorPackageZipEntryNames.Resources));
+    }
 }

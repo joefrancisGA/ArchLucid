@@ -64,6 +64,7 @@ public static class ManifestPresentation
             RelationshipType.PublishesTo => "publishes",
             RelationshipType.SubscribesTo => "subscribes",
             RelationshipType.AuthenticatesWith => "auth",
+            RelationshipType.InvokesTool => "tool",
             _ => relationshipType.ToString()
         };
     }

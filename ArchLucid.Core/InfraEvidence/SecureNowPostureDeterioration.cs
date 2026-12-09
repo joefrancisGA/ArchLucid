@@ -7,7 +7,8 @@ public static class SecureNowPostureDeterioration
 
     public sealed record Result(Status State, string Reason, Guid? LatestCapture, Guid? BaselineDesignation,
         int? AbsoluteExposure, int? BaselineDelta, int? WindowDelta, double? ChangePerDay,
-        TimeSpan? ObservedAboveBaselineSpan, Guid[] NewlyExposedAssets);
+        TimeSpan? ObservedAboveBaselineSpan, Guid[] NewlyExposedAssets, Guid[] ResolvedAssets,
+        Guid[] NewlyExposedCriticalAssets, bool SustainedAboveBaseline);
 
     public static Result Evaluate(Guid subscription, PostureLedger.Accepted? accepted,
         IReadOnlyList<PostureLedger.Observation> history, DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
@@ -90,19 +91,22 @@ public static class SecureNowPostureDeterioration
             : null;
 
         int delta = count - baseline.Exposures.Length;
-        var oldAssets = baseline.Exposures.Select(item => item.AssetId).ToHashSet();
-        Guid[] newlyExposed = latest.Exposures.Select(item => item.AssetId).Where(id => !oldAssets.Contains(id))
-            .Order().ToArray();
+        PostureExposureAssetDelta.Result assetDelta = PostureExposureAssetDelta.Compare(baseline.Exposures, latest.Exposures);
+        Guid[] newlyExposed = assetDelta.NewlyExposed;
+        Guid[] resolved = assetDelta.Resolved;
         TimeSpan? observedSpan = delta <= 0 ? null : latest.EffectiveUtc - comparable.TakeWhile(item =>
             item.EffectiveUtc >= baseline.EffectiveUtc && item.Exposures.Length > baseline.Exposures.Length).Last()
             .EffectiveUtc;
+        bool sustained = delta > 0 && windowDelta is > 0 && observedSpan is { } span &&
+            span >= SecureNowPostureEvaluationDefaults.MinSustainedAboveBaselineSpan;
 
         return new(Status.Known, hasWindow ? "comparable" : "window-coverage-unavailable", latest.CaptureId, designation,
-            count, delta, windowDelta, rate, observedSpan, newlyExposed);
+            count, delta, windowDelta, rate, observedSpan, newlyExposed, resolved, assetDelta.NewlyExposedCritical,
+            sustained);
     }
 
     private static Result Unavailable(Status state, string reason, Guid? capture, Guid? designation, int? count = null) =>
-        new(state, reason, capture, designation, count, null, null, null, null, []);
+        new(state, reason, capture, designation, count, null, null, null, null, [], [], [], false);
 
     public static void ValidateEvaluationWindow(DateTime asOfUtc, TimeSpan window, TimeSpan maxGap)
     {

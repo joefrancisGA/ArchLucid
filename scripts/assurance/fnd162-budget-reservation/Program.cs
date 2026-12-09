@@ -7,6 +7,12 @@ if (args is ["--review-work"])
     return;
 }
 
+if (args is ["--product-receipt", var product] && product is "ArchLucid" or "SecureNow")
+{
+    await AdaptiveInvestigationReceiptRunner.RunAsync(product);
+    return;
+}
+
 var current = new DateTimeOffset(2026, 1, 10, 12, 0, 0, TimeSpan.Zero);
 Guid primary = Guid.Parse("11111111-0000-0000-0000-000000000001");
 Guid other = Guid.Parse("11111111-0000-0000-0000-000000000002");

@@ -114,6 +114,22 @@ describe("governance-findings-architecture-scope (AO-28)", () => {
     expect(matchesGovernanceFindingsArchitectureScope(row("run-other"), runIds)).toBe(false);
   });
 
+  it("matches every row when architecture scope is unset (null run-id set)", () => {
+    expect(matchesGovernanceFindingsArchitectureScope(row("run-a"), null)).toBe(true);
+    expect(matchesGovernanceFindingsArchitectureScope(row("run-other"), null)).toBe(true);
+  });
+
+  it("matches no rows when the scoped run-id set is empty", () => {
+    const emptyRunIds = buildGovernanceFindingsArchitectureRunIdSet({
+      architectureId,
+      architectureReviews: [],
+      draftRegistryEntries: [],
+    });
+
+    expect(emptyRunIds.size).toBe(0);
+    expect(matchesGovernanceFindingsArchitectureScope(row("run-a"), emptyRunIds)).toBe(false);
+  });
+
   it("reports hidden other-architecture findings with CA-40-style honesty", () => {
     const allRows = [row("run-a"), row("run-other")];
     const architectureScopedRows = [row("run-a"), { ...row("run-a"), recordKind: "decision" as const }];

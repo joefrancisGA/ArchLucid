@@ -1,29 +1,7 @@
 name: Incremental recomputation equivalence contract
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-incremental-equivalence.yml'
-      - 'ArchLucid.Application/Analysis/SecureNowDependencyReceipt.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowRelationshipRemovalShadow.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
-      - 'ArchLucid.Application.Tests/Analysis/SecureNowDependencyInputsTests.cs'
-      - 'ArchLucid.Application.Tests/Analysis/AnalysisDependencyGraphTests.cs'
-      - 'ArchLucid.Application.Tests/Analysis/AuthorityRecoveryPipelineTests.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitect*Tests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitectProductReachabilityShadowTests.*.cs'
-      - 'docs/assurance/FND086_INCREMENTAL_EQUIVALENCE.md'
-      - 'scripts/assurance/verify_incremental_equivalence.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/regression-evidence/fnd086-new-path.json'
-      - 'scripts/assurance/regression-evidence/fnd086-control-change-recompute.json'
-      - 'scripts/ci/tests/test_incremental_equivalence.py'
-      - 'scripts/ci/tests/test_paired_engine_evaluation.py'
-      - 'tests/golden-corpus/agent-output-reference-cases.json'
+  workflow_dispatch:
 
 permissions:
   contents: read

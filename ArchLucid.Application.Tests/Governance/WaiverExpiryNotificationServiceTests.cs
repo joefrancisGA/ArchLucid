@@ -35,8 +35,10 @@ public sealed class WaiverExpiryNotificationServiceTests
         sent.Should().Be(1);
         harness.SentMessages.Should().HaveCount(1);
         harness.SentMessages[0].To.Should().Be("owner@example.com");
-        harness.AuditedEvents.Should().ContainSingle(
-            auditEvent => auditEvent.EventType == AuditEventTypes.RiskExceptionExpiryReminderSent);
+        AuditEvent reminderAudit = harness.AuditedEvents.Should().ContainSingle(
+            auditEvent => auditEvent.EventType == AuditEventTypes.RiskExceptionExpiryReminderSent).Subject;
+
+        reminderAudit.TenantId.Should().Be(TenantId);
     }
 
     [Fact]
@@ -141,6 +143,7 @@ public sealed class WaiverExpiryNotificationServiceTests
         harness.LedgerEntries.Should().HaveCount(1);
         harness.LedgerEntries[0].TemplateId.Should().Be(WaiverExpiryReminderIdempotency.EmailTemplateId);
         harness.LedgerEntries[0].TenantId.Should().Be(TenantId);
+        harness.OperationOrder.Should().ContainInOrder("ledger", "send");
     }
 
     [Fact]
@@ -215,7 +218,11 @@ public sealed class WaiverExpiryNotificationServiceTests
                     It.IsAny<SentEmailLedgerEntry>(),
                     It.IsAny<CancellationToken>()))
                 .Returns((SentEmailLedgerEntry entry, CancellationToken _) =>
-                    Task.FromResult(RecordLedgerEntry(entry)));
+                {
+                    OperationOrder.Add("ledger");
+
+                    return Task.FromResult(RecordLedgerEntry(entry));
+                });
 
             EmailProvider = new Mock<IEmailProvider>();
             EmailProvider.SetupGet(instance => instance.ProviderName).Returns("test-provider");
@@ -249,6 +256,8 @@ public sealed class WaiverExpiryNotificationServiceTests
         }
 
         public List<AuditEvent> AuditedEvents { get; } = [];
+
+        public List<string> OperationOrder { get; } = [];
 
         public List<SentEmailLedgerEntry> LedgerEntries { get; } = [];
 
@@ -305,6 +314,7 @@ public sealed class WaiverExpiryNotificationServiceTests
                 .Setup(instance => instance.SendAsync(It.IsAny<EmailMessage>(), It.IsAny<CancellationToken>()))
                 .Returns((EmailMessage message, CancellationToken _) =>
                 {
+                    OperationOrder.Add("send");
                     SentMessages.Add(message);
 
                     return Task.CompletedTask;

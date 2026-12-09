@@ -212,6 +212,8 @@ public sealed partial class RiskExceptionService
         if (record is null)
             throw new InvalidOperationException("Risk exception was not found after renewal.");
 
+        await RefreshRevalidationIndexRowAsync(record, cancellationToken);
+
         return record;
     }
 

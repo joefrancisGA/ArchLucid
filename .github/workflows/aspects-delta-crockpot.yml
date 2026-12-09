@@ -1,0 +1,197 @@
+# Four-times-daily backend Aspects delta.
+#
+# Each tick launches at most one Cloud Agent. The agent reviews only backend
+# files whose current master blob is not yet in the accumulated ledger, capped
+# at 120 files. It does not reread covered files and does not run Stryker.
+#
+# Kill switch: repository variable ASPECTS_DELTA_CROCKPOT_DISABLED=true
+# Daily cap: ASPECTS_DELTA_MAX_PER_DAY (default 4)
+# Min spacing: ASPECTS_DELTA_MIN_INTERVAL_MINUTES (default 300)
+# Model: ASPECTS_DELTA_MODEL (default composer-2.5; allowlist composer-2.5 or cursor-grok-4.6-high)
+#
+# Requires repository secret CURSOR_API_KEY.
+name: Aspects delta crockpot
+
+on:
+  schedule:
+    # 00:15, 06:15, 12:15, 18:15 UTC. Four ticks; the 300 minute floor stops a catch-up double launch.
+    - cron: "15 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "Permit launch (unchecked = dry-run)"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: aspects-delta-crockpot
+  cancel-in-progress: false
+
+env:
+  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
+
+jobs:
+  tick:
+    name: Launch backend Aspects delta
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Unit tests for Aspects delta crockpot
+        run: python -m unittest discover -s scripts/ci/tests -p 'test_aspects_delta_crockpot.py' -v
+
+      - name: UTC day for cache scope
+        id: day
+        run: echo "today=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore today's launch markers
+        id: cache
+        uses: actions/cache/restore@v6
+        with:
+          path: .aspects-delta-crockpot/
+          key: aspects-delta-crockpot-${{ steps.day.outputs.today }}-lookup
+          restore-keys: |
+            aspects-delta-crockpot-${{ steps.day.outputs.today }}-
+
+      - name: Count today's launches and last launch age
+        id: tally
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p .aspects-delta-crockpot
+          today="${{ steps.day.outputs.today }}"
+          shopt -s nullglob
+          for stale in .aspects-delta-crockpot/launch-*.json; do
+            case "$(basename "$stale")" in
+              launch-"${today}"-*) ;;
+              *) rm -f "$stale" ;;
+            esac
+          done
+          marker_count=0
+          newest_epoch=0
+          for f in .aspects-delta-crockpot/launch-"${today}"-*.json; do
+            marker_count=$((marker_count + 1))
+            mtime=$(date -u -r "$f" +%s 2>/dev/null || stat -c %Y "$f")
+            if [[ "$mtime" -gt "$newest_epoch" ]]; then
+              newest_epoch=$mtime
+            fi
+          done
+          artifact_count=0
+          artifact_newest_epoch=0
+          if [[ "$marker_count" -eq 0 ]] && command -v gh >/dev/null 2>&1; then
+            prefix="aspects-delta-crockpot-launch-${today}-"
+            artifact_stats=$(
+              TODAY="$today" PREFIX="$prefix" GITHUB_REPOSITORY="$GITHUB_REPOSITORY" \
+                python3 scripts/ci/al_bug_crockpot_artifact_tally.py
+            )
+            artifact_count=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("count", 0))' "$artifact_stats")
+            artifact_newest=$(python3 -c 'import json,sys; print(json.loads(sys.argv[1]).get("newest", ""))' "$artifact_stats")
+            if [[ -n "$artifact_newest" ]]; then
+              artifact_newest_epoch=$(date -u -d "$artifact_newest" +%s 2>/dev/null || python3 -c 'from datetime import datetime; import sys; print(int(datetime.fromisoformat(sys.argv[1].replace("Z","+00:00")).timestamp()))' "$artifact_newest")
+            fi
+          fi
+          if [[ "$artifact_count" -gt "$marker_count" ]]; then
+            count=$artifact_count
+          else
+            count=$marker_count
+          fi
+          if [[ "$artifact_newest_epoch" -gt "$newest_epoch" ]]; then
+            newest_epoch=$artifact_newest_epoch
+          fi
+          now_epoch=$(date -u +%s)
+          minutes_since=""
+          if [[ "$newest_epoch" -gt 0 ]]; then
+            minutes_since=$(( (now_epoch - newest_epoch) / 60 ))
+          fi
+          echo "launches_today=${count}" >> "$GITHUB_OUTPUT"
+          echo "minutes_since_last=${minutes_since}" >> "$GITHUB_OUTPUT"
+          echo "Today's launches: ${count}; minutes since last: ${minutes_since:-none}"
+
+      - name: Observe or launch delta review
+        id: tick
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          ASPECTS_DELTA_CROCKPOT_DISABLED: ${{ vars.ASPECTS_DELTA_CROCKPOT_DISABLED || '' }}
+          ASPECTS_DELTA_MAX_PER_DAY: ${{ vars.ASPECTS_DELTA_MAX_PER_DAY || '4' }}
+          ASPECTS_DELTA_MIN_INTERVAL_MINUTES: ${{ vars.ASPECTS_DELTA_MIN_INTERVAL_MINUTES || '300' }}
+          ASPECTS_DELTA_MODEL: ${{ vars.ASPECTS_DELTA_MODEL || 'composer-2.5' }}
+          ASPECTS_DELTA_LAUNCHES_TODAY: ${{ steps.tally.outputs.launches_today }}
+          ASPECTS_DELTA_MINUTES_SINCE_LAST: ${{ steps.tally.outputs.minutes_since_last }}
+          SHOULD_APPLY: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.apply == 'true' }}
+        run: |
+          set -euo pipefail
+          args=(--branch master)
+          if [[ "${SHOULD_APPLY}" == "true" ]]; then
+            args+=(--apply)
+          fi
+          if [[ " ${args[*]} " == *" --apply "* && -z "${CURSOR_API_KEY}" ]]; then
+            echo "::error::CURSOR_API_KEY secret is not set; Aspects delta crockpot cannot launch."
+            exit 1
+          fi
+          python3 scripts/ci/aspects_delta_crockpot.py "${args[@]}"
+
+      - name: Record launch marker for daily cap
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        env:
+          AGENT_URL: ${{ steps.tick.outputs.agent_url }}
+          REASON: ${{ steps.tick.outputs.reason }}
+        run: |
+          set -euo pipefail
+          mkdir -p .aspects-delta-crockpot
+          today="${{ steps.day.outputs.today }}"
+          next=$(( ${{ steps.tally.outputs.launches_today }} + 1 ))
+          marker=".aspects-delta-crockpot/launch-${today}-$(printf '%02d' "${next}").json"
+          MARKER="$marker" python3 -c 'import json, os, pathlib; pathlib.Path(os.environ["MARKER"]).write_text(json.dumps({"agent_url": os.environ.get("AGENT_URL", ""), "reason": os.environ.get("REASON", "")}) + "\n", encoding="utf-8")'
+
+      - name: Save today's launch markers
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/cache/save@v6
+        with:
+          path: .aspects-delta-crockpot/
+          key: ${{ steps.tick.outputs.cache_key }}
+
+      - name: Upload launch marker artifact
+        if: steps.tick.outputs.action == 'launch' && steps.tick.outputs.agent_url != ''
+        uses: actions/upload-artifact@v7
+        with:
+          name: aspects-delta-crockpot-launch-${{ steps.day.outputs.today }}-${{ github.run_id }}
+          path: .aspects-delta-crockpot/launch-*.json
+          retention-days: 2
+          if-no-files-found: error
+
+      - name: Summary
+        if: always()
+        env:
+          ACTION: ${{ steps.tick.outputs.action }}
+          REASON: ${{ steps.tick.outputs.reason }}
+          AGENT_URL: ${{ steps.tick.outputs.agent_url }}
+          LAUNCHES_BEFORE: ${{ steps.tally.outputs.launches_today }}
+        run: |
+          set -euo pipefail
+          before="${LAUNCHES_BEFORE:-0}"
+          launched_this_run=0
+          if [[ "${ACTION:-}" == "launch" && -n "${AGENT_URL:-}" ]]; then
+            launched_this_run=1
+          fi
+          launches_today=$(( before + launched_this_run ))
+          {
+            echo "## Aspects delta crockpot"
+            echo
+            echo "- Action: ${ACTION:-n/a}"
+            echo "- Reason: ${REASON:-n/a}"
+            echo "- Launches today (after this tick): ${launches_today}"
+            if [ -n "${AGENT_URL:-}" ]; then echo "- Agent: ${AGENT_URL}"; fi
+          } >> "${GITHUB_STEP_SUMMARY}"

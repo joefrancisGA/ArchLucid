@@ -1,3 +1,4 @@
+using ArchLucid.ContextIngestion.Architecture;
 using ArchLucid.ContextIngestion.Canonicalization;
 using ArchLucid.ContextIngestion.Connectors;
 using ArchLucid.ContextIngestion.ConnectorStages;
@@ -9,6 +10,7 @@ using ArchLucid.ContextIngestion.Repositories;
 using ArchLucid.ContextIngestion.Services;
 using ArchLucid.ContextIngestion.Summaries;
 using ArchLucid.ContextIngestion.Topology;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
 
 using FluentAssertions;
@@ -989,6 +991,29 @@ public sealed class ContextIngestionServiceTests
             .Should().Be(firstSnapshot.SourceHashes[ContextScopeMetadataKeys.Actors]);
     }
 
+    [Fact]
+    public async Task IngestAsync_pins_deployment_provenance_graphs_on_snapshot_metadata()
+    {
+        InMemoryContextSnapshotRepository repo = new();
+        DeploymentProvenanceStubConnector connector = new();
+
+        ContextIngestionService sut = new(
+            new DefaultConnectorPipelineOrchestrator(
+                [new ConnectorDescriptor(1, connector)],
+                new DefaultContextDeltaSummaryBuilder()),
+            new CompositeCanonicalEnricher([]),
+            new CanonicalDeduplicator(),
+            repo);
+
+        ContextSnapshot snapshot = await sut.IngestAsync(
+            new ContextIngestionRequest { RunId = Guid.NewGuid(), ProjectId = "proj-provenance-pin" },
+            CancellationToken.None);
+
+        snapshot.SourceHashes.Should().ContainKey(ContextScopeMetadataKeys.DeploymentProvenanceGraphs);
+        DeploymentProvenanceGraphSnapshotCodec.ReadFromSnapshot(snapshot)
+            .Should()
+            .ContainSingle(g => g.DeclarationId == "decl-pin-1");
+    }
 
     [Fact]
     public async Task IngestAsync_rejects_an_empty_run_id_before_fetching_connector_data()
@@ -1012,6 +1037,53 @@ public sealed class ContextIngestionServiceTests
         error.ParamName.Should().BeOneOf("request", "RunId", "request.RunId");
 
         connector.FetchCount.Should().Be(0);
+    }
+
+    private sealed class DeploymentProvenanceStubConnector : IContextConnector
+    {
+        public string ConnectorType => "provenance-stub";
+
+        public Task<RawContextPayload> FetchAsync(ContextIngestionRequest request, CancellationToken ct)
+        {
+            _ = request;
+            _ = ct;
+            return Task.FromResult(new RawContextPayload());
+        }
+
+        public Task<NormalizedContextBatch> NormalizeAsync(RawContextPayload payload, CancellationToken ct)
+        {
+            _ = payload;
+            _ = ct;
+            NormalizedContextBatch batch = new();
+            batch.DeploymentProvenanceGraphs.Add(new DeploymentConfigurationProvenanceGraph
+            {
+                DeclarationId = "decl-pin-1",
+                SourceFormat = "terraform-show-json",
+                Nodes =
+                [
+                    new ArchitectureLinkageNode
+                    {
+                        Id = "module:root",
+                        Type = ArchitectureLinkageKinds.DeploymentConfiguration.Nodes.TerraformModuleInstance,
+                        ReferenceId = "root",
+                        Name = "root",
+                    },
+                ],
+            });
+
+            return Task.FromResult(batch);
+        }
+
+        public Task<ContextDelta> DeltaAsync(
+            NormalizedContextBatch current,
+            ContextSnapshot? previous,
+            CancellationToken ct)
+        {
+            _ = current;
+            _ = previous;
+            _ = ct;
+            return Task.FromResult(new ContextDelta { Summary = "provenance" });
+        }
     }
 
     private sealed class CountingConnector : IContextConnector

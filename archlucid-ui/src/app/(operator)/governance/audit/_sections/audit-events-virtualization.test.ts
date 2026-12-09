@@ -13,5 +13,6 @@ describe("audit-events-virtualization (TB-935)", () => {
 
   it("virtualizes at and above the row threshold", () => {
     expect(shouldVirtualizeAuditEventsTable(AUDIT_EVENTS_VIRTUALIZE_MIN_ROWS)).toBe(true);
+    expect(shouldVirtualizeAuditEventsTable(200)).toBe(true);
   });
 });

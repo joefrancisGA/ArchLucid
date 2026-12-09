@@ -22,7 +22,6 @@ import {
   resolveRunDetailOutcomeCardsMaterialFindingTitleDisplay,
 } from "./run-detail-outcome-cards-finding-count";
 import { shouldShowOverviewDemotedSponsorReportCta } from "./run-detail-overview-demoted-sponsor-cta";
-
 export type RunDetailTabbedWorkspaceOverviewShellInput = {
   readonly model: RunDetailPageModel;
   readonly presentation: RunDetailPresentation;
@@ -107,6 +106,9 @@ export function composeRunDetailTabbedWorkspaceOverviewShell(
         <RunDetailWorkspaceBlockingBannerDeferred blockingCount={blockingApprovalCount} />
       ) : null}
       <RunDetailWorkspaceSummaryStripDeferred
+        runId={m.resolvedDetail.run.runId}
+        reconcileGovernanceOutcomeForProofGate={Boolean(m.manifestId)}
+        liveRunRecordVerified={!m.usedStaticDemoRun}
         outcomeHeading={m.manifestId ? "Governance decision" : "Review posture"}
         reviewOutcome={m.manifestId ? governanceOutcomeLine : reviewStatusSummary.reviewOutcome}
         highestUnresolvedSeverity={reviewStatusSummary.highestUnresolvedSeverity}

@@ -17,7 +17,16 @@ fi
 HEX="${EXPECTED_HEADER#sha256=}"
 # Compute HMAC-SHA256 over raw file (UTF-8 as received)
 CALC="$(openssl dgst -sha256 -hmac "$WEBHOOK_SHARED_SECRET" -binary < "$RAW_BODY_FILE" | xxd -p -c 256 | tr -d '\n')"
-if [[ "${HEX,,}" == "${CALC,,}" ]]; then
+if python3 - "$HEX" "$CALC" <<'PY'
+import hmac
+import sys
+
+provided, calculated = sys.argv[1], sys.argv[2]
+if hmac.compare_digest(provided.casefold(), calculated.casefold()):
+    raise SystemExit(0)
+raise SystemExit(1)
+PY
+then
   exit 0
 fi
 echo "validate-inbound-hmac: HMAC mismatch" >&2

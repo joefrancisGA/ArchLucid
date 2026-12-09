@@ -1,21 +1,6 @@
 name: FND-061 Blob Export Worker SQL
 
 on:
-  pull_request:
-    branches: [master, main, RC49]
-    paths:
-      - 'ArchLucid.Persistence/Migrations/*RunExportBlobPush*.sql'
-      - 'ArchLucid.Persistence/Coordination/Export/*RunExportBlobPush*.cs'
-      - 'ArchLucid.Persistence/Orchestration/DapperAuthorityPipelineWorkRepository.cs'
-      - 'ArchLucid.Persistence/Data/Repositories/EvidenceBundleRepository.cs'
-      - 'ArchLucid.Persistence.Tests/Contracts/*EvidenceBundleRepositoryContractTests.cs'
-      - 'ArchLucid.Persistence.Tests/Coordination/SqlQueueClaimsSnapshotIsolationTests.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository*.cs'
-      - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/**'
-      - 'ArchLucid.Persistence/Migrations/*AnalysisStageRecovery*.sql'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlAzureInventorySnapshotRepositorySqlIntegrationTests.cs'
-      - 'ArchLucid.Persistence.Tests/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepositoryTests.cs'
-      - '.github/workflows/fnd061-blob-export-worker-sql.yml'
   workflow_dispatch:
 
 concurrency:

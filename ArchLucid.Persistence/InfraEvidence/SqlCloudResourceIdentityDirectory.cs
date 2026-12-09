@@ -45,6 +45,11 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
         CloudResourceIdentityRecord? existing =
             await TryGetByExternalIdAsync(scope, provider, externalResourceId, cancellationToken);
 
+        string? aiWorkloadKind = CloudResourceIdentityAiWorkloadKindResolver.MergeOnUpsert(
+            existing?.AiWorkloadKind,
+            incomingKind: null,
+            resourceType);
+
         if (existing is not null)
         {
             const string updateSql = """
@@ -55,7 +60,8 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                                          SubscriptionOrAccountId = COALESCE(@SubscriptionOrAccountId, SubscriptionOrAccountId),
                                          ResourceGroupOrProject = COALESCE(@ResourceGroupOrProject, ResourceGroupOrProject),
                                          Region = COALESCE(@Region, Region),
-                                         DisplayName = COALESCE(@DisplayName, DisplayName)
+                                         DisplayName = COALESCE(@DisplayName, DisplayName),
+                                         AiWorkloadKind = COALESCE(@AiWorkloadKind, AiWorkloadKind)
                                      WHERE TenantId = @TenantId
                                          AND Provider = @Provider
                                          AND ExternalResourceIdNormalized = @ExternalResourceIdNormalized;
@@ -79,6 +85,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                         ResourceGroupOrProject = resourceGroupOrProject,
                         Region = region,
                         DisplayName = displayName,
+                        AiWorkloadKind = aiWorkloadKind,
                     },
                     commandTimeout: DapperCommandTimeoutSeconds.Report,
                     cancellationToken: cancellationToken));
@@ -96,14 +103,14 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                                  (
                                      CloudResourceId, TenantId, WorkspaceId, ProjectId, Provider,
                                      ExternalResourceIdNormalized, ResourceType, SubscriptionOrAccountId,
-                                     ResourceGroupOrProject, Region, DisplayName,
+                                     ResourceGroupOrProject, Region, DisplayName, AiWorkloadKind,
                                      FirstSeenSnapshotId, LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc
                                  )
                                  VALUES
                                  (
                                      @CloudResourceId, @TenantId, @WorkspaceId, @ProjectId, @Provider,
                                      @ExternalResourceIdNormalized, @ResourceType, @SubscriptionOrAccountId,
-                                     @ResourceGroupOrProject, @Region, @DisplayName,
+                                     @ResourceGroupOrProject, @Region, @DisplayName, @AiWorkloadKind,
                                      @SnapshotId, @SnapshotId, @UtcNow, @UtcNow
                                  );
                                  """;
@@ -127,6 +134,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                     ResourceGroupOrProject = resourceGroupOrProject,
                     Region = region,
                     DisplayName = displayName,
+                    AiWorkloadKind = aiWorkloadKind,
                     SnapshotId = snapshotId,
                     UtcNow = utcNow,
                 },
@@ -146,6 +154,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             ResourceGroupOrProject = resourceGroupOrProject,
             Region = region,
             DisplayName = displayName,
+            AiWorkloadKind = aiWorkloadKind,
             FirstSeenSnapshotId = snapshotId,
             LastSeenSnapshotId = snapshotId,
             FirstSeenUtc = utcNow,
@@ -170,7 +179,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                            SELECT TOP (1)
                                CloudResourceId, TenantId, WorkspaceId, ProjectId, Provider,
                                ExternalResourceIdNormalized, ResourceType, SubscriptionOrAccountId,
-                               ResourceGroupOrProject, Region, DisplayName,
+                               ResourceGroupOrProject, Region, DisplayName, AiWorkloadKind,
                                FirstSeenSnapshotId, LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc
                            FROM dbo.CloudResourceIdentities
                            WHERE TenantId = @TenantId
@@ -208,6 +217,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             ResourceGroupOrProject = row.ResourceGroupOrProject,
             Region = row.Region,
             DisplayName = row.DisplayName,
+            AiWorkloadKind = row.AiWorkloadKind,
             FirstSeenSnapshotId = row.FirstSeenSnapshotId,
             LastSeenSnapshotId = row.LastSeenSnapshotId,
             FirstSeenUtc = row.FirstSeenUtc,
@@ -244,8 +254,8 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                 + "COALESCE(latestObservation.ObservedUtc, FirstSeenUtc) AS LastSeenUtc"
             : "LastSeenSnapshotId, FirstSeenUtc, LastSeenUtc";
         string metadataColumns = requireProject
-            ? ScopedMetadataColumns
-            : "ResourceType, SubscriptionOrAccountId, ResourceGroupOrProject, Region, DisplayName";
+            ? ScopedMetadataColumns + ", dbo.CloudResourceIdentities.AiWorkloadKind"
+            : "ResourceType, SubscriptionOrAccountId, ResourceGroupOrProject, Region, DisplayName, AiWorkloadKind";
         string observations = requireProject ? ScopedLatestObservationSql : string.Empty;
         string sql = $"""
                            SELECT TOP (1)
@@ -291,6 +301,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             ResourceGroupOrProject = row.ResourceGroupOrProject,
             Region = row.Region,
             DisplayName = row.DisplayName,
+            AiWorkloadKind = row.AiWorkloadKind,
             FirstSeenSnapshotId = row.FirstSeenSnapshotId,
             LastSeenSnapshotId = row.LastSeenSnapshotId,
             FirstSeenUtc = row.FirstSeenUtc,
@@ -377,6 +388,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
                                    ExternalResourceIdNormalized, {ScopedMetadataColumns},
                                    FirstSeenSnapshotId, latestObservation.SnapshotId AS LastSeenSnapshotId, FirstSeenUtc,
                                    COALESCE(latestObservation.ObservedUtc, FirstSeenUtc) AS LastSeenUtc,
+                                   dbo.CloudResourceIdentities.AiWorkloadKind,
                                    {OpenOperationalFindingsCountSql} AS OpenOperationalFindingsCount,
                                    {OpenRemediationInstancesCountSql} AS OpenRemediationInstancesCount,
                                    {InventoryDriftChangeCountSql} AS InventoryDriftChangeCount
@@ -526,6 +538,7 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
             ResourceGroupOrProject = row.ResourceGroupOrProject,
             Region = row.Region,
             DisplayName = row.DisplayName,
+            AiWorkloadKind = row.AiWorkloadKind,
             FirstSeenSnapshotId = row.FirstSeenSnapshotId,
             LastSeenSnapshotId = row.LastSeenSnapshotId,
             FirstSeenUtc = row.FirstSeenUtc,
@@ -595,6 +608,12 @@ public sealed partial class SqlCloudResourceIdentityDirectory(ISqlConnectionFact
         }
 
         public string? DisplayName
+        {
+            get;
+            init;
+        }
+
+        public string? AiWorkloadKind
         {
             get;
             init;

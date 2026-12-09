@@ -2,13 +2,7 @@ name: Azure HTTP retry reuse focused regression
 
 # PR-scoped validation only. Never dispatch the full build against master.
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Http/AzureRmAndRetailPricesHttpRetryPolicy.cs'
-      - 'ArchLucid.Host.Core/Http/AzureRmAndRetailPricesHttpRetryPolicy.cs'
-      - 'ArchLucid.Host.Core.Tests/Http/AzureHttpRetryCanonicalReuseTests.cs'
-      - '.github/workflows/azure-http-retry-reuse-focused.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

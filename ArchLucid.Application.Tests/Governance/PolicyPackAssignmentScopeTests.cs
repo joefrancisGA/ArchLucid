@@ -46,6 +46,54 @@ public sealed class PolicyPackAssignmentScopeTests
     }
 
     [Fact]
+    public void IsVisibleInScope_returns_false_for_null_assignment()
+    {
+        PolicyPackAssignmentScope.IsVisibleInScope(null, ProjectCallerScope).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsVisibleInScope_returns_false_for_foreign_tenant_assignment()
+    {
+        PolicyPackAssignment assignment = new()
+        {
+            TenantId = Guid.Parse("99999999-9999-9999-9999-999999999999"),
+            WorkspaceId = Guid.Empty,
+            ProjectId = Guid.Empty,
+            ScopeLevel = GovernanceScopeLevel.Tenant,
+        };
+
+        PolicyPackAssignmentScope.IsVisibleInScope(assignment, ProjectCallerScope).Should().BeFalse();
+    }
+
+    [Fact]
+    public void IsVisibleInScope_returns_true_for_matching_project_scoped_assignment()
+    {
+        PolicyPackAssignment assignment = new()
+        {
+            TenantId = ProjectCallerScope.TenantId,
+            WorkspaceId = ProjectCallerScope.WorkspaceId,
+            ProjectId = ProjectCallerScope.ProjectId,
+            ScopeLevel = GovernanceScopeLevel.Project,
+        };
+
+        PolicyPackAssignmentScope.IsVisibleInScope(assignment, ProjectCallerScope).Should().BeTrue();
+    }
+
+    [Fact]
+    public void IsVisibleInScope_returns_false_for_foreign_workspace_scoped_assignment()
+    {
+        PolicyPackAssignment assignment = new()
+        {
+            TenantId = ProjectCallerScope.TenantId,
+            WorkspaceId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
+            ProjectId = Guid.Empty,
+            ScopeLevel = GovernanceScopeLevel.Workspace,
+        };
+
+        PolicyPackAssignmentScope.IsVisibleInScope(assignment, ProjectCallerScope).Should().BeFalse();
+    }
+
+    [Fact]
     public void IsVisibleInScope_returns_false_for_foreign_workspace_project_assignment()
     {
         PolicyPackAssignment assignment = new()

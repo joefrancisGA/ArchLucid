@@ -29,5 +29,7 @@ describe("RecurrenceSchedulesNextReviewFooter", () => {
       "href",
       "/governance/recurrence-schedules?runId=run-2",
     );
+    expect(screen.getByText("Q2 review")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open next schedules" })).toBeInTheDocument();
   });
 });

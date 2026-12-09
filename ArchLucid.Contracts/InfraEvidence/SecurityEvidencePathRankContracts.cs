@@ -95,6 +95,27 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         init;
     }
 
+    /// <summary>True when an open finding on this path is tagged as retrieval store write exposure (FND-188).</summary>
+    public bool AiRetrievalStoreWriteExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when an open finding on this path is tagged as AI egress exposure (FND-189).</summary>
+    public bool AiEgressExposure
+    {
+        get;
+        init;
+    }
+
+    /// <summary>True when an open finding on this path is tagged as declared untrusted influence exposure (FND-190).</summary>
+    public bool AiDeclaredInfluenceExposure
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints

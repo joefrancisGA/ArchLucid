@@ -31,7 +31,8 @@ public sealed partial class PolicyPackWorkflowFacade(
     IPolicyPackContentAuthoringValidationService policyPackContentAuthoringValidationService,
     PolicyPackWorkspaceSelectionService workspaceSelectionService,
     IPlatformBundledPolicyPackAvailability platformAvailability,
-    IAuditService auditService) : IPolicyPackWorkflowFacade
+    IAuditService auditService,
+    IConditionalRiskAcceptanceRevalidationPolicyListener? conditionalRiskAcceptanceRevalidation = null) : IPolicyPackWorkflowFacade
 {
     private readonly IScopeContextProvider _scopeProvider =
         scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
@@ -85,6 +86,9 @@ public sealed partial class PolicyPackWorkflowFacade(
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
 
+    private readonly IConditionalRiskAcceptanceRevalidationPolicyListener? _conditionalRiskAcceptanceRevalidation =
+        conditionalRiskAcceptanceRevalidation;
+
     /// <inheritdoc />
     public async Task<PolicyPack> CreatePackAsync(
         string name,
@@ -119,7 +123,12 @@ public sealed partial class PolicyPackWorkflowFacade(
         if (!IsPackVisibleInScope(pack, scope))
             return null;
 
-        return await _policyPacksApp.PublishVersionAsync(policyPackId, version, contentJson, ct);
+        PolicyPackVersion? published = await _policyPacksApp.PublishVersionAsync(policyPackId, version, contentJson, ct);
+
+        if (published is not null && _conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
+
+        return published;
     }
 
     /// <inheritdoc />
@@ -165,6 +174,9 @@ public sealed partial class PolicyPackWorkflowFacade(
         if (assignment is null)
             return new PolicyPackAssignWorkflowResult(PolicyPackAssignOutcome.VersionNotFound, null);
 
+        if (_conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
+
         return new PolicyPackAssignWorkflowResult(PolicyPackAssignOutcome.Assigned, assignment);
     }
 
@@ -188,6 +200,9 @@ public sealed partial class PolicyPackWorkflowFacade(
             return PolicyPackArchiveAssignmentOutcome.OrganizationRequiredLock;
 
         bool archived = await _policyPacksApp.TryArchiveAssignmentAsync(scope.TenantId, assignmentId, ct);
+
+        if (archived && _conditionalRiskAcceptanceRevalidation is not null)
+            await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
 
         return archived
             ? PolicyPackArchiveAssignmentOutcome.Archived
@@ -283,6 +298,9 @@ public sealed partial class PolicyPackWorkflowFacade(
                     DataJson = JsonSerializer.Serialize(new { assignmentId, isEnabled }),
                 },
                 ct);
+
+            if (_conditionalRiskAcceptanceRevalidation is not null)
+                await _conditionalRiskAcceptanceRevalidation.NotifyPolicyPinsChangedAsync(scope, ct);
         }
 
         return PolicyPackSetAssignmentEnabledOutcome.Updated;

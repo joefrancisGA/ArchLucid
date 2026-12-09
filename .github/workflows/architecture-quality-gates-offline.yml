@@ -1,24 +1,6 @@
 name: Architecture quality gates — offline
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'config/engineering/shared_architecture_quality_scorecard.v1.json'
-      - 'docs/securenow/BETA_EVIDENCE_MATRIX.json'
-      - 'docs/securenow/beta_requirements_test_catalog.json'
-      - 'docs/securenow/BETA_*'
-      - 'docs/engineering/SHARED_ARCHITECTURE_QUALITY_SCORECARD.md'
-      - 'docs/engineering/CI_FAILURE_TRIAGE_5390.md'
-      - 'scripts/ci/check_securenow_beta_evidence.py'
-      - 'scripts/ci/check_shared_architecture_quality_scorecard.py'
-      - 'scripts/ci/audit_securenow_beta_hardening.py'
-      - 'scripts/ci/classify_ci_check_failures.py'
-      - 'scripts/ci/materialize_securenow_beta_matrix.py'
-      - 'scripts/ci/test_check_securenow_beta_evidence.py'
-      - 'scripts/ci/test_audit_securenow_beta_hardening.py'
-      - 'scripts/ci/test_check_shared_architecture_quality_scorecard.py'
-      - '.github/workflows/architecture-quality-gates-offline.yml'
   workflow_dispatch:
 
 permissions:

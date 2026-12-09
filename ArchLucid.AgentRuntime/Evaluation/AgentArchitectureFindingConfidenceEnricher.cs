@@ -1,3 +1,6 @@
+using System.Text.Json;
+
+using ArchLucid.Application.Agents;
 using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Findings;
@@ -18,11 +21,15 @@ namespace ArchLucid.AgentRuntime.Evaluation;
 /// </summary>
 public sealed class AgentArchitectureFindingConfidenceEnricher(
     IAgentResultRepository agentResultRepository,
+    IAgentResultEnrichmentRepository agentResultEnrichmentRepository,
     AgentEvaluationConfidencePipeline confidencePipeline,
     ILogger<AgentArchitectureFindingConfidenceEnricher> logger) : IAgentArchitectureFindingConfidenceEnricher
 {
     private readonly IAgentResultRepository _agentResultRepository =
         agentResultRepository ?? throw new ArgumentNullException(nameof(agentResultRepository));
+
+    private readonly IAgentResultEnrichmentRepository _agentResultEnrichmentRepository =
+        agentResultEnrichmentRepository ?? throw new ArgumentNullException(nameof(agentResultEnrichmentRepository));
 
     private readonly AgentEvaluationConfidencePipeline _confidencePipeline =
         confidencePipeline ?? throw new ArgumentNullException(nameof(confidencePipeline));
@@ -93,7 +100,13 @@ public sealed class AgentArchitectureFindingConfidenceEnricher(
                         }
 
                         if (touched)
-                            await _agentResultRepository.CreateAsync(result, ct).ConfigureAwait(false);
+                        {
+                            AgentResultEnvelopeAgentTypeResolver.EnsureFindingSourceAgents(result);
+                            string enrichedJson = JsonSerializer.Serialize(result, ContractJson.Default);
+                            await _agentResultEnrichmentRepository
+                                .UpsertEnrichedResultJsonAsync(result.ResultId, enrichedJson, ct)
+                                .ConfigureAwait(false);
+                        }
                     }
                 },
                 cancellationToken).ConfigureAwait(false);

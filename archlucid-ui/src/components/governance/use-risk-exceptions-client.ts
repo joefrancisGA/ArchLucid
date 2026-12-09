@@ -86,6 +86,8 @@ export type UseRiskExceptionsClientResult = {
   readonly onTriageExtend: (riskExceptionId: string) => void;
   readonly onContinueLastOpen: (riskExceptionId: string) => void;
   readonly onStartRenew: (riskExceptionId: string) => void;
+  readonly lifecycleDetailId: string | null;
+  readonly onToggleLifecycleDetail: (riskExceptionId: string) => void;
 };
 
 export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
@@ -111,6 +113,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
   const [renewOpenedExpiryUtc, setRenewOpenedExpiryUtc] = useState(defaultRiskExceptionRenewOpenedExpiryUtc());
   const [renewRationale, setRenewRationale] = useState("");
   const [pendingRevoke, setPendingRevoke] = useState<RiskExceptionRecord | null>(null);
+  const [lifecycleDetailId, setLifecycleDetailId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [retryingLoad, setRetryingLoad] = useState(false);
   const [reloadToken, setReloadToken] = useState(0);
@@ -391,7 +394,12 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
 
   const onStartRenew = useCallback((riskExceptionId: string) => {
     setRenewingIdWithUrl(riskExceptionId);
+    setLifecycleDetailId(riskExceptionId);
   }, [setRenewingIdWithUrl]);
+
+  const onToggleLifecycleDetail = useCallback((riskExceptionId: string) => {
+    setLifecycleDetailId((current) => (current === riskExceptionId ? null : riskExceptionId));
+  }, []);
 
   const hasUnsavedRenewEdits = riskExceptionRenewHasUnsavedEdits(
     renewingId,
@@ -437,5 +445,7 @@ export function useRiskExceptionsClient(): UseRiskExceptionsClientResult {
     onTriageExtend,
     onContinueLastOpen,
     onStartRenew,
+    lifecycleDetailId,
+    onToggleLifecycleDetail,
   };
 }

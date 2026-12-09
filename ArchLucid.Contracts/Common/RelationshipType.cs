@@ -19,5 +19,8 @@ public enum RelationshipType
     SubscribesTo = 5,
 
     /// <summary>Source uses the target for authentication or token validation.</summary>
-    AuthenticatesWith = 6
+    AuthenticatesWith = 6,
+
+    /// <summary>Source invokes an external tool, MCP server, or plugin through the target.</summary>
+    InvokesTool = 7
 }

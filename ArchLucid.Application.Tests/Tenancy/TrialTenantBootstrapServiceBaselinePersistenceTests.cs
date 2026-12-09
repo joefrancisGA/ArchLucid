@@ -39,5 +39,7 @@ public sealed class TrialTenantBootstrapServiceBaselinePersistenceTests
         row.BaselineReviewCycleHours.Should().Be(24m);
         row.BaselineReviewCycleSource.Should().Be("ops estimate");
         row.BaselineReviewCycleCapturedUtc.Should().Be(cap);
+        TrialLifecycleStatus.EqualsStatus(row.TrialStatus, TrialLifecycleStatus.Active).Should().BeTrue();
+        row.TrialSeatsLimit.Should().Be(3);
     }
 }

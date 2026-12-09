@@ -25,4 +25,57 @@ public sealed class EffectivePolicyPackSetDeserializationTests
         result.Should().NotBeNull();
         result!.Packs.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_omitted_packs_yields_empty_list_not_null()
+    {
+        const string json = """
+            {
+              "tenantId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+              "workspaceId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+              "projectId": "00000000-0000-0000-0000-000000000000"
+            }
+            """;
+
+        EffectivePolicyPackSet? result =
+            JsonSerializer.Deserialize<EffectivePolicyPackSet>(json, ContractJson.CamelCaseCompact);
+
+        result.Should().NotBeNull();
+        result!.Packs.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_preserves_scope_ids_and_resolved_pack_entries()
+    {
+        const string json = """
+            {
+              "tenantId": "cccccccc-cccc-cccc-cccc-cccccccccccc",
+              "workspaceId": "dddddddd-dddd-dddd-dddd-dddddddddddd",
+              "projectId": "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee",
+              "packs": [
+                {
+                  "policyPackId": "11111111-1111-1111-1111-111111111111",
+                  "name": "Security baseline",
+                  "version": "1.2.0",
+                  "packType": "baseline",
+                  "contentJson": "{\"keys\":[]}"
+                }
+              ]
+            }
+            """;
+
+        EffectivePolicyPackSet? result =
+            JsonSerializer.Deserialize<EffectivePolicyPackSet>(json, ContractJson.CamelCaseCompact);
+
+        result.Should().NotBeNull();
+        result!.TenantId.Should().Be(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
+        result.WorkspaceId.Should().Be(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"));
+        result.ProjectId.Should().Be(Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"));
+
+        var pack = result.Packs.Should().ContainSingle().Which;
+        pack.Name.Should().Be("Security baseline");
+        pack.PackType.Should().Be("baseline");
+        pack.ContentJson.Should().Be("{\"keys\":[]}");
+        pack.QualityDimension.Should().BeNull();
+    }
 }

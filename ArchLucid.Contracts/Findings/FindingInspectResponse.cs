@@ -24,6 +24,9 @@ public sealed class FindingInspectResponse
     private string? trustLabelReason;
     private string? runExecutionModeDisplayLabel;
     private string? runExecutionModeDetail;
+    private bool conditionalRiskAcceptanceFindingSuppressed;
+    private string? conditionalRiskAcceptanceLifecycleOutcomeWire;
+    private Guid? conditionalRiskAcceptanceSuppressingRiskExceptionId;
 
     public string FindingId
     {
@@ -279,6 +282,31 @@ public sealed class FindingInspectResponse
         init;
     }
 
+    /// <summary>
+    /// <see langword="true" /> when FND-138 durable lifecycle marks the finding suppressed under conditional coverage.
+    /// </summary>
+    public bool ConditionalRiskAcceptanceFindingSuppressed
+    {
+        get => conditionalRiskAcceptanceFindingSuppressed;
+        init => conditionalRiskAcceptanceFindingSuppressed = value;
+    }
+
+    /// <summary>Lifecycle outcome wire when <see cref="ConditionalRiskAcceptanceFindingSuppressed" /> is true.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? ConditionalRiskAcceptanceLifecycleOutcomeWire
+    {
+        get => conditionalRiskAcceptanceLifecycleOutcomeWire;
+        init => conditionalRiskAcceptanceLifecycleOutcomeWire = value;
+    }
+
+    /// <summary>Active waiver driving suppression when lifecycle marks the finding covered.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? ConditionalRiskAcceptanceSuppressingRiskExceptionId
+    {
+        get => conditionalRiskAcceptanceSuppressingRiskExceptionId;
+        init => conditionalRiskAcceptanceSuppressingRiskExceptionId = value;
+    }
+
     public DateTimeOffset? RevisitDueUtc
     {
         get => revisitDueUtc;
@@ -418,6 +446,18 @@ public sealed class FindingInspectResponse
         copy.trustLabelReason = reason;
         copy.runExecutionModeDisplayLabel = runModeLabel;
         copy.runExecutionModeDetail = runModeDetail;
+        return copy;
+    }
+
+    public FindingInspectResponse CopyWithConditionalRiskAcceptanceSuppression(
+        bool findingSuppressed,
+        string? lifecycleOutcomeWire,
+        Guid? suppressingRiskExceptionId)
+    {
+        FindingInspectResponse copy = ShallowCopy();
+        copy.conditionalRiskAcceptanceFindingSuppressed = findingSuppressed;
+        copy.conditionalRiskAcceptanceLifecycleOutcomeWire = lifecycleOutcomeWire;
+        copy.conditionalRiskAcceptanceSuppressingRiskExceptionId = suppressingRiskExceptionId;
         return copy;
     }
 

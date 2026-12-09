@@ -296,6 +296,7 @@ public sealed class AzureExtractorIngestServiceTests
 
         AzureExtractorPreparedZipPersistStage persistStage = new(
             scope.Object, auditService.Object, packageRepo.Object, snapshotHeader.Object, snapshotMaterializer.Object, tasks.Object, evidence.Object,
+            new ArchLucid.Persistence.BlobStore.NullArtifactBlobStore(),
             NullLogger<AzureExtractorPreparedZipPersistStage>.Instance);
         return new AzureExtractorIngestService(
             scope.Object, actor.Object, auditService.Object,

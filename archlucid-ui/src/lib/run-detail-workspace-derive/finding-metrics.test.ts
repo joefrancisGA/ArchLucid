@@ -123,4 +123,29 @@ describe("finding-metrics", () => {
       ]),
     ).toEqual({ critical: 0, high: 0, medium: 0, low: 0, info: 1 });
   });
+
+  it("does not count muted findings in severity counts or awaiting-action totals", () => {
+    expect(
+      countFindingsBySeverity([
+        sampleFinding({ findingId: "f-muted-critical", severityValue: 3, isMuted: true }),
+        sampleFinding({ findingId: "f-open-info", severityValue: 0 }),
+      ]),
+    ).toEqual({ critical: 0, high: 0, medium: 0, low: 0, info: 1 });
+
+    expect(
+      countFindingsAwaitingAction([
+        sampleFinding({ findingId: "f-muted-high", severityValue: 2, isMuted: true }),
+      ]),
+    ).toBe(0);
+  });
+
+  it("counts Pending review and Rejected human review states as awaiting action", () => {
+    expect(
+      countFindingsAwaitingAction([
+        sampleFinding({ findingId: "f-pending", severityValue: 0, humanReviewStatus: 1 }),
+        sampleFinding({ findingId: "f-rejected", severityValue: 0, humanReviewStatus: 3 }),
+        sampleFinding({ findingId: "f-approved-low", severityValue: 0, humanReviewStatus: 2 }),
+      ]),
+    ).toBe(2);
+  });
 });

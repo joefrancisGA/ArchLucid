@@ -163,6 +163,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<ICloudResourceEvidenceHubService, CloudResourceEvidenceHubService>();
         services.AddScoped<ICloudResourceAuditLineageResolver, CloudResourceAuditLineageResolver>();
         services.AddScoped<ICloudResourceExplorerQueryService, CloudResourceExplorerQueryService>();
+        services.AddScoped<IAzureAiWorkloadIdentityBindingsQueryService, AzureAiWorkloadIdentityBindingsQueryService>();
         services.AddScoped<IInfraEvidenceAskEvidenceCollector, InfraEvidenceAskEvidenceCollector>();
         services.AddScoped<IInfraEvidenceAskGroundingService, InfraEvidenceAskGroundingService>();
         services.AddScoped<IBrandAssetService, BrandAssetService>();

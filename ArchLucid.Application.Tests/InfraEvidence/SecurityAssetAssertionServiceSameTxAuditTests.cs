@@ -350,6 +350,7 @@ public sealed class SecurityAssetAssertionServiceSameTxAuditTests
         SecurityAssetAssertionService sut = new(
             repo.Object,
             findings.Object,
+            Mock.Of<ICloudResourceIdentityDirectory>(),
             audit.Object,
             factory.Object,
             NullLogger<SecurityAssetAssertionService>.Instance);

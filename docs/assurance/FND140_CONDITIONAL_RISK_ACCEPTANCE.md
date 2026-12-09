@@ -45,7 +45,28 @@ Each receipt echoes `schemaVersion`, `scope`, `suiteSha256`, `releaseSha`, `prod
 
 Reports include per-world detection delay in synthetic ticks, missed review and material triggers, unnecessary notices, unnecessary open-review checkpoints, and invalid suppression counts per waiver per checkpoint. A late matching notice is measured as delayed rather than simultaneously missed and unnecessary, but the outcome still blocks. A material mismatch blocks, an absent product/mode is insufficient, and malformed or unpinned evidence is invalid. Exit codes are 0 for an advisory match, 1 for blocked or insufficient, and 2 for invalid. Require focused regression evidence from actual candidate pipelines before promotion. The comparison never authorizes promotion itself.
 
-The path-scoped check runs the reviewed fixtures and separate full and incremental **test-only** producers under both product labels, plus the legacy .NET check. These are not execution receipts from ArchLucid or SecureNow. The reviewed master did not expose an end-to-end conditional acceptance receipt producer for FND-136 through FND-139. Production coverage, migration and delivery remain unverified until those product pipelines produce independent receipts.
+The path-scoped check runs the reviewed fixtures and separate full and incremental **test-only** producers under both product labels, plus the legacy .NET check.
+
+### Product receipt producer (engineering slice)
+
+`scripts/assurance/fnd140-conditional-receipt/` emits receipts by driving the shipped **FND-138** (`ConditionalRiskAcceptanceConditionValidity`) and **FND-139** (`ConditionalRiskAcceptanceReconsiderationPreview`) boundaries. CI proves all **four** receipts match the independent waiver-worlds oracle (`scripts/ci/tests/test_fnd140_product_receipt.py`).
+
+```sh
+export PATH="$HOME/.dotnet:$PATH"
+REVISION="$(git rev-parse HEAD)"
+bash scripts/assurance/generate_fnd140_product_receipts.sh
+# Compare with pinned baselines via evaluate_conditional_risk_acceptance.py compare (see above).
+```
+
+Incremental receipts route checkpoint deltas through **FND-137** `ConditionalRiskAcceptanceRevalidationSelector` (synthetic bindings derived from each world) before **FND-138/139** evaluation.
+
+Committed evidence (receipt digests + oracle `compare` report) lives under `docs/assurance/evidence/fnd140/<releaseSha>/`; authoritative folder name is in `LATEST`. Refresh with:
+
+```sh
+python3 scripts/assurance/record_fnd140_evidence.py
+```
+
+Owner staging promotion steps: `FND140_STAGING_RECEIPT_CHECKLIST.md`. **Honesty:** Product receipts still exercise offline FND-138/139 boundaries. Disposable SQL evidence for **FND-136 writer → FND-137 index** is documented in `docs/assurance/FND140_SQL_PIPELINE_SLICE.md` (`SqlFnd140WriterIndexHandoffTests`). Live **disposition suppression routing** (inspect enricher, disposition guard, pre-commit/pre-finalize counts) is engineering-delivered; authorized customer notice **delivery** is not claimed (**G-ASSURANCE-31**). SecureNow receipts route through `SecureNowFnd140ReceiptBoundary` (shared evaluators; `test_fnd140_securenow_parity.py` pins byte parity with ArchLucid except the `product` label). Production promotion and staging receipts remain unverified until owner-authorized execution per **G-ASSURANCE-46**.
 
 ## First product verification slice
 

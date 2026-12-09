@@ -26,6 +26,13 @@ public sealed class CloudResourceSummary
         set;
     }
 
+    /// <summary>Classified AI workload kind when <see cref="ResourceType"/> maps to FND-185 catalog; otherwise null.</summary>
+    public string? AiWorkloadKind
+    {
+        get;
+        set;
+    }
+
     public string? ResourceGroup
     {
         get;

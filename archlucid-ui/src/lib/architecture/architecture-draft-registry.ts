@@ -7,9 +7,24 @@ import {
   resolveArchitectureDraftCustomerStatus,
 } from "@/lib/architecture/architecture-draft-status";
 import { architectureDraftSpawnedRunId, architectureDraftHasLinkedReview } from "@/lib/architecture/architecture-draft-handoff-gate";
+import {
+  ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT,
+  readOperatorScopeFromStorage,
+} from "@/lib/operator/operator-scope-storage";
 import type { DraftRequestResponse, DraftRequestStatus } from "@/types/draft-intake";
 
-const STORAGE_KEY = "archlucid_architecture_draft_registry_v1";
+const STORAGE_KEY_PREFIX = "archlucid_architecture_draft_registry_v1:";
+const LEGACY_STORAGE_KEY = "archlucid_architecture_draft_registry_v1";
+
+function architectureDraftRegistryStorageKey(): string {
+  const scope = readOperatorScopeFromStorage();
+
+  if (scope === null) {
+    return `${STORAGE_KEY_PREFIX}unscoped`;
+  }
+
+  return `${STORAGE_KEY_PREFIX}${scope.tenantId}:${scope.workspaceId}:${scope.projectId}`;
+}
 
 export type ArchitectureDraftRegistryEntry = {
   readonly draftId: string;
@@ -37,7 +52,12 @@ function readSnapshot(): ArchitectureDraftRegistrySnapshot {
   }
 
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const storageKey = architectureDraftRegistryStorageKey();
+    let raw = window.localStorage.getItem(storageKey);
+
+    if (raw === null && storageKey.endsWith(":unscoped")) {
+      raw = window.localStorage.getItem(LEGACY_STORAGE_KEY);
+    }
 
     if (raw === null || raw.trim().length === 0) {
       return { entries: [] };
@@ -74,7 +94,7 @@ function writeSnapshot(snapshot: ArchitectureDraftRegistrySnapshot): void {
     return;
   }
 
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshot));
+  window.localStorage.setItem(architectureDraftRegistryStorageKey(), JSON.stringify(snapshot));
   // Null marks the snapshot cache stale. Do not use "" — that is also the signature for an empty list.
   cachedArchitectureDraftRegistrySignature = null;
   notifyArchitectureDraftRegistryListeners();
@@ -105,13 +125,19 @@ export function subscribeArchitectureDraftRegistry(onStoreChange: () => void): (
   architectureDraftRegistryListeners.add(onStoreChange);
 
   const onStorage = (event: StorageEvent): void => {
-    if (event.key === STORAGE_KEY) {
+    if (event.key !== null && event.key.startsWith(STORAGE_KEY_PREFIX)) {
       onStoreChange();
     }
   };
 
+  const onScopeChanged = (): void => {
+    cachedArchitectureDraftRegistrySignature = null;
+    onStoreChange();
+  };
+
   if (typeof window !== "undefined") {
     window.addEventListener("storage", onStorage);
+    window.addEventListener(ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT, onScopeChanged);
   }
 
   return () => {
@@ -119,6 +145,7 @@ export function subscribeArchitectureDraftRegistry(onStoreChange: () => void): (
 
     if (typeof window !== "undefined") {
       window.removeEventListener("storage", onStorage);
+      window.removeEventListener(ARCHLUCID_OPERATOR_SCOPE_CHANGED_EVENT, onScopeChanged);
     }
   };
 }

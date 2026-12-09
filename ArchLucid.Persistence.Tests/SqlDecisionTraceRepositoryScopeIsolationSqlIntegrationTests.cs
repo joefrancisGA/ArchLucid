@@ -78,6 +78,7 @@ public sealed class SqlDecisionTraceRepositoryScopeIsolationSqlIntegrationTests(
 
         DecisionTraceDto? owned = await repository.GetByIdAsync(ScopeA, traceId, CancellationToken.None);
 
-        owned.Should().NotBeNull();
+        DecisionTraceDto ownedNonNull = owned.Should().NotBeNull().Subject;
+        ownedNonNull.RequireRuleAudit().DecisionTraceId.Should().Be(traceId);
     }
 }

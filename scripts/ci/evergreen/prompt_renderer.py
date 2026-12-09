@@ -43,7 +43,7 @@ _LANE_INSTRUCTIONS: dict[Lane, str] = {
     Lane.RC_TIP: (
         "This is the **tip release-candidate** branch (`RCn`). Push fixes directly onto it. Full CI does "
         "**not** start on RC push by design — after you push, stop and let the RC tip crockpot "
-        "(`rc-tip-crockpot`) re-dispatch `CI` via `workflow_dispatch`. Do not open a PR to master for "
+        "Re-dispatch `CI` via `workflow_dispatch` on the RC branch. Do not open a PR to master for "
         "these residuals. Do not loosen tests, skip shards, or weaken release gates to go green."
     ),
 }

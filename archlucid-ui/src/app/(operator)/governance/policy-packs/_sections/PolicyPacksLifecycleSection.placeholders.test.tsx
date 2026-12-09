@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
@@ -61,15 +61,24 @@ describe("PolicyPacksLifecycleSection placeholders", () => {
   });
 
   it("enables create after required placeholders are filled", () => {
+    const onCreate = vi.fn();
+
     render(
       <PolicyPacksLifecycleSection
         {...lifecycleProps({
           createJson: "{\"metadata\":{\"note\":\"eastus\"}}",
           createPlaceholderValidationMessage: null,
+          onCreate,
         })}
       />,
     );
 
-    expect(screen.getByRole("button", { name: "Create pack" })).toBeEnabled();
+    const createButton = screen.getByRole("button", { name: "Create pack" });
+
+    expect(createButton).toBeEnabled();
+
+    fireEvent.click(createButton);
+
+    expect(onCreate).toHaveBeenCalledTimes(1);
   });
 });

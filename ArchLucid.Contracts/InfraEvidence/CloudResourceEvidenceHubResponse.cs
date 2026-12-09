@@ -29,6 +29,12 @@ public sealed class CloudResourceEvidenceHubResponse
         set;
     }
 
+    public CloudResourceAiWorkloadExposureSection? AiWorkloadExposure
+    {
+        get;
+        set;
+    }
+
     public string? TerraformAddress
     {
         get;

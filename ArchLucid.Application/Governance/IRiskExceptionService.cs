@@ -39,4 +39,10 @@ public interface IRiskExceptionService
         Guid? projectId,
         DateTimeOffset sinceUtc,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Latest durable conditional-approval basis for an exception, if any. Never implies current coverage.</summary>
+    Task<RiskExceptionConditionalApprovalHistoryView> GetConditionalApprovalHistoryAsync(
+        Guid tenantId,
+        Guid riskExceptionId,
+        CancellationToken cancellationToken = default);
 }

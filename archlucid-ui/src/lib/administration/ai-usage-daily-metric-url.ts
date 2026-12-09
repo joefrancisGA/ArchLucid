@@ -4,7 +4,9 @@ import { buildOperatorHrefFromSearch } from "@/lib/operator/operator-url-href-fr
 
 export const AI_USAGE_DAILY_METRIC_PARAM = "metric";
 
-const METRIC_IDS = new Set<string>(["cost", "tokens", "operations", "requests"]);
+export const AI_USAGE_SELECTABLE_DAILY_METRICS = ["cost", "tokens"] as const satisfies readonly AiUsageDailyMetric[];
+
+const METRIC_IDS = new Set<string>(AI_USAGE_SELECTABLE_DAILY_METRICS);
 
 export const DEFAULT_AI_USAGE_DAILY_METRIC: AiUsageDailyMetric = "cost";
 

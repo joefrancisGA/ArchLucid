@@ -91,6 +91,32 @@ public static class ArmResourceIdNormalizer
         return trimmed.ToString().ToLowerInvariant();
     }
 
+    /// <summary>Returns the subscription id segment from a subscription-scoped ARM resource id.</summary>
+    public static bool TryGetSubscriptionId(string? azureResourceId, out string subscriptionId)
+    {
+        subscriptionId = string.Empty;
+
+        if (string.IsNullOrWhiteSpace(azureResourceId))
+        {
+            return false;
+        }
+
+        string[] segments = azureResourceId
+            .Trim()
+            .TrimEnd('/')
+            .Split('/', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        if (segments.Length < 2
+            || !segments[0].Equals("subscriptions", StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        subscriptionId = segments[1];
+
+        return !string.IsNullOrWhiteSpace(subscriptionId);
+    }
+
     /// <summary>Returns the resource group segment from a top-level ARM resource id.</summary>
     public static bool TryGetResourceGroupName(string? azureResourceId, out string resourceGroupName)
     {

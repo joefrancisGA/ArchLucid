@@ -2,6 +2,7 @@
 
 import { cn } from "@/lib/utils";
 import { AlertTriangle, CheckCircle2, CircleDashed } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { OperatorApiProblem } from "@/components/operator/OperatorApiProblem";
@@ -18,7 +19,17 @@ import { shouldSuppressReadyToFinalizeForCareerHonesty } from "@/lib/runs/run-pi
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { isApiRequestError } from "@/lib/api-request-error";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
-import { OPERATOR_CARD, OPERATOR_TYPOGRAPHY, type EnterpriseStatusKind } from "@/lib/design-tokens";
+import {
+  OPERATOR_CARD,
+  OPERATOR_LINK,
+  OPERATOR_TYPOGRAPHY,
+  type EnterpriseStatusKind,
+} from "@/lib/design-tokens";
+import { POLICY_PACK_COVERAGE_PROOF_ITEM_ID } from "@/lib/governance/policy-pack-coverage-proof-detail";
+import { resolvePolicyPackCoverageProofDisplay } from "@/lib/governance/policy-pack-coverage-proof-display";
+import { AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME } from "@/lib/policy/agentic-ai-mcp-policy-pack";
+import { buildAgenticAiMcpPackDetailHref } from "@/lib/policy/agentic-ai-mcp-pack-detail-href";
+import { buildPolicyPacksHrefWithReviewId } from "@/lib/policy-packs-review-handoff";
 import { preFinalizeChecklistBlockedReason } from "@/lib/runs/pre-finalize-checklist-blocked-reason";
 import type {
   PreFinalizeChecklistItem,
@@ -70,7 +81,24 @@ function StatusIcon({ status }: { readonly status: PreFinalizeChecklistItemStatu
   return <CircleDashed className="size-4 text-amber-600" aria-hidden />;
 }
 
-function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): React.JSX.Element {
+function ChecklistRow({
+  item,
+  runId,
+}: {
+  readonly item: PreFinalizeChecklistItem;
+  readonly runId: string;
+}): React.JSX.Element {
+  const coverageProofDetail =
+    item.itemId === POLICY_PACK_COVERAGE_PROOF_ITEM_ID
+      ? resolvePolicyPackCoverageProofDisplay(item)
+      : null;
+
+  const agenticPolicyPackId = coverageProofDetail?.agenticPolicyPackId;
+
+  const proofDispositionHref = agenticPolicyPackId
+    ? buildAgenticAiMcpPackDetailHref(agenticPolicyPackId, runId)
+    : buildPolicyPacksHrefWithReviewId(runId, "/governance/policy-packs");
+
   return (
     <li className="flex items-start gap-3 rounded-md border border-border/60 px-3 py-3">
       <StatusIcon status={item.status} />
@@ -84,7 +112,44 @@ function ChecklistRow({ item }: { readonly item: PreFinalizeChecklistItem }): Re
             </span>
           ) : null}
         </div>
-        {item.detail ? (
+        {coverageProofDetail ? (
+          <div className="space-y-2">
+            <p className={cn(OPERATOR_TYPOGRAPHY.helper, "text-muted-foreground")}>
+              {coverageProofDetail.headline}
+            </p>
+            {coverageProofDetail.unprovenRuleSummaries.length > 0 ? (
+              <div>
+                <p className={cn(OPERATOR_TYPOGRAPHY.helper, "font-medium text-foreground")}>
+                  AI-06 rules needing proof
+                </p>
+                <ul
+                  className={cn(
+                    OPERATOR_TYPOGRAPHY.helper,
+                    "mt-1 list-disc space-y-1 pl-5 text-muted-foreground",
+                  )}
+                  data-testid="policy-pack-coverage-unproven-rules"
+                >
+                  {coverageProofDetail.unprovenRuleSummaries.map((summary) => (
+                    <li key={summary}>{summary}</li>
+                  ))}
+                </ul>
+                <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)}>
+                  <Link
+                    className={OPERATOR_LINK.inline}
+                    data-testid="policy-pack-coverage-proof-disposition-link"
+                    href={proofDispositionHref}
+                  >
+                    Open {AGENTIC_AI_MCP_POLICY_PACK_DISPLAY_NAME} proof table
+                  </Link>
+                  {" "}
+                  {coverageProofDetail?.agenticPolicyPackId
+                    ? "(pack detail, this review scoped)."
+                    : "(policy packs hub, this review scoped)."}
+                </p>
+              </div>
+            ) : null}
+          </div>
+        ) : item.detail ? (
           <p className={cn(OPERATOR_TYPOGRAPHY.helper, "text-muted-foreground")}>{item.detail}</p>
         ) : null}
       </div>
@@ -176,7 +241,7 @@ function ActivePreFinalizeChecklist({
         {!loading && !loadError && checklist ? (
           <ul className="space-y-2" data-testid="pre-finalize-checklist-items">
             {checklist.items.map((item) => (
-              <ChecklistRow key={item.itemId} item={item} />
+              <ChecklistRow key={item.itemId} item={item} runId={runId} />
             ))}
           </ul>
         ) : null}

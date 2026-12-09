@@ -28,4 +28,11 @@ public sealed class AzureAiWorkloadIdentityBinding
         get;
         init;
     }
+
+    /// <summary>Direct Entra group node ids from fail-soft group-membership companion edges (optional FND-186).</summary>
+    public IReadOnlyList<string> EntraDirectGroupNodeIds
+    {
+        get;
+        init;
+    } = [];
 }

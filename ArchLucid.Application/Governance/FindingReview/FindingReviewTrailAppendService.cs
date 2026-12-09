@@ -3,13 +3,17 @@ using System.Text.Json;
 
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.Serialization;
 
 namespace ArchLucid.Application.Governance.FindingReview;
 
 /// <inheritdoc cref = "IFindingReviewTrailAppendService"/>
-public sealed class FindingReviewTrailAppendService(IFindingReviewTrailRepository trailRepository, IAuditService auditService)
+public sealed class FindingReviewTrailAppendService(
+    IFindingReviewTrailRepository trailRepository,
+    IAuditService auditService,
+    IConditionalRiskAcceptanceRevalidationFindingListener? conditionalRiskAcceptanceRevalidation = null)
     : IFindingReviewTrailAppendService
 {
     private readonly IAuditService _auditService = auditService ?? throw new ArgumentNullException(nameof(auditService));
@@ -24,12 +28,12 @@ public sealed class FindingReviewTrailAppendService(IFindingReviewTrailRepositor
     }
 
     /// <inheritdoc/>
-    public Task LogAuditAsync(FindingReviewEventRecord reviewEvent, CancellationToken cancellationToken = default)
+    public async Task LogAuditAsync(FindingReviewEventRecord reviewEvent, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(reviewEvent);
         string eventType = MapActionToAuditEventType(reviewEvent.Action, reviewEvent.Disposition);
 
-        return _auditService.LogAsync(
+        await _auditService.LogAsync(
             new AuditEvent
             {
                 EventType = eventType,
@@ -48,6 +52,25 @@ public sealed class FindingReviewTrailAppendService(IFindingReviewTrailRepositor
                     reviewEvent.OccurredAtUtc
                 }, AuditJsonSerializationOptions.Instance)
             }, cancellationToken);
+
+        if (conditionalRiskAcceptanceRevalidation is null
+            || reviewEvent.Action == FindingReviewAction.RecordDisposition
+            || string.IsNullOrWhiteSpace(reviewEvent.FindingId))
+        {
+            return;
+        }
+
+        ScopeContext scope = new()
+        {
+            TenantId = reviewEvent.TenantId,
+            WorkspaceId = reviewEvent.WorkspaceId,
+            ProjectId = reviewEvent.ProjectId,
+        };
+
+        await conditionalRiskAcceptanceRevalidation.NotifyFindingTouchesAsync(
+            scope,
+            [reviewEvent.FindingId.Trim()],
+            cancellationToken);
     }
 
     private static string MapActionToAuditEventType(FindingReviewAction action, ArchLucid.Contracts.Findings.FindingDisposition? disposition)

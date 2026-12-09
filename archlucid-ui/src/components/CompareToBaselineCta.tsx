@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   COMPARE_BASELINE_CHANGED_EVENT,
-  COMPARE_BASELINE_RUN_STORAGE_KEY,
+  isCompareBaselineRunStorageEventKey,
   readCompareBaselineRunId,
 } from "@/lib/compare-baseline-run";
 import { comparePageHrefAdaptive } from "@/lib/compare-url-query-params";
@@ -34,7 +34,7 @@ export function CompareToBaselineCta(props: { currentRunId: string }) {
     function onStorage(e: StorageEvent) {
       const localStorageCleared = e.key === null && e.storageArea === window.localStorage;
 
-      if (e.key === COMPARE_BASELINE_RUN_STORAGE_KEY || localStorageCleared) {
+      if (isCompareBaselineRunStorageEventKey(e.key) || localStorageCleared) {
         refresh();
       }
     }

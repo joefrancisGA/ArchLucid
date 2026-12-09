@@ -31,8 +31,18 @@ public static class AiRetrievalStoreWriteExposureMatcher
                 continue;
             }
 
-            if (AiRetrievalStoreResourceMatcher.IsRetrievalStoreResourceType(resource.ResourceType)
-                && hop.EdgeType.Equals(GraphEdgeTypes.CanWrite, StringComparison.OrdinalIgnoreCase))
+            if (!hop.EdgeType.Equals(GraphEdgeTypes.CanWrite, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            if (resource.ResourceType.Equals("Microsoft.Search/searchServices", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            if (resource.ResourceType.Equals("Microsoft.Storage/storageAccounts", StringComparison.OrdinalIgnoreCase)
+                && AiRetrievalStoreIndexBackingStoreCatalog.IsLinkedBackingStorage(snapshot, resource.AzureResourceId))
             {
                 return true;
             }

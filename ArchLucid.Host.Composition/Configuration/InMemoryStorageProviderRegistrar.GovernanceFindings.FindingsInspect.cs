@@ -11,7 +11,9 @@ using ArchLucid.Core.Findings;
 using ArchLucid.Core.GoToMarket;
 using ArchLucid.Core.Persistence.ApplicationPorts.Agents;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
+using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
+using ArchLucid.Core.Persistence.ApplicationPorts.Governance;
 using ArchLucid.Core.Persistence.ApplicationPorts.Integrations;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
@@ -69,6 +71,10 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         // Demo host only — NoOpFindingDispositionConcurrencyRepository is not ADR 0076 CAS.
         services.AddSingleton<IFindingDispositionConcurrencyRepository, NoOpFindingDispositionConcurrencyRepository>();
         services.AddSingleton<IRiskExceptionRepository, NoOpRiskExceptionRepository>();
+        services.AddSingleton<IRiskExceptionConditionalApprovalReader, NoOpConditionalApprovalHistoryReader>();
+        services.AddSingleton<IRiskExceptionConditionalApprovalWriter, UnavailableRiskExceptionConditionalApprovalWriter>();
+        services.AddSingleton<IConditionalRiskAcceptanceRevalidationIndexStore, InMemoryConditionalRiskAcceptanceRevalidationIndexStore>();
+        services.AddSingleton<IConditionalRiskAcceptanceLifecycleStore, InMemoryConditionalRiskAcceptanceLifecycleStore>();
         services.AddSingleton<IArchitectureRiskRegisterQuery, NoOpArchitectureRiskRegisterQuery>();
         services.AddSingleton<IArchitecturePostureReader, NoOpArchitecturePostureReader>();
         services.AddSingleton<IAgentToolInvocationRecordRepository, InMemoryAgentToolInvocationRecordRepository>();

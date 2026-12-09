@@ -77,6 +77,8 @@ public static class AzureExtractorPackageInventoryReader
                 ReadSqlDatabasePrincipals(archive);
             (bool recoveryServicesProtectedItemsFilePresent, List<AzureInventoryRecoveryServicesProtectedItemRow> recoveryServicesProtectedItems) =
                 ReadRecoveryServicesProtectedItems(archive);
+            (bool forensicArmResourceDocumentsFilePresent, List<AzureInventoryForensicArmResourceDocumentRow> forensicArmResourceDocuments) =
+                ReadForensicArmResourceDocuments(archive);
 
             return new AzureExtractorPackageInventoryReadResult
             {
@@ -141,6 +143,8 @@ public static class AzureExtractorPackageInventoryReader
                 SqlDatabasePrincipalsFilePresent = sqlDatabasePrincipalsFilePresent,
                 RecoveryServicesProtectedItems = recoveryServicesProtectedItems,
                 RecoveryServicesProtectedItemsFilePresent = recoveryServicesProtectedItemsFilePresent,
+                ForensicArmResourceDocuments = forensicArmResourceDocuments,
+                ForensicArmResourceDocumentsFilePresent = forensicArmResourceDocumentsFilePresent,
             };
         }
         catch (JsonException ex)
@@ -440,6 +444,75 @@ public static class AzureExtractorPackageInventoryReader
             archive,
             AzureExtractorPackageZipEntryNames.RecoveryServicesProtectedItems,
             AzureInventoryRecoveryServicesProtectedItemParser.TryParse);
+    }
+
+    private static (bool FilePresent, List<AzureInventoryForensicArmResourceDocumentRow> Rows) ReadForensicArmResourceDocuments(
+        ZipArchive archive)
+    {
+        ZipArchiveEntry? entry = FindEntry(archive, AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments);
+
+        if (entry is null)
+        {
+            return (false, []);
+        }
+
+        using Stream stream = entry.Open();
+
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(stream);
+            JsonElement[] elements = CloneCompanionArrayRows(document.RootElement, AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments);
+            List<AzureInventoryForensicArmResourceDocumentRow> rows = [];
+
+            foreach (JsonElement element in elements)
+            {
+                if (!AzureInventoryForensicArmResourceDocumentParser.TryParse(element, out AzureInventoryForensicArmResourceDocumentRow? row)
+                    || row is null)
+                {
+                    continue;
+                }
+
+                if (row.Status == AzureInventoryForensicArmResourceDocumentStatuses.SpilledInPackage
+                    && !string.IsNullOrWhiteSpace(row.PackageSpillEntry))
+                {
+                    string spillEntry = row.PackageSpillEntry.Trim();
+                    ZipArchiveEntry? spillZipEntry = FindEntry(archive, spillEntry);
+
+                    if (spillZipEntry is null)
+                    {
+                        rows.Add(row);
+
+                        continue;
+                    }
+
+                    using Stream spillStream = spillZipEntry.Open();
+                    using StreamReader spillReader = new(spillStream);
+                    string spillJson = spillReader.ReadToEnd();
+
+                    rows.Add(new AzureInventoryForensicArmResourceDocumentRow
+                    {
+                        ResourceId = row.ResourceId,
+                        ResourceType = row.ResourceType,
+                        CaptureSource = row.CaptureSource,
+                        Status = row.Status,
+                        ApiVersion = row.ApiVersion,
+                        DocumentJson = spillJson,
+                        PackageSpillEntry = row.PackageSpillEntry,
+                        WarningCode = row.WarningCode,
+                    });
+
+                    continue;
+                }
+
+                rows.Add(row);
+            }
+
+            return (true, rows);
+        }
+        catch (JsonException ex) when (!ex.Message.Contains("root must be a JSON array", StringComparison.Ordinal))
+        {
+            throw new JsonException($"{AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments} is not valid JSON.");
+        }
     }
 
     private static (bool FilePresent, List<TRow> Rows) ReadCompanionRows<TRow>(

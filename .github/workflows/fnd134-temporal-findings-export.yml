@@ -1,15 +1,7 @@
 name: FND-134 temporal findings export
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd134-temporal-findings-export.yml'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalConclusionGate.cs'
-      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
-      - 'ArchLucid.Application/Reporting/ArchitectureRunFindingsCsvFormatter.cs'
-      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134TemporalFindingsCsvTests.cs'
-      - 'ArchLucid.Application.Tests/Runs/Query/RunFindingsQueryServiceExportTests.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

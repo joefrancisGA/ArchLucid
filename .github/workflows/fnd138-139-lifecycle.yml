@@ -1,0 +1,37 @@
+name: FND-138/139 conditional lifecycle slice
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/fnd138-139-lifecycle.yml'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
+      - 'docs/assurance/FND138*.md'
+      - 'docs/assurance/FND139*.md'
+      - 'scripts/tests/test_fnd138_139_closeout_doc_smoke.py'
+
+jobs:
+  slice:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Closeout and ACTIVE backlog smoke
+        run: python3 scripts/tests/test_fnd138_139_closeout_doc_smoke.py
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - name: Application tests
+        run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~ConditionalRiskAcceptanceLifecycle|FullyQualifiedName~ConditionalRiskAcceptanceApprovedConditionsProducer'
+      - name: UI export test
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+      - run: npm ci
+        working-directory: archlucid-ui
+      - run: npm exec vitest run src/lib/governance/format-conditional-risk-acceptance-lifecycle.test.ts
+        working-directory: archlucid-ui

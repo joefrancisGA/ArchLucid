@@ -124,6 +124,63 @@ public sealed partial class GovernanceStickinessFacade
             ct);
     }
 
+    /// <inheritdoc />
+    public async Task<RiskExceptionConditionalApprovalHistoryView> GetRiskExceptionConditionalApprovalHistoryAsync(
+        Guid riskExceptionId,
+        CancellationToken ct)
+    {
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        await EnsureRiskExceptionInScopeAsync(scope, riskExceptionId, ct);
+
+        RiskExceptionRecord? existing = await _riskExceptionService.GetByIdAsync(scope.TenantId, riskExceptionId, ct);
+
+        if (existing?.RunId is { } runId && runId != Guid.Empty)
+        {
+            await GovernanceDispositionSealedManifestGuard.EnsureRunSealedManifestHashOrThrowAsync(
+                runId,
+                scope,
+                _authorityQueryService,
+                _manifestHashService,
+                ct);
+        }
+
+        return await _riskExceptionService.GetConditionalApprovalHistoryAsync(scope.TenantId, riskExceptionId, ct);
+    }
+
+    /// <inheritdoc />
+    public async Task<RiskExceptionConditionalApprovalHistoryView> RecordRiskExceptionConditionalApprovalAsync(
+        Guid riskExceptionId,
+        RecordRiskExceptionConditionalApprovalRequest request,
+        CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        await EnsureRiskExceptionInScopeAsync(scope, riskExceptionId, ct);
+
+        RiskExceptionRecord? existing = await _riskExceptionService.GetByIdAsync(scope.TenantId, riskExceptionId, ct);
+
+        if (existing?.RunId is { } runId && runId != Guid.Empty)
+        {
+            await GovernanceDispositionSealedManifestGuard.EnsureRunSealedManifestHashOrThrowAsync(
+                runId,
+                scope,
+                _authorityQueryService,
+                _manifestHashService,
+                ct);
+        }
+
+        ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+
+        return await _conditionalApprovalRecordingService.RecordAsync(
+            projectScope,
+            riskExceptionId,
+            request,
+            _actorContext.GetActorId(),
+            ct);
+    }
+
     private async Task EnsureRiskExceptionInScopeAsync(ScopeContext scope, Guid riskExceptionId, CancellationToken ct)
     {
         RiskExceptionRecord? record = await _riskExceptionService.GetByIdAsync(scope.TenantId, riskExceptionId, ct);

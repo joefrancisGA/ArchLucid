@@ -91,7 +91,7 @@ public sealed class AgentResultMergeNormalizerTests
     }
 
     [Fact]
-    public void Normalize_dropsServiceWhenNameEmptyEvenIfServiceIdPresent()
+    public void Normalize_assignsServiceNameFromServiceIdWhenMissing()
     {
         AgentResult result = BuildTopologyResultWith(addedServices:
         [
@@ -100,7 +100,9 @@ public sealed class AgentResultMergeNormalizerTests
 
         AgentResult normalized = AgentResultMergeNormalizer.Normalize(result);
 
-        normalized.ProposedChanges!.AddedServices.Should().BeEmpty();
+        normalized.ProposedChanges!.AddedServices.Should().ContainSingle();
+        normalized.ProposedChanges.AddedServices[0].ServiceName.Should().Be("my-api-id");
+        normalized.ProposedChanges.AddedServices[0].ServiceId.Should().Be("my-api-id");
     }
 
     [Fact]
@@ -118,7 +120,7 @@ public sealed class AgentResultMergeNormalizerTests
     }
 
     [Fact]
-    public void Normalize_dropsDatastoreWhenNameEmptyEvenIfDatastoreIdPresent()
+    public void Normalize_assignsDatastoreNameFromDatastoreIdWhenMissing()
     {
         AgentResult result = BuildTopologyResultWith(addedDatastores:
         [
@@ -127,7 +129,9 @@ public sealed class AgentResultMergeNormalizerTests
 
         AgentResult normalized = AgentResultMergeNormalizer.Normalize(result);
 
-        normalized.ProposedChanges!.AddedDatastores.Should().BeEmpty();
+        normalized.ProposedChanges!.AddedDatastores.Should().ContainSingle();
+        normalized.ProposedChanges.AddedDatastores[0].DatastoreName.Should().Be("my-db-id");
+        normalized.ProposedChanges.AddedDatastores[0].DatastoreId.Should().Be("my-db-id");
     }
 
     [Fact]

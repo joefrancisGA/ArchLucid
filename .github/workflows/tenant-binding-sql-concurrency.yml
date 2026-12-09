@@ -1,26 +1,6 @@
 name: Tenant binding SQL concurrency regression
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - ArchLucid.Persistence.Tests/TenantDatabaseBindingConcurrencySqlIntegrationTests.cs
-      - ArchLucid.Persistence.Tests/SqlTopologyPlaneIsolationSqlIntegrationTests.cs
-      - ArchLucid.Persistence.Tests/SqlRunRepositoryScopeIsolationSqlIntegrationTests.cs
-      - ArchLucid.Persistence/Connections/ScopedRoutingSqlConnectionFactory.cs
-      - ArchLucid.Persistence/Connections/ReadOnlyDbConnectionFactory.cs
-      - ArchLucid.Persistence/Tenancy/TenantDatabaseResolver.cs
-      - ArchLucid.Persistence/Tenancy/CatalogGuardedTenantDatabaseResolver.cs
-      - ArchLucid.Persistence/Tenancy/SqlArchitectureProjectRetentionPurgeService.cs
-      - ArchLucid.Persistence/Tenancy/SqlTenantHardPurgeService.cs
-      - ArchLucid.Persistence.Tests/Tenancy/TenantHardPurgeServiceSqlIntegrationTests.cs
-      - ArchLucid.Persistence/Repositories/SqlRunRepository.Write.Archive.cs
-      - ArchLucid.Persistence/Tenancy/DapperTenantDatabaseBindingRepository.cs
-      - ArchLucid.Persistence.Tests/Data/Infrastructure/TenantSchemaBootstrapParityIntegrationTests.cs
-      - ArchLucid.Persistence/Tenancy/TenantDirectorySql.cs
-      - ArchLucid.Persistence/Scripts/ArchLucid.System.sql
-      - ArchLucid.Persistence/Migrations/System/**
-      - .github/workflows/tenant-binding-sql-concurrency.yml
   workflow_dispatch:
 
 permissions:

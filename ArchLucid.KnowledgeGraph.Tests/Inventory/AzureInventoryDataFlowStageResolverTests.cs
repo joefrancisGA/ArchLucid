@@ -29,6 +29,7 @@ public sealed class AzureInventoryDataFlowStageResolverTests
     [InlineData("Microsoft.Synapse/workspaces", AzureInventoryDataFlowStageNames.Transform)]
     [InlineData("Microsoft.Databricks/workspaces", AzureInventoryDataFlowStageNames.Transform)]
     [InlineData("Microsoft.CognitiveServices/accounts", AzureInventoryDataFlowStageNames.Transform)]
+    [InlineData("Microsoft.MachineLearningServices/workspaces", AzureInventoryDataFlowStageNames.Transform)]
     [InlineData("Microsoft.Search/searchServices", AzureInventoryDataFlowStageNames.Storage)]
     [InlineData("Microsoft.Network/virtualNetworks", null)]
     [InlineData("Microsoft.Compute/virtualMachines", null)]

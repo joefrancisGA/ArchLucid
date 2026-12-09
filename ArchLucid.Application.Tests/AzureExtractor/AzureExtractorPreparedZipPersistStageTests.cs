@@ -11,6 +11,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.BlobStore;
 using ArchLucid.Persistence.Models;
 
 using FluentAssertions;
@@ -170,6 +171,7 @@ public sealed class AzureExtractorPreparedZipPersistStageTests
             materializer.Object,
             taskRepository,
             evidenceRepository,
+            new NullArtifactBlobStore(),
             NullLogger<AzureExtractorPreparedZipPersistStage>.Instance);
 
         AzureExtractorPreparedZipValidatedContext context = CreateContext("Contoso Production", runGuid);
@@ -256,6 +258,7 @@ public sealed class AzureExtractorPreparedZipPersistStageTests
             materializer.Object,
             new Mock<IAgentTaskRepository>().Object,
             new Mock<IEvidenceBundleRepository>().Object,
+            new NullArtifactBlobStore(),
             NullLogger<AzureExtractorPreparedZipPersistStage>.Instance);
     }
 

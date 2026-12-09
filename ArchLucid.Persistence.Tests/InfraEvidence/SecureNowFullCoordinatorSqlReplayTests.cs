@@ -83,7 +83,12 @@ public sealed class SecureNowFullCoordinatorSqlReplayTests(SqlServerDisposablePe
         // repositories. Empty approval/assertion inputs are legitimate for a new
         // synthetic tenant; never manufacture an owner's intent or an approval.
         PrivilegePathEngine privilege = new(
-            snapshots, paths, findingIngest, NullLogger<PrivilegePathEngine>.Instance, searchCoverage);
+            snapshots,
+            paths,
+            findingIngest,
+            new NoOpSecurityAssetAssertionRepository(),
+            NullLogger<PrivilegePathEngine>.Instance,
+            searchCoverage);
         IntendedReachabilityEngine reachability = new(
             snapshots, paths, findingIngest, NullLogger<IntendedReachabilityEngine>.Instance, searchCoverage);
         ToxicCombinationEngine toxic = new(

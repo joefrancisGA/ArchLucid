@@ -1,10 +1,12 @@
 // Authority-commit pipeline composition registrations (extracted from PipelineCompositionModule).
 
+using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Authorization;
 using ArchLucid.Application.Common;
 using ArchLucid.Application.Evidence;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Governance;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Orchestration;
@@ -14,6 +16,7 @@ using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.Application.Support;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Persistence.ApplicationPorts.Context;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Runs;
 using ArchLucid.Host.Core.Auth.Services;
@@ -53,6 +56,7 @@ internal static class AuthorityCommitPipelineCompositionRegistrar
         services.AddScoped<IPreCommitGovernanceGate, PreCommitGovernanceGate>();
         services.AddScoped<PreFinalizeExecuteBaselineDriftEvaluator>();
         services.AddScoped<IPreFinalizeChecklistService, PreFinalizeChecklistService>();
+        services.AddScoped<IAgenticAiMcpRunRuleProofQuery, AgenticAiMcpRunRuleProofQueryService>();
         services.AddScoped<IFinalizeReadinessService, FinalizeReadinessService>();
         services.AddScoped<IFindingMergeConflictResolutionService, FindingMergeConflictResolutionService>();
         services.AddScoped<PreSealFindingConflictReviewService>();
@@ -85,6 +89,7 @@ internal static class AuthorityCommitPipelineCompositionRegistrar
         services.AddScoped<IAuthorityPipelineStagePersistence, AuthorityPipelineStagePersistence>();
         services.AddScoped<AuthorityPipelineStageContextHydrator>();
         services.AddScoped<IAuthorityPipelineContextIngestionStage, AuthorityPipelineContextIngestionStage>();
+        services.AddScoped<IDeploymentProvenanceAdvisoryEnricher, DeploymentProvenanceAdvisoryEnricher>();
         services.AddScoped<IBoundArchitectureInventoryGraphOverlayApplicator, BoundArchitectureInventoryGraphOverlayApplicator>();
         services.AddScoped<IAuthorityPipelineGraphStage, AuthorityPipelineGraphStage>();
         services.AddScoped<IAuthorityPipelineFindingsStage, AuthorityPipelineFindingsStage>();

@@ -100,8 +100,12 @@ public sealed class AgentArchitectureFindingConfidenceEnricherTests
             .Setup(r => r.GetByRunIdAsync(scope, runId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([passingResult, unparsedResult]);
 
-        resultRepository
-            .Setup(r => r.CreateAsync(It.IsAny<AgentResult>(), It.IsAny<CancellationToken>()))
+        Mock<IAgentResultEnrichmentRepository> enrichmentRepository = new();
+        enrichmentRepository
+            .Setup(r => r.UpsertEnrichedResultJsonAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
         Mock<IAgentExecutionTraceRepository> traceRepository = new();
@@ -141,10 +145,21 @@ public sealed class AgentArchitectureFindingConfidenceEnricherTests
 
         AgentArchitectureFindingConfidenceEnricher sut = new(
             resultRepository.Object,
+            enrichmentRepository.Object,
             pipeline,
             NullLogger<AgentArchitectureFindingConfidenceEnricher>.Instance);
 
         await sut.TryEnrichRunAsync(runId, CancellationToken.None);
+
+        resultRepository.Verify(
+            r => r.CreateAsync(It.IsAny<AgentResult>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        enrichmentRepository.Verify(
+            r => r.UpsertEnrichedResultJsonAsync(
+                It.IsAny<string>(),
+                It.Is<string>(json => json.Contains("\"evaluationConfidenceScore\"", StringComparison.Ordinal)),
+                It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
 
         passingFinding.EvaluationConfidenceScore.Should().NotBeNull();
         unparsedFinding.EvaluationConfidenceScore.Should().NotBeNull();

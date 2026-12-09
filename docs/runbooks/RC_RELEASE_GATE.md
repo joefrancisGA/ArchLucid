@@ -14,7 +14,7 @@ High-risk drift guards run as **warn-only** inside the main `ci.yml` **Docs: mar
 
 - Git tags matching `v*-rc*`
 - Branches matching `release/**`
-- Branch **`RC35`** (private-beta release cut)
+- Tags **`v*-rc*`** and branches **`release/**`** (see `.github/workflows/rc-release-gate.yml`)
 - Manual `workflow_dispatch`
 
 ## Blocking checks (RC/release only)

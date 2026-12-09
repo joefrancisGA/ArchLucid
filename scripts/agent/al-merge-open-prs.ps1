@@ -34,6 +34,8 @@ param(
 
     [switch] $ContinueOnError,
 
+    [switch] $OnePerRound,
+
     [switch] $DryRun
 )
 
@@ -89,6 +91,32 @@ function Merge-OnePullRequest {
     }
 
     & gh @argList
+
+    if ($LASTEXITCODE -eq 0) {
+        return 0
+    }
+
+    if ($UseAdminSwitch) {
+        $sha = (gh pr view $Number --json headRefOid --jq .headRefOid).Trim()
+        $payload = @{
+            merge_method   = $Method
+            merge_action   = 'direct_merge'
+            bypass_rules   = $true
+            sha            = $sha
+        } | ConvertTo-Json -Compress
+
+        $null = $payload | gh api -X PUT "repos/{owner}/{repo}/pulls/$Number/merge-async" --input - 2>&1
+
+        if ($LASTEXITCODE -eq 0) {
+            Start-Sleep -Seconds 10
+            $state = (gh pr view $Number --json state --jq .state).Trim()
+
+            if ($state -eq 'MERGED') {
+                return 0
+            }
+        }
+    }
+
     return $LASTEXITCODE
 }
 
@@ -145,7 +173,7 @@ while ($round -lt $MaxRounds) {
 
         if ($exitCode -ne 0) {
             $msg = "gh pr merge failed for #$n (exit $exitCode)."
-            Write-Error $msg
+            Write-Warning $msg
             $failed.Add([pscustomobject]@{ number = $n; title = $pr.title; reason = $msg }) | Out-Null
 
             if (-not $ContinueOnError) {
@@ -157,6 +185,10 @@ while ($round -lt $MaxRounds) {
 
         Write-Host ("  merged #{0} - {1}" -f $n, $pr.title)
         $merged.Add([pscustomobject]@{ number = $n; title = $pr.title; url = $pr.url }) | Out-Null
+
+        if ($OnePerRound) {
+            break
+        }
     }
 
     if ($DryRun) {

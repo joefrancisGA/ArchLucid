@@ -114,6 +114,11 @@ public sealed class CapabilityToFlowEngine(
             };
 
             AiAgentExposureFindingProjector.ApplyToCapabilityToFlowPath(metadata, candidate, snapshot);
+            AiEgressCapabilityToFlowFindingProjector.ApplyToCapabilityToFlowPath(metadata, candidate, snapshot);
+
+            title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata);
+            title = AiEgressCapabilityToFlowNarrative.AugmentTitle(title, metadata);
+            description = AiEgressCapabilityToFlowNarrative.AugmentDescription(description, metadata, candidate);
 
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
@@ -127,7 +132,7 @@ public sealed class CapabilityToFlowEngine(
                 SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
                 ControlId = SecureNowArchitectConstants.CapabilityToFlowControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
+                Title = title,
                 Description = description,
                 Severity = severity.Severity,
                 BusinessCriticality = severity.BusinessCriticality,

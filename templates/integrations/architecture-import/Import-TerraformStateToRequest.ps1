@@ -66,7 +66,12 @@ $body = [ordered]@{
     }
   )
 } | ConvertTo-Json -Depth 25
-Write-Output "POST this JSON to `"$($env:ARCHLUCID_API_URL.TrimEnd('/'))/v1/architecture/request`" with header X-Api-Key."
+$postUrlHint = if ($env:ARCHLUCID_API_URL) {
+  "$($env:ARCHLUCID_API_URL.TrimEnd('/'))/v1/architecture/request"
+} else {
+  '<set ARCHLUCID_API_URL>/v1/architecture/request'
+}
+Write-Output "POST this JSON to `"$postUrlHint`" with header X-Api-Key."
 Write-Output $body
 if ($env:ARCHLUCID_API_URL -and $env:ARCHLUCID_API_KEY) {
   $u = $env:ARCHLUCID_API_URL.TrimEnd('/') + "/v1/architecture/request"

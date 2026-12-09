@@ -1,6 +1,7 @@
 using ArchLucid.Api.Controllers.Governance;
 using ArchLucid.Api.Validators;
 using ArchLucid.Application;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Application.Governance.PolicyPacks;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Core.Manifest;
@@ -28,7 +29,8 @@ internal static class PolicyPacksControllerTestSupport
             Mock.Of<IScopeContextProvider>(),
             Mock.Of<IRunDetailQueryService>(),
             Mock.Of<IAuthorityQueryService>(),
-            Mock.Of<IManifestHashService>())
+            Mock.Of<IManifestHashService>(),
+            Mock.Of<IAgenticAiMcpRunRuleProofQuery>())
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

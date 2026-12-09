@@ -19,6 +19,7 @@ using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.OperationalErrors;
 using ArchLucid.Core.Persistence.ApplicationPorts.Agents;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
+using ArchLucid.Core.Persistence.ApplicationPorts.Governance;
 using ArchLucid.Core.Persistence.ApplicationPorts.Interfaces;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Persistence.Ports;
@@ -119,6 +120,10 @@ internal sealed partial class SqlStorageProviderRegistrar
         // Working production CAS (ADR 0076) — not the in-memory NoOp demo repository.
         services.AddScoped<IFindingDispositionConcurrencyRepository, SqlFindingDispositionConcurrencyRepository>();
         services.AddScoped<IRiskExceptionRepository, SqlRiskExceptionRepository>();
+        services.AddScoped<IRiskExceptionConditionalApprovalReader>(static sp =>
+            (IRiskExceptionConditionalApprovalReader)sp.GetRequiredService<IRiskExceptionRepository>());
+        services.AddScoped<IConditionalRiskAcceptanceRevalidationIndexStore, SqlConditionalRiskAcceptanceRevalidationIndexStore>();
+        services.AddScoped<IConditionalRiskAcceptanceLifecycleStore, SqlConditionalRiskAcceptanceLifecycleStore>();
         services.AddScoped<IArchitectureReviewRecurrenceScheduleRepository, DapperArchitectureReviewRecurrenceScheduleRepository>();
         services.AddScoped<IArchitectureRiskRegisterQuery, ArchitectureRiskRegisterReader>();
         services.AddScoped<IArchitecturePostureReader, SqlArchitecturePostureReader>();

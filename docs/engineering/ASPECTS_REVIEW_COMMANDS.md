@@ -207,3 +207,22 @@ defects until a specific distinct defect is actually confirmed.
 
 See [risk-weighted mutation testing](../assurance/RISK_WEIGHTED_MUTATION_TESTING.md)
 and [existing Stryker tooling](../library/MUTATION_TESTING_STRYKER.md).
+
+## Merge drain when automation queues stall on ledger conflicts
+
+Parallel Aspects loops append to shared JSONL ledgers on independent branches.
+Batch-merging into `master` without serial integration leaves siblings `CONFLICTING`
+on `docs/engineering/aspects-review-ledger.jsonl` or
+`docs/engineering/test-aspects-review-ledger.jsonl`.
+
+Operator drain (oldest PR first):
+
+```bash
+pwsh -NoProfile -File scripts/agent/al-drain-aspects-pr-queue.ps1 -ContinueOnError
+pwsh -NoProfile -File scripts/agent/al-merge-open-prs.ps1 -ContinueOnError -OnePerRound
+```
+
+`al-drain-aspects-pr-queue.ps1` merges `origin/master` in a temp worktree, unions ledger
+records by stable identity (`scripts/agent/al_aspects_resolve_merge_conflicts.py`), pushes
+with lease, then merges with admin bypass. Prefer **one open ledger-writing PR per loop**
+when spawning new Cloud Agent batches.

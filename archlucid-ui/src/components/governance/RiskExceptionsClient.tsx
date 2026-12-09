@@ -98,6 +98,8 @@ export default function RiskExceptionsClient() {
     onTriageExtend,
     onContinueLastOpen,
     onStartRenew,
+    lifecycleDetailId,
+    onToggleLifecycleDetail,
   } = useRiskExceptionsClient();
 
   const pageTitle = buyerPolishedShell ? BUYER_RISK_EXCEPTIONS_PAGE_TITLE : RISK_EXCEPTIONS_PAGE_TITLE;
@@ -295,6 +297,8 @@ export default function RiskExceptionsClient() {
                   onCancelRenew={() => setRenewingId(null)}
                   onStartRenew={onStartRenew}
                   onRequestRevoke={setPendingRevoke}
+                  lifecycleDetailId={lifecycleDetailId}
+                  onToggleLifecycleDetail={onToggleLifecycleDetail}
                 />
               </>
             ) : null}

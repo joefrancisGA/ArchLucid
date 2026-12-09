@@ -1,0 +1,14 @@
+{
+  "title": "Retrieval store write exposure: AI agent exposure: privilege path: principal:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb → Role allows write. This is not observed use. → …/Microsoft.Search/searchServices/search1",
+  "sourceSystem": "securenow-architect",
+  "status": "open",
+  "pathId": "a1880000-0000-4000-8000-000000000188",
+  "snapshotId": "a1870000-0000-4000-8000-000000000187",
+  "metadata": {
+    "aiAgentExposure": "true",
+    "aiRetrievalStoreWriteExposure": "true",
+    "aiRetrievalStoreIndexAclInsufficient": "true",
+    "aiWorkloadAzureResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/foundry1"
+  },
+  "note": "Synthetic example aligned with FND-193 pinned fixture — not a live tenant export. Missing index ACL evidence yields insufficient-evidence copy, not integrity attestation."
+}

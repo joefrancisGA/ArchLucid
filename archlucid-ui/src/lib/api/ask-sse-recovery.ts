@@ -57,6 +57,13 @@ export async function askArchLucidStream(
   }
 
   let finalResponse: AskResponse | null = null;
+  let receivedToken = false;
+  let streamErrorReported = false;
+
+  const reportStreamError = (detail: string): void => {
+    streamErrorReported = true;
+    handlers.onError(detail);
+  };
 
   await consumeSseStream(
     response.body,
@@ -71,6 +78,7 @@ export async function askArchLucidStream(
           const parsed = JSON.parse(data) as { text?: string };
 
           if (typeof parsed.text === "string" && parsed.text.length > 0) {
+            receivedToken = true;
             handlers.onToken(parsed.text);
           }
         } catch {
@@ -85,7 +93,7 @@ export async function askArchLucidStream(
           finalResponse = JSON.parse(data) as AskResponse;
           handlers.onDone(finalResponse);
         } catch {
-          handlers.onError("Malformed Ask stream completion payload.");
+          reportStreamError("Malformed Ask stream completion payload.");
         }
 
         return;
@@ -95,14 +103,22 @@ export async function askArchLucidStream(
         try {
           const parsed = JSON.parse(data) as { detail?: string; title?: string };
           const detail = parsed.detail ?? parsed.title ?? data;
-          handlers.onError(detail);
+          reportStreamError(detail);
         } catch {
-          handlers.onError(data);
+          reportStreamError(data);
         }
       }
     },
     signal,
   );
+
+  if (finalResponse === null && !streamErrorReported) {
+    reportStreamError(
+      receivedToken
+        ? "Ask stream ended before a completion event."
+        : "Ask stream ended without an answer.",
+    );
+  }
 
   return finalResponse;
 }

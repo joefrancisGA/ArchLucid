@@ -1,0 +1,22 @@
+{
+  "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnetfixture",
+  "name": "vnetfixture",
+  "type": "Microsoft.Network/virtualNetworks",
+  "location": "eastus",
+  "properties": {
+    "subnets": [
+      {
+        "name": "apps",
+        "properties": {
+          "addressPrefix": "10.0.1.0/24",
+          "networkSecurityGroup": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg-apps"
+          },
+          "routeTable": {
+            "id": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Network/routeTables/rtfixture"
+          }
+        }
+      }
+    ]
+  }
+}

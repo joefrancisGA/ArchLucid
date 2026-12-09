@@ -14,7 +14,7 @@ Composite action that calls **`GET /v1/compare`** with two committed run ids and
 
 ## Usage
 
-See **`docs/integrations/GITHUB_ACTION_MANIFEST_DELTA.md`** in this repository and **`.github/workflows/example-manifest-delta.yml`** at the repo root.
+See **`docs/integrations/GITHUB_ACTION_MANIFEST_DELTA.md`** in this repository for a copy-paste `workflow_dispatch` example.
 
 ## Related
 

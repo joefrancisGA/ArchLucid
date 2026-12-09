@@ -7,6 +7,9 @@ export type RemediationFactoryRankedPathViewCounts = {
   readonly privilege: number;
   readonly insufficientEvidence: number;
   readonly aiAgentExposure: number;
+  readonly retrievalStoreWriteExposure: number;
+  readonly aiEgressExposure: number;
+  readonly aiDeclaredInfluenceExposure: number;
 };
 
 export type RemediationFactoryRankedPathViewValue =
@@ -14,7 +17,10 @@ export type RemediationFactoryRankedPathViewValue =
   | "public-exposure"
   | "privilege"
   | "insufficient-evidence"
-  | "ai-agent-exposure";
+  | "ai-agent-exposure"
+  | "retrieval-store-write-exposure"
+  | "ai-egress-exposure"
+  | "declared-influence-exposure";
 
 export function isRemediationFactoryRankedPathViewFiltered(
   pathView: string,
@@ -26,6 +32,9 @@ export function isRemediationFactoryRankedPathViewFiltered(
     || normalized === "privilege"
     || normalized === "insufficient-evidence"
     || normalized === "ai-agent-exposure"
+    || normalized === "retrieval-store-write-exposure"
+    || normalized === "ai-egress-exposure"
+    || normalized === "declared-influence-exposure"
   );
 }
 
@@ -42,6 +51,18 @@ export function remediationFactoryRankedPathMatchesView(
     return row.aiAgentExposure === true;
   }
 
+  if (view === "retrieval-store-write-exposure") {
+    return row.aiRetrievalStoreWriteExposure === true;
+  }
+
+  if (view === "ai-egress-exposure") {
+    return row.aiEgressExposure === true;
+  }
+
+  if (view === "declared-influence-exposure") {
+    return row.aiDeclaredInfluenceExposure === true;
+  }
+
   return resolveRemediationFactoryPathViewForRankedPath(row) === view;
 }
 
@@ -54,6 +75,11 @@ export function computeRemediationFactoryRankedPathViewCounts(
     privilege: rows.filter((row) => remediationFactoryRankedPathMatchesView("privilege", row)).length,
     insufficientEvidence: rows.filter((row) => remediationFactoryRankedPathMatchesView("insufficient-evidence", row)).length,
     aiAgentExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("ai-agent-exposure", row)).length,
+    retrievalStoreWriteExposure: rows.filter((row) =>
+      remediationFactoryRankedPathMatchesView("retrieval-store-write-exposure", row)).length,
+    aiEgressExposure: rows.filter((row) => remediationFactoryRankedPathMatchesView("ai-egress-exposure", row)).length,
+    aiDeclaredInfluenceExposure: rows.filter((row) =>
+      remediationFactoryRankedPathMatchesView("declared-influence-exposure", row)).length,
   };
 }
 
@@ -67,6 +93,9 @@ export function normalizeRemediationFactoryPathViewQuery(
     || trimmed === "privilege"
     || trimmed === "insufficient-evidence"
     || trimmed === "ai-agent-exposure"
+    || trimmed === "retrieval-store-write-exposure"
+    || trimmed === "ai-egress-exposure"
+    || trimmed === "declared-influence-exposure"
   ) {
     return trimmed;
   }
@@ -128,6 +157,12 @@ export function remediationFactoryRankedPathViewFilteredCount(
       return counts.insufficientEvidence;
     case "ai-agent-exposure":
       return counts.aiAgentExposure;
+    case "retrieval-store-write-exposure":
+      return counts.retrievalStoreWriteExposure;
+    case "ai-egress-exposure":
+      return counts.aiEgressExposure;
+    case "declared-influence-exposure":
+      return counts.aiDeclaredInfluenceExposure;
     default: {
       const _exhaustive: never = view;
 

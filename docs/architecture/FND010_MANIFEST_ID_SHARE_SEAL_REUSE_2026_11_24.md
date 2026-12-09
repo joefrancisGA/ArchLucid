@@ -29,7 +29,7 @@ New `ArchLucid.Api.Tests/AuthorityManifestSummaryShareAccessTests.cs` covers:
 - Wrong requested manifest identity, wrong run, wrong tenant/scope, wrong summary hash, missing requested document, tampered seal, mismatched pinned header, or mismatched run detail returns conflict.
 - The existing general FND-010 authorization tests, and in-memory/SQL manifest scope protections, remain distinct.
 
-The existing `.github/workflows/fnd010-dotnet-evidence-authorization.yml` now selects this test class. **Do not claim focused .NET tests passed until real CI runs compile and execute them.** No full `master` build may be dispatched. Changes are isolated from draft PR #7978; when either PR is merged, reconcile `AuthorityQueryController.Trail.cs`, its sealed helper, and the focused test selector on the remaining branch without dropping either protection.
+Run this test class via **FND015 consolidated** workflow or scoped `dotnet test` on PRs to `master`/`main`. **Do not claim focused .NET tests passed until real CI runs compile and execute them.** No full `master` build may be dispatched. Changes are isolated from draft PR #7978; when either PR is merged, reconcile `AuthorityQueryController.Trail.cs`, its sealed helper, and the focused test selector on the remaining branch without dropping either protection.
 
 ## Provenance and limits
 

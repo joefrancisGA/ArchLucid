@@ -67,10 +67,15 @@ describe("PolicyPackNaturalLanguageBuilder", () => {
       expect(screen.getByTestId("policy-pack-nl-validation-warnings")).toBeInTheDocument();
     });
 
+    expect(screen.getByText(/empty remediationGuidance/i)).toBeInTheDocument();
     expect(onGenerated).toHaveBeenCalledOnce();
+    expect(onGenerated.mock.calls[0]?.[0]?.pack?.name).toBe("Encryption pack");
+    expect(onGenerated.mock.calls[0]?.[0]?.rules).toHaveLength(1);
   });
 
   it("shows friendly copy on 422 validation error", async () => {
+    const onGenerated = vi.fn();
+
     mockGenerate.mockRejectedValue(
       new ApiRequestError("Duplicate rule id 'shared-id'.", {
         httpStatus: 422,
@@ -79,7 +84,7 @@ describe("PolicyPackNaturalLanguageBuilder", () => {
       }),
     );
 
-    render(<PolicyPackNaturalLanguageBuilder canMutatePacks onGenerated={vi.fn()} />);
+    render(<PolicyPackNaturalLanguageBuilder canMutatePacks onGenerated={onGenerated} />);
 
     fireEvent.change(screen.getByTestId("policy-pack-nl-prompt"), {
       target: { value: "Create an encryption pack for Azure databases with customer-managed keys." },
@@ -89,5 +94,7 @@ describe("PolicyPackNaturalLanguageBuilder", () => {
     await waitFor(() => {
       expect(screen.getByText(/Revise your prompt and try again/i)).toBeInTheDocument();
     });
+
+    expect(onGenerated).not.toHaveBeenCalled();
   });
 });

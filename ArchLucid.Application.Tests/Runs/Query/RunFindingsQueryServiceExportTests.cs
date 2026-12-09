@@ -1,6 +1,7 @@
 using ArchLucid.Application;
 using ArchLucid.Application.Explanation;
 using ArchLucid.Application.Findings;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Integrations.Itsm;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
 using ArchLucid.Application.Reporting;
@@ -15,6 +16,7 @@ using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
+using ArchLucid.Core.Persistence.ApplicationPorts.Governance;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
@@ -186,7 +188,11 @@ public sealed class RunFindingsQueryServiceExportTests
                 Mock.Of<IFindingTrustLabelMapper>(),
                 Mock.Of<IReasoningSummaryBuilder>(),
                 scopeProvider.Object,
-                Mock.Of<IAuthorityQueryService>()),
+                Mock.Of<IAuthorityQueryService>(),
+                new ConditionalRiskAcceptanceFindingDispositionSuppressionResolver(
+                    Mock.Of<ArchLucid.Persistence.Data.Repositories.IRiskExceptionRepository>(),
+                    Mock.Of<IConditionalRiskAcceptanceLifecycleStore>(),
+                    TimeProvider.System)),
             Mock.Of<IRunRepository>(),
             Mock.Of<ArchLucid.Application.Explanation.IFindingEvidenceChainService>(),
             scopeProvider.Object);

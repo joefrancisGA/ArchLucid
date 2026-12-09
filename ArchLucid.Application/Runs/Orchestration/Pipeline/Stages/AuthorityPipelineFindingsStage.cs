@@ -3,6 +3,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.ArchitectureIntelligence;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.InfraEvidence.EvidenceContradictions;
 using ArchLucid.Contracts.Agents;
@@ -55,7 +56,8 @@ public sealed class AuthorityPipelineFindingsStage(
     TimeProvider? timeProvider = null,
     IOptionsMonitor<AnalysisStageExecutionOptions>? reviewOptions = null,
     IEvidenceContradictionRetentionWorkPlanner? evidenceContradictionRetentionWorkPlanner = null,
-    IEvidenceContradictionFindingsRetentionApplier? evidenceContradictionFindingsRetentionApplier = null) : IAuthorityPipelineFindingsStage
+    IEvidenceContradictionFindingsRetentionApplier? evidenceContradictionFindingsRetentionApplier = null,
+    ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier? conditionalRiskAcceptanceRunFindingsSeverityTouchNotifier = null) : IAuthorityPipelineFindingsStage
 {
     private readonly IFindingsOrchestrator _findingsOrchestrator =
         findingsOrchestrator ?? throw new ArgumentNullException(nameof(findingsOrchestrator));
@@ -118,6 +120,9 @@ public sealed class AuthorityPipelineFindingsStage(
 
     private readonly IEvidenceContradictionFindingsRetentionApplier? _evidenceContradictionFindingsRetentionApplier =
         evidenceContradictionFindingsRetentionApplier;
+
+    private readonly ConditionalRiskAcceptanceRunFindingsSeverityTouchNotifier? _conditionalRiskAcceptanceRunFindingsSeverityTouchNotifier =
+        conditionalRiskAcceptanceRunFindingsSeverityTouchNotifier;
 
     /// <inheritdoc />
     public async Task ExecuteAsync(AuthorityPipelineContext context, CancellationToken cancellationToken)
@@ -309,6 +314,15 @@ public sealed class AuthorityPipelineFindingsStage(
                 },
                 context.UnitOfWork,
                 cancellationToken);
+
+            if (_conditionalRiskAcceptanceRunFindingsSeverityTouchNotifier is not null)
+            {
+                await _conditionalRiskAcceptanceRunFindingsSeverityTouchNotifier.NotifyAfterFindingsSealedAsync(
+                    scope,
+                    run,
+                    findingsSnapshot,
+                    cancellationToken);
+            }
 
             await FindingsIntegrationEventPublishing.TryPublishHighSeverityCapturedAsync(
                 _integrationEventOutbox,

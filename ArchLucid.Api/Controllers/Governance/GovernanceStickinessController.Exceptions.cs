@@ -2,7 +2,9 @@ using ArchLucid.Api.Attributes;
 using ArchLucid.Api.Http.Governance;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Governance.Stickiness;
+using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Contracts.Governance;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
@@ -75,6 +77,123 @@ public sealed partial class GovernanceStickinessController
         catch (ArgumentException ex)
         {
             return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
+    // idempotency-posture: operator-documented-safe-retry
+    [HttpPost("risk-exceptions/{riskExceptionId:guid}/conditional-approval-history")]
+    [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]
+    [ProducesResponseType(typeof(RiskExceptionConditionalApprovalHistoryView), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status503ServiceUnavailable)]
+    [MutatingAuditExcluded("Audit: RiskExceptionConditionalApprovalRecordingService logs RiskExceptionConditionalApprovalRecorded.")]
+    public async Task<IActionResult> RecordRiskExceptionConditionalApproval(
+        Guid riskExceptionId,
+        [FromBody] RecordRiskExceptionConditionalApprovalRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? bodyProblem =
+            GovernanceStickinessControllerCore.ValidateRequestBodyRequired(request).ToBadRequestProblemOrNull(this);
+
+        if (bodyProblem is not null)
+            return bodyProblem;
+
+        IActionResult? validation =
+            GovernanceStickinessHttpMapper.ValidateRecordRiskExceptionConditionalApproval(request!)
+                .ToBadRequestProblemOrNull(this);
+
+        if (validation is not null)
+            return validation;
+
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            RiskExceptionConditionalApprovalHistoryView view =
+                await _facade.RecordRiskExceptionConditionalApprovalAsync(riskExceptionId, request!, cancellationToken);
+
+            return Ok(view);
+        }
+        catch (ConflictException ex)
+        {
+            return MapGovernanceStickinessSealedManifestConflict(ex);
+        }
+        catch (InvalidOperationException ex) when (ex is ConditionalApprovalWriterUnavailableException)
+        {
+            return this.ServiceUnavailableProblem(ex.Message);
+        }
+        catch (InvalidOperationException ex)
+        {
+            return this.NotFoundProblem(ex.Message, ProblemTypes.ResourceNotFound);
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
+    [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-lifecycle")]
+    [ProducesResponseType(typeof(ConditionalRiskAcceptanceLifecycleProjection.View), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetRiskExceptionConditionalLifecycle(
+        Guid riskExceptionId,
+        [FromQuery] string findingId,
+        [FromServices] ConditionalRiskAcceptanceLifecycleReadService lifecycleReadService,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            ConditionalRiskAcceptanceLifecycleProjection.View view =
+                await lifecycleReadService.GetForRiskExceptionAsync(riskExceptionId, findingId, cancellationToken);
+
+            return Ok(view);
+        }
+        catch (ArgumentException ex)
+        {
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
+        }
+    }
+
+    [HttpGet("risk-exceptions/{riskExceptionId:guid}/conditional-approval-history")]
+    [ProducesResponseType(typeof(RiskExceptionConditionalApprovalHistoryView), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetRiskExceptionConditionalApprovalHistory(
+        Guid riskExceptionId,
+        CancellationToken cancellationToken = default)
+    {
+        IActionResult? tenantProblem = await RequireTenantAndWorkspaceOrNotFoundAsync(cancellationToken).ConfigureAwait(false);
+
+        if (tenantProblem is not null)
+            return tenantProblem;
+
+        try
+        {
+            RiskExceptionConditionalApprovalHistoryView view =
+                await _facade.GetRiskExceptionConditionalApprovalHistoryAsync(riskExceptionId, cancellationToken);
+
+            if (view.Status == RiskExceptionConditionalApprovalHistoryStatus.NotFound)
+                return NotFound();
+
+            return Ok(view);
+        }
+        catch (ConflictException ex)
+        {
+            return MapGovernanceStickinessSealedManifestConflict(ex);
+        }
+        catch (InvalidOperationException)
+        {
+            return NotFound();
         }
     }
 

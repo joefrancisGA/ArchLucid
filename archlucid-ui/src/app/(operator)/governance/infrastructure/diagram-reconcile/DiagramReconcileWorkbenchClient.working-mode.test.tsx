@@ -84,5 +84,11 @@ describe("DiagramReconcileWorkbenchClient working mode", () => {
     );
     expect(screen.getByTestId("infra-diagram-reconcile-page-shortcuts")).toBeInTheDocument();
     expect(screen.getByTestId("infra-diagram-reconcile-step-1-status")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-diagram-reconcile-mode-advisory")).toBeVisible();
+    expect(screen.getByTestId("infra-diagram-reconcile-mode-sealed")).toBeVisible();
+    expect(screen.getByTestId("infra-diagram-reconcile-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_INFRASTRUCTURE_DIAGRAM_RECONCILE_PRIMARY_CONTENT_ID,
+    );
   });
 });

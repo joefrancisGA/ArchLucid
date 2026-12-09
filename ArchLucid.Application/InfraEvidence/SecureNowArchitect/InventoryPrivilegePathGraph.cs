@@ -19,11 +19,14 @@ internal static class InventoryPrivilegePathGraph
         GraphEdgeTypes.CanReach,
         GraphEdgeTypes.FederatesAs,
         GraphEdgeTypes.MemberOf,
+        GraphEdgeTypes.InfluencedBy,
     ];
 
     public static InventoryPrivilegePathGraphSnapshot Build(
         AzureInventorySnapshotDetailReadModel snapshot,
-        SecureNowAnalysisSnapshot? analysisSnapshot = null)
+        SecureNowAnalysisSnapshot? analysisSnapshot = null,
+        IReadOnlyList<SecurityAssetAssertionRecord>? declaredInfluenceAssertions = null,
+        DateTime? declaredInfluenceAsOfUtc = null)
     {
         ArgumentNullException.ThrowIfNull(snapshot);
 
@@ -47,6 +50,11 @@ internal static class InventoryPrivilegePathGraph
 
         foreach (AzureInventoryResourceRelationshipReadModel relationship in snapshot.Relationships)
         {
+            if (string.Equals(relationship.RelationshipType, GraphEdgeTypes.InfluencedBy, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             if (!TraversableEdgeTypes.Contains(relationship.RelationshipType))
             {
                 continue;
@@ -115,6 +123,18 @@ internal static class InventoryPrivilegePathGraph
         }
 
         InventoryPrivilegePathCanReachAppender.Append(snapshot, outgoing);
+
+        IReadOnlyList<AiDeclaredInfluenceBinding> declaredInfluenceBindings = [];
+
+        if (declaredInfluenceAssertions is { Count: > 0 } && declaredInfluenceAsOfUtc is DateTime asOfUtc)
+        {
+            declaredInfluenceBindings = InventoryPrivilegePathInfluenceAppender.Append(
+                snapshot,
+                outgoing,
+                declaredInfluenceAssertions,
+                asOfUtc);
+        }
+
         PrivilegePathGraphEdgeSorter.SortOutgoingEdges(outgoing);
 
         return new InventoryPrivilegePathGraphSnapshot
@@ -124,6 +144,7 @@ internal static class InventoryPrivilegePathGraph
             TagsByResourceRowId = tagsByResourceRowId,
             PropertiesByResourceRowId = propertiesByResourceRowId,
             ManagedIdentityPrincipalByArmId = managedIdentityPrincipalByArmId,
+            DeclaredInfluenceBindings = declaredInfluenceBindings,
         };
     }
 
@@ -297,4 +318,10 @@ internal sealed class InventoryPrivilegePathGraphSnapshot
         get;
         init;
     } = new Dictionary<string, string>();
+
+    public IReadOnlyList<AiDeclaredInfluenceBinding> DeclaredInfluenceBindings
+    {
+        get;
+        init;
+    } = [];
 }

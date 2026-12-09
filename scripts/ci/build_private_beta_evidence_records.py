@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build RC35 beta evidence records from beta-critical run IDs."""
+"""Build trunk private-beta evidence records from beta-critical run IDs."""
 
 from __future__ import annotations
 

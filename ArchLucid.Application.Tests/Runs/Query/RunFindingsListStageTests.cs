@@ -1,10 +1,13 @@
 using ArchLucid.Application.Findings;
+using ArchLucid.Application.Governance;
 using ArchLucid.Application.Integrations.Itsm;
 using ArchLucid.Application.Integrations.Itsm.Outbound;
 using ArchLucid.Application.Runs.Query;
 using ArchLucid.Application.Runs.Query.Stages;
 using ArchLucid.Core.Persistence.ApplicationPorts.Findings;
+using ArchLucid.Core.Persistence.ApplicationPorts.Governance;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Data.Repositories;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Application.Explanation;
@@ -83,7 +86,12 @@ public sealed class RunFindingsListStageTests
         RunFindingsInspectStage sut = new(runs.Object, inspect.Object,
             new Mock<IFindingTrustLabelMapper>(MockBehavior.Strict).Object,
             new Mock<IReasoningSummaryBuilder>(MockBehavior.Strict).Object,
-            scopes.Object, new Mock<IAuthorityQueryService>(MockBehavior.Strict).Object);
+            scopes.Object,
+            new Mock<IAuthorityQueryService>(MockBehavior.Strict).Object,
+            new ConditionalRiskAcceptanceFindingDispositionSuppressionResolver(
+                Mock.Of<IRiskExceptionRepository>(),
+                Mock.Of<IConditionalRiskAcceptanceLifecycleStore>(),
+                TimeProvider.System));
 
         FindingInspectQueryResult result = await sut.GetFindingInspectForRunAsync(
             runId.ToString("D"), "finding-1", includeTypedPayload, CancellationToken.None);
@@ -119,6 +127,10 @@ public sealed class RunFindingsListStageTests
             Mock.Of<IFindingTrustLabelMapper>(),
             Mock.Of<IReasoningSummaryBuilder>(),
             scopeProvider.Object,
-            Mock.Of<IAuthorityQueryService>());
+            Mock.Of<IAuthorityQueryService>(),
+            new ConditionalRiskAcceptanceFindingDispositionSuppressionResolver(
+                Mock.Of<IRiskExceptionRepository>(),
+                Mock.Of<IConditionalRiskAcceptanceLifecycleStore>(),
+                TimeProvider.System));
     }
 }

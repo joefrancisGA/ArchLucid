@@ -9,6 +9,7 @@ using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Data.Repositories;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 
@@ -35,7 +36,11 @@ public sealed partial class PreFinalizeChecklistService(
     IBlockedReviewCheckProjector? blockedReviewCheckProjector = null,
     ISpecialistReviewService? specialistReviewService = null,
     IAgentOutputQualityGateOptionsResolver? qualityGateOptionsResolver = null,
-    TimeProvider? timeProvider = null) : IPreFinalizeChecklistService
+    IProjectScopedOperationalSecurityFindingRepository? operationalSecurityFindingRepository = null,
+    IUnifiedGoldenManifestReader? unifiedGoldenManifestReader = null,
+    IAzureInventorySnapshotRepository? azureInventorySnapshotRepository = null,
+    TimeProvider? timeProvider = null,
+    ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? conditionalSuppressionResolver = null) : IPreFinalizeChecklistService
 {
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -86,7 +91,17 @@ public sealed partial class PreFinalizeChecklistService(
 
     private readonly IAgentOutputQualityGateOptionsResolver? _qualityGateOptionsResolver = qualityGateOptionsResolver;
 
+    private readonly IProjectScopedOperationalSecurityFindingRepository? _operationalSecurityFindingRepository =
+        operationalSecurityFindingRepository;
+
+    private readonly IUnifiedGoldenManifestReader? _unifiedGoldenManifestReader = unifiedGoldenManifestReader;
+
+    private readonly IAzureInventorySnapshotRepository? _azureInventorySnapshotRepository = azureInventorySnapshotRepository;
+
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+
+    private readonly ConditionalRiskAcceptanceFindingDispositionSuppressionResolver? _conditionalSuppressionResolver =
+        conditionalSuppressionResolver;
 
     public async Task<PreFinalizeChecklistResult> BuildAsync(string runId, CancellationToken cancellationToken = default)
     {
@@ -121,8 +136,18 @@ public sealed partial class PreFinalizeChecklistService(
         List<Finding> findings = await LoadFindingsAsync(scope, ledgerRunId, run, cancellationToken).ConfigureAwait(false);
         IReadOnlyDictionary<string, ArchLucid.Contracts.Findings.FindingDisposition> latestDispositions =
             await LoadLatestDispositionsAsync(scope, findings, cancellationToken).ConfigureAwait(false);
-        int criticalCount = PreFinalizeActiveFindingCounter.Count(findings, FindingSeverity.Critical, latestDispositions);
-        int errorCount = PreFinalizeActiveFindingCounter.Count(findings, FindingSeverity.Error, latestDispositions);
+        HashSet<string> conditionalSuppressedFindingIds =
+            await ResolveConditionalSuppressedFindingIdsAsync(scope, findings, cancellationToken).ConfigureAwait(false);
+        int criticalCount = PreFinalizeActiveFindingCounter.Count(
+            findings,
+            FindingSeverity.Critical,
+            latestDispositions,
+            conditionalSuppressedFindingIds);
+        int errorCount = PreFinalizeActiveFindingCounter.Count(
+            findings,
+            FindingSeverity.Error,
+            latestDispositions,
+            conditionalSuppressedFindingIds);
 
         items.Add(BuildSeverityItem(
             "open-critical-findings",
@@ -139,7 +164,7 @@ public sealed partial class PreFinalizeChecklistService(
             FindingSeverity.Error,
             blocking: false));
 
-        items.Add(BuildEvidenceLinkageItem(runId, findings, latestDispositions));
+        items.Add(BuildEvidenceLinkageItem(runId, findings, latestDispositions, conditionalSuppressedFindingIds));
         items.Add(BuildUnsupportedSemanticSupportHoldItem(run, findings));
 
         PreCommitGateResult gateResult =
@@ -272,5 +297,23 @@ public sealed partial class PreFinalizeChecklistService(
         return await _executeBaselineDriftEvaluator
             .EvaluateAsync(scope, request, run.GovernanceScopeJson, cancellationToken)
             .ConfigureAwait(false);
+    }
+
+    private async Task<HashSet<string>> ResolveConditionalSuppressedFindingIdsAsync(
+        ScopeContext scope,
+        IReadOnlyList<Finding> findings,
+        CancellationToken cancellationToken)
+    {
+        if (_conditionalSuppressionResolver is null || findings.Count == 0)
+            return [];
+
+        IEnumerable<string> findingIds = findings
+            .Select(finding => finding.FindingId)
+            .Where(id => !string.IsNullOrWhiteSpace(id));
+
+        return await _conditionalSuppressionResolver.ResolveSuppressedFindingIdsAsync(
+            scope.ToProjectScopeKey(),
+            findingIds,
+            cancellationToken).ConfigureAwait(false);
     }
 }

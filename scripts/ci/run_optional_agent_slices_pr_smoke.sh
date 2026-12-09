@@ -39,6 +39,7 @@ python3 scripts/tests/test_fnd116_sql_pairing_doc.py
 python3 scripts/tests/test_fnd116_conflict_gate_cases_smoke.py
 python3 scripts/tests/test_fnd116_disposable_sql_pairing_meta_smoke.py
 python3 scripts/tests/test_fnd118_scoped_absence_oracle.py
+python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
 python3 scripts/tests/test_fnd119_continuity_oracle_smoke.py
 python3 scripts/tests/test_fnd120_policy_oracle_smoke.py
 python3 scripts/tests/test_fnd121_uncertainty_oracle_smoke.py
@@ -65,6 +66,46 @@ python3 scripts/tests/test_focused_api_sql_cases_count_ratchet.py
 python3 scripts/tests/test_fnd122_offline_assurance_workflow_paths_ratchet.py
 python3 scripts/tests/test_fnd115_list_tags_ratchet.py
 python3 scripts/tests/test_optional_pr_smoke_paths_ratchet.py
+python3 scripts/tests/test_fnd187_inventory_closeout_smoke.py
+python3 scripts/tests/test_fnd140_evidence_smoke.py
+python3 scripts/tests/test_fnd140_workflows_registered_smoke.py
+python3 scripts/tests/test_fnd140_preflight_gates_smoke.py
+python3 scripts/tests/test_fnd140_closeout_doc_smoke.py
+python3 scripts/tests/test_fnd191_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd192_foundry_visibility_decision_smoke.py
+python3 scripts/tests/test_fnd192_foundry_lab_package_analyzer.py
+python3 scripts/tests/test_fnd194_inventory_guardrails_id_smoke.py
+python3 scripts/tests/test_fnd194_forensic_reader_get_budget_smoke.py
+python3 scripts/tests/test_fnd194_inventory_guardrails_closeout_smoke.py
+python3 scripts/tests/test_fnd146_150_second_order_smoke.py
+
+log_section "FND-194 inventory guardrails oracle (Integrations.AzureExtractor.Tests)"
+dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~InventoryFloorFnd194GuardrailsOracleTests'
+python3 scripts/tests/test_fnd191_inventory_collector_companion_smoke.py
+python3 scripts/tests/test_fnd191_inventory_collector_companion_closeout_smoke.py
+python3 scripts/tests/test_fnd185_fnd186_ai_exposure_remainder_smoke.py
+python3 scripts/tests/test_fnd185_fnd186_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd169_engineering_closeout_smoke.py
+PYTHONPATH=scripts/ci python3 -m unittest scripts.ci.tests.test_stryker_scheduled_matrix -q
+python3 scripts/tests/test_fnd138_139_closeout_doc_smoke.py
+python3 scripts/tests/test_fnd102_closeout_smoke.py
+python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
+python3 scripts/tests/test_fnd188_inventory_auto_flatten_closeout_smoke.py
+python3 scripts/tests/test_fnd189_inventory_storage_manifest_smoke.py
+python3 scripts/tests/test_fnd189_inventory_manifest_closeout_smoke.py
+
+log_section "FND-189 inventory manifest + engine read guards (Integrations.AzureExtractor.Tests)"
+dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~InventoryFloorFnd189'
+
+python3 scripts/tests/test_fnd190_inventory_data_flow_floor_smoke.py
+python3 scripts/tests/test_fnd190_inventory_data_flow_closeout_smoke.py
+
+log_section "FND-190 data-flow floor package slice (Application.Tests)"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~InventoryFloorFnd190PackageSliceTests'
 
 log_section "FND-116 commit conflict gate (Application.Tests)"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \

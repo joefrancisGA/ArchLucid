@@ -30,7 +30,7 @@ Re-runs of the workflow rewrite the same comment instead of stacking duplicates.
 
 ## Usage
 
-See **[`docs/integrations/GITHUB_ACTION_MANIFEST_DELTA_PR_COMMENT.md`](../../docs/integrations/GITHUB_ACTION_MANIFEST_DELTA_PR_COMMENT.md)** for the full contract and **[`.github/workflows/example-manifest-delta-pr-comment.yml`](../../.github/workflows/example-manifest-delta-pr-comment.yml)** for a copy-pasteable workflow.
+See **[`docs/integrations/GITHUB_ACTION_MANIFEST_DELTA_PR_COMMENT.md`](../../docs/integrations/GITHUB_ACTION_MANIFEST_DELTA_PR_COMMENT.md)** for the full contract and a copy-pasteable `workflow_dispatch` example.
 
 ## Tests
 

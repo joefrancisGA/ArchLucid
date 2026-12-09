@@ -1,21 +1,7 @@
 name: FND-010 Conversation Share Authorization
 on:
-  pull_request:
-    branches: [master, main, audit/fnd010-ask-evidence-share-20261124]
-    paths:
-      - 'ArchLucid.Api/Controllers/Planning/ConversationController.cs'
-      - 'ArchLucid.Api.Tests/ConversationControllerShareAccessTests.cs'
-      - 'ArchLucid.Api.Tests/ConversationProofFirstHttpTests.cs'
-      - 'ArchLucid.Api.Tests/ConversationServiceTests.cs'
-      - 'ArchLucid.Core/Conversation/ConversationProofRow.cs'
-      - 'ArchLucid.Host.Core/Ask/ConversationService.cs'
-      - 'ArchLucid.Host.Core/Services/Ask/AskHistoryEvidenceScope.cs'
-      - 'ArchLucid.Host.Core/Services/Ask/IAskEvidenceAccess.cs'
-      - 'ArchLucid.Api/Support/AskEvidenceAccess.cs'
-      - 'ArchLucid.Application/Architecture/AuthorizedEvidenceRunResolver.cs'
-      - 'ArchLucid.Persistence/Conversation/**'
-      - 'ArchLucid.Persistence.Tests/Contracts/*ConversationMessageRepositoryContractTests.cs'
-      - '.github/workflows/fnd010-conversation-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

@@ -3,6 +3,7 @@ using ArchLucid.Api.Http;
 using ArchLucid.Api.Http.Governance;
 using ArchLucid.Api.Validators;
 using ArchLucid.Application;
+using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Application.Governance.PolicyPacks;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 using ArchLucid.Core.Authorization;
@@ -41,7 +42,8 @@ public sealed partial class PolicyPacksController(
     IScopeContextProvider scopeContextProvider,
     IRunDetailQueryService runDetailQueryService,
     IAuthorityQueryService authorityQueryService,
-    IManifestHashService manifestHashService)
+    IManifestHashService manifestHashService,
+    IAgenticAiMcpRunRuleProofQuery agenticAiMcpRunRuleProofQuery)
     : ControllerBase
 {
     private readonly IPolicyPackHttpFacade _httpFacade =
@@ -68,6 +70,9 @@ public sealed partial class PolicyPacksController(
 
     private readonly IManifestHashService _manifestHashService =
         manifestHashService ?? throw new ArgumentNullException(nameof(manifestHashService));
+
+    private readonly IAgenticAiMcpRunRuleProofQuery _agenticAiMcpRunRuleProofQuery =
+        agenticAiMcpRunRuleProofQuery ?? throw new ArgumentNullException(nameof(agenticAiMcpRunRuleProofQuery));
 
     private IActionResult? BadRequestWhenRouteIdEmpty(Guid id, string parameterName) =>
         PolicyPacksHttpMapper.ValidateRouteId(id, parameterName).ToBadRequestProblemOrNull(this);

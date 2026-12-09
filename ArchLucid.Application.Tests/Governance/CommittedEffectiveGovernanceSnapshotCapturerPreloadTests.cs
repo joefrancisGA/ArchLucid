@@ -77,5 +77,10 @@ public sealed class CommittedEffectiveGovernanceSnapshotCapturerPreloadTests
                 It.IsAny<Guid>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
+
+        manifest.EffectiveGovernanceAtCommit.Should().NotBeNull();
+        manifest.EffectiveGovernanceAtCommit!.RuleSetId.Should().Be("rs");
+        manifest.EffectiveGovernanceAtCommit.RuleSetVersion.Should().Be("1");
+        manifest.EffectiveGovernanceAtCommit.RuleSetHash.Should().Be("hash");
     }
 }

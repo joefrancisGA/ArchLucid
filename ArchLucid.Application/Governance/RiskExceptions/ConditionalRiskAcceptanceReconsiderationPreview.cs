@@ -4,7 +4,7 @@ namespace ArchLucid.Application.Governance;
 /// FND-139 offline preview of reconsideration openings and notice intents.
 /// Captures intents only; never sends customer notices or mutates waiver state.
 /// </summary>
-internal static class ConditionalRiskAcceptanceReconsiderationPreview
+public static class ConditionalRiskAcceptanceReconsiderationPreview
 {
     private static readonly HashSet<ConditionalRiskAcceptanceConditionValidity.Outcome> ReviewStates =
     [
@@ -12,14 +12,14 @@ internal static class ConditionalRiskAcceptanceReconsiderationPreview
         ConditionalRiskAcceptanceConditionValidity.Outcome.EvidenceInsufficient,
     ];
 
-    internal sealed record Step(string AcceptanceId, ConditionalRiskAcceptanceConditionValidity.Outcome State);
+    public sealed record Step(string AcceptanceId, ConditionalRiskAcceptanceConditionValidity.Outcome State);
 
-    internal sealed record Preview(
+    public sealed record Preview(
         IReadOnlyList<string> OpenReviews,
         IReadOnlyList<string> NoticeIntents,
         IReadOnlySet<string> OpenReviewSet);
 
-    internal static Preview Project(IReadOnlyList<Step> current, IReadOnlySet<string> previouslyOpenReviews)
+    public static Preview Project(IReadOnlyList<Step> current, IReadOnlySet<string> previouslyOpenReviews)
     {
         ArgumentNullException.ThrowIfNull(current);
         ArgumentNullException.ThrowIfNull(previouslyOpenReviews);

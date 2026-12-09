@@ -19,6 +19,35 @@ describe("policy-pack-authoring-unsaved (LD-12)", () => {
     ).toBe(false);
   });
 
+  it("flags non-default create form name, description, and pack type as dirty", () => {
+    expect(
+      policyPackCreateFormHasUnsavedEdits({
+        createJson: DEFAULT_CONTENT,
+        name: "Renamed pack",
+        description: "",
+        packType: "ProjectCustom",
+      }),
+    ).toBe(true);
+
+    expect(
+      policyPackCreateFormHasUnsavedEdits({
+        createJson: DEFAULT_CONTENT,
+        name: "Baseline governance",
+        description: "Pilot description",
+        packType: "ProjectCustom",
+      }),
+    ).toBe(true);
+
+    expect(
+      policyPackCreateFormHasUnsavedEdits({
+        createJson: DEFAULT_CONTENT,
+        name: "Baseline governance",
+        description: "",
+        packType: "TenantBaseline",
+      }),
+    ).toBe(true);
+  });
+
   it("flags edited create JSON as dirty", () => {
     expect(
       policyPackCreateFormHasUnsavedEdits({

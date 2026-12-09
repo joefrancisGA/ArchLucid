@@ -31,7 +31,39 @@ Store the API key as a GitHub Actions **secret** (e.g. `ARCHLUCID_READONLY_API_K
 
 ## Example (copy-paste)
 
-See **[`.github/workflows/example-manifest-delta.yml`](../../.github/workflows/example-manifest-delta.yml)** — `workflow_dispatch` only, with inputs for base/target run ids.
+Copy the workflow below into your repository (e.g. `.github/workflows/archlucid-manifest-delta.yml`). The ArchLucid monorepo no longer vendors a registered example workflow file.
+
+```yaml
+# workflow_dispatch only; wire secrets in your repo — do not commit API keys.
+name: archlucid-manifest-delta
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: ArchLucid API base URL (no trailing slash)
+        required: true
+        type: string
+      base_run_id:
+        description: Baseline committed run id (GUID)
+        required: true
+        type: string
+      target_run_id:
+        description: Candidate committed run id (GUID)
+        required: true
+        type: string
+jobs:
+  manifest-delta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: ArchLucid manifest delta (job summary)
+        uses: ./integrations/github-action-manifest-delta
+        with:
+          api-base-url: ${{ inputs.api_base_url }}
+          api-token: ${{ secrets.ARCHLUCID_READONLY_API_KEY }}
+          base-run-id: ${{ inputs.base_run_id }}
+          target-run-id: ${{ inputs.target_run_id }}
+```
 
 ---
 

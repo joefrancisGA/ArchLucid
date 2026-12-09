@@ -12,6 +12,7 @@ public sealed class PrivilegePathEngine(
     IAzureInventorySnapshotRepository snapshotRepository,
     ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityFindingIngestService findingIngestService,
+    ISecurityAssetAssertionRepository assertionRepository,
     ILogger<PrivilegePathEngine> logger,
     ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : IPrivilegePathEngine
 {
@@ -44,7 +45,16 @@ public sealed class PrivilegePathEngine(
             return Failed("Snapshot was not found in the current tenant scope.");
         }
 
-        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(snapshot, analysisSnapshot);
+        DateTime utcNow = TimeProvider.System.UtcNowDateTime();
+        ProjectScopeKey projectScope = ProjectScopeKey.From(scope);
+        IReadOnlyList<SecurityAssetAssertionRecord> assertions =
+            await assertionRepository.ListByScopeAsync(projectScope, cancellationToken);
+
+        InventoryPrivilegePathGraphSnapshot graph = InventoryPrivilegePathGraph.Build(
+            snapshot,
+            analysisSnapshot,
+            assertions,
+            utcNow);
         bool continuationEnabled = options is null;
         PrivilegePathEngineOptions resolvedOptions = options ?? new PrivilegePathEngineOptions();
         PrivilegePathEnumerationResult enumeration = PrivilegePathEnumerator.EnumerateWithLimits(
@@ -87,16 +97,20 @@ public sealed class PrivilegePathEngine(
             };
         }
 
-        DateTime utcNow = TimeProvider.System.UtcNowDateTime();
         List<OperationalSecurityFindingIngestItem> ingestItems = [];
+        IReadOnlyList<AiDeclaredInfluenceBinding> declaredInfluenceBindings = graph.DeclaredInfluenceBindings;
         List<SecurityEvidencePathWithHops> pathWrites = [];
 
         foreach (PrivilegePathCandidate candidate in candidates)
         {
             Guid pathId = Guid.NewGuid();
+            IReadOnlyList<PrivilegePathEdge> hopsForPersist = PrivilegePathDeclaredInfluenceHopAugmenter.BuildPersistedHops(
+                candidate,
+                snapshot,
+                declaredInfluenceBindings);
             IReadOnlyList<SecurityEvidencePathHopRecord> hopRecords =
                 PrivilegePathMaterializer.BuildHopRecords(
-                    scope.TenantId, pathId, snapshotId, candidate.Hops, graph.ResourcesByArmId);
+                    scope.TenantId, pathId, snapshotId, hopsForPersist, graph.ResourcesByArmId);
 
             SecurityEvidencePathRecord header = new()
             {
@@ -131,28 +145,48 @@ public sealed class PrivilegePathEngine(
             SecurityEvidencePathInsertResult insertResult = insertResults[index];
             byte[] canonicalHash = SecurityEvidencePathCanonicalHash.ComputeSha256(pathWrites[index].Hops);
 
-            PrivilegePathSeverityResult severity = PrivilegePathSeverityTable.Resolve(
-                candidate.EffectiveRoleName,
-                candidate.HasInsufficientEvidenceHop,
-                candidate.ScopeTaggedProduction);
+            Dictionary<string, string?> metadata = new()
+            {
+                ["pathKind"] = PathKind.Privilege.ToString(),
+                ["hopCount"] = pathWrites[index].Hops.Count.ToString(),
+                ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
+            };
 
             string? publisherReview = EventGridPublisherPrivilegeReview.Evaluate(candidate);
+            metadata["eventGridPublisherReview"] = publisherReview;
+
+            AiAgentExposureFindingProjector.ApplyToPrivilegePath(metadata, candidate, snapshot);
+            AiDeclaredInfluenceFindingProjector.ApplyToPrivilegePath(
+                metadata,
+                candidate,
+                snapshot,
+                declaredInfluenceBindings);
+
+            bool retrievalIndexAclInsufficient = metadata.ContainsKey(
+                SecureNowArchitectConstants.AiRetrievalStoreIndexAclInsufficientMetadataKey);
+
+            PrivilegePathSeverityResult severity = PrivilegePathSeverityTable.Resolve(
+                candidate.EffectiveRoleName,
+                candidate.HasInsufficientEvidenceHop || retrievalIndexAclInsufficient,
+                candidate.ScopeTaggedProduction);
+
             string description = PrivilegePathNarrative.BuildDescription(candidate);
 
             if (publisherReview is not null)
                 description += " " + EventGridPublisherPrivilegeReview.Describe(publisherReview);
 
-            Dictionary<string, string?> metadata = new()
-            {
-                ["pathKind"] = PathKind.Privilege.ToString(),
-                ["hopCount"] = candidate.Hops.Count.ToString(),
-                ["identityEvidenceIncomplete"] = identityCoverageIncomplete ? "true" : "false",
-                ["eventGridPublisherReview"] = publisherReview,
-            };
+            description = AiRetrievalStoreWriteExposureNarrative.AugmentDescription(
+                description,
+                metadata,
+                candidate,
+                snapshot);
 
-            AiAgentExposureFindingProjector.ApplyToPrivilegePath(metadata, candidate, snapshot);
+            description = AiDeclaredInfluenceExposureNarrative.AugmentDescription(description, metadata);
 
             string title = PrivilegePathNarrative.BuildTitle(candidate);
+            title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata);
+            title = AiRetrievalStoreWriteExposureNarrative.AugmentTitle(title, metadata);
+            title = AiDeclaredInfluenceExposureNarrative.AugmentTitle(title, metadata);
 
             ingestItems.Add(new OperationalSecurityFindingIngestItem
             {
@@ -166,7 +200,7 @@ public sealed class PrivilegePathEngine(
                 SubscriptionOrAccountId = snapshot.Header.SubscriptionId,
                 ControlId = SecureNowArchitectConstants.PrivilegePathControlId,
                 ControlFramework = SecureNowArchitectConstants.SourceSystem,
-                Title = AiAgentExposureFindingProjector.AugmentTitleWhenAiExposure(title, metadata),
+                Title = title,
                 Description = description,
                 Severity = severity.Severity,
                 BusinessCriticality = severity.BusinessCriticality,

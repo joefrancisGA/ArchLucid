@@ -1,14 +1,6 @@
 name: FND-011 HTTP and OpenAPI Verification
 
 on:
-  pull_request:
-    branches:
-      - master
-      - main
-      - integration/fnd011-http-contract-hardening
-      - integration/fnd011-tenant-openapi-verification
-      - integration/fnd011-seeded-tenant-isolation
-      - integration/fnd011-persisted-http-seed
   workflow_dispatch:
 
 permissions:

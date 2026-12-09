@@ -100,6 +100,7 @@ internal static class PrivilegePathMaterializer
             GraphEdgeTypes.CanGrantRole => GraphEdgeInferenceSources.InventoryGrantRole,
             GraphEdgeTypes.CanReach => GraphEdgeInferenceSources.InventoryPeReachableTarget,
             GraphEdgeTypes.MemberOf => GraphEdgeInferenceSources.InventoryEntraGroupMembership,
+            GraphEdgeTypes.InfluencedBy => GraphEdgeInferenceSources.HumanDeclaredInfluenceAssertion,
             "unknown-role-actions" => GraphEdgeInferenceSources.InventoryRbacAssignment,
             _ => SecureNowArchitectConstants.SourceSystem,
         };

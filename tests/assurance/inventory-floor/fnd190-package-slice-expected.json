@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd190-package-slice-adf-external-and-movement",
+  "description": "Minimal extractor ZIP with ADF linked services, datasets, and pipeline flows must materialize external sources and movement edges that surface data-flow floor gap captions when unpainted.",
+  "packageCompanions": [
+    "resources.json",
+    "adf-linked-services.json",
+    "adf-datasets.json",
+    "adf-pipeline-flows.json"
+  ],
+  "expectAdfExternalSourceCountAtLeast": 1,
+  "expectRelationshipTypes": [
+    "adfReadsFrom",
+    "adfWritesTo"
+  ],
+  "expectDataFlowCaptionPrefix": "Insufficient evidence"
+}

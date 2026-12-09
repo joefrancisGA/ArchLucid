@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "family": "storage",
+  "entries": [
+    {
+      "resourceType": "Microsoft.Storage/storageAccounts",
+      "promisedKeys": [
+        "isHnsEnabled",
+        "minimumTlsVersion",
+        "allowBlobPublicAccess",
+        "networkAcls.defaultAction",
+        "networkAcls.bypass",
+        "privateEndpointConnections"
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ import { PolicyPackDetailLoadingSkeleton } from "./PolicyPackDetailLoadingSkelet
 import { PolicyPackDetailNextPackFooterClient } from "./PolicyPackDetailNextPackFooterClient";
 import { PolicyPackGenericDetail } from "./PolicyPackGenericDetail";
 import { PolicyPackDetailNotFound } from "./PolicyPackDetailNotFound";
+import { AgenticAiMcpPolicyPackDetail } from "./AgenticAiMcpPolicyPackDetail";
 import { ResponsibleAiPolicyPackDetail } from "./ResponsibleAiPolicyPackDetail";
 
 type PolicyPackDetailClientProps = {
@@ -134,7 +135,7 @@ export function PolicyPackDetailClient(props: PolicyPackDetailClientProps): Reac
     () => [...(detailQuery.data?.workspaceSelection ?? [])],
     [detailQuery.data?.workspaceSelection],
   );
-  const kind = resolvePolicyPackDetailKind(policyPackId, packRecord);
+  const kind = resolvePolicyPackDetailKind(policyPackId, packRecord, packContent);
   const { isEnabled, isGloballyActive } = resolveWorkspaceEnablement(policyPackId, workspaceSelection);
 
   const wrapDetail = (node: ReactElement): ReactElement => (
@@ -163,6 +164,21 @@ export function PolicyPackDetailClient(props: PolicyPackDetailClientProps): Reac
         packContent={packContent}
         isEnabled={isEnabled}
         isGloballyActive={isGloballyActive}
+        packsHubHref={packsHubHref}
+        findingsHref={findingsHref}
+      />,
+    );
+  }
+
+  if (kind === "agentic-ai-mcp") {
+    return wrapDetail(
+      <AgenticAiMcpPolicyPackDetail
+        policyPackId={policyPackId}
+        packRecord={packRecord}
+        packContent={packContent}
+        isEnabled={isEnabled}
+        isGloballyActive={isGloballyActive}
+        scopedReviewId={scopedReviewId}
         packsHubHref={packsHubHref}
         findingsHref={findingsHref}
       />,

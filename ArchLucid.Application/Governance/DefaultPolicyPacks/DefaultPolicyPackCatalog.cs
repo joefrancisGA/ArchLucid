@@ -10,6 +10,13 @@ public static class DefaultPolicyPackCatalog
     /// <summary>Matches <c>pack.displayName</c> in <see cref="DefaultPolicyPackTemplates.AiGovernanceResponsibleAiV1Json" />.</summary>
     public const string AiGovernanceDisplayName = "AI Governance / Responsible AI";
 
+    /// <summary>Matches <c>pack.displayName</c> in bundled <c>agentic-ai-mcp.json</c> (AI-06).</summary>
+    public const string AgenticAiMcpDisplayName = "Agentic AI & Tool-Use Governance";
+
+    /// <summary>Matches bundled agentic AI pack description themes.</summary>
+    public const string AgenticAiMcpDescription =
+        "Architecture-review posture for agentic AI systems (tool use, MCP, authority bounds, gates, audit, blast containment). Not safety certification of autonomous AI agents.";
+
     /// <summary>Matches <c>pack.description</c> for the AI governance template.</summary>
     public const string AiGovernanceDescription =
         "Starter baseline for AI/ML asset governance — model inventory, data handling, human oversight, and risk classification. Maps to NIST AI RMF v1.0 themes and EU AI Act high-risk categories. Not a compliance certification.";
@@ -91,6 +98,7 @@ public static class DefaultPolicyPackCatalog
             OperationalExcellenceDisplayName,
             SustainabilityAndResourceEfficiencyDisplayName,
             AiGovernanceDisplayName,
+            AgenticAiMcpDisplayName,
             ZeroTrustArchitectureDisplayName,
         };
 

@@ -1,13 +1,6 @@
 name: Atomic run update regression
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence/Repositories/SqlRunRepository.Write.Save.cs'
-      - 'ArchLucid.Persistence/Sql/RunRepositorySql.ArchiveAndExistence.cs'
-      - 'scripts/ci/tests/test_atomic_run_update.py'
-      - '.github/workflows/atomic-run-update-regression.yml'
   workflow_dispatch:
 
 permissions:

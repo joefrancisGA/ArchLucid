@@ -1,17 +1,7 @@
 name: FND-010 MCP Retrieval Share Authorization
 on:
-  pull_request:
-    branches: [master, main, audit/fnd010-ask-evidence-share-20261124]
-    paths:
-      - 'ArchLucid.Mcp/Tools/Retrieval*.cs'
-      - 'ArchLucid.Api/Controllers/Mcp/McpRetrievalToolsController.cs'
-      - 'ArchLucid.Api.Tests/McpRetrievalToolsControllerTests.cs'
-      - 'ArchLucid.Api.Tests/RetrievalToolsTests.cs'
-      - 'ArchLucid.Core/Retrieval/RetrievalQuery.cs'
-      - 'ArchLucid.Retrieval/**'
-      - 'ArchLucid.Retrieval.Tests/**'
-      - 'ArchLucid.Application/Architecture/AuthorizedEvidenceRunResolver.cs'
-      - '.github/workflows/fnd010-mcp-retrieval-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

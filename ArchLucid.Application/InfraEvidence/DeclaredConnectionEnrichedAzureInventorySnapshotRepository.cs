@@ -192,4 +192,10 @@ public sealed class DeclaredConnectionEnrichedAzureInventorySnapshotRepository(
             IReadOnlyList<Guid> cloudResourceIds,
             CancellationToken cancellationToken = default) =>
         inner.ListResourcesAndPropertiesByCloudResourceIdsAsync(scope, snapshotId, cloudResourceIds, cancellationToken);
+
+    public Task<IReadOnlyList<AzureAiWorkloadIdentityBindingRecord>> ListMaterializedAiWorkloadIdentityBindingsAsync(
+        ScopeContext scope,
+        Guid snapshotId,
+        CancellationToken cancellationToken = default) =>
+        inner.ListMaterializedAiWorkloadIdentityBindingsAsync(scope, snapshotId, cancellationToken);
 }

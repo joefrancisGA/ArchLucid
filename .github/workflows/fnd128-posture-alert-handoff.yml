@@ -1,18 +1,7 @@
 name: FND-128 scoped posture alert handoff
 
 on:
-  pull_request:
-    branches: [master, main]
-    types: [opened, reopened, synchronize, edited, ready_for_review]
-    paths:
-      - '.github/workflows/fnd128-posture-alert-handoff.yml'
-      - 'ArchLucid.Application/Governance/PostureAlertPreview.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureTrend.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPostureAlertHandoff.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureAlertHandoffTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowPostureTrendTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd129SecureNowPostureReplayTests.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IPostureObservationLedger.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

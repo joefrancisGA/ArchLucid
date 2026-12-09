@@ -99,6 +99,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
         HostedAzureExtractorGuidValidator.RequireAzureGuid(nameof(subscriptionId), subscriptionId);
 
         List<HostedAzureArmResourceRecord> resources = [];
+        Dictionary<string, string> listDocumentsByResourceId = new(StringComparer.OrdinalIgnoreCase);
         string trimmedSubscriptionId = subscriptionId.Trim();
         string listingRelativePath = $"subscriptions/{trimmedSubscriptionId}/resources";
         string? nextLink =
@@ -129,7 +130,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
             using HttpResponseMessage response =
                 await _httpClient.SendAsync(request, cancellationToken).ConfigureAwait(false);
 
-            if (ShouldBreakForPaginationHttpFailure(response, requestCount - 1))
+            if (ShouldBreakForPaginationHttpFailure(response, resources.Count))
             {
                 partialCollection = true;
                 break;
@@ -138,7 +139,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
             await using Stream stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
 
             using JsonDocument? document =
-                await TryParseArmPaginationPageAsync(stream, requestCount - 1, cancellationToken).ConfigureAwait(false);
+                await TryParseArmPaginationPageAsync(stream, resources.Count, cancellationToken).ConfigureAwait(false);
 
             if (document is null)
             {
@@ -168,6 +169,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
                     if (mapped is not null)
                     {
                         resources.Add(mapped);
+                        listDocumentsByResourceId[mapped.ResourceId] = item.GetRawText();
                         continue;
                     }
 
@@ -209,7 +211,7 @@ public sealed partial class GetOnlyHostedAzureArmReadClient(
                 trimmedSubscriptionId);
         }
 
-        return new HostedAzureArmResourceCollection(resources, partialCollection);
+        return new HostedAzureArmResourceCollection(resources, partialCollection, listDocumentsByResourceId);
     }
 
     public async Task<IReadOnlyList<HostedAzureArmRoleAssignmentRecord>> ListSubscriptionRoleAssignmentsAsync(

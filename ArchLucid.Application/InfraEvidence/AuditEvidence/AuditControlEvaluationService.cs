@@ -1,3 +1,4 @@
+using ArchLucid.Application.Governance;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -12,7 +13,9 @@ public sealed class AuditControlEvaluationService(
     IAuditEvidenceSelectorRegistry selectorRegistry,
     IAuditControlEvaluationRepository evaluationRepository,
     IAuditEvidenceSnapshotRepository auditEvidenceSnapshotRepository,
-    ILogger<AuditControlEvaluationService> logger) : IAuditControlEvaluationService
+    ILogger<AuditControlEvaluationService> logger,
+    ConditionalRiskAcceptanceAuditControlEvaluationRevalidationNotifier? conditionalRiskAcceptanceRevalidation = null)
+    : IAuditControlEvaluationService
 {
     public const string StaleEvidenceInsufficientLabel =
         "INSUFFICIENT EVIDENCE: stale or expired evidence cannot be used for current assessment evaluation.";
@@ -89,6 +92,8 @@ public sealed class AuditControlEvaluationService(
                         EvidenceItems = [],
                     },
                     cancellationToken);
+
+                await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, frameworkId, controlId, cancellationToken);
 
                 return new AuditControlEvaluationResult
                 {
@@ -209,6 +214,8 @@ public sealed class AuditControlEvaluationService(
             },
             cancellationToken);
 
+        await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, frameworkId, controlId, cancellationToken);
+
         return new AuditControlEvaluationResult
         {
             Succeeded = true,
@@ -216,6 +223,41 @@ public sealed class AuditControlEvaluationService(
             EvidenceItems = build.EvidenceItems,
         };
     }
+
+    private Task NotifyConditionalRiskAcceptanceRevalidationAsync(
+        ScopeContext scope,
+        Guid frameworkId,
+        Guid controlId,
+        CancellationToken cancellationToken) =>
+        conditionalRiskAcceptanceRevalidation is null
+            ? Task.CompletedTask
+            : conditionalRiskAcceptanceRevalidation.NotifyAfterPersistedEvaluationAsync(
+                scope,
+                frameworkId,
+                controlId,
+                cancellationToken);
+
+    private async Task PersistInventorySnapshotEvaluationAsync(
+        ScopeContext scope,
+        Guid frameworkId,
+        Guid controlId,
+        AuditControlEvaluationPersistRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (HasCompleteProjectScope(scope))
+        {
+            await evaluationRepository.InsertInScopeAsync(scope.ToProjectScopeKey(), request, cancellationToken);
+            await NotifyConditionalRiskAcceptanceRevalidationAsync(scope, frameworkId, controlId, cancellationToken);
+            return;
+        }
+
+        await evaluationRepository.InsertAsync(request, cancellationToken);
+    }
+
+    private static bool HasCompleteProjectScope(ScopeContext scope) =>
+        scope.TenantId != Guid.Empty
+        && scope.WorkspaceId != Guid.Empty
+        && scope.ProjectId != Guid.Empty;
 
     private List<AuditEvidenceRequirementSelectionRecord> SelectEvidence(
         AzureInventorySnapshotDetailReadModel snapshot,
@@ -324,13 +366,13 @@ public sealed class AuditControlEvaluationService(
                 createdUtc,
                 inventoryCaptureComplete: IsRequiredEvidenceComplete(snapshot, requirements));
 
-            await evaluationRepository.InsertAsync(
-                new AuditControlEvaluationPersistRequest
-                {
-                    Evaluation = build.Evaluation,
-                    EvidenceItems = build.EvidenceItems,
-                },
-                cancellationToken);
+            AuditControlEvaluationPersistRequest persistRequest = new()
+            {
+                Evaluation = build.Evaluation,
+                EvidenceItems = build.EvidenceItems,
+            };
+
+            await PersistInventorySnapshotEvaluationAsync(scope, frameworkId, controlId, persistRequest, cancellationToken);
 
             return new AuditControlEvaluationResult
             {

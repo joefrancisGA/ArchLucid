@@ -38,8 +38,6 @@ type Props = {
 const METRIC_OPTIONS: readonly { readonly id: AiUsageDailyMetric; readonly label: string }[] = [
   { id: "cost", label: "Cost" },
   { id: "tokens", label: "Tokens" },
-  { id: "operations", label: "AI operations" },
-  { id: "requests", label: "Requests" },
 ];
 
 function formatBucketLabel(isoUtc: string): string {

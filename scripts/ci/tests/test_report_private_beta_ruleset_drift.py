@@ -17,11 +17,15 @@ if str(CI_ROOT) not in sys.path:
 import report_private_beta_ruleset_drift as sut
 
 
-def _ruleset(*, branch: str = "refs/heads/RC35", contexts: tuple[str, ...] = ("beta",)) -> dict[str, object]:
+def _ruleset(
+    *,
+    branches: tuple[str, ...] = ("refs/heads/master", "refs/heads/main"),
+    contexts: tuple[str, ...] = ("beta",),
+) -> dict[str, object]:
     return {
         "enforcement": "active",
         "target": "branch",
-        "conditions": {"ref_name": {"include": [branch]}},
+        "conditions": {"ref_name": {"include": list(branches)}},
         "rules": [
             {
                 "parameters": {
@@ -42,12 +46,12 @@ class TestPrivateBetaRulesetDrift(unittest.TestCase):
     def test_missing_context_and_branch_are_reported(self) -> None:
         result = sut.compare_rulesets(
             _ruleset(contexts=("beta", "corset")),
-            _ruleset(branch="refs/heads/master", contexts=("beta",)),
+            _ruleset(branches=("refs/heads/master",), contexts=("beta",)),
         )
 
         self.assertEqual(result["disposition"], "HOLD")
         self.assertIn("live ruleset is missing required context: corset", result["issues"])
-        self.assertIn("live ruleset is missing protected branch: refs/heads/RC35", result["issues"])
+        self.assertIn("live ruleset is missing protected branch: refs/heads/main", result["issues"])
 
     def test_unexpected_protected_branch_is_reported(self) -> None:
         repo = _ruleset()
@@ -63,8 +67,8 @@ class TestPrivateBetaRulesetDrift(unittest.TestCase):
         self.assertEqual(result["disposition"], "HOLD")
         self.assertTrue(any("no required status checks" in issue for issue in result["issues"]))
 
-    def test_committed_ruleset_without_rc35_is_not_considered_healthy(self) -> None:
-        repo = _ruleset(branch="refs/heads/master")
+    def test_committed_ruleset_without_main_is_not_considered_healthy(self) -> None:
+        repo = _ruleset(branches=("refs/heads/master",))
         result = sut.compare_rulesets(repo, repo)
         self.assertEqual(result["disposition"], "HOLD")
 

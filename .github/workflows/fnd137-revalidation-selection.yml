@@ -1,0 +1,39 @@
+name: FND-137 revalidation selection
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd137-revalidation-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  revalidation-selection:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Run FND-137 scoped unit tests
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~ConditionalRiskAcceptance|FullyQualifiedName~RiskExceptionConditionalApprovalRecordedPublisher'
+          --results-directory "$RUNNER_TEMP/fnd137" --logger 'trx;LogFileName=revalidation-selection.trx'
+      - name: Run FND-140 harness contract unit tests
+        run: python3 -m unittest scripts.ci.tests.test_evaluate_conditional_risk_acceptance -v
+      - name: Run FND-137 slice artifact smoke
+        run: python3 -m unittest scripts.tests.test_fnd137_slice_smoke scripts.tests.test_fnd137_closeout_doc_smoke scripts.tests.test_fnd137_active_backlog_smoke scripts.tests.test_fnd137_composition_smoke scripts.tests.test_fnd140_closeout_doc_smoke -v
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fnd137-revalidation-selection-trx
+          path: ${{ runner.temp }}/fnd137/revalidation-selection.trx
+          if-no-files-found: ignore
