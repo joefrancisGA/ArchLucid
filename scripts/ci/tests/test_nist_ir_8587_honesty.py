@@ -51,6 +51,7 @@ class NistIr8587HonestyTests(unittest.TestCase):
         self.assertIn("TRIAL_AUTH.md", crosswalk_text)
 
     def test_h2_index_links_nist_ir_8587_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file())
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("NIST_IR_8587_RESPONSE_PLAN.md", h2_text)
         self.assertIn("nist-ir-8587-token-protection-pin.json", h2_text)
