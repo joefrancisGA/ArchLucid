@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 92 | Aspects-findings-registers-bundle | *(pending push)* | `cursor/test-aspects-findings-registers-bundle-deser-577a` |
+| 92 | Aspects-findings-registers-bundle | #10528 | `cursor/test-aspects-findings-registers-bundle-deser-577a` |
 | 91 | Aspects-adr-entry | #10517 | `cursor/test-aspects-adr-entry-deser-577a` |
 | 90 | Aspects-posture-read-model | #10496 | `cursor/test-aspects-posture-read-model-deser-577a` |
 | 89 | Aspects-simulate-bulk-summary | #10491 | `cursor/test-aspects-simulate-bulk-summary-deser-577a` |
