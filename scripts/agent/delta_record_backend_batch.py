@@ -16,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from aspects_commands import record_lane_review  # noqa: E402
-from aspects_review_evidence import parse_spans, read_records, git_blob_text  # noqa: E402
+from aspects_review_evidence import git_blob_text, parse_spans, read_records, split_source_lines  # noqa: E402
 
 
 def covered_systematic_lines(ledger: list[dict], path: str, blob: str) -> set[int]:
@@ -89,10 +89,7 @@ def remaining_nonblank_span_strings(
     blob: str,
     ledger: list[dict],
 ) -> list[str]:
-    source = git_blob_text(repo, f"{baseline}:{path}").split("\n")
-
-    if source and not source[-1]:
-        source.pop()
+    source = split_source_lines(git_blob_text(repo, f"{baseline}:{path}"))
 
     covered = covered_systematic_lines(ledger, path, blob)
 
