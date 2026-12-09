@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CommitRunButton } from "@/components/CommitRunButton";
 import { CopyIdButton } from "@/components/CopyIdButton";
@@ -13,7 +13,10 @@ import {
 } from "@/components/operator/OperatorShellMessage";
 import { WorkspaceAiAvailabilityPanel } from "@/components/reviews/WorkspaceAiAvailabilityPanel";
 import { Button } from "@/components/ui/button";
+import { usePilotRunDeltasQuery } from "@/hooks/use-pilot-run-deltas-query";
 import type { SessionAiReadinessState } from "@/hooks/use-session-ai-readiness";
+import type { DecisionSnapshotProofGateLoadState } from "@/lib/run-detail-workspace-derive/decision-snapshot-governance-honesty";
+import { resolveReviewPackageSharingLine } from "@/lib/runs/review-package-sponsor-sharing-honesty";
 import type { ReviewSubmittedIntakeRecap } from "@/lib/derive-review-submitted-intake-recap";
 import { DESIGN_TOKENS, OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { resolveProbeAwareRecoverySteps } from "@/lib/resolve-probe-aware-recovery-steps";
@@ -425,6 +428,26 @@ export function ReviewPackageDoThisNextStrip(
   const buttonVariant = next.buttonVariant ?? "primary";
   const blockRerun = next.kind === "rerun-review" && sessionAiReadiness.blocksExecute;
   const reRunInFlight = useReviewPipelineReRunInFlight(runId);
+  const pilotDeltasQuery = usePilotRunDeltasQuery(runId, { enabled: hasGoldenManifest });
+  const proofGateLoadState: DecisionSnapshotProofGateLoadState = useMemo(() => {
+    if (!hasGoldenManifest) {
+      return "loaded";
+    }
+
+    if (pilotDeltasQuery.isPending) {
+      return "pending";
+    }
+
+    if (pilotDeltasQuery.isError) {
+      return "unavailable";
+    }
+
+    return "loaded";
+  }, [hasGoldenManifest, pilotDeltasQuery.isError, pilotDeltasQuery.isPending]);
+  const sharingLine = resolveReviewPackageSharingLine({
+    commitBlockedReason,
+    proofGateLoadState,
+  });
   const suppressStaleFailureRecovery =
     reRunInFlight && next.failureRecovery !== null && next.failureRecovery !== undefined;
   const failureRecordedAtLabel = formatReviewFailureRecordedAtLabel(failureRecordedAtUtc);
@@ -654,13 +677,11 @@ export function ReviewPackageDoThisNextStrip(
               : reviewTitle}
             . Finalized architecture package.
           </p>
-          <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
-            <span className="font-semibold">Sharing:</span>{" "}
-            {commitBlockedReason === undefined
-              ? "Share block status was not stored."
-              : commitBlockedReason === null || commitBlockedReason.trim().length === 0
-                ? "Nothing on this package blocks sharing."
-                : commitBlockedReason.trim()}
+          <p
+            className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}
+            data-testid="review-package-sponsor-sharing-line"
+          >
+            <span className="font-semibold">Sharing:</span> {sharingLine}
           </p>
           <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}>
             <span className="font-semibold">Send:</span> {next.actionLabel}

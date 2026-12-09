@@ -49,10 +49,18 @@ describe("RunDetailFindingsDenseTable", () => {
   });
 
   it("labels an empty findings list (P-17)", () => {
-    render(<RunDetailFindingsDenseTable runId="run-1" findings={[]} />);
+    render(<RunDetailFindingsDenseTable runId="run-1" findings={[]} storedFindingsCount={0} />);
 
     expect(screen.getByTestId("run-detail-findings-dense-table-empty")).toHaveTextContent(
       "No findings were stored on this review record.",
+    );
+  });
+
+  it("explains filter-empty when stored findings exist but none are visible", () => {
+    render(<RunDetailFindingsDenseTable runId="run-1" findings={[]} storedFindingsCount={3} />);
+
+    expect(screen.getByTestId("run-detail-findings-dense-table-empty")).toHaveTextContent(
+      "No findings match the current filters",
     );
   });
 
