@@ -120,8 +120,11 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
         self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
 
     def test_h2_index_and_path_ranking_link_anthropic_slice(self) -> None:
-        self.assertTrue(H2_INDEX.is_file())
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", h2_text)
+        self.assertNotIn("=======", h2_text)
+        self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("anthropic-misuse-sept2026-theme-pin.json", h2_text)
         self.assertTrue(PATH_RANKING.is_file())
