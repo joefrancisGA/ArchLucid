@@ -14,6 +14,9 @@ TRUNCATION_CASES = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd194-li
 TRUNCATION_HEURISTICS = (
     ROOT / "ArchLucid.Integrations.AzureExtractor" / "HostedAzureArmListDocumentTypeTruncationHeuristics.cs"
 )
+PACKAGE_SIZE_ORACLE = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd194-package-byte-size-oracle-case.json"
+GOLDEN_ZIP_ORACLE = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd194-golden-forensic-zip-roundtrip-case.json"
+PACKAGE_GUARDRAILS = ROOT / "ArchLucid.Core/AzureExtractor/HostedAzureExtractorPackageSizeGuardrails.cs"
 
 
 class Fnd194ForensicReaderGetBudgetSmokeTests(unittest.TestCase):
@@ -48,6 +51,18 @@ class Fnd194ForensicReaderGetBudgetSmokeTests(unittest.TestCase):
         self.assertTrue(TRUNCATION_HEURISTICS.is_file())
         heuristics_text = TRUNCATION_HEURISTICS.read_text(encoding="utf-8")
         self.assertIn("RouteTableListPayloadLooksTruncated", heuristics_text)
+
+    def test_package_byte_size_and_golden_zip_oracles_exist(self) -> None:
+        self.assertTrue(PACKAGE_SIZE_ORACLE.is_file())
+        package_case = json.loads(PACKAGE_SIZE_ORACLE.read_text(encoding="utf-8"))
+        self.assertEqual(package_case.get("largePackageWarningBytes"), 48 * 1024 * 1024)
+
+        guardrails_text = PACKAGE_GUARDRAILS.read_text(encoding="utf-8")
+        self.assertIn("48 * 1024 * 1024", guardrails_text)
+
+        self.assertTrue(GOLDEN_ZIP_ORACLE.is_file())
+        golden = json.loads(GOLDEN_ZIP_ORACLE.read_text(encoding="utf-8"))
+        self.assertIn("arm-resource-documents.json", golden.get("expectZipEntries", []))
 
 
 if __name__ == "__main__":
