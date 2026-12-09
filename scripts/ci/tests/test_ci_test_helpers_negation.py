@@ -11,7 +11,7 @@ try:
         first_non_negated_pattern_match,
         is_negated_false_claim_before_match,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         HONESTY_FALSE_CLAIM_LOOKBACK_CHARS,
         first_non_negated_pattern_match,
@@ -38,6 +38,12 @@ class CiTestHelpersNegationTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "_Do not_ `claim` BOD 26-04 compliant.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "No. BOD 26-04 compliant without assessor evidence.",
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )

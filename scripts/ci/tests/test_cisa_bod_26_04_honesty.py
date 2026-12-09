@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -27,10 +27,10 @@ H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 PATH_RANKING = REPO_ROOT / "docs/library/SECURENOW_PATH_RANKING.md"
 REMEDIATION = REPO_ROOT / "docs/library/REMEDIATION_PRIORITIZATION_AND_WAVES.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
 FALSE_BOD_COMPLIANCE_RE = re.compile(
     rf"\b(?:BOD[\s-]*26[\s-]*04|CISA){_FALSE_CLAIM_SEPARATOR}"
-    r"(?:aligned|certified|certification|compliant|validated|implements)\b",
+    r"(?:aligned|certification|certified|compliance|compliant|validated|implements)\b",
     re.IGNORECASE,
 )
 FALSE_BOD_CLAIM_FIRST_RE = re.compile(
@@ -83,7 +83,7 @@ def _first_false_bod_claim(text: str) -> re.Match[str] | None:
 class CisaBod2604HonestyTests(unittest.TestCase):
     def test_false_bod_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
-            _first_false_bod_claim("This is not a BOD 26-04 conformity assessment."),
+            _first_false_bod_claim("We are not BOD 26-04 compliant for this tenant."),
         )
         self.assertIsNone(_first_false_bod_claim("Not certified with CISA BOD 26-04"))
         self.assertIsNone(
