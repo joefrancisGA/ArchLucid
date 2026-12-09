@@ -31,7 +31,7 @@ public sealed class ApiKeyMaterialMaskerTests
     }
 
     [Fact]
-    public void MaskSegment_returns_bullets_only_when_segment_is_too_short_to_reveal_suffix()
+    public void MaskSegment_returns_asterisks_only_when_segment_is_too_short_to_reveal_suffix()
     {
         ApiKeyMaterialMasker.MaskSegment("short").Should().Be("****");
     }
