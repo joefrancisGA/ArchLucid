@@ -34,12 +34,18 @@ public sealed class InfraEvidenceDiagramParserRegistrationTests
             [typeof(MermaidDiagramSourceParser), typeof(ArchLucidDiagramJsonParser), typeof(DrawIoXmlDiagramSourceParser),
                 typeof(VsdxDiagramSourceParser), typeof(SvgDiagramSourceParser)],
             provider.GetServices<IDiagramSourceParser>().Select(parser => parser.GetType()));
+        Assert.Single(provider.GetServices<SimulatorVisionDiagramInterpreter>());
         StructuredDiagramParseRouter router = Assert.Single(provider.GetServices<StructuredDiagramParseRouter>());
         DiagramParseResult result = router.Parse(new DiagramSourceReference
         {
             Name = "fixture",
             Format = "mermaid",
-            Content = "flowchart LR\n  api[API] --> sql[SQL]",
+            Content = """
+                flowchart LR
+                  api["API"]
+                  sql["SQL"]
+                  api --> sql
+                """,
         });
 
         Assert.Empty(result.Warnings);

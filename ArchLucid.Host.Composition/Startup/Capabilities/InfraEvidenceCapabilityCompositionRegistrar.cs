@@ -50,5 +50,6 @@ public static partial class ServiceCollectionExtensions
         services.AddSingleton<IDiagramSourceParser, VsdxDiagramSourceParser>();
         services.AddSingleton<IDiagramSourceParser, SvgDiagramSourceParser>();
         services.AddSingleton<StructuredDiagramParseRouter>();
+        services.AddSingleton<SimulatorVisionDiagramInterpreter>();
     }
 }

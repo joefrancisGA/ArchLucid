@@ -2,7 +2,6 @@
 
 using ArchLucid.ContextIngestion.Canonicalization;
 using ArchLucid.ContextIngestion.Connectors;
-using ArchLucid.ContextIngestion.Diagram;
 using ArchLucid.ContextIngestion.ConnectorStages;
 using ArchLucid.ContextIngestion.Contracts;
 using ArchLucid.ContextIngestion.Delta;
@@ -66,8 +65,6 @@ internal static class ContextIngestionCompositionRegistrar
         services.AddSingleton<IInfrastructureDeclarationParser, AppSettingsJsonInfrastructureDeclarationParser>();
         services.AddSingleton<IInfrastructureDeclarationParser, DotenvInfrastructureDeclarationParser>();
         services.AddSingleton<IInfrastructureDeclarationParser, ComposeEnvInfrastructureDeclarationParser>();
-
-        services.AddSingleton<SimulatorVisionDiagramInterpreter>();
 
         // Typed connector stages (Phase 1 — composable extract + normalize; connectors remain IContextConnector facades).
         services.AddSingleton<IConnectorInput<StaticRequestPayload>, StaticRequestPayloadExtractor>();
