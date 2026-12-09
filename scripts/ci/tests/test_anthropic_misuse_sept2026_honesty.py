@@ -34,8 +34,10 @@ FALSE_ANTHROPIC_CLAIM_RE = re.compile(
     r"(?:aligned|certified|certification|compliant|approved|endorsed|validated|partner)\b",
     re.IGNORECASE,
 )
+_MISUSE_ACTION_VERB = r"(?:detect(?:s|ed|ing)?|disrupt(?:s|ed|ing)?|prevent(?:s|ed|ing)?)"
 FALSE_MISUSE_DETECTION_RE = re.compile(
-    r"\b(?:ArchLucid|SecureNow)\s+(?:detects|disrupts|prevents)\s+(?:AI\s+)?misuse\b",
+    rf"\b(?:ArchLucid|SecureNow)\s+"
+    rf"(?:{_MISUSE_ACTION_VERB}\s+(?:AI\s+)?misuse|(?:provides?\s+)?misuse\s+detection)\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -78,6 +80,26 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
     def test_false_anthropic_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match("Anthropic validated our safety program", FALSE_ANTHROPIC_CLAIM_RE)
+        )
+
+    def test_false_misuse_detection_scan_covers_verb_and_noun_phrases(self) -> None:
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim ArchLucid detects AI misuse on hosted tenants.",
+                FALSE_MISUSE_DETECTION_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "ArchLucid detected AI misuse during the pilot.",
+                FALSE_MISUSE_DETECTION_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "SecureNow provides misuse detection for enterprise buyers.",
+                FALSE_MISUSE_DETECTION_RE,
+            )
         )
 
     def test_theme_pin_lists_five_misuse_report_themes(self) -> None:

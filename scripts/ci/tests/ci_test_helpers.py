@@ -53,6 +53,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
+    normalized = normalized.replace('"', " ").replace("\u201c", " ").replace("\u201d", " ")
     for quote in ('"', "\u201c", "\u201d"):
         normalized = normalized.replace(quote, " ")
     normalized = normalized.replace("\u2019", "'").replace("\u2018", "'")
