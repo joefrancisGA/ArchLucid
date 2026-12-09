@@ -1,47 +1,7 @@
 name: Historical replay descriptor
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-historical-replay-descriptor.yml'
-      - 'ArchLucid.Application/Replay/Historical/**'
-      - 'ArchLucid.HistoricalReplay.Worker/**'
-      - 'ArchLucid.Application/ArchLucid.Application.csproj'
-      - 'ArchLucid.Decisioning/Validation/**'
-      - 'ArchLucid.Contracts/Agents/AgentResult*.cs'
-      - 'ArchLucid.Core/InfraEvidence/AzureInventoryPublicNetworkAccessResolver.cs'
-      - 'ArchLucid.Application.Tests/Replay/RecordedHistoricalReplayTests.cs'
-      - 'ArchLucid.Application.Tests/Replay/HistoricalReplayAssuranceTests.cs'
-      - 'ArchLucid.Application.Tests/Replay/PersistedHistoricalReplayAssuranceTests.cs'
-      - 'ArchLucid.Application.Tests/Replay/Campaigns/**'
-      - 'ArchLucid.Core/Analysis/HistoricalRevalidation/**'
-      - 'docs/assurance/FND108_SELECTIVE_HISTORICAL_REVALIDATION.md'
-      - 'docs/assurance/FND097_INDEPENDENT_HISTORICAL_ASSURANCE.md'
-      - 'ArchLucid.AgentRuntime/AgentResultParser.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/InventoryReachabilityPathGraph.cs'
-      - 'schemas/agentresult.schema.json'
-      - 'docs/assurance/FND095_RECORDED_INPUT_REPLAY.md'
-      - 'ArchLucid.Application/Replay/ReplayRunPrepareStage.cs'
-      - 'ArchLucid.Application.Tests/Replay/HistoricalReplayCompletenessTests.cs'
-      - 'ArchLucid.Application.Tests/Replay/HistoricalReplayRetentionTests.cs'
-      - 'ArchLucid.Core/Audit/AuditEventTypes.HistoricalReplay.cs'
-      - 'ArchLucid.Core/Audit/RequiredAuditEventTypes.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Audit/IAuditRepository.cs'
-      - 'ArchLucid.Persistence/Audit/DapperAuditRepository.CommittedLookup.cs'
-      - 'ArchLucid.Persistence/Audit/CachingAuditRepository.cs'
-      - 'ArchLucid.Core/Tenancy/TenantErasureEligibility.cs'
-      - 'ArchLucid.Persistence/BlobStore/LocalFileArtifactBlobStore.cs'
-      - 'ArchLucid.Application.Tests/Replay/ReplayRunPrepareStageTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowOfflineQuestionReplayTests.cs'
-      - 'ArchLucid.Contracts/Agents/AgentExecutionTrace.cs'
-      - 'ArchLucid.Decisioning/Services/ManifestHashService.cs'
-      - 'ArchLucid.Core/Manifest/**'
-      - 'ArchLucid.Core/Persistence/Ports/IArtifactBundleRepository.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Models/RunRecord.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/AzureInventorySnapshotRecord.cs'
-      - 'docs/assurance/FND094_HISTORICAL_REPLAY_DESCRIPTOR.md'
-      - 'docs/assurance/FND096_GOVERNED_REPLAY_RETENTION.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

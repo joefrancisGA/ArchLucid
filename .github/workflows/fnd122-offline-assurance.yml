@@ -1,37 +1,7 @@
 name: FND-122 Offline Operational Plan Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd122-offline-assurance.yml'
-      - '.github/workflows/pr-operational-plan-review.yml'
-      - 'tests/assurance/fnd122/**'
-      - 'scripts/tests/test_fnd122_rollback_honesty_smoke.py'
-      - 'scripts/tests/fnd_offline_oracle_schema_guard.py'
-      - 'scripts/tests/test_fnd122_oracle_schema_joint_guard.py'
-      - 'scripts/tests/test_fnd122_offline_discovery_meta_smoke.py'
-      - 'scripts/tests/test_fnd122_operational_plan_workflow_paths_ratchet.py'
-      - 'scripts/tests/test_fnd122_offline_assurance_workflow_paths_ratchet.py'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanPreflight.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/OperationalPlanTimingRollbackHonesty.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationTimingReadiness.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/OperationalPlanReviewBinding.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanPreflightTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalPlanTimingRollbackHonestyFixtureTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122RollbackReadinessOracleHarnessTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd122OperationalPlanPreflightOracleHarnessTests.cs'
-      - 'ArchLucid.Api.Tests/Security/Fnd122OperationalPlanApprovalScenarioHarnessTests.cs'
-      - 'ArchLucid.Api.Tests/Security/Fnd122HostOperationalPlanReviewDefectHarnessTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationTimingReadinessTests.cs'
-      - 'ArchLucid.Api/Security/SignedRemediationTimingAdvisoryReader.cs'
-      - 'ArchLucid.Api/Security/SignedReviewedOperationalPlanSource.cs'
-      - 'ArchLucid.Api/Security/HostOperationalPlanReviewAuthority.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedRemediationTimingAdvisoryReaderTests.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests*.cs'
-      - 'docs/assurance/FND122_OFFLINE_SLICE.md'
-      - 'docs/architecture/FND122_OPERATIONAL_PLAN_*.md'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

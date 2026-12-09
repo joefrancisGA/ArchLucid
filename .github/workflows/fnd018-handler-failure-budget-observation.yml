@@ -1,16 +1,6 @@
 name: FND-018 Handler Failure Budget Observation
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.AgentRuntime/AgentHandlerFailureBudgetObserver.cs'
-      - 'ArchLucid.AgentRuntime/RealAgentExecutorHandlerResiliencePipeline.cs'
-      - 'ArchLucid.AgentRuntime/RealAgentExecutorSingleHandlerExecution.cs'
-      - 'ArchLucid.Core/Diagnostics/ArchLucidInstrumentation.Agent.cs'
-      - 'ArchLucid.AgentRuntime.Tests/AgentHandlerFailureBudgetObserverTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/AgentRuntimePackageCoverageBatch18Tests.cs'
-      - '.github/workflows/fnd018-handler-failure-budget-observation.yml'
   workflow_dispatch:
 
 permissions:

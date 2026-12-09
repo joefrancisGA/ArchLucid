@@ -29,6 +29,8 @@ export function remediationLifecycleActionBlockedReason(
     readonly findingIdInput: string;
     readonly selectedWaveId: string;
     readonly selectedSnapshotId: string;
+    readonly secondOrderBlocksApproval: boolean;
+    readonly secondOrderVerdict: string | null;
   },
 ): string | null {
   if (context.actionBusy) {
@@ -61,6 +63,12 @@ export function remediationLifecycleActionBlockedReason(
         return "Select a remediation instance before approving.";
       }
 
+      if (context.secondOrderBlocksApproval) {
+        return context.secondOrderVerdict === "blocked"
+          ? "Approval is blocked by reviewed second-order operational risk (shared contingency failure)."
+          : "Approval is on hold until reviewed second-order operational risk is resolved.";
+      }
+
       if (context.transitionsBlocked) {
         return "Approval is blocked until preflight passes.";
       }
@@ -87,6 +95,10 @@ export function remediationLifecycleActionBlockedReason(
     case "execute":
       if (context.selectedStatus === null) {
         return "Select a remediation instance before execute.";
+      }
+
+      if (context.secondOrderBlocksApproval) {
+        return "Execute is blocked until second-order operational planning review clears approval.";
       }
 
       if (context.transitionsBlocked) {

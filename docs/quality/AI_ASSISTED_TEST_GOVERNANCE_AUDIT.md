@@ -19,18 +19,18 @@
 
 ## Additional requirements, in recommended order
 
-Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The owner authorized their addition to the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md) as FND-163 through FND-170, retaining the four Critical and four High priorities. These are tracked requirements, not evidence of completed implementation. Implementation requires a separate authorized change, reuse assessment and regression evidence.
+Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The owner authorized their addition to the [active technical backlog](../ACTIVE_TECHNICAL_BACKLOG.md) as FND-163 through FND-170, retaining the four Critical and four High priorities. These are tracked requirements, not evidence of completed implementation. Implementation requires a separate authorized change, reuse assessment and regression evidence. **FND-172** (Test Aspects independent-oracle slice) was tracked separately on the active backlog and is engineering-closed with **FND-168** and **FND-170** per [FND157_168_170_172 engineering closeout](../assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md).
 
-| Audit finding | Active backlog ID | Priority |
-| --- | --- | --- |
-| TG-AUD-01 | FND-163 | Critical |
-| TG-AUD-02 | FND-164 | Critical |
-| TG-AUD-03 | FND-165 | Critical |
-| TG-AUD-04 | FND-166 | Critical |
-| TG-AUD-05 | FND-167 | High |
-| TG-AUD-06 | FND-168 | High |
-| TG-AUD-07 | FND-169 | High |
-| TG-AUD-08 | FND-170 | High |
+| Audit finding | Active backlog ID | Priority | Active table (2026-12-09) |
+| --- | --- | --- | --- |
+| TG-AUD-01 | FND-163 | Critical | Closed — procedure shipped [#8328](https://github.com/joefrancisGA/ArchLucid/pull/8328) |
+| TG-AUD-02 | FND-164 | Critical | Closed — scoped PersistenceCoordination closeout |
+| TG-AUD-03 | FND-165 | Critical | Closed changelog; PR diff guard remains long-form |
+| TG-AUD-04 | FND-166 | Critical | Closed — Critical regression intake |
+| TG-AUD-05 | FND-167 | High | **Open** |
+| TG-AUD-06 | FND-168 | High | Closed — bounded golden-cohort review slice |
+| TG-AUD-07 | FND-169 | High | Closed — differential Stryker dispatch |
+| TG-AUD-08 | FND-170 | High | Closed — TRX component receipt slice |
 
 ### TG-AUD-01 — Critical: test integrity and regression preservation rule
 
@@ -77,6 +77,8 @@ Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The own
 **Confirmed source observation:** [stryker-pr.yml](../../.github/workflows/stryker-pr.yml) currently has only workflow_dispatch, but still reads github.event.pull_request.base.sha and head.sha for checkout/fetch/planning/differential execution. A normal manual dispatch does not supply that pull-request event object. The job is advisory (continue-on-error). The workflow comments explain that the PR trigger was disabled to control runner congestion. [Scheduled Stryker](../../.github/workflows/stryker-scheduled.yml) has ten targets; the older narrative describes nine.
 
 **Requirement:** Preserve deliberate cost controls; define validated explicit base/head inputs for an authorized differential run or reuse an existing scoped Mutation Aspects workflow instead. Confirm source revisions and baseline test health, nonzero test execution, scoped report provenance, completion status and actual mutation coverage. Keep broad mutation scheduled and critical-kernel work bounded by existing budget; reconcile documentation and actual ten-target baseline/config inventory without silently changing thresholds. Do not re-enable broad per-PR mutation or dispatch comprehensive master CI without owner approval.
+
+**Engineering (FND-169 closed 2026-12-09):** [`FND169_ENGINEERING_CLOSEOUT.md`](../assurance/FND169_ENGINEERING_CLOSEOUT.md) — manual `stryker-pr.yml` dispatch inputs, planner verification, scheduled/`FULL_MATRIX`/baseline parity tests, doc ten-target reconcile. Audit finding text above remains the historical 2026-12-03 observation; ACTIVE row removed.
 
 ### TG-AUD-08 — High: risk-adjusted verification evidence and integration review
 

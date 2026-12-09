@@ -52,6 +52,27 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 86 | Aspects-executed-gov-snapshot | #10457 | `cursor/test-aspects-executed-gov-snapshot-deser-577a` |
+| 85 | Aspects-review-standards-snapshot | #10452 | `cursor/test-aspects-review-standards-snapshot-deser-577a` |
+| 84 | Aspects-pack-assignment-snapshot | #10450 | `cursor/test-aspects-pack-assignment-snapshot-deser-577a` |
+| 83 | E2E-sn-waves-standalone | #10443 | `cursor/e2e-sn-waves-empty-standalone-577a` |
+| 82 | Aspects-committed-gov-snapshot | #10434 | `cursor/test-aspects-committed-gov-snapshot-deser-577a` |
+| 81 | Aspects-exam-state-resolution | #10426 | `cursor/test-aspects-exam-state-resolution-deser-577a` |
+| 80 | Aspects-generate-policy-pack | #10425 | `cursor/test-aspects-generate-policy-pack-deser-577a` |
+| 79 | E2E-sn-waves-empty | #10424 | `cursor/e2e-sn-waves-empty-mock-577a` |
+| 78 | Aspects-exam-elicitation | #10423 | `cursor/test-aspects-gov-examination-elicitation-deser-577a` |
+| 77 | Aspects-policy-pack-content | #10422 | `cursor/test-aspects-policy-pack-content-deser-577a` |
+| 76 | Aspects-effective-resolution | #10419 | `cursor/test-aspects-effective-gov-resolution-deser-577a` |
+| 75 | Aspects-lineage-rationale | #10418 | `cursor/test-aspects-gov-lineage-rationale-deser-577a` |
+| 74 | Aspects-approval-gate | #10417 | `cursor/test-aspects-gov-approval-request-deser-577a` |
+| 73 | Aspects-drift-env-compare | #10416 | `cursor/test-aspects-gov-approval-drift-deser-577a` |
+| 72 | Aspects-gov-env-reviews | #10415 | `cursor/test-aspects-gov-env-reviews-deser-577a` |
+| 71 | Aspects-risk-register | #10413 | `cursor/test-aspects-risk-register-deser-577a` |
+| 70 | Aspects-adr-register | #10412 | `cursor/test-aspects-adr-register-deser-577a` |
+| 69 | E2E-sn-first-hour | #10411 | `cursor/e2e-sn-first-hour-mock-577a` |
+| 68 | E2E-cognitive-qq | #10410 | `cursor/e2e-cognitive-load-question-queue-577a` |
+| 67 | Aspects-gov-dashboard | #10409 | `cursor/test-aspects-governance-dashboard-deser-577a` |
+| 66 | Aspects-gov-conflict | #10405 | `cursor/test-aspects-governance-conflict-deser-577a` |
 | 65 | Aspects-gov-preview | #10394 | `cursor/test-aspects-governance-preview-deser-577a` |
 | 64 | Aspects-dryrun-response | #10368 | `cursor/test-aspects-dryrun-response-deser-577a` |
 | 63 | Aspects-schema-key-node | #10367 | `cursor/test-aspects-schema-key-node-deser-577a` |

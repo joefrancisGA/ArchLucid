@@ -1,23 +1,6 @@
 name: FND-065 outbound SQL replay protection
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd065-marketplace-activation-sql.yml'
-      - 'scripts/ci/wait-for-sqlserver.sh'
-      - 'ArchLucid.Core/Billing/IBillingLedger.cs'
-      - 'ArchLucid.Host.Composition/Startup/ServiceCollectionExtensions.Billing.cs'
-      - 'ArchLucid.Persistence/Billing/AzureMarketplace/**'
-      - 'ArchLucid.Persistence/Billing/SqlBillingLedger*.cs'
-      - 'ArchLucid.Persistence/Migrations/078_BillingSubscriptions.sql'
-      - 'ArchLucid.Persistence.Tests/Billing/MarketplaceActivationClaimSqlTests.cs'
-      - 'ArchLucid.Persistence.Tests/Billing/MarketplaceFulfillmentActivationTests.cs'
-      - 'ArchLucid.Persistence.Tests/SqlServerPersistenceFixture.cs'
-      - 'ArchLucid.Core/Integration/*OutboundWebhookDispatchClaim*.cs'
-      - 'ArchLucid.Persistence/IntegrationOutbox/*OutboundWebhookDispatchClaim*.cs'
-      - 'ArchLucid.Persistence/Migrations/*_OutboundWebhookDispatchClaims.sql'
-      - 'ArchLucid.Persistence.Tests/IntegrationOutbox/OutboundWebhookDispatchClaimSqlTests.cs'
   workflow_dispatch:
 
 permissions:

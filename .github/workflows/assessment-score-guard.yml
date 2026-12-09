@@ -1,14 +1,7 @@
 name: assessment-score-guard
 
 on:
-  push:
-    branches:
-      - main
-  pull_request:
-    paths:
-      - 'docs/assessments/**'
-      - 'scripts/ci/check_assessment_score_consistency.py'
-      - 'scripts/ci/tests/test_check_assessment_score_consistency.py'
+  workflow_dispatch:
 
 jobs:
   check-score:

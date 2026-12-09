@@ -1,6 +1,6 @@
 # FND-138 — engineering closeout (closed; GTM staging remainder)
 
-**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** Durable approved-conditions producer, migration **458** lifecycle snapshots, post-selection persistence, product receipt evaluator, and **disposition suppression routing** from lifecycle snapshots into inspect, disposition service, pre-commit gate, and pre-finalize counts.
+**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** ACTIVE Critical table row removed (2026-12-09; stale duplicate reconciled). Durable approved-conditions producer, migration **458** lifecycle snapshots, post-selection persistence, product receipt evaluator, and **disposition suppression routing** from lifecycle snapshots into inspect, disposition service, pre-commit gate, and pre-finalize counts.
 
 ## Verified engineering scope
 

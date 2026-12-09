@@ -76,5 +76,7 @@ public sealed class TenantRegionalArtifactBlobClientsTests
 
         Uri expected = new Uri(primary.Trim());
         client.Uri.GetLeftPart(UriPartial.Authority).Should().Be(expected.GetLeftPart(UriPartial.Authority));
+
+        repo.Verify(r => r.GetByIdAsync(tenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

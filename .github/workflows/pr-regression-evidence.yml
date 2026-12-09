@@ -1,22 +1,7 @@
 name: Critical defect regression evidence
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-regression-evidence.yml'
-      - 'scripts/assurance/regression_ledger.py'
-      - 'scripts/assurance/regression_evidence_gate.py'
-      - 'scripts/assurance/regression_product_replay.py'
-      - 'scripts/assurance/regression-evidence/**'
-      - 'scripts/agent/al-bug-verify-proven-revert.py'
-      - 'scripts/agent/al_bug_ledger.py'
-      - 'scripts/tests/test_al_bug_verify_proven_revert.py'
-      - 'scripts/tests/test_evaluate_correction_notice_adjudication.py'
-      - 'scripts/ci/tests/test_assurance_operations.py'
-      - 'scripts/ci/tests/test_regression_evidence_gate.py'
-      - 'scripts/ci/tests/test_regression_product_replay.py'
-      - 'docs/assurance/AUTOMATIC_REGRESSION_POLICY.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

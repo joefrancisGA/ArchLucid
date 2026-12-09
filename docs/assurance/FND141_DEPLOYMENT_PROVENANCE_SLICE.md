@@ -1,6 +1,6 @@
-# FND-141 — deployment provenance graph (engineering slices 1–3)
+# FND-141 — deployment provenance graph (engineering slices 1–5)
 
-**Status:** In progress (2026-12-08). **Backlog:** `ACTIVE_TECHNICAL_BACKLOG.md` **FND-141**.
+**Status:** Engineering **closed** (2026-12-09). **Backlog:** removed from active Critical table; see [engineering closeout](FND141_ENGINEERING_CLOSEOUT.md).
 
 ## Delivered in slice 1
 
@@ -23,16 +23,24 @@
 - Read API: `GET /v1/architecture/reviews/{runId}/deployment-provenance` (`DeploymentConfigurationProvenanceQueryService`).
 - Regressions: `DeploymentProvenanceAdvisoryEnricherTests`, `DeploymentConfigurationProvenanceQueryServiceTests`.
 
+## Delivered in slice 4
+
+- Linkage kinds `inventoryCloudResource` node and `linkedToInventory` edge.
+- `DeploymentConfigurationProvenanceInventoryJoiner` joins observed runtime ARM ids to Azure inventory snapshot resource rows (scoped id match; explicit unknown/ambiguous gaps).
+- `DeploymentConfigurationProvenanceFourRealityAnnotator` applies SA-12 observed vs Terraform-intended posture drift markers on inventory-linked nodes (no diagram/historical inference in this path).
+- Enricher loads `IAzureInventorySnapshotRepository.TryGetSnapshotDetailAsync` after advisory Terraform mapping.
+- Regressions: `DeploymentConfigurationProvenanceInventoryJoinerTests`, `DeploymentConfigurationProvenanceFourRealityAnnotatorTests`.
+
+## Delivered in slice 5
+
+- UI: `RunDetailDeploymentProvenanceSection` embedded in post-commit **Advanced analysis** on the evidence tab.
+- Export: `RunExportPackageBuilder` serializes pinned provenance into run export ZIP as `deployment-provenance.json`.
+- Regressions: `RunDetailDeploymentProvenanceSection.test.tsx`, `RunExportPackageBuilderTests` (provenance hook).
+
 ## Explicitly not claimed
 
-- Join to live Azure inventory resource graph (beyond advisory Terraform rows) or SA-12 four-reality drift (**FND-141** remainder).
-- Dedicated SQL persistence column, UI surfaces, or pre-finalize gates.
-- Parameter-binding graphs, pipeline artifacts, or policy-version lineage.
+- Dedicated SQL persistence column or pre-finalize gates.
+- Parameter-binding graphs, pipeline artifacts, or policy-version lineage beyond Terraform state + inventory capture.
 - Module version inference from module address naming.
 
-## Next slices (ordered)
-
-1. Runtime inventory graph joins beyond advisory Terraform mapping rows.
-2. UI operator surfaces and export bundle inclusion.
-
-**FND-142 slice 1** now consumes shared-module candidates from pinned provenance — see [FND142 slice](FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md).
+**FND-142 slice 1** consumes shared-module candidates from pinned provenance — see [FND142 slice](FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md).

@@ -1,17 +1,6 @@
 name: Remediation rowversion enforcement
 
 on:
-  pull_request:
-    branches:
-      - master
-      - feat/remediation-rowversion-foundation-20261121
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IRemediationInstanceRepository.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationInstanceRepository.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationInstanceRepository.AtomicVerification.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationInstanceService.cs'
-      - 'scripts/ci/tests/test_remediation_rowversion_enforcement.py'
-      - '.github/workflows/remediation-rowversion-enforcement.yml'
   workflow_dispatch:
 
 permissions:

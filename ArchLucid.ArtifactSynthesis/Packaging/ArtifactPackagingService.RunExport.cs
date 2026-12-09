@@ -14,7 +14,8 @@ public partial class ArtifactPackagingService
         string manifestJson,
         string? traceJson = null,
         RunExportReadmeContext? readmeContext = null,
-        byte[]? renderedArchitectureDiagramPng = null)
+        byte[]? renderedArchitectureDiagramPng = null,
+        string? deploymentProvenanceJson = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestJson);
@@ -44,6 +45,9 @@ public partial class ArtifactPackagingService
 
             if (!string.IsNullOrWhiteSpace(traceJson))
                 RecordTextEntry(archive, recordedEntries, "decision-trace.json", traceJson!);
+
+            if (!string.IsNullOrWhiteSpace(deploymentProvenanceJson))
+                RecordTextEntry(archive, recordedEntries, "deployment-provenance.json", deploymentProvenanceJson!);
 
             StringBuilder readme = new StringBuilder()
                 .AppendLine("ArchLucid run export package")
@@ -92,6 +96,7 @@ public partial class ArtifactPackagingService
             readme.AppendLine("Contents:");
             readme.AppendLine("  manifest.json             — committed GoldenManifest (JSON)");
             readme.AppendLine("  decision-trace.json       — authority decision trace when the API included one");
+            readme.AppendLine("  deployment-provenance.json — FND-141 deployment/configuration lineage when pinned on the run");
             readme.AppendLine("  artifacts/                — synthesized artifact files (UTF-8 text)");
             readme.AppendLine(
                 "  artifacts/architecture-graph.png — optional raster of the bundled Mermaid diagram when Mermaid CLI is enabled");

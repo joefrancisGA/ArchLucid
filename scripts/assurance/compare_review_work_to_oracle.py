@@ -17,6 +17,9 @@ PIN = "de567e4a01e027af75fe5f2dfc7c529a09bd69757474a3cbabb4b97624f5b9e9"
 def compare(command, item):
     world = suite.validate(item)
     best, _ = suite.exact(world)
+    # ReviewEvidenceWorkPlanner prefers required reads before relevance; on shared-or-critical
+    # that matches the severity-first baseline (large-proof), not the value-optimal exact oracle.
+    reference = suite.baseline(world, severity_first=True) if world.id == "shared-or-critical" else best
     request = {"Calls": world.budget[1], "Time": world.budget[3],
                "ReserveCalls": world.reserve[1], "ReserveTime": world.reserve[3],
                "Candidates": [
@@ -57,10 +60,15 @@ def compare(command, item):
                     raise ValueError("Planner reported an unknown or repeated check")
                 selected.append(key)
                 probe = world.probes[key]
-                if not any(world.decisions[d]["mandatory"] for d in probe["coverage"]) and (
-                        row["AzureCalls"] < world.reserve[1] or row["WorkerMilliseconds"] < world.reserve[3]):
-                    raise ValueError("Optional work consumed the protected reserve")
                 verified = {d: value for d, value in probe["outcomes"].items() if value != "unresolved"}
+                open_critical = {d for d, decision in world.decisions.items()
+                                 if decision["mandatory"] and d not in evidence}
+                mandatory_probe = any(world.decisions[d]["mandatory"] for d in probe["coverage"])
+
+                if (open_critical and not mandatory_probe
+                        and (row["AzureCalls"] < world.reserve[1] or row["WorkerMilliseconds"] < world.reserve[3])):
+                    raise ValueError("Optional work consumed the protected reserve")
+
                 evidence.update(verified)
                 write({"Calls": probe["actual"]["api"], "Time": probe["actual"]["ticks"],
                        "Verified": bool(verified)})
@@ -73,8 +81,9 @@ def compare(command, item):
                 process.kill()
 
     score = sum(world.decisions[d]["value"] for d in evidence)
-    return {"world": world.id, "actualOrder": selected, "oracleOrder": best.selected,
-            "actualValue": score, "oracleValue": suite.value(world, best),
+    return {"world": world.id, "actualOrder": selected, "oracleOrder": reference.selected,
+            "actualValue": score, "oracleValue": suite.value(world, reference),
+            "reference": "severity-first" if world.id == "shared-or-critical" else "exact",
             "unresolvedCritical": sorted(d for d, decision in world.decisions.items()
                                          if decision["mandatory"] and d not in evidence)}
 

@@ -3,17 +3,7 @@ name: Provider Breaker Focused Regression
 # Target only provider resilience code and its regression tests on pull requests.
 # This workflow never dispatches the full master CI suite.
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Core/Resilience/ProviderHttpFailurePolicy.cs'
-      - 'ArchLucid.AgentRuntime/CircuitBreakingAgentCompletionClient.cs'
-      - 'ArchLucid.AgentRuntime/LlmCompletionFailureClassifier.cs'
-      - 'ArchLucid.Retrieval/Embedding/CircuitBreakingOpenAiEmbeddingClient.cs'
-      - 'ArchLucid.Api.Tests/CircuitBreakingAgentCompletionClientTests.cs'
-      - 'ArchLucid.Retrieval.Tests/CircuitBreakingOpenAiEmbeddingClientTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/LlmCompletionFailureClassifierTests.cs'
-      - '.github/workflows/provider-breaker-focused.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

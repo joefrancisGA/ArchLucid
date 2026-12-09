@@ -3,7 +3,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Contracts.Common;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
@@ -14,6 +16,8 @@ using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Queries;
 
 using FluentAssertions;
+
+using Microsoft.Extensions.Time.Testing;
 
 using Moq;
 
@@ -360,6 +364,46 @@ public sealed partial class RemediationInstanceServiceTests
         instances.Instances.Single().Status.Should().Be(RemediationInstanceStatus.WaveAssigned);
         instances.Evidence.Should().ContainSingle().Which.Should().BeSameAs(approval);
         advisory.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task Approval_is_blocked_when_second_order_workbench_advisory_blocks()
+    {
+        Guid id = Guid.NewGuid();
+        InMemoryRemediationInstanceRepository instances = new();
+        string receipt = PreflightReceipt(CloudResourceId);
+        instances.Instances.Add(CreateInstance(id, RemediationInstanceStatus.PreflightPassed,
+            preflightSnapshotId: SnapshotA, preflightResultJson: receipt,
+            cloudResourceId: CloudResourceId, rowVersion: new byte[8]));
+
+        ScopeContext scope = CreateScope();
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+        ProjectSnapshotScopeKey snapshotScope = ProjectSnapshotScopeKey.Create(projectScope, SnapshotA);
+        OperationalDependencyNode[] nodes =
+        [
+            new("shared-power", OperationalAvailability.Available, false, []),
+            new("replica-a", OperationalAvailability.Available, false, [["shared-power"]]),
+            new("replica-b", OperationalAvailability.Available, false, [["shared-power"]]),
+            new("checkout", OperationalAvailability.Available, true, [["replica-a", "replica-b"]]),
+            new("shipping", OperationalAvailability.Available, true, [["replica-b", "replica-a"]]),
+        ];
+        ReviewedSecondOrderPlanningInput planning = new(
+            DateTimeOffset.UtcNow.AddMinutes(10),
+            new RemediationPortfolioSecondOrderReview(
+                snapshotScope,
+                new OperationalScenario(nodes, [], TopologyComplete: true),
+                new OperationalScenario(nodes, [], TopologyComplete: true),
+                new OperationalSafetyPolicy(["checkout", "shipping"], MaxCriticalOutages: 0, Preflight: true, Rollback: true, Approval: true),
+                [new OperationalDependencyContingency(["shared-power"])]));
+        RemediationSecondOrderWorkbenchAdvisory advisory = new(
+            new BlockingSecondOrderPlanningSource(projectScope, planning),
+            new FakeTimeProvider(DateTimeOffset.UtcNow));
+        RemediationInstanceService sut = CreateSut(instances, new(), new(), secondOrderWorkbenchAdvisory: advisory);
+
+        RemediationInstanceOperationResult outcome = await sut.ApproveAsync(scope, id, "approver");
+
+        outcome.Succeeded.Should().BeFalse();
+        outcome.ErrorMessage.Should().Contain("second-order operational risk");
     }
 
     [Theory]
@@ -1575,7 +1619,8 @@ public sealed partial class RemediationInstanceServiceTests
         IAuditService? audit = null,
         IOperationalPlanReviewAuthority? reviewAuthority = null,
         TimeProvider? reviewClock = null,
-        ArchLucid.Core.Transactions.IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null) =>
+        ArchLucid.Core.Transactions.IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
+        RemediationSecondOrderWorkbenchAdvisory? secondOrderWorkbenchAdvisory = null) =>
         new(
             new ProjectScopedRemediationInstanceRepositoryAdapter(instanceRepository),
             matchRepository,
@@ -1593,7 +1638,7 @@ public sealed partial class RemediationInstanceServiceTests
             Mock.Of<IManifestHashService>(),
             associationRepository ?? new InMemoryVerifiedRemediationControlAssociationRepository(),
             reconciliation ?? CreateEmptyReconciliationRepository(),
-            runReadAccess, reviewAuthority, reviewClock, operationalReviewLogger: null, unitOfWorkFactory);
+            runReadAccess, reviewAuthority, reviewClock, operationalReviewLogger: null, unitOfWorkFactory, secondOrderWorkbenchAdvisory);
 
     private static IArchitectureDiagramReconciliationRepository CreateEmptyReconciliationRepository()
     {
@@ -2262,5 +2307,12 @@ public sealed partial class RemediationInstanceServiceTests
             IReadOnlyList<Guid> verificationSnapshotIds,
             CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<VerifiedRemediationControlAssociationRecord>>([]);
+    }
+
+    private sealed class BlockingSecondOrderPlanningSource(ProjectScopeKey scope, ReviewedSecondOrderPlanningInput input)
+        : IReviewedSecondOrderPlanningSource
+    {
+        public Task<ReviewedSecondOrderPlanningInput?> ReadAsync(ProjectScopeKey requested, CancellationToken cancellationToken) =>
+            Task.FromResult<ReviewedSecondOrderPlanningInput?>(requested == scope ? input : null);
     }
 }

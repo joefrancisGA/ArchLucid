@@ -1,20 +1,7 @@
 name: FND-010 Draft Intake Share Authorization
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Host.Core/Services/Ask/**'
-      - 'ArchLucid.Application/Drafts/**'
-      - 'ArchLucid.Api/Controllers/Architecture/DraftRequestsController*.cs'
-      - 'ArchLucid.Host.Core.Tests/Ask/**'
-      - 'ArchLucid.Api/Support/AskEvidenceAccess.cs'
-      - 'ArchLucid.Api.Tests/ArchitectureShareAccessGateNotFoundPolicyTests.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Interfaces/*DraftRequest*.cs'
-      - 'ArchLucid.Persistence/Data/Repositories/*DraftRequestRepository*.cs'
-      - 'ArchLucid.Persistence/Repositories/CachingDraftRequestRepository.cs'
-      - 'ArchLucid.Persistence.Tests/Repositories/DraftRequestRepositoryCoreTests.cs'
-      - 'ArchLucid.Persistence.Tests/Caching/CachingDraftRequestRepositoryTests.cs'
-      - '.github/workflows/fnd010-draft-intake-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

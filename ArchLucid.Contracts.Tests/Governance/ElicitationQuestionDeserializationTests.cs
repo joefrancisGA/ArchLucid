@@ -48,4 +48,23 @@ public sealed class ElicitationQuestionDeserializationTests
         document.RootElement.TryGetProperty("RuleKeys", out _).Should().BeFalse();
         document.RootElement.GetProperty("ruleKeys")[0].GetString().Should().Be("network-encryption-at-rest");
     }
+
+    [Fact]
+    public void Deserialize_omitted_rule_keys_yields_empty_list_not_null()
+    {
+        const string json = """
+            {
+              "questionKey": "encryption-at-rest",
+              "prompt": "Is data encrypted at rest?",
+              "tier": 1,
+              "answerKind": 0
+            }
+            """;
+
+        ElicitationQuestion question =
+            JsonSerializer.Deserialize<ElicitationQuestion>(json, ContractJson.Default)!;
+
+        question.RuleKeys.Should().NotBeNull().And.BeEmpty();
+        question.QuestionKey.Should().Be("encryption-at-rest");
+    }
 }

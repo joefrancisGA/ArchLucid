@@ -61,5 +61,6 @@ public sealed class SqlGovernanceApprovalRequestRepositoryScopeIsolationSqlInteg
         GovernanceApprovalRequest? owned = await repositoryA.GetByIdAsync(approvalId, CancellationToken.None);
 
         owned.Should().NotBeNull();
+        owned!.ApprovalRequestId.Should().Be(approvalId);
     }
 }

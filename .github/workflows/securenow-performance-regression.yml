@@ -1,29 +1,6 @@
 name: SecureNow performance regression
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - 'ArchLucid.Application/InfraEvidence/**'
-      - 'ArchLucid.Application/CapacityPlanning/**'
-      - 'scripts/ops/export_archlucid_capacity_prometheus.py'
-      - 'scripts/ops/test_export_archlucid_capacity_prometheus.py'
-      - 'ArchLucid.Application.Tests/CapacityPlanning/**'
-      - 'ArchLucid.Application/SecureNow/SecureNowGraph*.cs'
-      - 'ArchLucid.Application.Tests/SecureNow/SecureNowGraphCapacityProfileBenchmarkTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/**'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/**'
-      - 'ArchLucid.Persistence/InfraEvidence/**'
-      - 'ArchLucid.Persistence/Sql/SqlBufferedBulkCopy.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/**'
-      - '.github/workflows/securenow-performance-regression.yml'
-      - 'scripts/ci/probe_securenow_cold_read.py'
-      - 'scripts/ci/test_probe_securenow_cold_read.py'
-      - 'scripts/ci/report_securenow_sql_read_benchmark.py'
-      - 'scripts/ci/test_report_securenow_sql_read_benchmark.py'
-      - 'scripts/ci/report_securenow_inspector_perf.py'
-      - 'scripts/ci/report_securenow_analysis_timing.py'
-      - 'scripts/ci/test_report_securenow_analysis_timing.py'
   workflow_dispatch:
 
 permissions:

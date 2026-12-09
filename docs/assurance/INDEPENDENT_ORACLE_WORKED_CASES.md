@@ -22,9 +22,11 @@ The number affected by a cut is the cardinality of the set of input path IDs con
 
 Consider A → B → C → A, plus disconnected D. Starting at A, and counting edges rather than vertices, zero edges produces no nonempty path. With a budget of 1, the only permitted path is A → B. With a budget of 2, the path A → B → C is also permitted. Increasing the budget to 3 creates no new simple path because revisiting A would repeat a vertex. D is never visited. This is an inclusive budget for the neutral reference oracle, not a statement of the exact-cap convention for production exploration.
 
-## Topology no-op and idempotence
+## Topology no-op and idempotence (FND-172)
 
 Under the empty-merge identity law, combining a graph with no proposals leaves its topology unchanged. The derived structure-gap set must therefore remain identical. Under the idempotence law for deterministic proposals, applying the same proposal twice has the same structural effect as applying it once. These tests compare relationships between runs. They do not prove the absolute correctness of a gap code or that any particular proposal should be accepted.
+
+`TopologyAnalyzerMergeMetamorphicTests.No_op_merge_then_analyze_matches_original_structure_gaps` requires the `compute-without-network-anchor` gap before and after an empty merge so a faulty analyzer cannot pass by dropping the finding on both sides. `Network_anchor_control_does_not_emit_the_compute_only_gap` keeps a separate containment gap (`compute-not-contained-in-network`) when a network anchor is present without valid containment.
 
 
 ## Inclusive intended reachability hop limit

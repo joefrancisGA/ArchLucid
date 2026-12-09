@@ -26,5 +26,9 @@ describe("GovernanceFindingsQueueContextStrip", () => {
     expect(screen.getByTestId("governance-findings-queue-context-filters")).toHaveTextContent(
       "Open findings only",
     );
+    expect(screen.getByTestId("governance-findings-queue-context-freshness")).toHaveAttribute(
+      "dateTime",
+      "2026-09-22T19:14:00.000Z",
+    );
   });
 });
