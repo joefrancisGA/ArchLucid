@@ -10,28 +10,36 @@ from re import Match
 PYTHON: str = sys.executable
 REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 
+# Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
+# Max tokens after "do not/don't …" before the false-claim phrase ends the prefix (long disclaimers).
+HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    r"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?(?:\s+\w+){0,12}\s*"
+    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
+    rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
+    r"|(?:\bno\b|\bdoes\s+not\b|\bunmapped\b)\s*"
     r")$",
     re.IGNORECASE,
 )
-
-
-def join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
 
 
 def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
+    normalized = re.sub(r"[,;]", " ", normalized)
+    normalized = re.sub(r"[:]", " ", normalized)
+    normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized)
 
     return normalized.rstrip()
+
+
+def join_honesty_corpus(*parts: str) -> str:
+    return "\n\n".join(parts)
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:

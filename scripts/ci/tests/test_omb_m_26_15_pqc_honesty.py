@@ -8,9 +8,17 @@ import unittest
 from pathlib import Path
 
 try:
-    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+    from .ci_test_helpers import (
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 except ImportError:
-    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+    from ci_test_helpers import (
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
@@ -40,7 +48,7 @@ PIN_SCOPE_NOT_FULL_DISCOVERY = "not automated discovery"
 
 
 def _markdown_plain(text: str) -> str:
-    return text.replace("*", "").lower()
+    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
 class OmbM2615PqcHonestyTests(unittest.TestCase):
@@ -65,6 +73,18 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         )
         self.assertIsNotNone(
             first_non_negated_pattern_match("ArchLucid files federal PQC.", FALSE_PQC_COMPLIANCE_ENGINE_RE)
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim: OMB M-26-15 compliant without cryptography inventory.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim—OMB M-26-15 aligned without assessor evidence.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
         )
 
     def test_pin_lists_five_pqc_migration_themes(self) -> None:
