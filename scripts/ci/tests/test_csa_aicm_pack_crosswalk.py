@@ -19,10 +19,10 @@ AI_GOV_RULES = REPO_ROOT / "docs/samples/policy-packs/ai-governance-responsible-
 SLUG_IN_BACKTICKS_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
 _MARKDOWN_EMPHASIS_RE = re.compile(r"[*_`]")
 
-# Include common Unicode dash characters (en/em/minus) so typographic separators are caught.
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+# Whitespace or typographic dash between entity and suffix; also hyphenated forms (e.g. AICM-aligned).
+_FALSE_CLAIM_GLUE = r"(?:[\s\u00A0\u2010-\u2015\u2212-]+|[-\u2010-\u2015\u2212])"
 FALSE_CLAIM_RE = re.compile(
-    rf"\b(?:CSA\s+)?(?:AICM|STAR){_FALSE_CLAIM_SEPARATOR}"
+    rf"\b(?:CSA\s+)?(?:AICM|STAR){_FALSE_CLAIM_GLUE}"
     r"(?:aligned|certified|certification)\b",
     re.IGNORECASE,
 )
@@ -60,7 +60,9 @@ def _status_cell_is_shipped(status_cell: str) -> bool:
     return shipped_prefix == "shipped"
 
 
-def _primary_pack_rollup_table_lines(rollup_text: str) -> tuple[list[str], int, int]:
+def _primary_pack_rollup_table_lines(
+    rollup_text: str,
+) -> tuple[list[str], int, int]:
     lines = rollup_text.splitlines()
     header_index: int | None = None
     slug_index = -1
@@ -81,7 +83,7 @@ def _primary_pack_rollup_table_lines(rollup_text: str) -> tuple[list[str], int, 
             break
 
     if header_index is None:
-        raise AssertionError("rollup table must contain Bundled slug and Status header columns")
+        raise AssertionError("rollup table must contain Pack slug and Status header columns")
 
     table_lines: list[str] = []
     for line in lines[header_index + 1 :]:
@@ -147,6 +149,11 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
         self.assertFalse(_status_cell_is_shipped("**Spec only**"))
         self.assertTrue(_status_cell_is_shipped("**Shipped**"))
 
+    def test_false_claim_regex_catches_hyphenated_star_and_aicm_wording(self) -> None:
+        self.assertIsNotNone(FALSE_CLAIM_RE.search("vendor is STAR-certified for workloads"))
+        self.assertIsNotNone(FALSE_CLAIM_RE.search("product is AICM-aligned today"))
+        self.assertIsNotNone(FALSE_CLAIM_RE.search("CSA STAR—certified deployment"))
+
     def test_rollup_references_only_bundled_pack_basenames_for_shipped_slugs(self) -> None:
         self.assertTrue(MANIFEST.is_file(), "bundled policy pack manifest missing")
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
@@ -169,10 +176,10 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
         self.assertIsNone(FALSE_CLAIM_RE.search(rollup_text))
 
         self.assertTrue(AI_GOV_RULES.is_file(), "AI governance sample policy pack rules file missing")
-        pack = json.loads(AI_GOV_RULES.read_text(encoding="utf-8"))
-        pack_blob = json.dumps(pack, ensure_ascii=False)
-        self.assertIsNone(FALSE_CLAIM_RE.search(pack_blob))
-        self.assertNotIn("247 control", pack_blob.lower())
+        pack_raw = AI_GOV_RULES.read_text(encoding="utf-8")
+        self.assertIsNone(FALSE_CLAIM_RE.search(pack_raw))
+        self.assertNotIn("247 control", pack_raw.lower())
+        json.loads(pack_raw)
 
 
 if __name__ == "__main__":
