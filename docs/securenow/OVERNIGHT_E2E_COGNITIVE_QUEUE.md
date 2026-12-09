@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 66 | Aspects-gov-conflict | `cursor/test-aspects-governance-conflict-deser-577a` | `GovernanceConflictRecord` omitted/null candidates + conflict round-trip |
 
 ## Completed (merged / trunk)
 
