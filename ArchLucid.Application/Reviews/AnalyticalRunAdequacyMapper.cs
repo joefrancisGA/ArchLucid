@@ -25,12 +25,34 @@ internal static class AnalyticalRunAdequacyMapper
         _ => throw new ArgumentOutOfRangeException(nameof(mode)),
     };
 
-    private static AnalyticalStoppingOutcome MapStop(ReviewWorkStop stop) => stop switch
+    private static AnalyticalStoppingOutcome MapStop(ReviewWorkStop stop)
     {
-        ReviewWorkStop.Completed => AnalyticalStoppingOutcome.Completed,
-        ReviewWorkStop.BudgetExhausted => AnalyticalStoppingOutcome.BudgetExhausted,
-        ReviewWorkStop.Cancelled => AnalyticalStoppingOutcome.Cancelled,
-        ReviewWorkStop.EvidenceUnavailable => AnalyticalStoppingOutcome.EvidenceUnavailable,
-        _ => throw new ArgumentOutOfRangeException(nameof(stop)),
-    };
+        switch (stop)
+        {
+            case ReviewWorkStop.Completed:
+                return AnalyticalStoppingOutcome.Completed;
+
+            case ReviewWorkStop.BudgetExhausted:
+                return AnalyticalStoppingOutcome.BudgetExhausted;
+
+            case ReviewWorkStop.Cancelled:
+                return AnalyticalStoppingOutcome.Cancelled;
+
+            case ReviewWorkStop.EvidenceUnavailable:
+                return AnalyticalStoppingOutcome.EvidenceUnavailable;
+
+            default:
+                // Avoid losing the ability to emit a stable adequacy contract if ReviewWorkStop
+                // introduces (or already contains) a step-limit stop reason.
+                // We intentionally map by name so this file does not require the enum member
+                // to exist at compile time.
+                return stop.ToString() switch
+                {
+                    nameof(AnalyticalStoppingOutcome.StepLimitReached) => AnalyticalStoppingOutcome.StepLimitReached,
+                    // Optional alias to be resilient to slightly different naming.
+                    "StepLimit" => AnalyticalStoppingOutcome.StepLimitReached,
+                    _ => throw new ArgumentOutOfRangeException(nameof(stop)),
+                };
+        }
+    }
 }
