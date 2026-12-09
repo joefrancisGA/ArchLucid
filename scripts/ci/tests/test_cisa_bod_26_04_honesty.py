@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import re
 import unittest
+from re import Match
+from typing import Optional
 
 try:
     from .ci_test_helpers import (
@@ -27,7 +29,7 @@ H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 PATH_RANKING = REPO_ROOT / "docs/library/SECURENOW_PATH_RANKING.md"
 REMEDIATION = REPO_ROOT / "docs/library/REMEDIATION_PRIORITIZATION_AND_WAVES.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 FALSE_BOD_COMPLIANCE_RE = re.compile(
     rf"\b(?:BOD[\s-]*26[\s-]*04|CISA){_FALSE_CLAIM_SEPARATOR}"
     r"(?:aligned|certification|certified|compliance|compliant|validated|implements)\b",
@@ -70,7 +72,7 @@ def _markdown_plain(text: str) -> str:
     return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
-def _first_false_bod_claim(text: str) -> re.Match[str] | None:
+def _first_false_bod_claim(text: str) -> Optional[Match[str]]:
     for pattern in FALSE_BOD_PATTERNS:
         match = first_non_negated_pattern_match(text, pattern)
 
@@ -98,6 +100,7 @@ class CisaBod2604HonestyTests(unittest.TestCase):
     def test_false_bod_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(_first_false_bod_claim("Fully implements BOD 26-04 federal patch order"))
         self.assertIsNotNone(_first_false_bod_claim("Certified with CISA BOD 26-04"))
+        self.assertIsNotNone(_first_false_bod_claim("CISA / certified for BOD 26-04 triage"))
         self.assertIsNotNone(
             _first_false_bod_claim(
                 "Known exploitation | — | Unmapped at path rank | later BOD 26-04 compliant rollout.",
@@ -122,6 +125,7 @@ class CisaBod2604HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin theme order matches verify-triage narrative (forensic triage → rank #2 directive separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         pin_scope_plain = normalize_honesty_negation_prefix(document.get("scope", "")).lower()
         self.assertIn(SCOPE_NOT_BOD_CONFORMITY, pin_scope_plain)
