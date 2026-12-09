@@ -175,5 +175,8 @@ public sealed class TenantTrialAbuseGuardTests
 
         result.Failure.Should().NotBeNull();
         result.Failure!.Outcome.Should().Be(TenantTrialHttpOutcome.ValidationFailed);
+        abuseRepository.Verify(
+            r => r.HasEmailClaimForTenantAsync(normalizedEmail, tenantId, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 }

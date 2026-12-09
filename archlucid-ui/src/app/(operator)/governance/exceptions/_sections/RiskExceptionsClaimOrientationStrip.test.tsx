@@ -22,5 +22,7 @@ describe("RiskExceptionsClaimOrientationStrip", () => {
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("href")).not.toBe(RISK_EXCEPTIONS_CANONICAL_PATH);
     }
+
+    expect(screen.getAllByRole("link").length).toBeGreaterThan(0);
   });
 });

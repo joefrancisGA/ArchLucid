@@ -7,7 +7,7 @@ namespace ArchLucid.Integrations.AzureExtractor;
 /// </summary>
 internal static class HostedAzureArmListDocumentCompletenessEvaluator
 {
-    public static bool NeedsReaderGet(string? listDocumentJson)
+    public static bool NeedsReaderGet(string? listDocumentJson, string? resourceType = null)
     {
         if (string.IsNullOrWhiteSpace(listDocumentJson))
         {
@@ -17,8 +17,16 @@ internal static class HostedAzureArmListDocumentCompletenessEvaluator
         try
         {
             using JsonDocument document = JsonDocument.Parse(listDocumentJson);
+            JsonElement resourceRoot = document.RootElement;
 
-            return PropertiesPayloadIsThin(document.RootElement);
+            if (PropertiesPayloadIsThin(resourceRoot))
+            {
+                return true;
+            }
+
+            return HostedAzureArmListDocumentTypeTruncationHeuristics.SuggestsTruncatedListPayload(
+                resourceType,
+                resourceRoot);
         }
         catch (JsonException)
         {

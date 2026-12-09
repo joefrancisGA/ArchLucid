@@ -58,6 +58,7 @@ public sealed class DefaultConnectorPipelineOrchestrator(
 
             outcome.CanonicalObjects.AddRange(normalized.CanonicalObjects);
             outcome.Warnings.AddRange(normalized.Warnings);
+            outcome.DeploymentProvenanceGraphs.AddRange(normalized.DeploymentProvenanceGraphs);
 
             string segment = _deltaSummaryBuilder.BuildSegment(
                 connector.ConnectorType,

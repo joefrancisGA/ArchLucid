@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
 
 namespace ArchLucid.ContextIngestion.Models;
@@ -22,4 +23,9 @@ public sealed class ConnectorPipelineStagesOutcome
         get;
         set;
     } = string.Empty;
+
+    public List<DeploymentConfigurationProvenanceGraph> DeploymentProvenanceGraphs
+    {
+        get;
+    } = [];
 }

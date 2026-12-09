@@ -1,3 +1,4 @@
+using ArchLucid.ContextIngestion.Architecture;
 using ArchLucid.ContextIngestion.Canonicalization;
 using ArchLucid.ContextIngestion.Interfaces;
 using ArchLucid.ContextIngestion.Models;
@@ -51,8 +52,25 @@ public class ContextIngestionService(
         snapshot.CanonicalObjects = deduplicator.Deduplicate(enriched).ToList();
         snapshot.DeltaSummary = stages.DeltaSummary;
         ApplyScopeMetadata(snapshot, request, previous);
+        ApplyDeploymentProvenanceGraphs(snapshot, stages.DeploymentProvenanceGraphs);
 
         return snapshot;
+    }
+
+    private static void ApplyDeploymentProvenanceGraphs(
+        ContextSnapshot snapshot,
+        IReadOnlyList<DeploymentConfigurationProvenanceGraph> graphs)
+    {
+        ArgumentNullException.ThrowIfNull(snapshot);
+        ArgumentNullException.ThrowIfNull(graphs);
+
+        if (graphs.Count == 0)
+        {
+            return;
+        }
+
+        snapshot.SourceHashes[ContextScopeMetadataKeys.DeploymentProvenanceGraphs] =
+            DeploymentProvenanceGraphSnapshotCodec.Serialize(graphs);
     }
 
     private static void ApplyScopeMetadata(
