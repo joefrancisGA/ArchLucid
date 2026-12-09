@@ -21,7 +21,12 @@
 
 - Synthetic baseline + optional `plan-approved` checkpoint (`SystemicRemediationAssuranceCheckpointBuilder`).
 
+## Delivered in slice 4
+
+- `at=2` runtime projection checkpoint from linked remediation instance `durableMilestone` data (`SystemicRemediationAssuranceReceiptQueryService`).
+- `?product=SecureNow` receipt projection stub (explicit gap).
+
 ## Next slices (ordered)
 
-1. Runtime/deployment milestone checkpoints from persisted verify timelines (FND-144 remainder).
-2. SecureNow symmetric receipt producer.
+1. Full SecureNow independent read-model receipt (not ArchLucid projection).
+2. Harness `compare` against synthetic worlds after checkpoint parity.

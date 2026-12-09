@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
 
@@ -68,4 +69,61 @@ public static class SystemicRemediationAssuranceCheckpointBuilder
 
         return checkpoints;
     }
+
+    public static SystemicRemediationAssuranceCheckpointReceipt BuildRuntimeProjection(
+        IReadOnlyDictionary<string, string> attribution,
+        IReadOnlyDictionary<string, DurableRemediationInstanceMilestone> remediationMilestonesByInstanceKey)
+    {
+        ArgumentNullException.ThrowIfNull(attribution);
+        ArgumentNullException.ThrowIfNull(remediationMilestonesByInstanceKey);
+
+        Dictionary<string, SystemicRemediationAssuranceInstanceCheckpointReceipt> instances = [];
+
+        foreach (KeyValuePair<string, string> entry in attribution.OrderBy(static row => row.Key, StringComparer.Ordinal))
+        {
+            if (entry.Value is "unknown" or "none")
+            {
+                instances[entry.Key] = new SystemicRemediationAssuranceInstanceCheckpointReceipt
+                {
+                    State = "unaffected",
+                    Milestones = [],
+                };
+
+                continue;
+            }
+
+            if (!remediationMilestonesByInstanceKey.TryGetValue(entry.Key, out DurableRemediationInstanceMilestone? milestone))
+            {
+                instances[entry.Key] = new SystemicRemediationAssuranceInstanceCheckpointReceipt
+                {
+                    State = "open",
+                    Milestones = [],
+                };
+
+                continue;
+            }
+
+            (string state, List<string> milestones) = MapMilestone(milestone.MilestoneStatus);
+            instances[entry.Key] = new SystemicRemediationAssuranceInstanceCheckpointReceipt
+            {
+                State = state,
+                Milestones = milestones,
+            };
+        }
+
+        return new SystemicRemediationAssuranceCheckpointReceipt
+        {
+            At = 2,
+            Instances = instances,
+        };
+    }
+
+    private static (string State, List<string> Milestones) MapMilestone(string milestoneStatus) =>
+        milestoneStatus switch
+        {
+            DurableRemediationMilestoneStatus.Verified => ("effective", ["deployed-corrected", "runtime-effective"]),
+            DurableRemediationMilestoneStatus.Deployed => ("pending", ["deployed-corrected"]),
+            DurableRemediationMilestoneStatus.SourceCorrected => ("pending", ["source-corrected"]),
+            _ => ("open", []),
+        };
 }

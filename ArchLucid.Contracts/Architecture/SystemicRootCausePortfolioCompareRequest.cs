@@ -20,4 +20,10 @@ public sealed class SystemicRootCausePortfolioCompareRequest
         get;
         set;
     }
+
+    public SystemicRemediationReviewedCaptureAttachment? ReviewedCaptureAttachment
+    {
+        get;
+        set;
+    }
 }

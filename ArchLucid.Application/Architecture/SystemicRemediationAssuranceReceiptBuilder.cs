@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
 
@@ -7,7 +8,8 @@ public static class SystemicRemediationAssuranceReceiptBuilder
     public static SystemicRemediationAssuranceReceiptResponse Build(
         string runId,
         SystemicRootCauseCandidateResponse candidates,
-        SystemicRootCauseRemediationAdvisoryResponse advisory)
+        SystemicRootCauseRemediationAdvisoryResponse advisory,
+        IReadOnlyDictionary<string, DurableRemediationInstanceMilestone>? remediationMilestonesByInstanceKey = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(advisory);
@@ -64,9 +66,18 @@ public static class SystemicRemediationAssuranceReceiptBuilder
         List<SystemicRemediationAssuranceCheckpointReceipt> checkpoints =
             SystemicRemediationAssuranceCheckpointBuilder.Build(attribution, advisory);
 
+        if (remediationMilestonesByInstanceKey is { Count: > 0 })
+        {
+            checkpoints.Add(SystemicRemediationAssuranceCheckpointBuilder.BuildRuntimeProjection(
+                attribution,
+                remediationMilestonesByInstanceKey));
+        }
+
         List<string> gaps =
         [
-            checkpoints.Count < 2 ? "durable_timeline_partial" : "durable_timeline_synthetic_only",
+            remediationMilestonesByInstanceKey is { Count: > 0 }
+                ? "durable_timeline_partial"
+                : checkpoints.Count < 2 ? "durable_timeline_partial" : "durable_timeline_synthetic_only",
             "securenow_world_parity_not_claimed",
         ];
 

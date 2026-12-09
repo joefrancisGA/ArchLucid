@@ -48,7 +48,8 @@ public sealed partial class RunQueryController
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetSystemicRemediationAssuranceReceipt(
         [FromRoute] string runId,
-        CancellationToken cancellationToken)
+        [FromQuery] string product = "ArchLucid",
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -59,32 +60,50 @@ public sealed partial class RunQueryController
                 return sealedGuardResult;
             }
 
-            SystemicRootCauseCandidateResponse? candidates =
-                await systemicRootCauseCandidateQueryService.TryGetByRunIdAsync(runId, cancellationToken)
+            SystemicRemediationAssuranceReceiptResponse? receipt =
+                await systemicRemediationAssuranceReceiptQueryService
+                    .TryBuildAsync(runId, product, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (candidates is null || candidates.Candidates.Count == 0)
-            {
-                return NotFound();
-            }
-
-            SystemicRootCauseRemediationAdvisoryResponse? advisory =
-                await systemicRootCauseRemediationAdvisoryService.TryGetByRunIdAsync(runId, cancellationToken)
-                    .ConfigureAwait(false);
-
-            if (advisory is null)
-            {
-                return NotFound();
-            }
-
-            SystemicRemediationAssuranceReceiptResponse receipt =
-                SystemicRemediationAssuranceReceiptBuilder.Build(runId, candidates, advisory);
-
-            return Ok(receipt);
+            return receipt is null ? NotFound() : Ok(receipt);
         }
         catch (ConflictException ex)
         {
             return MapProductRunQuerySealedManifestConflict(ex);
         }
+    }
+
+    /// <summary>FND-143: validate systemic attachment digest against current advisory (no spool write).</summary>
+    [HttpPost("reviews/{runId}/systemic-remediation-reviewed-capture-attachment/validate")]
+    [ProducesResponseType(typeof(SystemicRemediationReviewedCaptureAttachmentValidationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ValidateSystemicRemediationReviewedCaptureAttachment(
+        [FromRoute] string runId,
+        [FromBody] SystemicRemediationReviewedCaptureAttachment attachment,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+
+        SystemicRootCauseRemediationAdvisoryResponse? advisory =
+            await systemicRootCauseRemediationAdvisoryService.TryGetByRunIdAsync(runId, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (advisory is null)
+        {
+            return NotFound();
+        }
+
+        bool valid = SystemicRemediationReviewedCaptureAttachmentValidator.TryValidate(
+            runId,
+            attachment,
+            advisory,
+            out string? failure);
+
+        return Ok(new SystemicRemediationReviewedCaptureAttachmentValidationResponse
+        {
+            IsValid = valid,
+            FailureReasons = valid || failure is null ? [] : [failure],
+            AuthorizesExecution = false,
+        });
     }
 }

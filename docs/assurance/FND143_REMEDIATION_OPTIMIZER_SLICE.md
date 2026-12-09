@@ -35,6 +35,10 @@
 
 - `SystemicRemediationReviewedCaptureAttachment` + digest on advisory / `portfolioProposalBinding` for custodian merge into signed reviewed capture.
 
+## Delivered in slice 6
+
+- `POST …/systemic-remediation-reviewed-capture-attachment/validate` and portfolio-compare attachment gate (`SystemicRemediationReviewedCaptureAttachmentValidator`).
+
 ## Next slices (ordered)
 
-1. API ingest of signed capture extended with systemic attachment (host policy).
+1. Host policy to persist validated attachment alongside signed reviewed portfolio spool.

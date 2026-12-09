@@ -42,6 +42,16 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             return null;
         }
 
+        if (request.ReviewedCaptureAttachment is not null
+            && !SystemicRemediationReviewedCaptureAttachmentValidator.TryValidate(
+                runId,
+                request.ReviewedCaptureAttachment,
+                advisory,
+                out string? attachmentFailure))
+        {
+            return Hold(attachmentFailure ?? "reviewed_capture_attachment_invalid");
+        }
+
         if (!Guid.TryParse(runId, out Guid runGuid) || runGuid == Guid.Empty)
         {
             return Hold("invalid_run_id");
