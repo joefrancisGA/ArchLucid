@@ -1,4 +1,4 @@
-# FND-191 engineering progress — inventory data-flow collector companions (in progress)
+# FND-191 engineering progress — inventory data-flow collector companions (closed)
 
 **Status:** Engineering **closed** (2026-12-08). See [`FND191_INVENTORY_COLLECTOR_COMPANIONS_ENGINEERING_CLOSEOUT.md`](FND191_INVENTORY_COLLECTOR_COMPANIONS_ENGINEERING_CLOSEOUT.md). **Not** AI exposure FND-191 in [`FND191_ENGINEERING_CLOSEOUT.md`](FND191_ENGINEERING_CLOSEOUT.md). Floor: [`INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md`](../securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md).
 
