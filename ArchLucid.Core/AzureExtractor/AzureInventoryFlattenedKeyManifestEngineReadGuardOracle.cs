@@ -49,7 +49,8 @@ public sealed class AzureInventoryFlattenedKeyManifestEngineReadGuardOracle
             {
                 if (pathElement.ValueKind != JsonValueKind.String)
                 {
-                    continue;
+                    throw new JsonException(
+                        $"Consumer '{consumerProperty.Name}' has non-string entry in 'sourceRelativePaths' (was {pathElement.ValueKind}).");
                 }
 
                 string? path = pathElement.GetString();
