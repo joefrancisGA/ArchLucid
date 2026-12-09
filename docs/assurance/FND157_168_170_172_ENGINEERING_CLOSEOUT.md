@@ -1,6 +1,6 @@
 # FND-157, FND-168, FND-170, FND-172 engineering closeout — test governance and evidence acquisition
 
-**Status:** Engineering **closed** for the bounded slices below (2026-12-09). Full Critical/High backlog narratives for adaptive scheduling (FND-158–161), exhaustive Test Aspects audit coverage, and mounted FND-148 product consumers remain on historical intent.
+**Status:** Engineering **closed** for the bounded slices below (2026-12-09). **FND-168**, **FND-170**, and **FND-172** rows were removed from the [active High table](../ACTIVE_TECHNICAL_BACKLOG.md). Full Critical/High backlog narratives for adaptive scheduling (FND-158–161), exhaustive Test Aspects audit coverage (**FND-171**), and mounted FND-148 product consumers remain on historical intent.
 
 ## Shipped surfaces
 
