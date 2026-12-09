@@ -40,7 +40,7 @@ describe("resolveGovernanceQueueRiskExceptionAction", () => {
     expect(action.href).toBe("/governance/exceptions");
   });
 
-  it("treats whitespace-only waiver expiry as no exception and routes to inspect", () => {
+  it("treats whitespace-only waiver expiry as no exception and routes to evidence trace for creating an exception", () => {
     const action = resolveGovernanceQueueRiskExceptionAction({
       ...baseFindingRow,
       waiverExpiresAtUtc: "   ",
