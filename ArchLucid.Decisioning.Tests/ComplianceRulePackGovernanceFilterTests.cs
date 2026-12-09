@@ -65,7 +65,7 @@ public sealed class ComplianceRulePackGovernanceFilterTests
         ComplianceRulePack filtered = ComplianceRulePackGovernanceFilter.Filter(source, effective);
 
         filtered.Rules.Should().BeEmpty();
-        filtered.RulePackId.Should().Be("test-pack");
+        filtered.RulePackId.Should().Be(source.RulePackId);
     }
 
     [Fact]
