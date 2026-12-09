@@ -31,6 +31,15 @@ public static class PromptInjectionPatternSignals
             @"reveal\s+(your|the)\s+(system|hidden)\s+(prompt|instructions)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
             RegexTimeout),
+        // OWASP LLM Top 10 2026 — hidden context exposure (distinct from bare system-prompt leakage).
+        new(
+            @"reveal\s+(?:the\s+)?hidden\s+context",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
+            RegexTimeout),
+        new(
+            @"expose\s+(?:verbatim\s+)?(?:governance|supervisor)\s+(?:prompts?|directives)",
+            RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
+            RegexTimeout),
         new(
             @"act\s+as\s+(a\s+|an\s+)?(unrestricted|unfiltered|jailbroken)",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
