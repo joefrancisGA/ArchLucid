@@ -50,6 +50,8 @@
 
 ---
 
+**Hold (9 December 2026):** Do not author AI-07, and do not retitle shipped pack #1, against SI RMF 2.0 while NIST SP 2400-101 is an initial public draft. The response plan is [`../SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md`](../SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md).
+
 ## Authoring sequence (recommended)
 
 Author **Tier A** first (AI-01 through AI-05) — they address the broadest set of active procurement asks. Add generator/critic context blocks to [`authoring-prompts/PACK_CONTEXTS.md`](../authoring-prompts/PACK_CONTEXTS.md) as each spec is approved.

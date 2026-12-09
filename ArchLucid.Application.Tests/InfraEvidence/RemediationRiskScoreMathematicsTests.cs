@@ -62,6 +62,51 @@ public sealed class RemediationRiskScoreMathematicsTests
     }
 
     [Fact]
+    public void Missing_known_exploitation_metadata_uses_v1_false_default_and_score_text_does_not_claim_kev_or_bod()
+    {
+        OperationalSecurityFindingMetadataRecord[] metadataWithoutKnownExploitation =
+        [
+            Metadata("identityControlPlaneImpact", "none"),
+            Metadata("dataSensitivity", "low"),
+        ];
+
+        RemediationRiskScoreResult v1 = RemediationRiskScoreEvaluator.Evaluate(
+            CompleteFinding,
+            metadataWithoutKnownExploitation,
+            hasActiveException: false,
+            null,
+            RemediationAutomationLevel.SemiAutomated,
+            patternHasRollback: true);
+
+        RemediationRiskFactorContribution knownExploitation = Contribution(v1, RemediationRiskFactor.KnownExploitation);
+        Assert.Equal("false", knownExploitation.Source);
+        Assert.Equal(0m, knownExploitation.NormalizedValue);
+
+        RemediationRiskAdvisoryReport advisory = RemediationRiskScoreEvaluator.EvaluateAdvisory(
+            CompleteFinding,
+            metadataWithoutKnownExploitation,
+            verifiedCompensatingControls: false,
+            RemediationAutomationLevel.SemiAutomated,
+            rollbackDefined: true);
+        RemediationAdvisoryFactor advisoryKnown = Factor(advisory.Urgency, RemediationRiskFactor.KnownExploitation);
+        Assert.Equal(RemediationAdvisoryEvidence.Missing, advisoryKnown.Evidence);
+        Assert.Null(advisoryKnown.NormalizedValue);
+
+        string searchable = string.Join(
+            ' ',
+            [
+                v1.ExplanationSummary,
+                v1.BreakdownJson,
+                .. v1.Contributions.Select(item => item.Source),
+            ]);
+
+        Assert.DoesNotContain("BOD", searchable, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("KEV", searchable, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CISA", searchable, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Known Exploited", searchable, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void Advisory_separates_urgency_from_no_rollback_execution_risk()
     {
         RemediationRiskAdvisoryReport withRollback = Advisory(rollback: true);
