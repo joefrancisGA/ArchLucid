@@ -1,4 +1,6 @@
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Architecture;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Packaging;
 using ArchLucid.Core.Scoping;
@@ -24,7 +26,8 @@ public sealed class RunExportPackageBuilderTests
         RunExportPackageBuilder sut = new(
             materialLoader.Object,
             Mock.Of<IArtifactQueryService>(),
-            Mock.Of<IArtifactPackagingService>());
+            Mock.Of<IArtifactPackagingService>(),
+            Mock.Of<IDeploymentConfigurationProvenanceQueryService>());
 
         RunExportPackageResult result = await sut.BuildAsync(
             new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() },
@@ -76,7 +79,8 @@ public sealed class RunExportPackageBuilderTests
                 manifestJson,
                 traceJson,
                 It.IsAny<RunExportReadmeContext?>(),
-                png))
+                png,
+                null))
             .Returns(new ArtifactPackage
             {
                 Content = [0x50, 0x4b],
@@ -84,7 +88,12 @@ public sealed class RunExportPackageBuilderTests
                 PackageFileName = "export.zip"
             });
 
-        RunExportPackageBuilder sut = new(materialLoader.Object, artifacts.Object, packaging.Object);
+        Mock<IDeploymentConfigurationProvenanceQueryService> provenance = new();
+        provenance
+            .Setup(s => s.TryGetByRunIdAsync(runId.ToString("D"), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DeploymentConfigurationProvenanceResponse?)null);
+
+        RunExportPackageBuilder sut = new(materialLoader.Object, artifacts.Object, packaging.Object, provenance.Object);
 
         RunExportPackageResult result = await sut.BuildAsync(
             new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() },
