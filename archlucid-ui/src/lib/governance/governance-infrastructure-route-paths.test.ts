@@ -23,6 +23,12 @@ describe("governance infrastructure route paths", () => {
     expect(isGovernanceInfrastructureRoutePath("/governance/alerts")).toBe(false);
   });
 
+  it("keeps SecureNow and governance infrastructure paths in distinct namespaces", () => {
+    expect(SECURENOW_INFRASTRUCTURE_PATH).not.toBe(GOVERNANCE_INFRASTRUCTURE_PATH);
+    expect(SECURENOW_INFRASTRUCTURE_DRIFT_PATH).toMatch(/^\/infrastructure\//);
+    expect(GOVERNANCE_INFRASTRUCTURE_PATH).toMatch(/^\/governance\/infrastructure/);
+  });
+
   it("matches Ask routes only for Ask helper", () => {
     expect(isGovernanceInfrastructureAskRoutePath(GOVERNANCE_INFRASTRUCTURE_ASK_PATH)).toBe(true);
     expect(isGovernanceInfrastructureAskRoutePath(SECURENOW_INFRASTRUCTURE_ASK_PATH)).toBe(true);
