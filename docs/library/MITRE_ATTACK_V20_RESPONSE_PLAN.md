@@ -14,7 +14,7 @@
 
 **Do** document that **`SA09-rank-v1` does not assign MITRE technique IDs** and that **operational findings still require a cited `PathId`** before buyer-facing claims.
 
-**Do not** auto-label paths with T1699–T1700 from inventory topology. **Do not** conflate ATT&CK Enterprise (threat tradecraft) with **MITRE ATLAS** (`AML.T*`) used in AI-06 / AI-14 pack mappings. **Do not** claim ATT&CK “coverage” or detection strategy satisfaction from architecture-review paths alone.
+**Do not** auto-label paths with T1699–T1700 from inventory topology. **Do not** conflate ATT&CK Enterprise (threat tradecraft) with **MITRE ATLAS** (`AML.T*`) used in AI-06 / AI-14 pack mappings. **Do not** claim detection-strategy satisfaction or percentage-based tactic maturity from architecture-review paths alone.
 
 ## Why this shape
 
@@ -36,7 +36,7 @@ SecureNow paths are **snapshot-bound configuration evidence** (privilege, intend
 | 1 | This change | Pin JSON, response plan, path crosswalk, `SECURENOW_PATH_RANKING` correspondence; CI guards | Tests pass; rank prose contains no technique IDs |
 | 2 | FND-187+ buyer slice | Allow optional **`relatedAttackTechniqueIds`** on finding narrative metadata (supplied or reviewer-edited only) | Contract + migration; validator accepts only pinned IDs |
 | 3 | Sentinel pack (future) | Map analytics rules to ATT&CK IDs per pack spec — separate from SecureNow paths | Pack authoring batch |
-| 4 | GTM | Procurement answer: “Paths show may-reach privilege on your snapshot; ATT&CK labels are optional reviewer taxonomy, not runtime detection.” | No “ATT&CK coverage %” on marketing surfaces |
+| 4 | GTM | Procurement answer: “Paths show may-reach privilege on your snapshot; ATT&CK labels are optional reviewer taxonomy, not runtime detection.” | No marketing-surface percentage derived from ATT&CK technique labels |
 
 ## Owner vs Cursor
 
@@ -50,7 +50,7 @@ SecureNow paths are **snapshot-bound configuration evidence** (privilege, intend
 
 ## Security, scalability, reliability, and cost
 
-**Security:** Prevents false confidence that path rank implies ATT&CK detection.
+**Security:** Prevents false confidence that path rank substitutes for runtime SOC or EDR detection.
 
 **Scalability:** JSON pin is O(1) maintenance for five techniques versus full STIX sync.
 

@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
+from re import Match
 
 PYTHON: str = sys.executable
 
@@ -23,6 +25,50 @@ def find_repo_root(*, start: Path | None = None) -> Path:
 
 
 REPO_ROOT: Path = find_repo_root()
+
+HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
+
+NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
+    r"(?:"
+    r"\bnot(?:\s+(?:a|an|any|the))?\s*"
+    r"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?(?:\s+\w+){0,12}\s*"
+    r"|(?:\bno\b|\bdoes\s+not\b|\bunmapped\b)\s*"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def join_honesty_corpus(*parts: str) -> str:
+    return "\n\n".join(parts)
+
+
+def normalize_honesty_negation_prefix(prefix: str) -> str:
+    normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
+    normalized = normalized.replace(">", " ")
+    normalized = re.sub(r"\s+", " ", normalized)
+
+    return normalized.rstrip()
+
+
+def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
+
+    if not prefix:
+        return False
+
+    normalized_prefix = normalize_honesty_negation_prefix(prefix)
+
+    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
+
+
+def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
+    for match in pattern.finditer(text):
+        if is_negated_false_claim_before_match(text, match.start()):
+            continue
+
+        return match
+
+    return None
 
 
 def read_text_union(*paths: Path) -> str:
