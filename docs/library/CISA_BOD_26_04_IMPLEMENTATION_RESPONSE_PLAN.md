@@ -22,9 +22,9 @@ The **binding directive** (rank #2) defines four factors for ordering security u
 - **Do not** treat an approved remediation instance or closed ticket as **proof** the path or finding is gone without a **new inventory capture**.
 - **Do not** merge path rank (`SA09-rank-v1`) with IE-15 and label the result “BOD-aligned.”
 
-## Owner vs Cursor
+## Owner vs Engineering
 
-| Work | Owner | Cursor / engineering |
+| Work | Owner | Engineering |
 | --- | --- | --- |
 | Federal procurement answers citing CISA guidance | GTM / solutions | Keep docs + honesty tests green |
 | KEV or CISA advisory ingest for live known-exploitation | Product backlog (out of scope) | Document “metadata only” on IE-15 |

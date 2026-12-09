@@ -11,6 +11,7 @@ PYTHON: str = sys.executable
 REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 
 # Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
+# 160 chars ~= one long disclaimer line plus a short bullet prefix; see test_ci_test_helpers_negation.
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 # Max tokens after "do not/don't …" before the false-claim phrase ends the prefix (long disclaimers).
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12

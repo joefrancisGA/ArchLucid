@@ -85,12 +85,19 @@ class CisaBod2604HonestyTests(unittest.TestCase):
         self.assertIsNone(
             _first_false_bod_claim("This is not a BOD 26-04 conformity assessment."),
         )
-        self.assertIsNotNone(_first_false_bod_claim("Fully implements BOD 26-04 federal patch order"))
-        self.assertIsNotNone(_first_false_bod_claim("Certified with CISA BOD 26-04"))
         self.assertIsNone(_first_false_bod_claim("Not certified with CISA BOD 26-04"))
         self.assertIsNone(
             _first_false_bod_claim("Do not claim: BOD 26-04 compliant without a customer attestation."),
         )
+        self.assertIsNone(
+            _first_false_bod_claim(
+                "**Do not** claim BOD 26-04 compliant without a customer attestation.",
+            ),
+        )
+
+    def test_false_bod_claim_scan_finds_non_negated_matches(self) -> None:
+        self.assertIsNotNone(_first_false_bod_claim("Fully implements BOD 26-04 federal patch order"))
+        self.assertIsNotNone(_first_false_bod_claim("Certified with CISA BOD 26-04"))
         self.assertIsNotNone(
             _first_false_bod_claim(
                 "Known exploitation | — | Unmapped at path rank | later BOD 26-04 compliant rollout.",
