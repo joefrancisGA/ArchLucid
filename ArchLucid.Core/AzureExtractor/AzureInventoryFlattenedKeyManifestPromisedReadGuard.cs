@@ -14,17 +14,20 @@ public static class AzureInventoryFlattenedKeyManifestPromisedReadGuard
         ArgumentException.ThrowIfNullOrWhiteSpace(propertyKey);
         ArgumentNullException.ThrowIfNull(promisedKeyIndex);
 
-        if (!promisedKeyIndex.ContainsKey(resourceType.Trim()))
+        var resourceTypeTrimmed = resourceType.Trim();
+        var propertyKeyTrimmed = propertyKey.Trim();
+
+        if (!promisedKeyIndex.ContainsKey(resourceTypeTrimmed))
         {
             return;
         }
 
-        if (AzureInventoryFlattenedKeyManifestCatalog.IsPromisedKey(resourceType, propertyKey, promisedKeyIndex))
+        if (AzureInventoryFlattenedKeyManifestCatalog.IsPromisedKey(resourceTypeTrimmed, propertyKeyTrimmed, promisedKeyIndex))
         {
             return;
         }
 
         throw new InvalidOperationException(
-            $"FND-189 unmanifested flattened read for type '{resourceType.Trim()}': '{propertyKey.Trim()}'.");
+            $"FND-189 unmanifested flattened read for type '{resourceTypeTrimmed}': '{propertyKeyTrimmed}'.");
     }
 }
