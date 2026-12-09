@@ -28,6 +28,13 @@ describe("audit-evidence-lookup-validation", () => {
     expect(errors.snapshotId).toBeUndefined();
   });
 
+  it("flags malformed snapshot ids independently of assessment id", () => {
+    const errors = validateAuditEvidenceLookupIdentifiers(VALID_ASSESSMENT, "bad-snapshot", VALID_CONTROL);
+
+    expect(errors.snapshotId).toBeDefined();
+    expect(errors.assessmentId).toBeUndefined();
+  });
+
   it("names missing identifier fields in the readiness message", () => {
     expect(formatAuditEvidenceLookupReadinessMessage("", "", "")).toContain("Assessment ID");
     expect(formatAuditEvidenceLookupReadinessMessage("bad", VALID_SNAPSHOT, VALID_CONTROL)).toContain(

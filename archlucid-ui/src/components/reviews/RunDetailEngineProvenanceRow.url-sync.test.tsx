@@ -114,4 +114,31 @@ describe("RunDetailEngineProvenanceRow URL sync", () => {
       expect(details()).toHaveAttribute("open");
     });
   });
+
+  it("closes engine provenance when runEngineProvenanceOpen is cleared from the URL", async () => {
+    searchParamsHarness.state.query = `reviewTab=overview&${RUN_ENGINE_PROVENANCE_OPEN_PARAM}=1`;
+
+    const { rerender } = render(
+      <SearchParamsRerenderHost>
+        <RunDetailEngineProvenanceRow provenance={sampleProvenance} />
+      </SearchParamsRerenderHost>,
+    );
+
+    const details = () => screen.getByText("Engine & model").closest("details");
+
+    await waitFor(() => {
+      expect(details()).toHaveAttribute("open");
+    });
+
+    searchParamsHarness.applyQuery("reviewTab=overview");
+    rerender(
+      <SearchParamsRerenderHost>
+        <RunDetailEngineProvenanceRow provenance={sampleProvenance} />
+      </SearchParamsRerenderHost>,
+    );
+
+    await waitFor(() => {
+      expect(details()).not.toHaveAttribute("open");
+    });
+  });
 });
