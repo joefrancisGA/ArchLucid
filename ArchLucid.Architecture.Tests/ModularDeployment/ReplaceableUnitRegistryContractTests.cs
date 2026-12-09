@@ -1,5 +1,6 @@
 using ArchLucid.AgentRuntime;
 using ArchLucid.Core.Llm;
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Secrets;
 using ArchLucid.Host.Composition.Startup;
 using ArchLucid.Persistence.BlobStore;
