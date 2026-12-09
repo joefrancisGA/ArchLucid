@@ -93,7 +93,7 @@ public sealed class ArchitecturePostureSummaryDeserializationTests
         result!.UncategorizedCount.Should().Be(2);
         result.PrimaryPillarKey.Should().Be("security");
         result.IsDegraded.Should().BeTrue();
-        result.LatestSnapshotCreatedUtc.Should().Be(DateTimeOffset.Parse("2026-02-01T18:30:00+00:00"));
+        result.LatestSnapshotCreatedUtc.Should().Be(new DateTimeOffset(2026, 2, 1, 18, 30, 0, TimeSpan.Zero));
         result.ReviewIntegrity.CriticalCount.Should().Be(1);
         result.ReviewIntegrity.WarningCount.Should().Be(3);
         result.Pillars.Should().ContainSingle();
