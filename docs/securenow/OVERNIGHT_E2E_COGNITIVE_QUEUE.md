@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 69 | E2E-sn-first-hour | *(pending push)* | `cursor/e2e-sn-first-hour-mock-577a` |
+| 69 | E2E-sn-first-hour | #10411 | `cursor/e2e-sn-first-hour-mock-577a` |
 | 68 | E2E-cognitive-qq | #10410 | `cursor/e2e-cognitive-load-question-queue-577a` |
 | 67 | Aspects-gov-dashboard | #10409 | `cursor/test-aspects-governance-dashboard-deser-577a` |
 | 66 | Aspects-gov-conflict | #10405 | `cursor/test-aspects-governance-conflict-deser-577a` |
