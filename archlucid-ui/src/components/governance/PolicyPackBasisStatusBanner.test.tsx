@@ -25,6 +25,8 @@ describe("PolicyPackBasisStatusBanner", () => {
       "href",
       getShowcaseManifestHref(),
     );
-    expect(screen.getByTestId("policy-pack-basis-status-banner")).toHaveAttribute("role", "status");
+
+    // Assert accessibility semantics via role-based query
+    expect(screen.getByRole("status")).toBeInTheDocument();
   });
 });
