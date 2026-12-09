@@ -62,6 +62,18 @@ public sealed class PolicyPackGovernanceFilterTests
     }
 
     [Fact]
+    public void FilterAlertRules_NonEmptyPackListWithNoMatches_ReturnsEmpty()
+    {
+        List<AlertRule> rules = [Rule(Guid.NewGuid())];
+        PolicyPackContentDocument effective = new()
+        {
+            AlertRuleIds = [Guid.NewGuid()],
+        };
+
+        PolicyPackGovernanceFilter.FilterAlertRules(rules, effective).Should().BeEmpty();
+    }
+
+    [Fact]
     public void FilterCompositeRules_EmptyPackList_ReturnsAll()
     {
         Guid a = Guid.NewGuid();

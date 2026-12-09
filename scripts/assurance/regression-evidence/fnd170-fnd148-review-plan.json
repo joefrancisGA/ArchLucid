@@ -1,0 +1,16 @@
+{
+  "revision": "744a2137bf0c54253e29625647cf51a5df99a328",
+  "scope": "fnd170-fnd148-operational-dependency-component-review",
+  "consumers": [
+    {
+      "consumer": "dependency projection and operational evaluator",
+      "check": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency",
+      "required_level": "component"
+    },
+    {
+      "consumer": "snapshot binding and incomplete-coverage projection",
+      "check": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared",
+      "required_level": "component"
+    }
+  ]
+}

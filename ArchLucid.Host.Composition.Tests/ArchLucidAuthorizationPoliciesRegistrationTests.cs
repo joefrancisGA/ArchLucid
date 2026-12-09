@@ -72,6 +72,13 @@ public sealed class ArchLucidAuthorizationPoliciesRegistrationTests
         authorizationOptions.GetPolicy(ArchLucidPolicies.CanViewReplayDiagnostics).Should().NotBeNull();
         authorizationOptions.GetPolicy("CanSeedResults").Should().NotBeNull();
         authorizationOptions.GetPolicy(ArchLucidPolicies.ScimWrite).Should().NotBeNull();
+
+        AuthorizationPolicy scimWrite = authorizationOptions.GetPolicy(ArchLucidPolicies.ScimWrite)!;
+        scimWrite.AuthenticationSchemes.Should().Contain(ScimBearerDefaults.AuthenticationScheme);
+        scimWrite.Requirements
+            .OfType<DenyAnonymousAuthorizationRequirement>()
+            .Should()
+            .ContainSingle();
     }
 
     [Fact]
