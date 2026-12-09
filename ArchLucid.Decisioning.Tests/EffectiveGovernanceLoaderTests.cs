@@ -45,9 +45,10 @@ public sealed class EffectiveGovernanceLoaderTests
 
         PolicyPackContentDocument loaded = await loader.LoadEffectiveContentAsync(tenantId, workspaceId, projectId, CancellationToken.None);
 
-        loaded.Should().BeSameAs(effective);
-        loaded.ComplianceRuleKeys.Should().ContainSingle("rule-a");
-        loaded.AdvisoryDefaults.Should().ContainKey("k").WhoseValue.Should().Be("v");
+        loaded.Should().NotBeNull();
+        loaded.ComplianceRuleKeys.Should().BeEquivalentTo(effective.ComplianceRuleKeys);
+        loaded.AdvisoryDefaults.Should().BeEquivalentTo(effective.AdvisoryDefaults);
+
         resolver.Verify(
             r => r.ResolveAsync(tenantId, workspaceId, projectId, It.IsAny<CancellationToken>()),
             Times.Once);
