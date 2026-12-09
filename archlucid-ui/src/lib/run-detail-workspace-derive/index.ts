@@ -42,7 +42,9 @@ export { formatDecisionSnapshotGovernanceOutcome } from "./decision-snapshot";
 export { formatDecisionSnapshotFindingsLine } from "./decision-snapshot";
 export {
   reconcileDecisionSnapshotGovernanceOutcome,
+  reconcileWorkspaceStatusForStaticDemoShell,
   DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE,
+  STATIC_DEMO_WORKSPACE_STATUS_LABEL,
 } from "./decision-snapshot-governance-honesty";
 export { deriveReviewNextActionLabel } from "./review-presentation";
 export { deriveReviewStatusSummary } from "./review-presentation";

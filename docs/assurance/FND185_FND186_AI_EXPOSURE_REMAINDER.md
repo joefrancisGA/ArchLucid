@@ -4,6 +4,8 @@
 
 **Scope:** Optional polish only — not required for FND-187+ path engines or operator inspect surfaces.
 
+**Status (2026-12-08):** All items below are **shipped**. No open optional engineering work remains on FND-185 or FND-186. GTM live validation (demo SQL, subscription dogfood) is owner-tracked separately.
+
 ## FND-185 — AI workload classification
 
 | Item | Status |

@@ -60,5 +60,6 @@ describe("TenantMastheadWordmark", () => {
 
     expect(screen.getByTestId("tenant-masthead-display-name")).toHaveTextContent("Fabrikam Holdings");
     expect(screen.queryByTestId("archlucid-wordmark-link")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Workspace home" })).toHaveAttribute("href", "/");
   });
 });

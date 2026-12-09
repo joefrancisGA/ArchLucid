@@ -52,6 +52,16 @@
       "propertyKey": "virtualNetworkRules"
     },
     {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Web/sites",
+      "propertyKey": "virtualNetworkSubnetId"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.Web/sites",
+      "propertyKey": "siteConfig.virtualNetworkSubnetId"
+    },
+    {
       "consumer": "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets",
       "resourceType": "Microsoft.Network/azureFirewalls",
       "propertyKey": "ipConfigurations"
@@ -60,6 +70,26 @@
       "consumer": "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets",
       "resourceType": "Microsoft.Network/routeTables",
       "propertyKey": "routes"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.ContainerService/managedClusters",
+      "propertyKey": "agentPoolProfiles"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.DocumentDB/databaseAccounts",
+      "propertyKey": "virtualNetworkRules"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.EventHub/namespaces",
+      "propertyKey": "networkRuleSets"
+    },
+    {
+      "consumer": "HostedAzureInventoryNetworkAssociationBuilder",
+      "resourceType": "Microsoft.ServiceBus/namespaces",
+      "propertyKey": "networkRuleSets"
     }
   ]
 }
