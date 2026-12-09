@@ -42,4 +42,4 @@
 ## Next slices (ordered)
 
 1. Full SecureNow independent read-model receipt (not ArchLucid projection).
-2. End-to-end `evaluate_systemic_remediation.py compare` against both .NET and Python receipts on every synthetic world (full digest parity, not spot checks).
+2. ~~Wire .NET producer into harness `compare` CI~~ — `test_fnd145_product_receipt.py` builds ArchLucid/SecureNow receipts via `fnd145-systemic-receipt` and runs harness `compare`.

@@ -355,7 +355,7 @@ public static class SystemicRemediationSyntheticReceiptEvaluator
                 setbacks[id] = row.GetProperty("generation").GetString()!;
             }
         }
-        else if (baseObservations[id].GetProperty("runtime").GetString() == "none"
+        else if (cause == "none"
             && Observable(worldScope, row)
             && row.GetProperty("runtime").GetString() == "effective")
         {

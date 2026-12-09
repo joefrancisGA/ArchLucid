@@ -6,6 +6,8 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
+using RemediationInstanceStatus = ArchLucid.Core.InfraEvidence.RemediationInstanceStatus;
+
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
 /// <summary>FND-144: persist milestone evaluation alongside verify artifacts (not execution approval).</summary>
@@ -202,6 +204,61 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
             });
         }
 
+        if (correlatedInstances is not null && verificationCapturedUtc.HasValue)
+        {
+            DateTimeOffset bundleObservedUtc = new(
+                DateTime.SpecifyKind(verificationCapturedUtc.Value, DateTimeKind.Utc),
+                TimeSpan.Zero);
+
+            foreach (RemediationInstanceRecord peer in correlatedInstances)
+            {
+                TryAddPeerRuntimeObservation(request, peer, instance.InstanceId, bundleObservedUtc);
+            }
+        }
+
         return request;
+    }
+
+    private static void TryAddPeerRuntimeObservation(
+        DurableRemediationVerificationRequest request,
+        RemediationInstanceRecord peer,
+        Guid verifyingInstanceId,
+        DateTimeOffset bundleObservedUtc)
+    {
+        if (peer.InstanceId == verifyingInstanceId
+            || peer.InstanceId == Guid.Empty
+            || peer.CloudResourceId is not Guid peerResourceId
+            || peerResourceId == Guid.Empty
+            || peer.ExecutionSnapshotId is not Guid peerExecutionSnapshotId
+            || peerExecutionSnapshotId == Guid.Empty
+            || peer.VerificationSnapshotId is not Guid peerVerificationSnapshotId
+            || peerVerificationSnapshotId == Guid.Empty)
+        {
+            return;
+        }
+
+        if (peer.Status is not (RemediationInstanceStatus.Verified or RemediationInstanceStatus.VerificationFailed))
+        {
+            return;
+        }
+
+        bool controlEffective = RemediationInstanceVerificationJson.TryReadVerificationPassed(
+            peer.VerificationResultJson,
+            peerVerificationSnapshotId);
+
+        DateTimeOffset observedUtc = peer.VerifiedUtc.HasValue
+            ? new DateTimeOffset(DateTime.SpecifyKind(peer.VerifiedUtc.Value, DateTimeKind.Utc), TimeSpan.Zero)
+            : bundleObservedUtc;
+
+        request.Observations.Add(new DurableRemediationObservationReceipt
+        {
+            InstanceId = peer.InstanceId,
+            ResourceId = peerResourceId,
+            DeploymentId = peerExecutionSnapshotId,
+            ObservedUtc = observedUtc,
+            ExpiresUtc = observedUtc.AddHours(24),
+            EvidenceId = peerVerificationSnapshotId,
+            ControlEffective = controlEffective,
+        });
     }
 }

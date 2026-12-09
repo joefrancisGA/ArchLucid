@@ -40,7 +40,11 @@
 
 - Verify enricher evaluates **correlated finding instances** (targets + peer deployments) in one `durableMilestone` evaluation.
 
+## Delivered in slice 8
+
+- Verify enricher attaches **peer-instance runtime observations** from correlated finding instances that already completed verification (`TryAddPeerRuntimeObservation`).
+
 ## Next slices (ordered)
 
-1. Peer-instance runtime observations on verify (not only verifying instance observation).
-2. Broader inventory security properties beyond `allowBlobPublicAccess`.
+1. Broader inventory security properties beyond `allowBlobPublicAccess`.
+2. Live rollout ingestion and recurrence-prevention binding.
