@@ -52,6 +52,7 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
         self.assertGreaterEqual(len(consumers), 5)
         for consumer_name, entry in consumers.items():
             self.assertIsInstance(consumer_name, str)
+            self.assertIsInstance(entry, dict)
             paths = entry.get("sourceRelativePaths", [])
             self.assertGreaterEqual(len(paths), 1)
             for relative_path in paths:
