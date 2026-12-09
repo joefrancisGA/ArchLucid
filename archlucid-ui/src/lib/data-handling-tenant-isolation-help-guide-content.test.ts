@@ -66,6 +66,8 @@ describe("data-handling-tenant-isolation-help-guide-content", () => {
       "Procurement FAQ",
     ]);
     expect(DATA_HANDLING_TENANT_ISOLATION_HELP_RELATED.some((link) => link.href === "/trust")).toBe(true);
+    expect(DATA_HANDLING_TENANT_ISOLATION_HELP_RELATED.every((link) => link.href.startsWith("/"))).toBe(true);
+    expect(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_ACTIONS.openTrustCenter.href).not.toContain("github.com");
   });
 
   it("documents data residency in customer-facing markdown", () => {

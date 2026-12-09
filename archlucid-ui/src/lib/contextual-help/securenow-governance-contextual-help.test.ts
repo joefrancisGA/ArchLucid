@@ -32,6 +32,16 @@ import {
 import { pageHelpTopicForPathname } from "@/lib/usability/page-help-topic-map";
 
 describe("SecureNow governance contextual help rows", () => {
+  it("does not route SecureNow infrastructure resources to architecture approval queue copy", () => {
+    const entry = contextualHelpForPathname(SECURENOW_INFRASTRUCTURE_RESOURCES_PATH, {
+      productLineId: "security",
+    });
+
+    expect(entry).not.toBeNull();
+    expect(entry?.whatToDoNextAction?.href ?? "").not.toContain("approval-queue");
+    expect(entry?.whatIsThisPage ?? "").not.toMatch(/architecture reviews/i);
+  });
+
   it("does not resolve Approval copy for remediation factory", () => {
     const entry = contextualHelpForPathname(SECURENOW_REMEDIATION_FACTORY_PATH, { productLineId: "security" });
 

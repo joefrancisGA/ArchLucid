@@ -20,6 +20,18 @@ describe("first-tenant-funnel-telemetry", () => {
     vi.useRealTimers();
   });
 
+  it("posts JSON event bodies to the diagnostics proxy", () => {
+    recordFirstTenantFunnelEvent("signup");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/proxy/v1/diagnostics/first-tenant-funnel",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ event: "signup" }),
+      }),
+    );
+  });
+
   it("never sends a tenant id in the request body (server infers from scope)", () => {
     recordFirstTenantFunnelEvent("signup");
 
