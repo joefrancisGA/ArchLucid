@@ -41,6 +41,12 @@ public sealed class TenantBrandingProfileRepositoryTests
       await repository.TryGetActiveAsync(TenantB, CancellationToken.None);
 
     tenantBActive.Should().BeNull();
+
+    TenantBrandingProfileRecord? tenantAActive =
+      await repository.TryGetActiveAsync(TenantA, CancellationToken.None);
+
+    tenantAActive.Should().NotBeNull();
+    tenantAActive!.CompanyDisplayName.Should().Be("Tenant A Co");
   }
 
   private static TenantBrandingProfileRecord BuildProfile(

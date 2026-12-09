@@ -76,6 +76,32 @@ public sealed class InMemoryTenantSignInEmailDomainRecoveryAdminRepositoryCovera
     }
 
     [Fact]
+    public async Task ListByDomainAsync_is_scoped_to_owning_tenant()
+    {
+        InMemoryTenantSignInEmailDomainRecoveryAdminRepository sut = new();
+        Guid tenantA = Guid.NewGuid();
+        Guid tenantB = Guid.NewGuid();
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+
+        await sut.InsertAsync(
+            new TenantSignInEmailDomainRecoveryAdminRecord
+            {
+                TenantId = tenantA,
+                NormalizedDomain = "example.com",
+                NormalizedRecoveryAdminEmail = "admin@example.com",
+                DisplayRecoveryAdminEmail = "admin@example.com",
+                CreatedUtc = now,
+                CreatedByActorId = "ops",
+            },
+            CancellationToken.None);
+
+        (await sut.ListByDomainAsync(tenantB, "example.com", CancellationToken.None)).Should().BeEmpty();
+        (await sut.IsRecoveryAdminAsync(tenantB, "example.com", "admin@example.com", CancellationToken.None))
+            .Should()
+            .BeFalse();
+    }
+
+    [Fact]
     public async Task InsertAsync_throws_when_recovery_admin_already_exists()
     {
         InMemoryTenantSignInEmailDomainRecoveryAdminRepository sut = new();

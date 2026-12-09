@@ -13,6 +13,7 @@ import { usePriorSameRequestCompareHref } from "@/hooks/use-prior-same-request-c
 import { PriorSameRequestCompareFallbackBlockedCallout } from "@/components/compare/PriorSameRequestCompareFallbackBlockedCallout";
 import { SHOWCASE_STATIC_DEMO_RUN_ID } from "@/lib/showcase-static-demo";
 import { SHOW_ALL_DESTINATIONS } from "@/lib/nav-disclosure-copy";
+import { RunDetailDeploymentProvenanceSection } from "@/components/runs/RunDetailDeploymentProvenanceSection";
 
 type PostCommitAdvancedAnalysisHintProps = {
   runId: string;
@@ -97,6 +98,9 @@ export function PostCommitAdvancedAnalysisHint({
           <PriorSameRequestCompareFallbackBlockedCallout failure={compareFallbackFailure} />
         </div>
       ) : null}
+      <div className="mt-3">
+        <RunDetailDeploymentProvenanceSection runId={runId} />
+      </div>
       <ul className={cn("m-0 mt-2 flex list-none flex-wrap gap-x-3 gap-y-1 p-0", OPERATOR_TYPOGRAPHY.body)}>
         <li>
           <Link

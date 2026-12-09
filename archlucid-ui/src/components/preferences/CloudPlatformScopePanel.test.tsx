@@ -24,4 +24,24 @@ describe("CloudPlatformScopePanel", () => {
     );
     expect(screen.queryByTestId("cloud-platform-scope-show-all")).not.toBeInTheDocument();
   });
+
+  it("calls onScopeChange when toggling a provider leaves at least one visible selection", () => {
+    const onScopeChange = vi.fn();
+
+    render(
+      <CloudPlatformScopePanel
+        scope={DEFAULT_CLOUD_PLATFORM_SCOPE}
+        onScopeChange={onScopeChange}
+        labelledById="preferences-cloud-platforms-heading"
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId("cloud-platform-scope-aws"));
+
+    expect(onScopeChange).toHaveBeenCalledWith({
+      ...DEFAULT_CLOUD_PLATFORM_SCOPE,
+      aws: false,
+    });
+    expect(screen.queryByTestId("cloud-platform-scope-empty-selection")).not.toBeInTheDocument();
+  });
 });

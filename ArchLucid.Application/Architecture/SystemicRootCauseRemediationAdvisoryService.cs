@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Contracts.Architecture;
 
 namespace ArchLucid.Application.Architecture;
@@ -10,10 +11,14 @@ public interface ISystemicRootCauseRemediationAdvisoryService
 }
 
 public sealed class SystemicRootCauseRemediationAdvisoryService(
-    ISystemicRootCauseCandidateQueryService candidateQueryService) : ISystemicRootCauseRemediationAdvisoryService
+    ISystemicRootCauseCandidateQueryService candidateQueryService,
+    ISystemicRootCauseRemediationPortfolioBindingSource portfolioBindingSource) : ISystemicRootCauseRemediationAdvisoryService
 {
     private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
         candidateQueryService ?? throw new ArgumentNullException(nameof(candidateQueryService));
+
+    private readonly ISystemicRootCauseRemediationPortfolioBindingSource _portfolioBindingSource =
+        portfolioBindingSource ?? throw new ArgumentNullException(nameof(portfolioBindingSource));
 
     public async Task<SystemicRootCauseRemediationAdvisoryResponse?> TryGetByRunIdAsync(
         string runId,
@@ -30,7 +35,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
         SystemicBenefitDedupSummary dedup = SystemicRootCauseBenefitDedupCalculator.Compute(candidates.Candidates);
         List<SystemicRootCauseRemediationLayerOption> options = BuildLayerOptions(candidates.Candidates, dedup);
 
-        return new SystemicRootCauseRemediationAdvisoryResponse
+        SystemicRootCauseRemediationAdvisoryResponse response = new()
         {
             ContextSnapshotId = candidates.ContextSnapshotId,
             BenefitDedup = dedup,
@@ -38,6 +43,16 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
             RecommendedOptionId = SelectRecommendedOption(options),
             AuthorizesExecution = false,
         };
+
+        (RemediationPortfolioProposal Proposal, string ReviewedProposalSha256)? portfolioBinding =
+            await _portfolioBindingSource.TryGetReviewedProposalForRunAsync(runId, cancellationToken).ConfigureAwait(false);
+
+        if (portfolioBinding is { } binding)
+        {
+            SystemicRootCauseRemediationPortfolioBinder.Apply(response, binding.Proposal, binding.ReviewedProposalSha256);
+        }
+
+        return response;
     }
 
     private static List<SystemicRootCauseRemediationLayerOption> BuildLayerOptions(
