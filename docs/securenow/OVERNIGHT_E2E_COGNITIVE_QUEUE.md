@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 73 | Aspects-drift-env-compare | *(pending push)* | `cursor/test-aspects-gov-approval-drift-deser-577a` |
+| 73 | Aspects-drift-env-compare | #10416 | `cursor/test-aspects-gov-approval-drift-deser-577a` |
 | 72 | Aspects-gov-env-reviews | #10415 | `cursor/test-aspects-gov-env-reviews-deser-577a` |
 | 71 | Aspects-risk-register | #10413 | `cursor/test-aspects-risk-register-deser-577a` |
 | 70 | Aspects-adr-register | #10412 | `cursor/test-aspects-adr-register-deser-577a` |
