@@ -21,6 +21,8 @@
 
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
+- **Proposed FND-195–FND-199 (2026-12-09):** Modular replacement of five named units (chat provider, secret provider, object store, catalog engine, product-line host). Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). Medium 2.0 foundations. Not a 1.0 release blocker. Rows do not authorize implementation, a second production host, a second DDL file, or a change to INV-006, ADR 0037, ADR 0104, TB-2400, or the TB-2401 `physicalCatalogSplitAuthorized` flag.
+
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
 - **Closed inventory FND-186 for delivered engineering scope (2026-12-08):** Package secret-path catalog and `[REDACTED_NOT_IN_PACKAGE]` on `resources.json` property bags before write ([#10237](https://github.com/joefrancisGA/ArchLucid/pull/10237); [engineering closeout](assurance/FND186_INVENTORY_SECRET_ENGINEERING_CLOSEOUT.md)). Connection strings, Logic App `$connections` parameter secrets, and classified app-setting values are covered; companion rows were already host/id-only. Row removed from the active Medium inventory table. **AI exposure FND-186** (workload identity binding API) is unchanged.
@@ -268,7 +270,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 29 | 0 | 0 | 29 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 15 | 31 |
+| Medium | 14 | 2 | 20 | 36 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -759,6 +761,18 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-013 | Aspects measurement ledger interface | New proposal (not implemented); Reviewed unique LOC, distinct defects, verified fixes, trend provenance |
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
+
+#### 2.0 foundations — modular component replacement (5)
+
+Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. Ship **FND-195** first. **FND-196**, **FND-198**, and **FND-199** can proceed after it. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-195 | Replaceable-unit registry for five named units | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. Name chat completion, secrets, object store, catalog engine, and product-line host, each with the port or config key that already exists. Machine-readable list beside the capability map. Production DI, Terraform, and SQL stay unchanged. INV-006 stays the only registration door. No plugin loader (**FND-003** stays separate). |
+| FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. A host built from platform, infra-evidence, and governance, without `AddAuthorityCapability`, starts and passes health. Negative control: a reference to `ArchLucid.Application.Runs` fails the check. TB-2400 compile check stays and is not this proof. No production Container App, Terraform worker, or second migrator. |
+| FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
+| FND-198 | Vendor-neutral ports for embeddings, fine-tuning, blobs, and secrets | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. Ports registered only from `ArchLucid.Host.Composition`, with the current Azure adapter as the production implementation. Callers of artifact storage stop depending on `BlobServiceClient`. A test can register a fake adapter without the Azure SDK type. No second-cloud Terraform estate. INV-005 and INV-010 stay. |
+| FND-199 | Hosting mode declares the Terraform leaves it binds | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. `ArchLucidHosted` and `InTenant` each list required and optional leaves. Plan fails when a required leaf is absent. Boot fails when a required binding is missing. Leaf state addresses stay. Hosted image `ignore_changes` stays off the in-tenant declaration. Do not collapse leaves into one state. |
 
 ### Low
 
