@@ -47,6 +47,8 @@ From **`archlucid-ui/`**:
 | Refresh First Load JS baseline | After an intentional bundle change: `npm run build` then `npm run write:first-load-js-baseline` |
 | E2E | Playwright scripts in **`package.json`** (often require API / env — see **`docs/engineering/BUILD.md`**). |
 
+SecureNow mock specs named `e2e/securenow-*.mock.spec.ts` run on **`playwright.securenow-mock.config.ts`**, project **`chromium-securenow-cognitive-mock`**, with page setup from **`e2e/helpers/securenow-mock-e2e-harness.ts`**. That config builds the standalone security dist (`.next-security`). Architecture journey mocks stay on **`playwright.mock.config.ts`**. Operator-shell mocks stay on **`playwright.operator-mock.config.ts`**. `MOCK_E2E_SECURENOW_COUPLED=1` is an explicit override when an Architecture server is already running; new SecureNow specs do not branch on it.
+
 Repo-wide build graph: **`docs/engineering/BUILD.md`**.
 
 ## .NET coupling (minimal Solution Filter)

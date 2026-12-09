@@ -52,6 +52,34 @@ public sealed class RetrievalTelemetryPerTenantTagCircuitBreakerTests
         sut.ShouldSuppressTenantIdTags().Should().BeFalse();
     }
 
+    [Fact]
+    public void ShouldSuppressTenantIdTags_false_when_estimate_is_zero()
+    {
+        RetrievalTelemetryPerTenantTagCircuitBreaker sut = CreateBreaker(
+            new RetrievalTelemetryOptions
+            {
+                RecordPerTenantTags = true,
+                EstimatedTenantCount = 0,
+                MaxRecommendedTenantCountForPerTenantTags = 100,
+            });
+
+        sut.ShouldSuppressTenantIdTags().Should().BeFalse();
+    }
+
+    [Fact]
+    public void ShouldSuppressTenantIdTags_false_when_estimate_equals_recommended_max()
+    {
+        RetrievalTelemetryPerTenantTagCircuitBreaker sut = CreateBreaker(
+            new RetrievalTelemetryOptions
+            {
+                RecordPerTenantTags = true,
+                EstimatedTenantCount = 100,
+                MaxRecommendedTenantCountForPerTenantTags = 100,
+            });
+
+        sut.ShouldSuppressTenantIdTags().Should().BeFalse();
+    }
+
     private static RetrievalTelemetryPerTenantTagCircuitBreaker CreateBreaker(RetrievalTelemetryOptions options)
     {
         StubOptionsMonitor<RetrievalTelemetryOptions> monitor = new(options);

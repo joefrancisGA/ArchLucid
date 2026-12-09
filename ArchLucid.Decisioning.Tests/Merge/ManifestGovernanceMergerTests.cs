@@ -23,4 +23,19 @@ public sealed class ManifestGovernanceMergerTests
 
         manifest.Governance.RequiredControls.Should().NotContain("Managed Identity");
     }
+
+    [Fact]
+    public void ApplyGovernanceDefaults_adds_managed_identity_when_capability_affirms_it()
+    {
+        ArchitectureRequest request = new()
+        {
+            RequiredCapabilities = ["Use managed identity for all app services"],
+        };
+        GoldenManifest manifest = new();
+        DecisionMergeResult output = new();
+
+        new ManifestGovernanceMerger().ApplyGovernanceDefaults(manifest, request, [], output);
+
+        manifest.Governance.RequiredControls.Should().Contain("Managed Identity");
+    }
 }

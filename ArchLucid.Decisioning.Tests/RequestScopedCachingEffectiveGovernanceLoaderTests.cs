@@ -70,4 +70,41 @@ public sealed class RequestScopedCachingEffectiveGovernanceLoaderTests
                 cancellation),
             Times.Exactly(2));
     }
+
+    [Fact]
+    public async Task LoadEffectiveContentAsync_DifferentTenant_CallsInnerAgain()
+    {
+        Mock<IEffectiveGovernanceLoader> inner = new();
+        inner
+            .Setup(x => x.LoadEffectiveContentAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new PolicyPackContentDocument());
+
+        RequestScopedCachingEffectiveGovernanceLoader sut = new(inner.Object);
+        Guid workspaceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Guid projectId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+        CancellationToken cancellation = CancellationToken.None;
+
+        await sut.LoadEffectiveContentAsync(
+            Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            workspaceId,
+            projectId,
+            cancellation);
+        await sut.LoadEffectiveContentAsync(
+            Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+            workspaceId,
+            projectId,
+            cancellation);
+
+        inner.Verify(
+            x => x.LoadEffectiveContentAsync(
+                It.IsAny<Guid>(),
+                workspaceId,
+                projectId,
+                cancellation),
+            Times.Exactly(2));
+    }
 }

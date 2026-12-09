@@ -87,6 +87,8 @@ python3 scripts/tests/test_fnd191_inventory_collector_companion_closeout_smoke.p
 python3 scripts/tests/test_fnd185_fnd186_ai_exposure_remainder_smoke.py
 python3 scripts/tests/test_fnd185_fnd186_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd169_engineering_closeout_smoke.py
+PYTHONPATH=scripts/ci python3 -m unittest scripts.ci.tests.test_stryker_scheduled_matrix -q
 python3 scripts/tests/test_fnd138_139_closeout_doc_smoke.py
 python3 scripts/tests/test_fnd102_closeout_smoke.py
 python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
