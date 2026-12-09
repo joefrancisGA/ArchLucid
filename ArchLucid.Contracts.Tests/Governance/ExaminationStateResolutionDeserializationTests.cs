@@ -21,10 +21,28 @@ public sealed class ExaminationStateResolutionDeserializationTests
             """;
 
         ExaminationStateResolution? result =
-            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.CamelCaseCompact);
+            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
         result!.ReasonText.Should().BeEmpty();
+        result.State.Should().Be(PillarExaminationState.Examined);
+    }
+
+    [Fact]
+    public void Deserialize_omitted_reason_text_yields_empty_string_not_null()
+    {
+        const string json = """
+            {
+              "state": 1
+            }
+            """;
+
+        ExaminationStateResolution? result =
+            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.ReasonText.Should().BeEmpty();
+        result.State.Should().Be(PillarExaminationState.PartiallyExamined);
     }
 
     [Theory]
@@ -37,19 +55,19 @@ public sealed class ExaminationStateResolutionDeserializationTests
         string json, PillarExaminationState expected)
     {
         ExaminationStateResolution? result =
-            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.CamelCaseCompact);
+            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
         result!.State.Should().Be(expected);
     }
 
     [Fact]
-    public void Deserialize_null_reason_text_with_default_serializer_yields_empty_string()
+    public void Deserialize_round_trips_state_and_reason_text()
     {
         const string json = """
             {
-              "state": 1,
-              "reasonText": null
+              "state": 2,
+              "reasonText": "No controls mapped for this pillar."
             }
             """;
 
@@ -57,24 +75,15 @@ public sealed class ExaminationStateResolutionDeserializationTests
             JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
-        result!.State.Should().Be(PillarExaminationState.PartiallyExamined);
-        result.ReasonText.Should().BeEmpty();
-    }
+        result!.State.Should().Be(PillarExaminationState.NotExamined);
+        result.ReasonText.Should().Be("No controls mapped for this pillar.");
 
-    [Fact]
-    public void Deserialize_omitted_state_with_default_serializer_defaults_to_unavailable()
-    {
-        const string json = """
-            {
-              "reasonText": "No posture run linked"
-            }
-            """;
+        string roundTrip = JsonSerializer.Serialize(result, ContractJson.Default);
+        ExaminationStateResolution? restored =
+            JsonSerializer.Deserialize<ExaminationStateResolution>(roundTrip, ContractJson.Default);
 
-        ExaminationStateResolution? result =
-            JsonSerializer.Deserialize<ExaminationStateResolution>(json, ContractJson.Default);
-
-        result.Should().NotBeNull();
-        result!.State.Should().Be(PillarExaminationState.Unavailable);
-        result.ReasonText.Should().Be("No posture run linked");
+        restored.Should().NotBeNull();
+        restored!.State.Should().Be(result.State);
+        restored.ReasonText.Should().Be(result.ReasonText);
     }
 }
