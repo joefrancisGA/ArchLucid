@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "archlucid.mitreAttack.techniquePin.v1",
   "attackRelease": "v20.0",
-  "pinnedDateUtc": "2026-10-13",
+  "pinnedDate": "2026-10-13",
   "changelog": "https://attack.mitre.org/docs/changelogs/v19.2-v20.0/changelog-detailed.html",
   "source": "https://attack.mitre.org/resources/updates/updates-october-2026/",
   "scope": "Enterprise AI-focused techniques named in rank #5 of SECURITY_AI_PUBLICATIONS_2026_H2.md. ATLAS (AML.T*) remains separate for ML adversarial packs.",

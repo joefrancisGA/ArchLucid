@@ -19,14 +19,34 @@ RANK_BUILDER = (
 
 TECHNIQUE_ID_RE = re.compile(r"^T\d{4}(?:\.\d{3})?$")
 EXPECTED_TECHNIQUE_COUNT = 5
+EXPECTED_PINNED_TECHNIQUE_IDS = frozenset(
+    {
+        "T1698",
+        "T1699",
+        "T1700",
+        "T1608.007",
+        "T1685.007",
+    }
+)
 
 
 def pinned_technique_ids_from_pin(document: dict) -> list[str]:
     techniques = document.get("techniques")
     if not isinstance(techniques, list):
-        return []
+        raise AssertionError("techniques must be a list")
 
-    return [str(item["id"]) for item in techniques]
+    ids: list[str] = []
+    for index, item in enumerate(techniques):
+        if not isinstance(item, dict):
+            raise AssertionError(f"techniques[{index}] must be an object")
+
+        technique_id = item.get("id")
+        if not isinstance(technique_id, str) or not technique_id:
+            raise AssertionError(f"techniques[{index}] must include a non-empty id string")
+
+        ids.append(technique_id)
+
+    return ids
 
 
 class MitreAttackV20PathHonestyTests(unittest.TestCase):
@@ -39,6 +59,7 @@ class MitreAttackV20PathHonestyTests(unittest.TestCase):
         self.assertEqual(len(techniques), EXPECTED_TECHNIQUE_COUNT)
         ids = pinned_technique_ids_from_pin(document)
         self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(set(ids), EXPECTED_PINNED_TECHNIQUE_IDS)
         for item in techniques:
             self.assertRegex(item["id"], TECHNIQUE_ID_RE)
             self.assertTrue(str(item["url"]).startswith("https://attack.mitre.org/"))
