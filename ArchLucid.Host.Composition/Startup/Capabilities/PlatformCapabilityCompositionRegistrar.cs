@@ -2,6 +2,7 @@ using ArchLucid.Application.AiProviders;
 using ArchLucid.Application.Billing;
 using ArchLucid.Application.Bootstrap;
 using ArchLucid.Application.Bootstrap.Seeders;
+using ArchLucid.Application.Common;
 using ArchLucid.Application.Findings;
 using ArchLucid.Application.Integrations;
 using ArchLucid.Application.Integrations.AzureBoards;
@@ -17,6 +18,7 @@ using ArchLucid.Core.Integrations.Itsm;
 using ArchLucid.Host.Composition.Configuration;
 using ArchLucid.Host.Composition.Services;
 using ArchLucid.Host.Composition.Startup.Modules;
+using ArchLucid.Host.Core.Auth.Services;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Host.Core.Diagnostics;
 using ArchLucid.Host.Core.Hosting;
@@ -41,6 +43,7 @@ public static partial class ServiceCollectionExtensions
 
         services.AddSingleton<ExportFormatterService>();
         services.AddSingleton<TemplateProvider>();
+        services.AddScoped<IActorContext, HttpActorContext>();
         services.Configure<DemoOptions>(configuration.GetSection(DemoOptions.SectionName));
         services.Configure<DiagramVisionOptions>(configuration.GetSection(DiagramVisionOptions.SectionName));
         services.Configure<OutboundExternalHttpResilienceOptions>(
@@ -78,6 +81,7 @@ public static partial class ServiceCollectionExtensions
         services.AddScoped<IDemoSeedService, DemoSeedService>();
         services.AddArchLucidFeatureManagement(configuration);
         services.AddArchLucidStorage(configuration);
+        GraphProjectionCachingCompositionRegistrar.Register(services, configuration);
         OperationalErrorsCompositionRegistrar.Register(services, configuration, hostingRole);
         services.AddArchLucidAiUsageControls(configuration);
         RegisterTenancyMeteringAndSecrets(services, configuration);
@@ -101,7 +105,7 @@ public static partial class ServiceCollectionExtensions
         DataHealthJobsCompositionModule.Register(services, configuration, hostingRole);
         services.Configure<SqlConnectionHealthCheckOptions>(
             configuration.GetSection(SqlConnectionHealthCheckOptions.SectionName));
-        RegisterCosmosPolyglotPersistence(services, configuration, hostingRole);
+        RegisterPolyglotPersistence(services, configuration, hostingRole);
         RegisterArchLucidJobRunners(services, configuration);
         services.AddFirstTenantFunnelTelemetry(configuration);
         services.Configure<IntegrationsItsmInboundOptions>(
