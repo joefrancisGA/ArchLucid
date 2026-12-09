@@ -24,5 +24,7 @@ describe("DecisionRegisterClaimOrientationStrip", () => {
     for (const link of screen.getAllByRole("link")) {
       expect(link.getAttribute("href")).not.toBe(DECISION_REGISTER_CANONICAL_PATH);
     }
+
+    expect(screen.getAllByRole("link").length).toBeGreaterThan(0);
   });
 });

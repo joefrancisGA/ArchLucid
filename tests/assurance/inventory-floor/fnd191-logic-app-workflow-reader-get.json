@@ -1,0 +1,18 @@
+{
+  "workflowResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Logic/workflows/notify",
+  "workflowName": "notify",
+  "document": {
+    "properties": {
+      "parameters": {
+        "$connections": {
+          "value": {
+            "office365": {
+              "connectionId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/connections/office365",
+              "id": "/subscriptions/sub/providers/Microsoft.Web/locations/eastus/managedApis/office365"
+            }
+          }
+        }
+      }
+    }
+  }
+}

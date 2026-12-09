@@ -81,6 +81,7 @@ log_section "FND-194 inventory guardrails oracle (Integrations.AzureExtractor.Te
 dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~InventoryFloorFnd194GuardrailsOracleTests'
 python3 scripts/tests/test_fnd191_inventory_collector_companion_smoke.py
+python3 scripts/tests/test_fnd191_inventory_collector_companion_closeout_smoke.py
 python3 scripts/tests/test_fnd185_fnd186_ai_exposure_remainder_smoke.py
 python3 scripts/tests/test_fnd185_fnd186_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py

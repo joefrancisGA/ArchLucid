@@ -3,6 +3,7 @@ using ArchLucid.Application.Runs.Orchestration.Pipeline.Stages;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Contracts.Persistence.Ports;
 using ArchLucid.ContextIngestion.Models;
+using ArchLucid.Core.Persistence.ApplicationPorts.Context;
 using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
@@ -69,9 +70,20 @@ public sealed class AuthorityPipelineContextIngestionStageTests
             Mock.Of<IArtifactBundleRepository>(),
             AuthorityPipelineStagesExecutorTestFactory.CreateCosmosDbOptionsMonitor());
 
+        Mock<IDeploymentProvenanceAdvisoryEnricher> provenanceEnricher = new();
+        provenanceEnricher
+            .Setup(e => e.EnrichAsync(
+                It.IsAny<ContextSnapshot>(),
+                It.IsAny<ContextIngestionRequest>(),
+                It.IsAny<RunRecord>(),
+                It.IsAny<ScopeContext>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
         AuthorityPipelineContextIngestionStage sut = new(
             ingest.Object,
             ctxRepo.Object,
+            provenanceEnricher.Object,
             persistence,
             NullLogger<AuthorityPipelineContextIngestionStage>.Instance);
 
