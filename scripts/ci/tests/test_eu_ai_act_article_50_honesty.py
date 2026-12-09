@@ -38,8 +38,11 @@ FALSE_EU_AI_ACT_COMPLIANCE_NOUN_RE = re.compile(
     rf"{_FALSE_CLAIM_SEPARATOR}compliance\b",
     re.IGNORECASE,
 )
+_FALSE_VERB_FIRST_VERB = (
+    r"certifies|certified|claims?|claimed|implements|implemented|ensures?|ensured|validated|endorsed?"
+)
 FALSE_VERB_FIRST_EU_AI_ACT_COMPLIANCE_RE = re.compile(
-    r"\b(?:certifies|certified|claims?|claimed|implements|implemented)\s+"
+    rf"\b(?:{_FALSE_VERB_FIRST_VERB})\s+"
     rf"(?:EU{_FALSE_CLAIM_SEPARATOR}AI{_FALSE_CLAIM_SEPARATOR}Act|Article{_FALSE_CLAIM_SEPARATOR}50)"
     rf"{_FALSE_CLAIM_SEPARATOR}compliance\b",
     re.IGNORECASE,
@@ -122,6 +125,9 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
             )
         )
         self.assertIsNotNone(_first_false_eu_ai_act_claim("claimed EU AI Act compliance last quarter"))
+        self.assertIsNotNone(
+            _first_false_eu_ai_act_claim("This release ensures EU AI Act compliance for EU tenants.")
+        )
 
     def test_theme_pin_lists_five_article_50_themes(self) -> None:
         self.assertTrue(PIN.is_file())
