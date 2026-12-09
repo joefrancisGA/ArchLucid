@@ -27,4 +27,10 @@ public interface IAttackerSecurityStateTraceQueryService
         string? goalNodeId = null,
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
         CancellationToken cancellationToken = default);
+
+    Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
+        ScopeContext scope,
+        Guid pathId,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default);
 }

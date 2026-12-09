@@ -1893,6 +1893,16 @@ export interface components {
             /** Format: uuid */
             snapshotId?: string;
         };
+        AttackerSecurityStatePathAuthorityResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            pathFeasibilityStatus: string;
+            reasonCode: string;
+            reportingGate: string;
+            searchComplete?: boolean;
+            suppressAuthoritativeExposureClaims?: boolean;
+        };
         AttackerSecurityStatePathFeasibilityResponse: {
             authorizesExecution?: boolean;
             /** Format: int32 */
@@ -11143,6 +11153,7 @@ export interface components {
             routing?: components["schemas"]["SecurityEvidencePathRoutingResponse"][];
             /** Format: uuid */
             snapshotId?: string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             weakestHop?: null | components["schemas"]["SecurityEvidencePathWeakestHopResponse"];
             /** Format: int32 */
             weakestHopOrdinal?: number;

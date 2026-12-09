@@ -90,4 +90,28 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
 
         return AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId, maxExpansions);
     }
+
+    public async Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
+        ScopeContext scope,
+        Guid pathId,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+
+        SecurityEvidencePathRecord? path = await _pathRepository
+            .TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (path is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops = await _pathRepository
+            .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope, maxExpansions);
+    }
 }

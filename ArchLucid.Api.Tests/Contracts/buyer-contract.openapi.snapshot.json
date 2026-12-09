@@ -6465,6 +6465,38 @@
         ],
         "type": "object"
       },
+      "AttackerSecurityStatePathAuthorityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathFeasibilityStatus": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reportingGate": {
+            "type": "string"
+          },
+          "searchComplete": {
+            "type": "boolean"
+          },
+          "suppressAuthoritativeExposureClaims": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pathFeasibilityStatus",
+          "reasonCode",
+          "reportingGate"
+        ],
+        "type": "object"
+      },
       "AttackerSecurityStatePathFeasibilityResponse": {
         "properties": {
           "authorizesExecution": {
@@ -38608,6 +38640,16 @@
           "snapshotId": {
             "format": "uuid",
             "type": "string"
+          },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
           },
           "weakestHop": {
             "anyOf": [

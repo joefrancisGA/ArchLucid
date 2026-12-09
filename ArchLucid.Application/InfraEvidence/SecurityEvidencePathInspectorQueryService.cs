@@ -122,6 +122,15 @@ public sealed class SecurityEvidencePathInspectorQueryService(
                 .AnalyzeCommonModeDependencies(commonModePaths)
                 .Where(hypothesis => hypothesis.CitedPathIds.Contains(path.PathId)));
 
+        AttackerSecurityStatePathAuthorityResponse stateAwarePathAuthority =
+            hops.Count > 0
+                ? AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope)
+                : new AttackerSecurityStatePathAuthorityResponse
+                {
+                    ReasonCode = "path_has_no_hops",
+                    SuppressAuthoritativeExposureClaims = true,
+                };
+
         return new SecurityEvidencePathDetailResponse
         {
             PathId = path.PathId,
@@ -140,6 +149,7 @@ public sealed class SecurityEvidencePathInspectorQueryService(
                 .ToList(),
             Routing = routingRows.Select(MapRouting).ToList(),
             Hypotheses = hypotheses,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
     }
 
