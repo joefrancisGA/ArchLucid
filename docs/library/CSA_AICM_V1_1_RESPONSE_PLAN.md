@@ -12,7 +12,7 @@
 
 ArchLucid **does not** ship the AICM spreadsheet, **does not** assert coverage of all 247 objectives, and **does not** submit to the CSA STAR registry on behalf of customers.
 
-**Do** give procurement a honest **pack-level rollup** against the **same downstream frameworks** buyers see inside the CSA download, using architecture-review evidence from committed runs. Rollup: [`CSA_AICM_PACK_CROSSWALK_ROLLUP.md`](CSA_AICM_PACK_CROSSWALK_ROLLUP.md).
+**Do** give procurement an honest **pack-level rollup** against the **same downstream frameworks** buyers see inside the CSA download, using architecture-review evidence from committed runs. Rollup: [`CSA_AICM_PACK_CROSSWALK_ROLLUP.md`](CSA_AICM_PACK_CROSSWALK_ROLLUP.md).
 
 **Do** separate **host** posture (ArchLucid operator) from **customer** GenAI architecture (the sealed review package). Host CAIQ-style material stays in [`../security/CAIQ_LITE_2026.md`](../security/CAIQ_LITE_2026.md) and is **not** an AI-CAIQ substitute for the customer’s workload.
 

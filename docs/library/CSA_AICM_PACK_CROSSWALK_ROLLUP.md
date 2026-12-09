@@ -18,10 +18,6 @@ CSA’s spreadsheet lists **247** objectives across **18** domains. This table d
 | OWASP LLM Top 10 | `owasp-llm-top10` | **Spec only** ([`ai-pack-design-specs/SPEC_AI01_OWASP_LLM_TOP10.md`](ai-pack-design-specs/SPEC_AI01_OWASP_LLM_TOP10.md)) | — | Threat categories in AICM spreadsheet | Pack not authored (2026 edition targeted in spec) |
 | Azure OpenAI / AI Foundry | `azure-openai-foundry` | **Spec only** ([`ai-pack-design-specs/SPEC_AI03_AZURE_OPENAI_FOUNDRY.md`](ai-pack-design-specs/SPEC_AI03_AZURE_OPENAI_FOUNDRY.md)) | — | OSP/AP implementation guides | Pack not authored |
 
-Fix owasp link - I typo'd SPEC_AI01_ISO_42001 - should be SPEC_AI01_OWASP_LLM_TOP10.md
-
-Also fix owasp row if OWASP plan not on master - link to spec only
-
 Platform (host) vs workload:
 
 | Surface | Artifact | Relation to AICM |

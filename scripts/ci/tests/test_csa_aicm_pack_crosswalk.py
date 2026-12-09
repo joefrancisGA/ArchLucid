@@ -16,17 +16,24 @@ ROLLUP = REPO_ROOT / "docs/library/CSA_AICM_PACK_CROSSWALK_ROLLUP.md"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/CSA_AICM_V1_1_RESPONSE_PLAN.md"
 AI_GOV_RULES = REPO_ROOT / "docs/samples/policy-packs/ai-governance-responsible-ai-rules-v1.json"
 
-REQUIRED_SHIPPED_SLUGS = (
-    "ai-governance-responsible-ai",
-    "agentic-ai-mcp",
-    "security-architecture-baseline",
-    "nist-csf-2-architecture",
-)
+SLUG_IN_BACKTICKS_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
 
 FALSE_CLAIM_RE = re.compile(
-    r"\b(?:CSA\s+)?(?:AICM|STAR)\s+(?:aligned|certified|certification)\b",
+    r"\b(?:CSA\s+)?(?:AICM|STAR)[\s-]+(?:aligned|certified|certification)\b",
     re.IGNORECASE,
 )
+
+
+def shipped_slugs_from_rollup(rollup_text: str) -> set[str]:
+    slugs: set[str] = set()
+
+    for line in rollup_text.splitlines():
+        if "**Shipped**" not in line:
+            continue
+
+        slugs.update(SLUG_IN_BACKTICKS_RE.findall(line))
+
+    return slugs
 
 
 class CsaAicmPackCrosswalkTests(unittest.TestCase):
@@ -37,10 +44,13 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
     def test_rollup_references_only_bundled_pack_basenames_for_shipped_slugs(self) -> None:
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
         basenames = {Path(name).stem for name in manifest["contentFiles"]}
+        rollup_text = ROLLUP.read_text(encoding="utf-8")
+        shipped_slugs = shipped_slugs_from_rollup(rollup_text)
 
-        for slug in REQUIRED_SHIPPED_SLUGS:
-            self.assertIn(slug, ROLLUP.read_text(encoding="utf-8"))
-            self.assertIn(slug, basenames, f"slug {slug} must exist in bundled manifest")
+        self.assertGreater(len(shipped_slugs), 0, "rollup must list at least one shipped slug")
+
+        for slug in shipped_slugs:
+            self.assertIn(slug, basenames, f"shipped slug {slug} must exist in bundled manifest")
 
     def test_rollup_and_ai_gov_pack_avoid_false_csa_star_certification_wording(self) -> None:
         rollup_text = ROLLUP.read_text(encoding="utf-8")
