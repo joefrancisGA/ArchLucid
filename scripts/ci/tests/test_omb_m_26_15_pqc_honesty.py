@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ModuleNotFoundError:
+except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -25,7 +25,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/OMB_M_26_15_PQC_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 _OMB_MEMO_ID = (
     rf"OMB(?:{_FALSE_CLAIM_SEPARATOR}M)?{_FALSE_CLAIM_SEPARATOR}26{_FALSE_CLAIM_SEPARATOR}15"
 )
@@ -51,7 +51,12 @@ PIN_SCOPE_NOT_FULL_DISCOVERY = "not automated discovery"
 
 
 def _markdown_plain(text: str) -> str:
-    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
+    """Lowercase scope text with markdown decoration removed (not negation-prefix normalization)."""
+    plain = text.replace("\n", " ")
+    plain = plain.replace("*", "").replace("_", "").replace("`", "")
+    plain = plain.replace(">", " ")
+
+    return re.sub(r"\s+", " ", plain).lower()
 
 
 class OmbM2615PqcHonestyTests(unittest.TestCase):
@@ -118,6 +123,12 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Vendor claims OMB M-26-15 / compliant on the datasheet.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
 
     def test_false_pqc_compliance_engine_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
@@ -132,6 +143,12 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "Vendor implements PQC migration for the tenant.",
+                FALSE_PQC_COMPLIANCE_ENGINE_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "ArchLucid certifies federal PQC",
                 FALSE_PQC_COMPLIANCE_ENGINE_RE,
             )
         )
