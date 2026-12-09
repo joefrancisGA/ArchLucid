@@ -1,0 +1,42 @@
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+
+namespace ArchLucid.Application.InfraEvidence;
+
+public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePathRepository pathRepository)
+    : IAttackerSecurityStateTraceQueryService
+{
+    private readonly ISecurityEvidencePathRepository _pathRepository =
+        pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
+
+    public async Task<AttackerSecurityStateTraceResponse?> TryGetTraceAsync(
+        ScopeContext scope,
+        Guid pathId,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+
+        if (pathId == Guid.Empty)
+        {
+            return null;
+        }
+
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+        SecurityEvidencePathRecord? path = await _pathRepository
+            .TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (path is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops = await _pathRepository
+            .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return AttackerSecurityStateTraceProjector.Project(path, hops, projectScope);
+    }
+}

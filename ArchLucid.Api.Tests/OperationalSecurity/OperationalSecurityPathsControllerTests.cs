@@ -4,6 +4,7 @@ using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
+using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -28,6 +29,38 @@ public sealed class OperationalSecurityPathsControllerTests
     };
 
     [Fact]
+    public async Task GetAttackerStateTrace_returns_not_found_when_trace_missing()
+    {
+        Guid pathId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+
+        Mock<IAttackerSecurityStateTraceQueryService> traceQuery = new();
+        traceQuery
+            .Setup(service => service.TryGetTraceAsync(Scope, pathId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AttackerSecurityStateTraceResponse?)null);
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
+
+        OperationalSecurityPathsController controller = new(
+            Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            traceQuery.Object,
+            Mock.Of<ISecurityEvidencePathRankQueryService>(),
+            Mock.Of<ISecurityEvidencePathReportQueryService>(),
+            Mock.Of<ISecurityEvidencePathExplanationService>(),
+            Mock.Of<ISecureNowPilotPathDispositionService>(),
+            scopeProvider.Object,
+            Mock.Of<IActorContext>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        IActionResult result = await controller.GetAttackerStateTrace(pathId, CancellationToken.None);
+
+        result.Should().BeOfType<ObjectResult>()
+            .Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
+    }
+
+    [Fact]
     public async Task GetPathDetail_returns_not_found_when_service_returns_null()
     {
         Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -44,6 +77,7 @@ public sealed class OperationalSecurityPathsControllerTests
 
         OperationalSecurityPathsController controller = new(
             queryService.Object,
+            Mock.Of<IAttackerSecurityStateTraceQueryService>(),
             rankQueryService.Object,
             Mock.Of<ISecurityEvidencePathReportQueryService>(),
             Mock.Of<ISecurityEvidencePathExplanationService>(),
@@ -92,6 +126,7 @@ public sealed class OperationalSecurityPathsControllerTests
 
         OperationalSecurityPathsController controller = new(
             queryService.Object,
+            Mock.Of<IAttackerSecurityStateTraceQueryService>(),
             rankQueryService.Object,
             Mock.Of<ISecurityEvidencePathReportQueryService>(),
             Mock.Of<ISecurityEvidencePathExplanationService>(),
@@ -142,6 +177,7 @@ public sealed class OperationalSecurityPathsControllerTests
 
         OperationalSecurityPathsController controller = new(
             Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            Mock.Of<IAttackerSecurityStateTraceQueryService>(),
             Mock.Of<ISecurityEvidencePathRankQueryService>(),
             reportQueryService.Object,
             Mock.Of<ISecurityEvidencePathExplanationService>(),
@@ -230,6 +266,7 @@ public sealed class OperationalSecurityPathsControllerTests
         scopes.Setup(s => s.GetCurrentScope()).Returns(Scope);
         return new(
             Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            Mock.Of<IAttackerSecurityStateTraceQueryService>(),
             Mock.Of<ISecurityEvidencePathRankQueryService>(),
             query,
             Mock.Of<ISecurityEvidencePathExplanationService>(),
