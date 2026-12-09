@@ -168,6 +168,7 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
         rollup_text = ROLLUP.read_text(encoding="utf-8")
         self.assertIsNone(FALSE_CLAIM_RE.search(rollup_text))
 
+        self.assertTrue(AI_GOV_RULES.is_file(), "AI governance sample policy pack rules file missing")
         pack = json.loads(AI_GOV_RULES.read_text(encoding="utf-8"))
         pack_blob = json.dumps(pack, ensure_ascii=False)
         self.assertIsNone(FALSE_CLAIM_RE.search(pack_blob))
