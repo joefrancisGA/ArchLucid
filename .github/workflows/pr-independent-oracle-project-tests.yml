@@ -36,6 +36,13 @@ jobs:
           --filter 'FullyQualifiedName~SecureNowReferenceCutPointOracleTests|FullyQualifiedName~ReferenceCutPointWorkedOracleTests|FullyQualifiedName~SecureNowReferenceReachabilityOracleTests|FullyQualifiedName~ReferenceReachabilityBoundaryOracleTests|FullyQualifiedName~SecurityEvidencePathSearchContinuationTests|FullyQualifiedName~SecureNowArchitectNeighborhoodTraversalTests'
           --results-directory "$RUNNER_TEMP/independent-oracle-tests"
           --logger 'trx;LogFileName=application.trx'
+      - name: Test topology merge metamorphic oracles (FND-172)
+        if: ${{ !cancelled() }}
+        run: >-
+          dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~TopologyAnalyzerMergeMetamorphicTests'
+          --results-directory "$RUNNER_TEMP/independent-oracle-tests"
+          --logger 'trx;LogFileName=decisioning-topology.trx'
       - name: Verify both suites executed
         run: |
           python3 - <<'PY'
