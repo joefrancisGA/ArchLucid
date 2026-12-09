@@ -17,31 +17,57 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/CSA_AICM_V1_1_RESPONSE_PLAN.md"
 AI_GOV_RULES = REPO_ROOT / "docs/samples/policy-packs/ai-governance-responsible-ai-rules-v1.json"
 
 SLUG_IN_BACKTICKS_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
+SHIPPED_STATUS_RE = re.compile(r"\bshipped\b", re.IGNORECASE)
 
 FALSE_CLAIM_RE = re.compile(
     r"\b(?:CSA\s+)?(?:AICM|STAR)[\s-]+(?:aligned|certified|certification)\b",
     re.IGNORECASE,
 )
 
-# Pack rollup table: | Pack | Bundled slug | Status | ...
-_BUNDLED_SLUG_COLUMN_INDEX = 2
+
+def _table_columns(line: str) -> list[str]:
+    stripped = line.strip()
+
+    if not stripped.startswith("|"):
+        return []
+
+    return [cell.strip() for cell in stripped.strip("|").split("|")]
+
+
+def _rollup_slug_and_status_column_indices(rollup_text: str) -> tuple[int, int]:
+    for line in rollup_text.splitlines():
+        columns = _table_columns(line)
+
+        if len(columns) < 3:
+            continue
+
+        lowered = [cell.lower() for cell in columns]
+
+        if "bundled slug" in lowered and "status" in lowered:
+            slug_index = lowered.index("bundled slug")
+            status_index = lowered.index("status")
+
+            return slug_index, status_index
+
+    raise AssertionError("rollup table must contain Bundled slug and Status header columns")
 
 
 def shipped_slugs_from_rollup(rollup_text: str) -> set[str]:
+    slug_index, status_index = _rollup_slug_and_status_column_indices(rollup_text)
     slugs: set[str] = set()
 
     for line in rollup_text.splitlines():
-        stripped = line.strip()
+        columns = _table_columns(line)
 
-        if not stripped.startswith("|") or "**Shipped**" not in line:
+        if len(columns) <= max(slug_index, status_index):
             continue
 
-        columns = [cell.strip() for cell in stripped.strip("|").split("|")]
+        status_cell = columns[status_index]
 
-        if len(columns) <= _BUNDLED_SLUG_COLUMN_INDEX:
+        if not SHIPPED_STATUS_RE.search(status_cell):
             continue
 
-        slug_cell = columns[_BUNDLED_SLUG_COLUMN_INDEX]
+        slug_cell = columns[slug_index]
         slugs.update(SLUG_IN_BACKTICKS_RE.findall(slug_cell))
 
     return slugs
