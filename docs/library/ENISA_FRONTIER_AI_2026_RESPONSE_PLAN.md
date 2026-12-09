@@ -24,9 +24,9 @@ The July 2026 view is strategic — it does not ship a control ID matrix like AI
 - **Do not** merge rank #10 themes with rank #6 **seven-phase** SOC agent roadmap in a single certification sentence.
 - **Do not** quote “machine speed” as proof of real-time threat blocking on the hosted platform.
 
-## Owner vs Cursor
+## Owner vs Engineering
 
-| Work | Owner | Cursor / engineering |
+| Work | Owner | Engineering |
 | --- | --- | --- |
 | EU buyer narratives | GTM / counsel | Docs + honesty tests |
 | ENISA PDF updates | Security / GTM | Re-pin if ENISA publishes v2 |

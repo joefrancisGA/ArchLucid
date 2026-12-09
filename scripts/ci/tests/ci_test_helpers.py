@@ -26,6 +26,8 @@ def find_repo_root(*, start: Path | None = None) -> Path:
 
 REPO_ROOT: Path = find_repo_root()
 
+# Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
+# 160 chars ~= one long disclaimer line plus a short bullet prefix; see test_ci_test_helpers_negation.
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 

@@ -61,6 +61,14 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
                 FALSE_ENISA_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim ENISA compliant without assessor evidence.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+
+    def test_false_enisa_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match("ENISA certified frontier program", FALSE_ENISA_CLAIM_RE)
         )
