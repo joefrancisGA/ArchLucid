@@ -23,6 +23,17 @@ public sealed class AzureInventoryMonitorPrivateLinkScopeResourceTypesTests
         parsedScopeId.Should().BeEquivalentTo(scopeId);
     }
 
+    [Fact]
+    public void TryParseScopeIdFromScopedResourceId_returns_false_for_scope_resource_id_without_scoped_segment()
+    {
+        bool parsed = AzureInventoryMonitorPrivateLinkScopeResourceTypes.TryParseScopeIdFromScopedResourceId(
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Insights/privateLinkScopes/pls",
+            out string? scopeId);
+
+        parsed.Should().BeFalse();
+        scopeId.Should().BeNull();
+    }
+
     [Theory]
     [InlineData("Microsoft.Insights/privateLinkScopes", true)]
     [InlineData(

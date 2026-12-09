@@ -23,4 +23,16 @@ public sealed class ApiKeyMaterialMaskerTests
 
         masked.Should().Equal("****mnop", "****");
     }
+
+    [Fact]
+    public void MaskSegment_reveals_only_last_four_characters_when_segment_is_long_enough()
+    {
+        ApiKeyMaterialMasker.MaskSegment("abcdefghijklmnop").Should().Be("****mnop");
+    }
+
+    [Fact]
+    public void MaskSegment_returns_bullets_only_when_segment_is_too_short_to_reveal_suffix()
+    {
+        ApiKeyMaterialMasker.MaskSegment("short").Should().Be("****");
+    }
 }

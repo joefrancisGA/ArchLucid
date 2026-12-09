@@ -14,6 +14,13 @@ public sealed class FocusedPilotModePolicyPacksTests
             .ReferencesIncludeFocusedPilotToken(["PILOT-MODE:security-baseline-cost-only"])
             .Should()
             .BeTrue();
+
+        FocusedPilotModePolicyPacks
+            .ReferencesIncludeFocusedPilotToken(["unrelated-policy-reference"])
+            .Should()
+            .BeFalse();
+
+        FocusedPilotModePolicyPacks.ReferencesIncludeFocusedPilotToken(null).Should().BeFalse();
     }
 
     [Fact]

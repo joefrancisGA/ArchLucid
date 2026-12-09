@@ -25,4 +25,19 @@ public sealed class NoTenantAuthorityPipelineConcurrencyGateTests
 
         await lease.DisposeAsync();
     }
+
+    [Fact]
+    public async Task AcquireExecutionSlotAsync_ignores_fail_fast_flag_and_always_returns_disabled_lease()
+    {
+        NoTenantAuthorityPipelineConcurrencyGate sut = new();
+
+        IAsyncDisposable lease = await sut.AcquireExecutionSlotAsync(
+            Guid.Empty,
+            Guid.Empty,
+            failFastWhenUnavailable: false,
+            CancellationToken.None);
+
+        lease.Should().BeSameAs(NoTenantAuthorityPipelineConcurrencyGate.DisabledLease);
+        await lease.DisposeAsync();
+    }
 }

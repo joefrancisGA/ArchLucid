@@ -29,4 +29,12 @@ public sealed class PolicyPackAssignmentOrganizationRequiredTests
 
         PolicyPackAssignmentOrganizationRequired.IsOrganizationRequired(assignment).Should().BeFalse();
     }
+
+    [Fact]
+    public void IsOrganizationRequired_returns_false_when_neither_org_required_nor_pinned()
+    {
+        PolicyPackAssignment assignment = new() { IsOrganizationRequired = false, IsPinned = false };
+
+        PolicyPackAssignmentOrganizationRequired.IsOrganizationRequired(assignment).Should().BeFalse();
+    }
 }
