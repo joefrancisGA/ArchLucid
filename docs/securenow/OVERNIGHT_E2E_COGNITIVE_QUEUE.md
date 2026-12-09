@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 70 | Aspects-adr-register | `cursor/test-aspects-adr-register-deser-577a` | ADR register response/entry/bundle `ContractJson.Default` deserialization boundaries |
 
 ## Completed (merged / trunk)
 
