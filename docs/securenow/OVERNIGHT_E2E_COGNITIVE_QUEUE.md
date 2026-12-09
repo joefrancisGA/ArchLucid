@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 81 | Aspects-exam-state-resolution | `cursor/test-aspects-exam-state-resolution-deser-577a` | `ExaminationStateResolution` ContractJson |
 
 ## Completed (merged / trunk)
 
