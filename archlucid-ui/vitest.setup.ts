@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { extendNextNavigationVitestMock } from "@/testing/next-navigation-vitest-mock";
 import { emptyCorePilotCommitContext } from "@/testing/core-pilot-commit-context.mock";
 import { createSearchParamsUrlSyncHarness } from "@/testing/search-params-url-sync-harness";
+import { restoreWindowLocation } from "@/testing/window-location-stub";
 import { resetOperatorQueryClientForTests } from "@/lib/query/operator-query-client";
 
 // vi.hoisted runs before the test file's imports initialize, so URL-sync specs
@@ -109,4 +110,6 @@ if (typeof globalThis.ResizeObserver === "undefined") {
 afterEach(() => {
   cleanup();
   resetOperatorQueryClientForTests();
+  // Puts back jsdom's Location when a test installed a stub.
+  restoreWindowLocation();
 });
