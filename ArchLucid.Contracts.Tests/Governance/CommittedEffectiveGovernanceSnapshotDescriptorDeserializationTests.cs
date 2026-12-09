@@ -110,8 +110,20 @@ public sealed class CommittedEffectiveGovernanceSnapshotDescriptorDeserializatio
         restored.Should().NotBeNull();
         restored!.RuleSetHash.Should().Be(result.RuleSetHash);
         restored.ComplianceRuleKeys.Should().Equal(result.ComplianceRuleKeys);
+
         restored.PackAssignments.Should().HaveCount(1);
+        restored.PackAssignments[0].PolicyPackId.Should().Be(result.PackAssignments[0].PolicyPackId);
+        restored.PackAssignments[0].PolicyPackVersion.Should().Be(result.PackAssignments[0].PolicyPackVersion);
+        restored.PackAssignments[0].ScopeLevel.Should().Be(result.PackAssignments[0].ScopeLevel);
+        restored.PackAssignments[0].SelectionState.Should().Be(result.PackAssignments[0].SelectionState);
+
         restored.CoverageAssignments.Should().HaveCount(1);
+        restored.CoverageAssignments[0].PolicyPackId.Should().Be(result.CoverageAssignments[0].PolicyPackId);
+        restored.CoverageAssignments[0].PolicyPackVersion.Should().Be(result.CoverageAssignments[0].PolicyPackVersion);
+        restored.CoverageAssignments[0].CoverageType.Should().Be(result.CoverageAssignments[0].CoverageType);
+        restored.CoverageAssignments[0].SelectionState.Should().Be(result.CoverageAssignments[0].SelectionState);
+        restored.CoverageAssignments[0].QualityDimension.Should().Be(result.CoverageAssignments[0].QualityDimension);
+
         restored.HasEffectivePolicy.Should().BeTrue();
     }
 }
