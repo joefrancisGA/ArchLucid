@@ -80,6 +80,25 @@ public sealed class ReplaceGovernanceEnvironmentCatalogRequestDeserializationTes
         request.Transitions[0].TargetSlug.Should().Be("prod");
 
         string roundTrip = JsonSerializer.Serialize(request, ContractJson.Default);
+
+        // Validate the external JSON contract shape (property names/casing),
+        // not just that serialization+deserialization are symmetric.
+        roundTrip.Should().Contain("\"environments\"");
+        roundTrip.Should().Contain("\"transitions\"");
+        roundTrip.Should().Contain("\"displayName\"");
+        roundTrip.Should().Contain("\"sortOrder\"");
+        roundTrip.Should().Contain("\"isActive\"");
+        roundTrip.Should().Contain("\"sourceSlug\"");
+        roundTrip.Should().Contain("\"targetSlug\"");
+
+        roundTrip.Should().NotContain("\"Environments\"");
+        roundTrip.Should().NotContain("\"Transitions\"");
+        roundTrip.Should().NotContain("\"DisplayName\"");
+        roundTrip.Should().NotContain("\"SortOrder\"");
+        roundTrip.Should().NotContain("\"IsActive\"");
+        roundTrip.Should().NotContain("\"SourceSlug\"");
+        roundTrip.Should().NotContain("\"TargetSlug\"");
+
         ReplaceGovernanceEnvironmentCatalogRequest restored =
             JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(roundTrip, ContractJson.Default)!;
 
