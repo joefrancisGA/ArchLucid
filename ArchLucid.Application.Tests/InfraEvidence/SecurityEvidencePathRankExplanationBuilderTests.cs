@@ -131,9 +131,13 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
             "labeled with ATT&CK",
         ];
 
+        string searchableLower = searchable.ToLowerInvariant();
+
         foreach (string claim in forbiddenPositiveClaims)
         {
-            searchable.Should().NotContain(claim, claim + " must not appear in rank prose");
+            searchableLower.Should().NotContain(
+                claim.ToLowerInvariant(),
+                because: claim + " must not appear in rank prose");
         }
     }
 

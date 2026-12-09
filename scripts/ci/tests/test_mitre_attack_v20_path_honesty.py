@@ -7,7 +7,11 @@ import re
 import unittest
 from pathlib import Path
 
-from ci_test_helpers import REPO_ROOT
+try:
+    from .ci_test_helpers import REPO_ROOT
+except ImportError:
+    from ci_test_helpers import REPO_ROOT
+
 PIN = REPO_ROOT / "docs/library/mitre-attack-v20-ai-technique-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/MITRE_ATTACK_V20_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md"
@@ -60,9 +64,14 @@ class MitreAttackV20PathHonestyTests(unittest.TestCase):
         ids = pinned_technique_ids_from_pin(document)
         self.assertEqual(len(ids), len(set(ids)))
         self.assertEqual(set(ids), EXPECTED_PINNED_TECHNIQUE_IDS)
-        for item in techniques:
-            self.assertRegex(item["id"], TECHNIQUE_ID_RE)
-            self.assertTrue(str(item["url"]).startswith("https://attack.mitre.org/"))
+        for index, item in enumerate(techniques):
+            self.assertIsInstance(item, dict, f"techniques[{index}] must be an object")
+            technique_id = item.get("id")
+            self.assertIsInstance(technique_id, str)
+            self.assertRegex(technique_id, TECHNIQUE_ID_RE)
+            url = item.get("url")
+            self.assertIsInstance(url, str, f"techniques[{index}] must include url string")
+            self.assertTrue(url.startswith("https://attack.mitre.org/"))
 
     def test_response_docs_exist_and_path_ranking_states_no_auto_technique_ids(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())

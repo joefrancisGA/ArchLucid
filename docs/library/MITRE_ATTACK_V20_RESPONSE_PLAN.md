@@ -60,5 +60,5 @@ SecureNow paths are **snapshot-bound configuration evidence** (privilege, intend
 
 ## Verification
 
-- [`../../scripts/ci/tests/test_mitre_attack_v20_path_honesty.py`](../../scripts/ci/tests/test_mitre_attack_v20_path_honesty.py)
+- `python3 -m unittest scripts.ci.tests.test_mitre_attack_v20_path_honesty` (or `python3 -m unittest discover -s scripts/ci/tests -p test_mitre_attack_v20_path_honesty.py`)
 - `SecurityEvidencePathRankExplanationBuilderTests` — rank prose excludes ATT&CK technique IDs
