@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.europeanCommission.aiActArticle50.transparencyPin.v1",
+  "reportTitle": "Guidelines on AI Act Article 50 transparency obligations",
+  "pinnedDateUtc": "2026-08-02",
+  "guidelinesUrl": "https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations",
+  "h2Rank": 22,
+  "scope": "Themes cited in rank #22 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Deployer-focused transparency guidance — not EU legal conformity certification, not automatic Article 50 compliance from review exports alone.",
+  "themes": [
+    {
+      "id": "deployer-vs-provider-duties",
+      "label": "Deployer labelling duties distinct from provider marking",
+      "summary": "Providers mark generated content; deployers must label deepfakes and certain public-interest text — roles must not be conflated in product copy."
+    },
+    {
+      "id": "generated-review-prose",
+      "label": "Generated architecture-review prose as deployer output",
+      "summary": "LLM-assisted review narrative may be deployer content when published externally; honesty depends on customer disclosure policies, not ArchLucid defaults alone."
+    },
+    {
+      "id": "deepfake-and-public-interest-labels",
+      "label": "Deepfake and public-interest transparency scenarios",
+      "summary": "Commission guidance highlights labelling contexts ArchLucid does not auto-detect or enforce in customer communications."
+    },
+    {
+      "id": "evidence-not-labelling-engine",
+      "label": "Cited evidence packaging — not a marking engine",
+      "summary": "Sealed manifests prove architecture facts; they are not Article 50 watermarking, metadata injection, or deployer disclosure UX."
+    },
+    {
+      "id": "separate-from-rank-21-com-577",
+      "label": "Separate from COM(2026) 577 cyber action plan (rank #21)",
+      "summary": "Cyber-AI policy bridge is a different slice; transparency obligations should not be folded into COM conformity claims."
+    }
+  ]
+}
