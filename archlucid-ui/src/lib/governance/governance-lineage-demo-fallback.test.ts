@@ -73,6 +73,9 @@ describe("governance-lineage-demo-fallback", () => {
       ],
     };
 
-    expect(resolveGovernanceApprovalLineage("claims-intake-approval-001", complete)).toBe(complete);
+    const resolved = resolveGovernanceApprovalLineage("claims-intake-approval-001", complete);
+
+    expect(resolved).toEqual(complete);
+    expect(resolved?.approvalRequest.requestedBy).toBe("alex@example.com");
   });
 });
