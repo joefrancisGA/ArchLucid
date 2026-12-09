@@ -48,6 +48,7 @@ class MsDdr2026HonestyTests(unittest.TestCase):
         self.assertIn("FND-186", crosswalk_text)
 
     def test_h2_index_links_ms_ddr_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file())
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("MS_DDR_2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("ms-ddr-2026-threat-theme-pin.json", h2_text)
