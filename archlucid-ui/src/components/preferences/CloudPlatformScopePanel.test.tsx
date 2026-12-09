@@ -24,4 +24,20 @@ describe("CloudPlatformScopePanel", () => {
     );
     expect(screen.queryByTestId("cloud-platform-scope-show-all")).not.toBeInTheDocument();
   });
+
+  it("renders scope panel chrome with labelled group for checkboxes", () => {
+    render(
+      <CloudPlatformScopePanel
+        scope={DEFAULT_CLOUD_PLATFORM_SCOPE}
+        onScopeChange={vi.fn()}
+        labelledById="preferences-cloud-platforms-heading"
+      />,
+    );
+
+    expect(screen.getByTestId("cloud-platform-scope-panel")).toHaveAttribute(
+      "aria-labelledby",
+      "preferences-cloud-platforms-heading",
+    );
+    expect(screen.getByRole("group")).toBeInTheDocument();
+  });
 });
