@@ -54,6 +54,21 @@ public sealed class ComplianceRulePackGovernanceFilterTests
     }
 
     [Fact]
+    public void Filter_WhenConfiguredKeysMatchNothing_ReturnsEmptyRuleList()
+    {
+        ComplianceRulePack source = Pack(Rule("keep-me"));
+        PolicyPackContentDocument effective = new()
+        {
+            ComplianceRuleKeys = ["not-in-pack"],
+        };
+
+        ComplianceRulePack filtered = ComplianceRulePackGovernanceFilter.Filter(source, effective);
+
+        filtered.Rules.Should().BeEmpty();
+        filtered.RulePackId.Should().Be("test-pack");
+    }
+
+    [Fact]
     public void Filter_ByComplianceRuleKeys_KeepsOnlyMatches_CaseInsensitive()
     {
         ComplianceRulePack source = Pack(Rule("Alpha-Rule"), Rule("beta-rule"), Rule("gamma"));
