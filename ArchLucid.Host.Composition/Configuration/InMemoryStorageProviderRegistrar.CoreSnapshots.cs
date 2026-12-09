@@ -1,4 +1,5 @@
 using ArchLucid.Application.Provenance;
+using ArchLucid.Host.Composition.Composition;
 using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.ArtifactSynthesis.Interfaces;
 using ArchLucid.ArtifactSynthesis.Repositories;
@@ -36,6 +37,10 @@ internal sealed partial class InMemoryStorageProviderRegistrar
     private static void RegisterCoreSnapshots(IServiceCollection services, IConfiguration configuration)
     {
         RegisterPilotProvenance(services);
-        RegisterAuthorityRuns(services, configuration);
+
+        if (CompositionAuthorityOmissionMode.IsActive(configuration))
+            InMemoryStorageProviderRegistrar.RegisterAuthorityOmissionInMemoryQueryPorts(services);
+        else
+            RegisterAuthorityRuns(services, configuration);
     }
 }

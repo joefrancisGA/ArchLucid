@@ -12,4 +12,12 @@ public static partial class CoordinatorArtifactsCompositionModule
         RegisterExplanation(services, configuration);
         RegisterArtifacts(services);
     }
+
+    internal static void RegisterAuthorityOmissionBootProofCoordinator(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        RegisterArtifacts(services);
+        RegisterCoordinatorAuthorityAndRepositories(services, configuration);
+    }
 }
