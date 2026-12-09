@@ -27,9 +27,17 @@ class Fnd169EngineeringCloseoutSmokeTests(unittest.TestCase):
 
     def test_stryker_pr_manual_input_contract(self) -> None:
         workflow = STRYKER_PR.read_text(encoding="utf-8")
-        self.assertNotIn("github.event.pull_request", workflow)
-        self.assertIn("base_sha:", workflow)
-        self.assertIn("head_sha:", workflow)
+
+        # Contract: workflow is manually triggered and accepts two SHAs as inputs,
+        # and the workflow consumes those inputs via github.event.inputs.*.
+        self.assertRegex(workflow, r"(?m)^\s*on:\s*$")
+        self.assertRegex(workflow, r"(?ms)^\s*on:\s*\n\s*workflow_dispatch:\s*\n")
+        self.assertRegex(workflow, r"(?ms)^\s*on:\s*\n\s*workflow_dispatch:\s*\n(?:\s+.+\n)*?\s*inputs:\s*\n")
+        self.assertRegex(workflow, r"(?ms)^\s*on:\s*\n\s*workflow_dispatch:\s*\n(?:\s+.+\n)*?\s*inputs:\s*\n(?:\s+.+\n)*?\s*base_sha:\s*\n")
+        self.assertRegex(workflow, r"(?ms)^\s*on:\s*\n\s*workflow_dispatch:\s*\n(?:\s+.+\n)*?\s*inputs:\s*\n(?:\s+.+\n)*?\s*head_sha:\s*\n")
+
+        self.assertRegex(workflow, r"\$\{\{\s*github\.event\.inputs\.base_sha\s*\}\}")
+        self.assertRegex(workflow, r"\$\{\{\s*github\.event\.inputs\.head_sha\s*\}\}")
 
     def test_active_backlog_has_no_fnd169_table_row(self) -> None:
         text = ACTIVE.read_text(encoding="utf-8")
