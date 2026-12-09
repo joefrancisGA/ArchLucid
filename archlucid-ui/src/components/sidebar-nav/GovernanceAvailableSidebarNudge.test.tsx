@@ -9,7 +9,11 @@ describe("GovernanceAvailableSidebarNudge", () => {
       <GovernanceAvailableSidebarNudge hasCommittedArchitectureReview operateNavUnlockPhase={1} />,
     );
 
-    expect(screen.getByTestId("governance-available-nav-nudge")).toBeInTheDocument();
+    const nudge = screen.getByTestId("governance-available-nav-nudge");
+
+    expect(nudge).toBeInTheDocument();
+    expect(nudge).toHaveTextContent("Governance available");
+    expect(nudge).toHaveTextContent("first review is finalized");
     expect(screen.getByRole("link", { name: "Open approval queue" })).toHaveAttribute("href", "/governance/approval-queue");
   });
 

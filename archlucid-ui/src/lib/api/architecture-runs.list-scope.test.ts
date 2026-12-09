@@ -15,5 +15,6 @@ describe("shouldListReviewsAcrossProjectSlugs", () => {
   it("keeps an explicit non-default project slug filter", () => {
     expect(shouldListReviewsAcrossProjectSlugs("ArchLucid")).toBe(false);
     expect(shouldListReviewsAcrossProjectSlugs("claims-intake")).toBe(false);
+    expect(shouldListReviewsAcrossProjectSlugs("  claims-intake  ")).toBe(false);
   });
 });

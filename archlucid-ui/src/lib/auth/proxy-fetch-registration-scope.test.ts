@@ -96,4 +96,13 @@ describe("mergeRegistrationScopeForProxy (post-auth bootstrap clients)", () => {
     expect(headers.get("x-workspace-id")).toBe("22222222-2222-2222-2222-222222222222");
     expect(headers.get(BFF_CSRF_HEADER)).toBeNull();
   });
+
+  it("omits BFF CSRF on POST when the readable cookie token is absent", () => {
+    const init = mergeRegistrationScopeForProxy({
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+    });
+
+    expect(new Headers(init.headers).get(BFF_CSRF_HEADER)).toBeNull();
+  });
 });
