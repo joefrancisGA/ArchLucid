@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Architecture;
@@ -32,5 +33,12 @@ public sealed class SecondOrderRiskAssuranceReceiptRequest
     {
         get => concentrationContingencies;
         set => concentrationContingencies = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    /// <summary>Optional FND-148 graph-preview budgets (POST parity with infra routes).</summary>
+    public OperationalDependencyConcentrationGraphPreviewOptions? ConcentrationGraphPreviewOptions
+    {
+        get;
+        set;
     }
 }

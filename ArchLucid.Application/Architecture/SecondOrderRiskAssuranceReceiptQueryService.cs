@@ -1,5 +1,7 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -99,8 +101,13 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
 
         receipt.EvidenceGaps.Add("synthetic_second_order_worlds_not_emulated");
 
-        bool wantsConcentration = request.IncludeConcentrationPreview
-            && (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0);
+        ResolveConcentrationBinding(
+            request,
+            out bool wantsConcentration,
+            out bool includeRecordedConcentrationPreview,
+            out List<SystemicRootCauseConcentrationContingency> concentrationContingencies,
+            out ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding,
+            receipt.EvidenceGaps);
 
         (SecondOrderRiskAssuranceGraphResolver.ResolvedGraph? resolved, List<string> resolverGaps) =
             await SecondOrderRiskAssuranceGraphResolver.TryResolveAsync(
@@ -125,8 +132,9 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
                     resolved.SnapshotId,
                     projectScope,
                     request.FailureDomainNodePairs,
-                    wantsConcentration && request.IncludeRecordedConcentrationPreview,
-                    wantsConcentration ? request.ConcentrationContingencies : []);
+                    wantsConcentration && includeRecordedConcentrationPreview,
+                    wantsConcentration ? concentrationContingencies : [],
+                    wantsConcentration ? concentrationGraphPreviewBinding : null);
 
             receipt.FailureDomainCandidates.AddRange(evaluation.FailureDomainCandidates);
             receipt.ConcentrationGraphPreview = wantsConcentration ? evaluation.ConcentrationGraphPreview : null;
@@ -154,5 +162,53 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         receipt.AuthorizesExecution = false;
 
         return receipt;
+    }
+
+    private static void ResolveConcentrationBinding(
+        SecondOrderRiskAssuranceReceiptRequest request,
+        out bool wantsConcentration,
+        out bool includeRecordedConcentrationPreview,
+        out List<SystemicRootCauseConcentrationContingency> concentrationContingencies,
+        out ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding,
+        List<string> evidenceGaps)
+    {
+        concentrationContingencies = request.ConcentrationContingencies.ToList();
+        concentrationGraphPreviewBinding = null;
+        includeRecordedConcentrationPreview = request.IncludeRecordedConcentrationPreview;
+
+        if (request.ConcentrationGraphPreviewOptions is { } graphOptions)
+        {
+            if (!OperationalDependencyConcentrationGraphPreviewQuery.TryValidateOptions(
+                    graphOptions,
+                    out int contingencyBudget,
+                    out bool includeAutoN2,
+                    out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+                    out string? parseFailure))
+            {
+                evidenceGaps.Add($"concentration_graph_preview_options_invalid:{parseFailure}");
+            }
+            else
+            {
+                concentrationGraphPreviewBinding = new ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding(
+                    contingencyBudget,
+                    includeAutoN2);
+
+                if (includeAutoN2)
+                {
+                    includeRecordedConcentrationPreview = true;
+                }
+
+                foreach (IReadOnlyList<string> row in explicitPairs)
+                {
+                    concentrationContingencies.Add(new SystemicRootCauseConcentrationContingency
+                    {
+                        UnavailableDependencyIds = row.ToList(),
+                    });
+                }
+            }
+        }
+
+        wantsConcentration = request.IncludeConcentrationPreview
+            && (includeRecordedConcentrationPreview || concentrationContingencies.Count > 0);
     }
 }

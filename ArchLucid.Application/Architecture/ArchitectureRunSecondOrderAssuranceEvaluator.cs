@@ -16,13 +16,18 @@ public static class ArchitectureRunSecondOrderAssuranceEvaluator
         IReadOnlyList<string> SecondOrderAdvisoryGaps,
         IReadOnlyList<string> BindingEvidenceGaps);
 
+    public sealed record ConcentrationGraphPreviewBinding(
+        int MaxContingencies = OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies,
+        bool IncludeAutoN2Contingencies = false);
+
     public static Evaluation Evaluate(
         OperationalDependencyGraph graph,
         Guid graphSnapshotId,
         ProjectScopeKey projectScope,
         IReadOnlyList<FailureDomainNodePair> failureDomainPairs,
         bool includeRecordedConcentrationPreview,
-        IReadOnlyList<SystemicRootCauseConcentrationContingency> concentrationContingencies)
+        IReadOnlyList<SystemicRootCauseConcentrationContingency> concentrationContingencies,
+        ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding = null)
     {
         List<string> bindingGaps = [];
         List<SecondOrderRiskFailureDomainCandidateReceipt> failureDomainCandidates = [];
@@ -40,6 +45,7 @@ public static class ArchitectureRunSecondOrderAssuranceEvaluator
                     projectScope,
                     includeRecordedConcentrationPreview,
                     concentrationContingencies,
+                    concentrationGraphPreviewBinding,
                     out concentrationPreview,
                     out concentrationCompletenessGaps,
                     bindingGaps));
@@ -116,6 +122,7 @@ public static class ArchitectureRunSecondOrderAssuranceEvaluator
         ProjectScopeKey projectScope,
         bool includeRecordedConcentrationPreview,
         IReadOnlyList<SystemicRootCauseConcentrationContingency> concentrationContingencies,
+        ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding,
         out OperationalDependencyConcentrationGraphPreviewResponse? concentrationPreview,
         out List<string> concentrationCompletenessGaps,
         List<string> bindingGaps)
@@ -134,8 +141,16 @@ public static class ArchitectureRunSecondOrderAssuranceEvaluator
                 .Select(row => (IReadOnlyList<string>)row.UnavailableDependencyIds.Order(StringComparer.Ordinal).ToList())
                 .ToList();
 
+        int maxContingencies = concentrationGraphPreviewBinding?.MaxContingencies
+            ?? OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies;
+        bool includeAutoN2 = concentrationGraphPreviewBinding?.IncludeAutoN2Contingencies ?? false;
+
         OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built = includeRecordedConcentrationPreview
-            ? OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph, additionalContingencies: additional)
+            ? OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
+                graph,
+                maxContingencies: maxContingencies,
+                additionalContingencies: additional,
+                includeAutoN2Contingencies: includeAutoN2)
             : OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
                 graph,
                 maxContingencies: 0,

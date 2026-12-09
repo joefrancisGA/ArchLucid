@@ -52,4 +52,50 @@ public sealed class ArchitectureRunSecondOrderAssuranceEvaluatorTests
         evaluation.ConcentrationGraphPreview.Should().NotBeNull();
         evaluation.ConcentrationGraphPreview!.Preview.Should().NotBeNull();
     }
+
+    [Fact]
+    public void Evaluate_honors_graph_preview_binding_budget_and_auto_n2()
+    {
+        OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        Guid snapshotId = Guid.NewGuid();
+        OperationalDependencySnapshot stamp = new(OperationalDependencySource.AzureInventory, snapshotId, "v1", DateTime.UtcNow);
+        OperationalDependencyNode[] nodes =
+        [
+            new("d1", "D1", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Critical),
+            new("d2", "D2", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Critical),
+            new("d3", "D3", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Critical),
+            new("svc", "Svc", OperationalDependencyNodeKind.BusinessService, OperationalDependencyCriticality.Critical),
+        ];
+
+        OperationalDependencyEdge Edge(string dependent, string dependency) => new(
+            dependent,
+            dependency,
+            OperationalDependencyKind.DnsConfiguration,
+            new(OperationalDependencyRequirement.Required),
+            new(stamp, $"dns-{dependent}-{dependency}", "requires", ProvenanceKind.ObservedFact, null));
+
+        OperationalDependencyGraph graph = new(
+            scope,
+            stamp,
+            nodes,
+            [Edge("svc", "d1"), Edge("svc", "d2"), Edge("svc", "d3")]);
+        ProjectScopeKey projectScope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+        ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding binding = new(
+            MaxContingencies: 4,
+            IncludeAutoN2Contingencies: true);
+
+        ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation =
+            ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+                graph,
+                snapshotId,
+                projectScope,
+                [],
+                includeRecordedConcentrationPreview: true,
+                [],
+                binding);
+
+        evaluation.ConcentrationGraphPreview.Should().NotBeNull();
+        evaluation.ConcentrationGraphPreview!.Preview!.Cases.Should().NotBeEmpty();
+        evaluation.ConcentrationGraphPreview.Preview.Cases.Should().Contain(row => row.UnavailableDependencyIds.Count == 2);
+    }
 }

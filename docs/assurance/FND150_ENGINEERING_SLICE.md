@@ -36,6 +36,10 @@
 
 - `?product=SecureNow` second-order receipts prefer **inventory-captured** dependency graphs when advisory binds an inventory snapshot (`SecondOrderRiskAssuranceGraphResolver`).
 
+## Delivered in slice 8
+
+- `SecondOrderRiskAssuranceReceiptRequest.ConcentrationGraphPreviewOptions` feeds FND-148 budgets (max contingencies, auto N-2, explicit rows) through `ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding`.
+
 ## Next slices (ordered)
 
-1. Wire graph-preview POST options into second-order receipt concentration binding.
+1. Privilege concentration coupling on second-order receipts (doc-only gap until FND-147 paths land).
