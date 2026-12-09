@@ -85,7 +85,9 @@ public static class HostedAzureForensicArmResourceDocumentCollector
 
             listDocuments.TryGetValue(resourceId, out string? listDocumentJson);
 
-            bool needsReaderGet = HostedAzureArmListDocumentCompletenessEvaluator.NeedsReaderGet(listDocumentJson);
+            bool needsReaderGet = HostedAzureArmListDocumentCompletenessEvaluator.NeedsReaderGet(
+                listDocumentJson,
+                resource.ResourceType);
             string captureSource = AzureInventoryForensicArmResourceDocumentCaptureSources.List;
             string? apiVersion = null;
             string? documentJson = listDocumentJson;

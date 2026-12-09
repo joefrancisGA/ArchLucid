@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BACKLOG = ROOT / "docs" / "ACTIVE_TECHNICAL_BACKLOG.md"
 FLOOR = ROOT / "docs" / "securenow" / "INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md"
 CLOSEOUT_187 = ROOT / "docs" / "assurance" / "FND187_INVENTORY_FORENSIC_ARM_ENGINEERING_CLOSEOUT.md"
+PROGRESS_194 = ROOT / "docs" / "assurance" / "FND194_INVENTORY_GUARDRAILS_ENGINEERING_PROGRESS.md"
 
 
 class Fnd194InventoryGuardrailsIdSmokeTests(unittest.TestCase):
@@ -38,6 +39,12 @@ class Fnd194InventoryGuardrailsIdSmokeTests(unittest.TestCase):
         closeout = CLOSEOUT_187.read_text(encoding="utf-8")
         self.assertIn("FND-194", closeout)
         self.assertIn("fnd-194", closeout.lower())
+
+    def test_fnd194_engineering_progress_doc_exists(self) -> None:
+        self.assertTrue(PROGRESS_194.is_file())
+        text = PROGRESS_194.read_text(encoding="utf-8")
+        self.assertIn("in progress", text.lower())
+        self.assertIn("GET budget", text)
 
 
 if __name__ == "__main__":

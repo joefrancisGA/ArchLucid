@@ -21,6 +21,8 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 62 | Aspects-posture-summary | #10365 |
+| 61 | Aspects-effective-packs | #10358 |
 | 60 | Aspects-resolution-deser | #10355 |
 | 59 | Aspects-dryrun-runitem | #10351 |
 | 58 | Aspects-density-resolver | #10338 |
@@ -50,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 61 | Aspects-effective-packs | #10358 | `cursor/test-aspects-effective-policy-pack-deser-577a` |
+| 63 | Aspects-schema-key-node | #10367 | `cursor/test-aspects-schema-key-node-deser-577a` |
 
 ## Queued (dequeue in order)
 

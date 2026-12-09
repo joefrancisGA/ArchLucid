@@ -22,4 +22,10 @@ public static class ContextScopeMetadataKeys
     public const string QualityAttribute = "archlucid:qualityAttribute";
 
     public const string FailureModeNote = "archlucid:failureModeNote";
+
+    /// <summary>JSON array of <see cref="Architecture.DeploymentConfigurationProvenanceGraph" /> (FND-141).</summary>
+    public const string DeploymentProvenanceGraphs = "archlucid:deploymentProvenanceGraphs";
+
+    /// <summary>Inventory snapshot id used for advisory Terraform enrichment of deployment provenance (FND-141).</summary>
+    public const string AdvisoryTerraformInventorySnapshotId = "archlucid:advisoryTerraformInventorySnapshotId";
 }

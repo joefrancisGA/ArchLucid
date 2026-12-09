@@ -1,7 +1,10 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import { DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE } from "@/lib/run-detail-workspace-derive/decision-snapshot-governance-honesty";
+import {
+  DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE,
+  DECISION_SNAPSHOT_GOVERNANCE_RUN_UNVERIFIED_LINE,
+} from "@/lib/run-detail-workspace-derive/decision-snapshot-governance-honesty";
 
 import { RunDetailWorkspaceSummaryStripTabAware } from "./RunDetailWorkspaceSummaryStripTabAware";
 
@@ -36,6 +39,21 @@ describe("RunDetailWorkspaceSummaryStripTabAware", () => {
       DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE,
     );
     expect(screen.queryByText("Passed")).not.toBeInTheDocument();
+  });
+
+  it("withholds Passed when static demo shell renders without a live run record", () => {
+    vi.mocked(usePilotRunDeltasQuery).mockReturnValue({
+      isPending: false,
+      isError: false,
+    } as ReturnType<typeof usePilotRunDeltasQuery>);
+
+    render(
+      <RunDetailWorkspaceSummaryStripTabAware {...baseProps} liveRunRecordVerified={false} />,
+    );
+
+    expect(screen.getByTestId("run-detail-workspace-summary-governance-outcome")).toHaveTextContent(
+      DECISION_SNAPSHOT_GOVERNANCE_RUN_UNVERIFIED_LINE,
+    );
   });
 
   it("shows stored outcome when proof gate payload loads", () => {

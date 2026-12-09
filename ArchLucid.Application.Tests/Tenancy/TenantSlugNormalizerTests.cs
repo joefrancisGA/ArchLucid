@@ -36,6 +36,14 @@ public sealed class TenantSlugNormalizerTests
     }
 
     [Fact]
+    public void FromName_throws_when_name_is_empty()
+    {
+        Action act = () => TenantSlugNormalizer.FromName("");
+
+        act.Should().Throw<ArgumentException>();
+    }
+
+    [Fact]
     public void FromName_truncates_slug_longer_than_one_hundred_characters()
     {
         string longName = new('a', 120);

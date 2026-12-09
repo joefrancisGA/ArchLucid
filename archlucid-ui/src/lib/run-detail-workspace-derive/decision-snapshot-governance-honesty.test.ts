@@ -7,6 +7,8 @@ import {
   decisionSnapshotGovernanceOutcomeHeadline,
   decisionSnapshotGovernanceOutcomeImpliesPassGate,
   reconcileDecisionSnapshotGovernanceOutcome,
+  reconcileWorkspaceStatusForStaticDemoShell,
+  STATIC_DEMO_WORKSPACE_STATUS_LABEL,
 } from "./decision-snapshot-governance-honesty";
 
 describe("decision-snapshot-governance-honesty", () => {
@@ -56,6 +58,19 @@ describe("decision-snapshot-governance-honesty", () => {
         liveRunRecordVerified: false,
       }),
     ).toBe(DECISION_SNAPSHOT_GOVERNANCE_RUN_UNVERIFIED_LINE);
+  });
+
+  it("downgrades Approved header tags when static demo shell is used", () => {
+    expect(
+      reconcileWorkspaceStatusForStaticDemoShell(
+        { label: "Approved", kind: "approved", statusTagKind: "ready" },
+        true,
+      ),
+    ).toEqual({
+      label: STATIC_DEMO_WORKSPACE_STATUS_LABEL,
+      kind: "approved",
+      statusTagKind: "needs-attention",
+    });
   });
 
   it("restores stored outcome after proof gate loads", () => {

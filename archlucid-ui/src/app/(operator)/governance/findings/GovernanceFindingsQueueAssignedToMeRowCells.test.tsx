@@ -75,4 +75,27 @@ describe("GovernanceFindingsQueueAssignedToMeRowCells", () => {
 
     expect(screen.queryByTestId("governance-table-control-finding-1")).not.toBeInTheDocument();
   });
+
+  it("renders severity, disposition, and status independently on the same row", () => {
+    render(
+      <table>
+        <tbody>
+          <tr>
+            <GovernanceFindingsQueueAssignedToMeRowCells
+              row={baseRow({
+                severity: "High",
+                latestDisposition: "Risk accepted",
+                status: "Open",
+              })}
+              showNewSinceLastVisit={false}
+            />
+          </tr>
+        </tbody>
+      </table>,
+    );
+
+    expect(screen.getByText("High")).toBeInTheDocument();
+    expect(screen.getByText("Risk accepted")).toBeInTheDocument();
+    expect(screen.getByText("Open")).toBeInTheDocument();
+  });
 });
