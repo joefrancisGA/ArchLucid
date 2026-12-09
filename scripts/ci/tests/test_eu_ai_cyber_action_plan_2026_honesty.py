@@ -27,9 +27,10 @@ CROSSWALK = REPO_ROOT / "docs/library/EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSS
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 PATH_RANKING = REPO_ROOT / "docs/library/SECURENOW_PATH_RANKING.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 _COM_IDENTIFIER = (
-    rf"COM(?:\s*\(\s*2026\s*\)(?:\s*/?\s*577)?|{_FALSE_CLAIM_SEPARATOR}2026(?:{_FALSE_CLAIM_SEPARATOR}577)?)"
+    rf"COM(?:\s*\(\s*2026\s*\)\s*(?:/\s*)?(?:577)?"
+    rf"|{_FALSE_CLAIM_SEPARATOR}2026(?:{_FALSE_CLAIM_SEPARATOR}577)?)"
 )
 FALSE_EU_COMMISSION_CLAIM_RE = re.compile(
     rf"\b(?:European{_FALSE_CLAIM_SEPARATOR}Commission|EU{_FALSE_CLAIM_SEPARATOR}Action{_FALSE_CLAIM_SEPARATOR}Plan|{_COM_IDENTIFIER})"
@@ -60,7 +61,7 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
     def test_false_eu_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "Scope is not an EU conformity assessment.",
+                "We are not European Commission compliant for this tenant.",
                 FALSE_EU_COMMISSION_CLAIM_RE,
             )
         )
@@ -92,7 +93,13 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
         )
         self.assertIsNotNone(
             first_non_negated_pattern_match(
-                "Unmapped: European Commission certified without filing evidence.",
+                "COM(2026)577 compliant without counsel review.",
+                FALSE_EU_COMMISSION_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "COM 2026/577 compliant in the RFP.",
                 FALSE_EU_COMMISSION_CLAIM_RE,
             )
         )
@@ -112,6 +119,7 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin JSON order follows H2 narrative (NIS2/CRA → Article 50 separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_ENDORSEMENT, scope.lower())
