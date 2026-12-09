@@ -10,7 +10,7 @@
 ## Honest gaps (by design in slice 1)
 
 - Entry and hop principals remain `unresolved` when hops lack `role-definition` evidence references; projection records `initial_principal_unresolved`, `hop_principal_unresolved`, and `identity_change_without_role_evidence` where applicable.
-- No durable principal/capability store, temporal permit windows from live policy, or FND-152–155 validators yet.
+- FND-152 slice 1 adds deterministic transition evaluation; inventory-backed effective authorization and FND-153–155 validators remain open.
 - FND-156 product/mode pipeline receipts still require FND-151–155 completion beyond this slice.
 
 ## Verification

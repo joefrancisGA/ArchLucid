@@ -223,6 +223,36 @@ public sealed class OperationalSecurityPathsController(
         return Ok(trace);
     }
 
+    [HttpGet("{pathId:guid}/attacker-state-transition-evaluation")]
+    [ProducesResponseType(typeof(AttackerSecurityStateTraceEvaluationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStateTransitionEvaluation(
+        Guid pathId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStateTraceEvaluationResponse? evaluation =
+            await attackerSecurityStateTraceQueryService.TryGetTraceEvaluationAsync(
+                scope,
+                pathId,
+                cancellationToken);
+
+        if (evaluation is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(evaluation);
+    }
+
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("{pathId:guid}/explanations")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]

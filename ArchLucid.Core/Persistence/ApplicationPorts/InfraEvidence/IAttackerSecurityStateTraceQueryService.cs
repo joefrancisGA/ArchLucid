@@ -9,4 +9,9 @@ public interface IAttackerSecurityStateTraceQueryService
         ScopeContext scope,
         Guid pathId,
         CancellationToken cancellationToken = default);
+
+    Task<AttackerSecurityStateTraceEvaluationResponse?> TryGetTraceEvaluationAsync(
+        ScopeContext scope,
+        Guid pathId,
+        CancellationToken cancellationToken = default);
 }

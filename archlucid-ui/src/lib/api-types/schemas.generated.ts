@@ -1882,6 +1882,18 @@ export interface components {
             /** Format: int32 */
             tick?: number;
         };
+        AttackerSecurityStateTraceEvaluationResponse: {
+            authorizesExecution?: boolean;
+            chainOutcomeKind: string;
+            chainReasonCode: string;
+            /** Format: int32 */
+            contractVersion?: number;
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            transitionEvaluations?: components["schemas"]["AttackerSecurityStateTransitionEvaluation"][];
+        };
         AttackerSecurityStateTraceResponse: {
             authorizesExecution?: boolean;
             /** Format: int32 */
@@ -1913,6 +1925,14 @@ export interface components {
             validFromTick?: number;
             /** Format: int32 */
             validToTick?: number;
+        };
+        AttackerSecurityStateTransitionEvaluation: {
+            evaluationGaps?: string[];
+            outcomeKind: string;
+            reasonCode: string;
+            stateAfter?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            stateBefore?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            transitionId: string;
         };
         /** @enum {string} */
         AuditEvaluationOutcome: "InsufficientEvidence" | "TechnicallySupported" | "TechnicallyNotSupported";
