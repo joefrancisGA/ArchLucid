@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 71 | Aspects-risk-register | *(pending push)* | `cursor/test-aspects-risk-register-deser-577a` |
 | 70 | Aspects-adr-register | #10412 | `cursor/test-aspects-adr-register-deser-577a` |
 | 69 | E2E-sn-first-hour | #10411 | `cursor/e2e-sn-first-hour-mock-577a` |
 | 68 | E2E-cognitive-qq | #10410 | `cursor/e2e-cognitive-load-question-queue-577a` |

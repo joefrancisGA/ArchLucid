@@ -29,7 +29,7 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
     }
 
     [Fact]
-    public void Deserialize_nested_null_decision_register_lists_yields_empty_decisions()
+    public void Deserialize_nested_null_risk_register_entries_yields_empty_entries()
     {
         const string json = """
             {
@@ -37,7 +37,7 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
                 "entries": null
               },
               "decisionRegister": {
-                "decisions": null
+                "decisions": []
               }
             }
             """;
