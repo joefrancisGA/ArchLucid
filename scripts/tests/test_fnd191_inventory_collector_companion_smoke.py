@@ -8,6 +8,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 ORACLE = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd191-collector-companion-oracle.json"
+WORKFLOW_FIXTURE = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd191-logic-app-workflow-reader-get.json"
+PROGRESS = ROOT / "docs" / "assurance" / "FND191_INVENTORY_COLLECTOR_COMPANIONS_ENGINEERING_PROGRESS.md"
 FIREWALL_PARTIAL = (
     ROOT
     / "ArchLucid.Integrations.AzureExtractor"
@@ -27,6 +29,15 @@ class Fnd191InventoryCollectorCompanionSmokeTests(unittest.TestCase):
         self.assertTrue(FIREWALL_PARTIAL.is_file())
         gaps = payload.get("documentedExplicitGaps", [])
         self.assertTrue(any("logic" in gap.lower() for gap in gaps))
+
+        fixture_name = payload.get("logicAppWorkflowFixture")
+        self.assertIsInstance(fixture_name, str)
+        self.assertTrue(WORKFLOW_FIXTURE.is_file())
+        workflow = json.loads(WORKFLOW_FIXTURE.read_text(encoding="utf-8"))
+        self.assertIn("document", workflow)
+
+        self.assertTrue(PROGRESS.is_file())
+        self.assertIn("in progress", PROGRESS.read_text(encoding="utf-8").lower())
 
 
 if __name__ == "__main__":
