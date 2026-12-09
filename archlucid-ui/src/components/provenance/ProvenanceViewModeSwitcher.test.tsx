@@ -73,4 +73,13 @@ describe("ProvenanceViewModeSwitcher (TB-1664 / TB-1665)", () => {
   it("hides inactive panels", () => {
     expect(provenanceViewPanelProps("table", false).hidden).toBe(true);
   });
+
+  it("maps timeline inactive panels to prov-timeline region metadata", () => {
+    expect(provenanceViewPanelProps("timeline", false)).toEqual({
+      id: "prov-timeline",
+      role: "region",
+      "aria-labelledby": "prov-timeline-heading",
+      hidden: true,
+    });
+  });
 });

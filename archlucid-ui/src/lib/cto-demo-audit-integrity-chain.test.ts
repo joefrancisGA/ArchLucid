@@ -51,4 +51,12 @@ describe("cto-demo-audit-integrity-chain", () => {
     expect(digest).toHaveLength(64);
     expect(digest).toBe(await sha256Hex("archlucid"));
   });
+
+  it("reports unverified when the event list is empty", async () => {
+    const result = await verifyAuditIntegrityChain([]);
+
+    expect(result.verified).toBe(false);
+    expect(result.eventCount).toBe(0);
+    expect(result.links).toHaveLength(0);
+  });
 });
