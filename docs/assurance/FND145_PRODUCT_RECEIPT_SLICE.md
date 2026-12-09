@@ -51,7 +51,11 @@
 
 - SecureNow receipt attribution prefers **hop `cloudResourceId`** instance keys when attack-path bodies are loaded for the pinned inventory snapshot.
 
+## Delivered in slice 11
+
+- SecureNow attribution skips **path-id** fallback when hop bodies are loaded but hops lack **`cloudResourceId`**; emits `attack_path_hop_cloud_resource_id_missing`.
+
 ## Next slices (ordered)
 
-1. SecureNow receipt excludes path-id fallback when hop bodies exist but lack cloud resource ids.
+1. Portfolio-compare / second-order parity for remaining FND-148 graph-preview knobs (if any).
 2. ~~Wire .NET producer into harness `compare` CI~~ — `test_fnd145_product_receipt.py` builds ArchLucid/SecureNow receipts via `fnd145-systemic-receipt` and runs harness `compare`.

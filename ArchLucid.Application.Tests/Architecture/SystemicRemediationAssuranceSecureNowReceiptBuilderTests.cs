@@ -61,4 +61,49 @@ public sealed class SystemicRemediationAssuranceSecureNowReceiptBuilderTests
         receipt.EvidenceGaps.Should().NotContain("securenow_projection_stub_same_as_archlucid_read_models");
         receipt.EvidenceGaps.Should().NotContain("attack_path_hop_bodies_unavailable");
     }
+
+    [Fact]
+    public void Build_does_not_fallback_to_path_id_when_hop_bodies_lack_cloud_resource_id()
+    {
+        Guid pathId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        SystemicRootCauseCandidateResponse candidates = new()
+        {
+            Candidates =
+            [
+                new SystemicRootCauseCandidate
+                {
+                    CandidateId = "cause-1",
+                    SharedModuleReferenceId = "module/shared",
+                    CorrelatedAttackPathIds = [pathId.ToString("D")],
+                    AttributionStatus = SystemicRootCauseAttributionStatus.Candidate,
+                },
+            ],
+        };
+
+        SystemicRootCauseRemediationAdvisoryResponse advisory = new()
+        {
+            PortfolioProposalBinding = new SystemicRootCausePortfolioProposalBinding
+            {
+                InventorySnapshotId = Guid.NewGuid(),
+            },
+        };
+
+        SecurityEvidencePathWithHops[] attackPaths =
+        [
+            new(
+                new SecurityEvidencePathRecord { PathId = pathId },
+                [
+                    new SecurityEvidencePathHopRecord
+                    {
+                        ProvenanceKind = ProvenanceKind.ObservedFact,
+                    },
+                ]),
+        ];
+
+        SystemicRemediationAssuranceReceiptResponse receipt =
+            SystemicRemediationAssuranceSecureNowReceiptBuilder.Build("run-1", candidates, advisory, attackPathsWithHops: attackPaths);
+
+        receipt.AttributionByInstanceKey.Should().NotContainKey(pathId.ToString("D").ToLowerInvariant());
+        receipt.EvidenceGaps.Should().Contain("attack_path_hop_cloud_resource_id_missing");
+    }
 }

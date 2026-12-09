@@ -20,7 +20,8 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(advisory);
 
-        Dictionary<string, string> attribution = BuildSecureNowAttribution(candidates.Candidates, attackPathsWithHops);
+        (Dictionary<string, string> attribution, List<string> attributionGaps) =
+            BuildSecureNowAttribution(candidates.Candidates, attackPathsWithHops);
 
         if (attribution.Count == 0)
         {
@@ -112,6 +113,8 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
             gaps.Add("unconfirmed_systemic_attribution_present");
         }
 
+        gaps.AddRange(attributionGaps);
+
         return new SystemicRemediationAssuranceReceiptResponse
         {
             RunId = runId,
@@ -134,12 +137,16 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
         };
     }
 
-    private static Dictionary<string, string> BuildSecureNowAttribution(
+    private static (Dictionary<string, string> Attribution, List<string> Gaps) BuildSecureNowAttribution(
         IReadOnlyList<SystemicRootCauseCandidate> candidates,
         IReadOnlyList<SecurityEvidencePathWithHops>? attackPathsWithHops)
     {
         Dictionary<string, string> attribution = new(StringComparer.Ordinal);
         Dictionary<string, HashSet<string>> pathIdToHopInstanceKeys = BuildPathHopInstanceKeyIndex(attackPathsWithHops);
+        HashSet<string> pathsWithLoadedHopBodies = BuildPathsWithLoadedHopBodies(attackPathsWithHops);
+        bool hopBodiesLoaded = attackPathsWithHops is { Count: > 0 };
+        List<string> gaps = [];
+        bool cloudResourceIdMissingOnLoadedPath = false;
 
         foreach (SystemicRootCauseCandidate candidate in candidates)
         {
@@ -157,7 +164,9 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
                     continue;
                 }
 
-                if (pathIdToHopInstanceKeys.TryGetValue(NormalizePathId(pathId), out HashSet<string>? hopKeys) && hopKeys.Count > 0)
+                string normalizedPathId = NormalizePathId(pathId);
+
+                if (pathIdToHopInstanceKeys.TryGetValue(normalizedPathId, out HashSet<string>? hopKeys) && hopKeys.Count > 0)
                 {
                     foreach (string hopKey in hopKeys.Order(StringComparer.Ordinal))
                     {
@@ -167,11 +176,47 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
                     continue;
                 }
 
-                attribution.TryAdd(pathId.ToLowerInvariant(), origin);
+                if (hopBodiesLoaded && pathsWithLoadedHopBodies.Contains(normalizedPathId))
+                {
+                    cloudResourceIdMissingOnLoadedPath = true;
+                    continue;
+                }
+
+                if (!hopBodiesLoaded)
+                {
+                    attribution.TryAdd(pathId.ToLowerInvariant(), origin);
+                }
             }
         }
 
-        return attribution;
+        if (cloudResourceIdMissingOnLoadedPath)
+        {
+            gaps.Add("attack_path_hop_cloud_resource_id_missing");
+        }
+
+        return (attribution, gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList());
+    }
+
+    private static HashSet<string> BuildPathsWithLoadedHopBodies(IReadOnlyList<SecurityEvidencePathWithHops>? attackPathsWithHops)
+    {
+        HashSet<string> paths = new(StringComparer.OrdinalIgnoreCase);
+
+        if (attackPathsWithHops is null)
+        {
+            return paths;
+        }
+
+        foreach (SecurityEvidencePathWithHops row in attackPathsWithHops)
+        {
+            if (row.Hops.Count == 0)
+            {
+                continue;
+            }
+
+            paths.Add(row.Path.PathId.ToString("D"));
+        }
+
+        return paths;
     }
 
     private static Dictionary<string, HashSet<string>> BuildPathHopInstanceKeyIndex(
