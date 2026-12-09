@@ -37,8 +37,8 @@ export function usePilotRunDeltasQuery(runId: string, options?: UsePilotRunDelta
   const enabled = (options?.enabled ?? true) && trimmed.length > 0 && !skipLiveRunScopedApi;
 
   const query = useQuery<PilotRunDeltasProofSummaryJson>({
-    queryKey: operatorQueryKeys.pilotRunDeltas(scope, runId),
-    queryFn: () => fetchPilotRunDeltas(runId),
+    queryKey: operatorQueryKeys.pilotRunDeltas(scope, trimmed),
+    queryFn: () => fetchPilotRunDeltas(trimmed),
     enabled,
   });
 
