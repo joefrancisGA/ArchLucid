@@ -291,15 +291,22 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     private static SystemicRootCausePortfolioCompareResponse Map(
         PortfolioOptionsComparison comparison,
         VerifiedSharedModulePreference? preference,
-        IReadOnlyList<string> secondOrderAdvisoryGaps) =>
-        new()
+        IReadOnlyList<string> secondOrderAdvisoryGaps)
+    {
+        bool blocksRecommendation = secondOrderAdvisoryGaps.Any(static gap =>
+            gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal));
+
+        return new SystemicRootCausePortfolioCompareResponse
         {
             Options = comparison.Options.Select(MapOption).ToList(),
-            BestReadyOptionId = comparison.BestReadyOption?.OptionId,
+            BestReadyOptionId = blocksRecommendation ? null : comparison.BestReadyOption?.OptionId,
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
+            SecondOrderBlocksRecommendation = blocksRecommendation,
+            AdvisoryGaps = blocksRecommendation ? ["second_order_shared_failure_domain"] : [],
             AuthorizesExecution = false,
         };
+    }
 
     private static SystemicRootCausePortfolioOptionAssessment MapOption(PortfolioOptionAssessment row) =>
         new()
