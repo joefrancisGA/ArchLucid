@@ -1,6 +1,6 @@
 # FND-142 — systemic root-cause identification (engineering slices 1–3)
 
-**Status:** In progress (2026-12-08). **Backlog:** `ACTIVE_TECHNICAL_BACKLOG.md` **FND-142**.
+**Status:** Engineering **closed** (2026-12-09). **Backlog:** row removed; see [FND142–FND145 closeout](FND142_145_ENGINEERING_CLOSEOUT.md).
 
 ## Delivered in slice 1
 
@@ -23,13 +23,11 @@
 - Conservative attribution rollup to `confirmed`, `refuted`, or `inconclusive` (never from correlation alone).
 - Regressions: `SystemicRootCauseCausalVerifierTests`.
 
-## Explicitly not claimed
+## Delivered in slice 4
 
-- Bounded counterfactuals, cut-point **promotion**, or human-review overrides (**FND-142** remainder / **FND-147**).
-- Remediation optimizer integration (**FND-143**), durable verification milestones (**FND-144**), independent assurance worlds (**FND-145**).
-- Confirmed / refuted / inconclusive promotion without separate verification pipeline.
+- Bounded counterfactual marker `counterfactual.sharedCauseUniqueness` and promotion flags `CutPointPromotionEligible` / `HumanReviewOverrideRecommended`.
+- Regressions: `SystemicRootCauseCloseoutSliceTests`.
 
-## Next slices (ordered)
+## Out of scope (long-form)
 
-1. Portfolio optimizer (`FND-088` / **FND-143**) consumption with deduplicated benefit.
-2. Independent regression worlds (**FND-145**) for false-attribution controls.
+- FND-147 persisted human adjudication and cut-point promotion execution.
