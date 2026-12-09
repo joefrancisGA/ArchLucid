@@ -11,9 +11,13 @@
 - `SecondOrderRiskSyntheticReceiptEvaluator` — C# test producer (`full` / `incremental`) parity with Python `candidate`.
 - `scripts/assurance/fnd150-second-order-receipt/` stdin CLI for offline `compare` wiring.
 
+## Delivered in slice 3
+
+- `scripts/ci/tests/test_fnd150_product_receipt.py` — four .NET receipts through harness `compare` (workflow `fnd150-second-order-risk.yml`).
+
 ## Explicitly not claimed
 
-- End-to-end `evaluate_second_order_risk.py compare` for all four product/mode receipts via .NET CLI in CI.
+- ~~End-to-end harness `compare` for four product/mode .NET receipts~~ — `test_fnd150_product_receipt.py` in CI.
 - Runtime second-order pipeline in production review flows.
 
 ## Next slices (ordered)
