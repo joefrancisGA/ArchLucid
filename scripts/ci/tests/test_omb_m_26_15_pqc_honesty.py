@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -35,7 +35,7 @@ FALSE_OMB_PQC_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 FALSE_PQC_COMPLIANCE_ENGINE_RE = re.compile(
-    r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+"
+    r"\b(?:certifies|implements|files)\s+(?:(?:OMB|federal)\s+)?"
     r"(?:PQC|post[\s-]quantum)(?:\s+(?:compliance|migration|plans?))?\b",
     re.IGNORECASE,
 )
@@ -129,6 +129,12 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
                 FALSE_PQC_COMPLIANCE_ENGINE_RE,
             )
         )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Vendor implements PQC migration for the tenant.",
+                FALSE_PQC_COMPLIANCE_ENGINE_RE,
+            )
+        )
 
     def test_pin_lists_five_pqc_migration_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -145,6 +151,7 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin JSON order matches H2 narrative (inventory → IR 8587 / IR 8547 separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(SCOPE_NOT_OMB_CONFORMITY, scope.lower())

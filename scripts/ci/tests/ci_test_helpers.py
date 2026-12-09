@@ -45,7 +45,11 @@ def join_honesty_corpus(*parts: str) -> str:
 
 
 def normalize_honesty_negation_prefix(prefix: str) -> str:
-    """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
+    """Normalize disclaimer text before negation-prefix matching.
+
+    Strips common Markdown decoration and maps punctuation and dash variants to
+    spaces so forms like '**Do not** claim:' still match NEGATED_FALSE_CLAIM_PREFIX_RE.
+    """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
     normalized = re.sub(r"[,;]", " ", normalized)
