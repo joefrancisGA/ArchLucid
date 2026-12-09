@@ -67,13 +67,7 @@ internal static class ContextIngestionCompositionRegistrar
         services.AddSingleton<IInfrastructureDeclarationParser, DotenvInfrastructureDeclarationParser>();
         services.AddSingleton<IInfrastructureDeclarationParser, ComposeEnvInfrastructureDeclarationParser>();
 
-        services.AddSingleton<IDiagramSourceParser, MermaidDiagramSourceParser>();
-        services.AddSingleton<IDiagramSourceParser, ArchLucidDiagramJsonParser>();
-        services.AddSingleton<IDiagramSourceParser, DrawIoXmlDiagramSourceParser>();
-        services.AddSingleton<IDiagramSourceParser, VsdxDiagramSourceParser>();
-        services.AddSingleton<IDiagramSourceParser, SvgDiagramSourceParser>();
         services.AddSingleton<SimulatorVisionDiagramInterpreter>();
-        services.AddSingleton<StructuredDiagramParseRouter>();
 
         // Typed connector stages (Phase 1 — composable extract + normalize; connectors remain IContextConnector facades).
         services.AddSingleton<IConnectorInput<StaticRequestPayload>, StaticRequestPayloadExtractor>();

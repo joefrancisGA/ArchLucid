@@ -1,4 +1,5 @@
 using ArchLucid.Application.Evidence;
+using ArchLucid.ContextIngestion.Diagram;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Host.Composition.Startup.Modules;
@@ -24,6 +25,7 @@ public static partial class ServiceCollectionExtensions
             configuration.GetSection(AzureExtractorAutoPullOptions.SectionName));
         services.Configure<SecureNowArchitectNeighborhoodOptions>(
             configuration.GetSection(SecureNowArchitectNeighborhoodOptions.SectionName));
+        RegisterStructuredDiagramParsers(services);
         InfraEvidenceCompositionModule.Register(services, configuration);
         RegisterAzureExtractorAutoPullHostedService(services, hostingRole);
         RegisterAwsExtractorAutoPullHostedService(services, hostingRole);
@@ -38,5 +40,15 @@ public static partial class ServiceCollectionExtensions
         services.AddScoped<IRunStoredEvidenceFileContentService, RunStoredEvidenceFileContentService>();
 
         return services;
+    }
+
+    private static void RegisterStructuredDiagramParsers(IServiceCollection services)
+    {
+        services.AddSingleton<IDiagramSourceParser, MermaidDiagramSourceParser>();
+        services.AddSingleton<IDiagramSourceParser, ArchLucidDiagramJsonParser>();
+        services.AddSingleton<IDiagramSourceParser, DrawIoXmlDiagramSourceParser>();
+        services.AddSingleton<IDiagramSourceParser, VsdxDiagramSourceParser>();
+        services.AddSingleton<IDiagramSourceParser, SvgDiagramSourceParser>();
+        services.AddSingleton<StructuredDiagramParseRouter>();
     }
 }
