@@ -32,8 +32,8 @@ public sealed class NoTenantAuthorityPipelineConcurrencyGateTests
         NoTenantAuthorityPipelineConcurrencyGate sut = new();
 
         IAsyncDisposable lease = await sut.AcquireExecutionSlotAsync(
-            Guid.Empty,
-            Guid.Empty,
+            Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
+            Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
             failFastWhenUnavailable: false,
             CancellationToken.None);
 
