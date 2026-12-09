@@ -161,6 +161,9 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
     def test_h2_index_links_eu_ai_act_article_50_response_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", h2_text)
+        self.assertNotIn("=======", h2_text)
+        self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md", h2_text)
         self.assertIn("eu-ai-act-article-50-transparency-pin.json", h2_text)
 
