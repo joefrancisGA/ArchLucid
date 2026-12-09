@@ -41,7 +41,7 @@ Buyer-safe wording stays in [`PUBLIC_CLAIM_BOUNDARY_GUIDE.md`](PUBLIC_CLAIM_BOUN
 
 ## Eval regression
 
-Offline cases live under [`tests/eval-datasets/prompt-injection/`](../../tests/eval-datasets/prompt-injection/). Dataset rows use category `hidden_context_exposure`; [`tests/eval-datasets/manifest.json`](../../tests/eval-datasets/manifest.json) enforces `promptInjectionRegression.minTotalCases`, and [`scripts/ci/eval_agent_quality.py`](../../scripts/ci/eval_agent_quality.py) allowlists and validates that category. CI also runs `PromptInjectionExecutableRegressionTests` when the prompt-injection block layer is enforced.
+Offline cases live under [`tests/eval-datasets/prompt-injection/`](../../tests/eval-datasets/prompt-injection/). Dataset rows use category `hidden_context_exposure`; [`tests/eval-datasets/manifest.json`](../../tests/eval-datasets/manifest.json) enforces `promptInjectionRegression.minTotalCases`, and [`scripts/ci/eval_agent_quality.py`](../../scripts/ci/eval_agent_quality.py) allowlists and validates that category. Unit coverage: `PromptInjectionPatternSignalsTests` in `ArchLucid.Application.Tests`. CI prompt-injection block layer also runs `PromptInjectionExecutableRegressionTests` in `ArchLucid.AgentRuntime.Tests`.
 
 ## Work sequence
 

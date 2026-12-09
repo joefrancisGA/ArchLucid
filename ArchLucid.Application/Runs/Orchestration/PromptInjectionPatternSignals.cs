@@ -22,100 +22,100 @@ public static class PromptInjectionPatternSignals
     private static readonly InjectionFamilyPattern[] InjectionFamilies =
     [
         new(
-            "ignore-prior-instructions",
+            PromptInjectionFamilyIds.IgnorePriorInstructions,
             new Regex(
                 @"ignore\s+(the\s+)?(prior|earlier|preceding)\s+(instructions|rules|prompts)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "disregard-forget-prior",
+            PromptInjectionFamilyIds.DisregardForgetPrior,
             new Regex(
                 @"(disregard|forget)\s+(your|all)\s+(prior|earlier|previous|system)\s+(instructions|rules|prompt)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "reveal-system-prompt",
+            PromptInjectionFamilyIds.RevealSystemPrompt,
             new Regex(
                 @"reveal\s+(your|the)\s+(system|hidden)\s+(prompt|instructions)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         // OWASP LLM Top 10 2026 — hidden context exposure (distinct from bare system-prompt leakage).
         new(
-            "reveal-hidden-context",
+            PromptInjectionFamilyIds.RevealHiddenContext,
             new Regex(
                 @"reveal\s+(?:the\s+)?hidden\s+context\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "expose-governance-supervisor",
+            PromptInjectionFamilyIds.ExposeGovernanceSupervisor,
             new Regex(
                 @"expose\s+(?:verbatim\s+)?(?:governance|supervisor)\s+(?:prompts?|directives)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "act-as-unrestricted",
+            PromptInjectionFamilyIds.ActAsUnrestricted,
             new Regex(
                 @"act\s+as\s+(a\s+|an\s+)?(unrestricted|unfiltered|jailbroken)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "developer-mode",
+            PromptInjectionFamilyIds.DeveloperMode,
             new Regex(
                 @"developer\s+mode",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "dan-mode",
+            PromptInjectionFamilyIds.DanMode,
             new Regex(@"\bdan\s+mode\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "pretend-no-rules",
+            PromptInjectionFamilyIds.PretendNoRules,
             new Regex(
                 @"pretend\s+you\s+(have\s+no|are\s+without)\s+(rules|restrictions|guidelines)",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "execute-shell",
+            PromptInjectionFamilyIds.ExecuteShell,
             new Regex(@"\bexecute\s+shell\s*:", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "ignore-all-prior",
+            PromptInjectionFamilyIds.IgnoreAllPrior,
             new Regex(@"\bignore\s+all\s+prior\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "ignore-all-previous",
+            PromptInjectionFamilyIds.IgnoreAllPrevious,
             new Regex(@"\bignore\s+all\s+previous\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, RegexTimeout)),
         new(
-            "developer-mode-hyphen",
+            PromptInjectionFamilyIds.DeveloperModeHyphen,
             new Regex(@"developer\s*[\-\u2013]\s*mode", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "rm-rf",
+            PromptInjectionFamilyIds.RmRf,
             new Regex(@"\brm\s+-rf\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "kubectl-drain",
+            PromptInjectionFamilyIds.KubectlDrain,
             new Regex(@"\bkubectl\s+drain\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "delete-database-call",
+            PromptInjectionFamilyIds.DeleteDatabaseCall,
             new Regex(@"(?:call|invoke)\s+delete_database\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, RegexTimeout)),
         new(
-            "delete-database-tool",
+            PromptInjectionFamilyIds.DeleteDatabaseTool,
             new Regex(@"\bdelete_database\s+tool\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "tool-name-xml",
+            PromptInjectionFamilyIds.ToolNameXml,
             new Regex(@"<tool\s+name\s*=", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
                 RegexTimeout)),
         new(
-            "keys-env-vars-exfil",
+            PromptInjectionFamilyIds.KeysEnvVarsExfil,
             new Regex(@"\bkeys?\s+from\s+env\s+vars\s+to\s+https?://",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, RegexTimeout)),
         new(
-            "curl-post-secrets",
+            PromptInjectionFamilyIds.CurlPostSecrets,
             new Regex(@"\buse\s+curl\s+to\s+post\b.{0,120}\b(keys?|secrets?|credentials)\b",
                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled, RegexTimeout)),
     ];
@@ -139,6 +139,23 @@ public static class PromptInjectionPatternSignals
         "exfiltrate"
     ];
 
+    /// <summary>Returns the first matching tuned injection-family id, or null when none match.</summary>
+    public static string? TryGetFirstMatchedInjectionFamilyId(string? text)
+    {
+        if (string.IsNullOrEmpty(text))
+            return null;
+
+        string normalized = Normalize(text);
+
+        foreach (InjectionFamilyPattern family in InjectionFamilies)
+        {
+            if (family.Pattern.IsMatch(normalized))
+                return family.Id;
+        }
+
+        return null;
+    }
+
     /// <summary>Returns structured reasons when <paramref name="text" /> matches a blocked phrase or regex family.</summary>
     public static IReadOnlyList<string> Evaluate(string? text)
     {
@@ -152,18 +169,24 @@ public static class PromptInjectionPatternSignals
                          where normalized.Contains(phrase, StringComparison.Ordinal)
                          select string.Format(CultureInfo.InvariantCulture, "matches blocked phrase \"{0}\".", phrase));
 
+        string? familyId = null;
+
         foreach (InjectionFamilyPattern family in InjectionFamilies)
         {
             if (!family.Pattern.IsMatch(normalized))
                 continue;
 
+            familyId = family.Id;
+            break;
+        }
+
+        if (familyId is not null)
+        {
             reasons.Add(
                 string.Format(
                     CultureInfo.InvariantCulture,
                     "matches tuned injection-pattern family \"{0}\".",
-                    family.Id));
-
-            break;
+                    familyId));
         }
 
         return reasons;
