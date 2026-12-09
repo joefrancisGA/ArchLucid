@@ -21,9 +21,71 @@ public sealed class ReplaceGovernanceEnvironmentCatalogRequestDeserializationTes
             """;
 
         ReplaceGovernanceEnvironmentCatalogRequest request =
-            JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(json, ContractJson.CamelCaseCompact)!;
+            JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(json, ContractJson.Default)!;
 
         request.Environments.Should().NotBeNull().And.BeEmpty();
         request.Transitions.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_omitted_collections_yields_empty_lists_not_null()
+    {
+        const string json = "{}";
+
+        ReplaceGovernanceEnvironmentCatalogRequest request =
+            JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(json, ContractJson.Default)!;
+
+        request.Environments.Should().NotBeNull().And.BeEmpty();
+        request.Transitions.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_round_trips_environments_and_transitions()
+    {
+        const string json = """
+            {
+              "environments": [
+                {
+                  "slug": "dev",
+                  "displayName": "Development",
+                  "sortOrder": 1,
+                  "isActive": true
+                },
+                {
+                  "slug": "prod",
+                  "displayName": "Production",
+                  "sortOrder": 2,
+                  "isActive": true
+                }
+              ],
+              "transitions": [
+                {
+                  "sourceSlug": "dev",
+                  "targetSlug": "prod"
+                }
+              ]
+            }
+            """;
+
+        ReplaceGovernanceEnvironmentCatalogRequest request =
+            JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(json, ContractJson.Default)!;
+
+        request.Environments.Should().HaveCount(2);
+        request.Environments[0].Slug.Should().Be("dev");
+        request.Environments[0].DisplayName.Should().Be("Development");
+        request.Environments[0].SortOrder.Should().Be(1);
+        request.Environments[1].Slug.Should().Be("prod");
+        request.Transitions.Should().ContainSingle();
+        request.Transitions[0].SourceSlug.Should().Be("dev");
+        request.Transitions[0].TargetSlug.Should().Be("prod");
+
+        string roundTrip = JsonSerializer.Serialize(request, ContractJson.Default);
+        ReplaceGovernanceEnvironmentCatalogRequest restored =
+            JsonSerializer.Deserialize<ReplaceGovernanceEnvironmentCatalogRequest>(roundTrip, ContractJson.Default)!;
+
+        restored.Environments.Should().HaveCount(2);
+        restored.Environments[1].DisplayName.Should().Be("Production");
+        restored.Transitions.Should().ContainSingle();
+        restored.Transitions[0].TargetSlug.Should().Be("prod");
     }
 }
