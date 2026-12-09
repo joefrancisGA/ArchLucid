@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd190-hosted-golden-zip-pe-storage-floor",
+  "description": "Hosted extractor ZIP with storage plus private endpoint network companions must round-trip network-associations.json and materialize private endpoint target edges for store-reach floor work.",
+  "zipBuilder": "HostedAzureExtractorZipBuilder",
+  "expectZipEntries": [
+    "resources.json",
+    "manifest.json",
+    "network-associations.json"
+  ],
+  "expectNetworkCompanionPresent": true,
+  "expectPrivateEndpointTargetEdge": true,
+  "expectDataFlowFloorGapKinds": [
+    "StoreReachHop"
+  ]
+}

@@ -9,7 +9,7 @@
 | **Oracle** | `AzureInventoryDataFlowFloorOracle` + gap kinds (source card, movement edge, store-reaching hop) |
 | **Captions** | `InventoryDiagramDataFlowFloorGapCaptionApplier` via `DiagramAstFromGraphCompiler` in Data flow mode |
 | **Assurance** | Parameterized cases under `tests/assurance/inventory-floor/fnd190-data-flow-floor-oracle-*-case.json` (incl. Logic App `logicAppConnection` movement edge) |
-| **Package slice** | `InventoryFloorFnd190PackageSliceTests` — manual ZIP + hosted `HostedAzureExtractorZipBuilder` ADF floor path |
+| **Package slice** | `InventoryFloorFnd190PackageSliceTests` — manual ZIP + hosted golden ADF and PE/storage network companion paths |
 | **CI smoke** | Python oracle stubs + optional-slices `InventoryFloorFnd190PackageSliceTests` filter |
 
 ## Verification

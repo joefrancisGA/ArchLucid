@@ -98,19 +98,66 @@ public sealed class InventoryFloorFnd190PackageSliceTests
         RunAdfFloorPackageThroughDataFlowOracle(zipBytes, factoryId, storageId);
     }
 
-    private static void RunAdfFloorPackageThroughDataFlowOracle(
-        byte[] zipBytes,
-        string factoryId,
-        string storageId)
+    [Fact]
+    public void Hosted_golden_zip_pe_storage_network_companions_materialize_private_endpoint_target()
     {
-        ScopeContext scope = new()
-        {
-            TenantId = Guid.NewGuid(),
-            WorkspaceId = Guid.NewGuid(),
-            ProjectId = Guid.NewGuid(),
-        };
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string peId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/default";
 
-        Guid snapshotId = Guid.NewGuid();
+        IReadOnlyList<HostedAzureArmResourceRecord> resources =
+        [
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "sa1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.Network/privateEndpoints",
+                ResourceId: peId,
+                Name: "pe1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["subnet.id"] = subnetId,
+                    ["privateLinkServiceId[0]"] = storageId,
+                }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> networkAssociations =
+        [
+            new HostedAzureArmNetworkAssociationRecord(
+                peId,
+                subnetId,
+                AzureInventoryRelationshipAssociationTypes.PeToSubnet),
+            new HostedAzureArmNetworkAssociationRecord(
+                peId,
+                storageId,
+                AzureInventoryRelationshipAssociationTypes.PrivateEndpointTarget),
+        ];
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "sub",
+            resources,
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-12-08T21:00:00Z"),
+            networkAssociations: networkAssociations.ToList());
+
+        using MemoryStream verifyStream = new(zipBytes);
+
+        using (ZipArchive archive = new(verifyStream, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.NetworkAssociations)!.Should().NotBeNull();
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Should().NotBeNull();
+        }
 
         using MemoryStream zipStream = new(zipBytes);
 
@@ -118,10 +165,38 @@ public sealed class InventoryFloorFnd190PackageSliceTests
             AzureExtractorPackageInventoryReader.TryReadFromZip(zipStream);
 
         inventory.Succeeded.Should().BeTrue(inventory.Error ?? "package inventory read should succeed");
-        inventory.AdfLinkedServicesFilePresent.Should().BeTrue();
-        inventory.AdfPipelineFlowsFilePresent.Should().BeTrue();
+        inventory.NetworkAssociations.Should().NotBeEmpty();
 
-        AzureInventorySecurityEdgeMaterializeResult securityEdges = AzureInventorySecurityEdgeMaterializer.Materialize(
+        AzureInventorySecurityEdgeMaterializeResult securityEdges = MaterializeInventorySecurityEdges(inventory);
+
+        securityEdges.Relationships.Should().Contain(relationship =>
+            relationship.InferenceSource == GraphEdgeInferenceSources.InventoryPrivateEndpoint
+            && relationship.ToAzureResourceId == ArmResourceIdNormalizer.Normalize(storageId));
+
+        IReadOnlyList<AzureInventoryDataFlowFloorGap> storeHopGaps = AzureInventoryDataFlowFloorOracle.FindGaps(
+            resources: [],
+            relationships:
+            [
+                new AzureInventoryDataFlowFloorRelationship
+                {
+                    FromResourceId = peId,
+                    ToResourceId = storageId,
+                    AssociationType = AzureInventoryRelationshipAssociationTypes.PeReachableTarget,
+                    FromArmType = "Microsoft.Network/privateEndpoints",
+                    ToArmType = "Microsoft.Storage/storageAccounts",
+                },
+            ],
+            canvasNodeIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            paintedEdgeKeys: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+        storeHopGaps.Should().ContainSingle(gap =>
+            gap.Kind == AzureInventoryDataFlowFloorGapKind.StoreReachHop);
+    }
+
+    private static AzureInventorySecurityEdgeMaterializeResult MaterializeInventorySecurityEdges(
+        AzureExtractorPackageInventoryReadResult inventory)
+    {
+        return AzureInventorySecurityEdgeMaterializer.Materialize(
             inventory.Resources,
             inventory.RoleAssignments,
             inventory.NetworkAssociations,
@@ -170,6 +245,32 @@ public sealed class InventoryFloorFnd190PackageSliceTests
             inventory.EntraApplicationRegistrations,
             inventory.GraphAppRoleAssignments,
             inventory.GraphAppRoleAssignmentsFilePresent);
+    }
+
+    private static void RunAdfFloorPackageThroughDataFlowOracle(
+        byte[] zipBytes,
+        string factoryId,
+        string storageId)
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+
+        Guid snapshotId = Guid.NewGuid();
+
+        using MemoryStream zipStream = new(zipBytes);
+
+        AzureExtractorPackageInventoryReadResult inventory =
+            AzureExtractorPackageInventoryReader.TryReadFromZip(zipStream);
+
+        inventory.Succeeded.Should().BeTrue(inventory.Error ?? "package inventory read should succeed");
+        inventory.AdfLinkedServicesFilePresent.Should().BeTrue();
+        inventory.AdfPipelineFlowsFilePresent.Should().BeTrue();
+
+        AzureInventorySecurityEdgeMaterializeResult securityEdges = MaterializeInventorySecurityEdges(inventory);
 
         securityEdges.AdfExternalSources.Should().NotBeEmpty();
         securityEdges.Relationships.Should().Contain(relationship =>
