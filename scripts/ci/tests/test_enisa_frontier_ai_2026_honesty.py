@@ -25,7 +25,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.m
 CROSSWALK = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 _FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
 FALSE_ENISA_CLAIM_RE = re.compile(
     rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_SEPARATOR}"
@@ -84,6 +84,9 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match("ENISA: compliant with buyer questionnaire", FALSE_ENISA_CLAIM_RE)
         )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ENISA / certified for national SOC buyers", FALSE_ENISA_CLAIM_RE)
+        )
 
     def test_theme_pin_lists_five_frontier_ai_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -120,6 +123,7 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_false_enisa_claim_regex_matches_typographic_apostrophe(self) -> None:
+        # Direct regex hit (not negation scan): typographic apostrophe must match like ASCII ENISA's.
         self.assertIsNotNone(FALSE_ENISA_CLAIM_RE.search("ENISA\u2019s certified posture"))
 
     def test_h2_index_links_enisa_frontier_ai_response_plan(self) -> None:
