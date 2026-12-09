@@ -81,7 +81,7 @@ Rank **#2** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATION
 
 Finding-level prioritization that can consume a **supplied** known-exploitation flag lives in IE-15 — see **[`REMEDIATION_PRIORITIZATION_AND_WAVES.md`](REMEDIATION_PRIORITIZATION_AND_WAVES.md)**. Federal buyers may mention BOD 26-04 in procurement; Safe wording: path rank explains **dangerous reach and privilege on the inventory you captured**; remediation priority uses **your finding fields and metadata**; neither is a BOD compliance engine.
 
-**Verify on a later snapshot:** BOD implementation guidance (same publication day, rank **#9** in the H2 list) says triage and monitoring matter because a patch alone does not prove evicted access. SecureNow already treats **verify** as a **later snapshot** comparison, not proof from the remediation action itself — **[`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md)**.
+**Verify on a later snapshot:** BOD implementation guidance (rank **#9**, [`CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md`](CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md)) says triage and monitoring matter because a patch alone does not prove evicted access. SecureNow treats **verify** as a **later snapshot** comparison, not proof from the remediation action itself — **[`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md)** · crosswalk [`CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md`](CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md).
 
 ## Persistence
 
