@@ -29,7 +29,6 @@ python3 scripts/tests/test_fnd189_inventory_manifest_closeout_smoke.py
 
 | Item | Notes |
 | --- | --- |
-| **Owner ACTIVE row** | Remove Medium inventory **FND-189** row after owner accepts this closeout |
 | **Manifest expansion** | New ARM families add manifests, regenerate promised-key index, extend registry reads |
 
 ## Distinction
