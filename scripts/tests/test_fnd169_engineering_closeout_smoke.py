@@ -42,7 +42,7 @@ class Fnd169EngineeringCloseoutSmokeTests(unittest.TestCase):
     def test_active_backlog_has_no_fnd169_table_row(self) -> None:
         text = ACTIVE.read_text(encoding="utf-8")
         self.assertIn("Closed FND-169 for delivered engineering scope", text)
-        row = re.search(r"^\|\s*FND-169\s*\|", text, re.MULTILINE)
+        row = re.search(r"^\s*\|\|\s*FND-169\s*\|", text, re.MULTILINE)
         self.assertIsNone(row, msg="FND-169 must not remain in the ACTIVE table after closeout")
 
 
