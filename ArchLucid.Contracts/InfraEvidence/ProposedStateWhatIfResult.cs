@@ -18,4 +18,10 @@ public sealed class ProposedStateWhatIfResult
         get;
         init;
     }
+
+    public ProposedStateWhatIfPrivilegeSummary? Privilege
+    {
+        get;
+        init;
+    }
 }

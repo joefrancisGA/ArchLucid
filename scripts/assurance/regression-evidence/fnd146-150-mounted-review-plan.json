@@ -1,0 +1,18 @@
+{
+  "revision": "REPLACE_AT_RECORD_TIME",
+  "scope": "fnd146-150-mounted-remediation-workbench-second-order",
+  "consumers": [
+    {
+      "consumer": "remediation workbench summary second-order planning advisory",
+      "check": "ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests.Mounted_workbench_surfaces_blocked_second_order_advisory",
+      "required_level": "mounted",
+      "status": "pending"
+    },
+    {
+      "consumer": "signed reviewed second-order planning source",
+      "check": "ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests.Valid_attestation_deserializes_review",
+      "required_level": "component",
+      "status": "pending"
+    }
+  ]
+}
