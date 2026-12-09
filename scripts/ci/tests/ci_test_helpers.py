@@ -34,7 +34,7 @@ NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
     rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
     rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
-    r"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){0,6}\s*|\bno\b\s*)"
+    rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
     re.IGNORECASE,
 )

@@ -11,25 +11,27 @@ try:
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
+        normalize_honesty_negation_prefix,
     )
 except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
+        normalize_honesty_negation_prefix,
     )
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/OMB_M_26_15_PQC_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
 _OMB_MEMO_ID = (
     rf"OMB(?:{_FALSE_CLAIM_SEPARATOR}M)?{_FALSE_CLAIM_SEPARATOR}26{_FALSE_CLAIM_SEPARATOR}15"
 )
 FALSE_OMB_PQC_CLAIM_RE = re.compile(
     rf"\b(?:{_OMB_MEMO_ID}|OMB){_FALSE_CLAIM_SEPARATOR}"
-    r"(?:aligned|certified|certification|compliant|validated)\b",
+    r"(?:aligned|certification|certified|compliance|compliant|validated)\b",
     re.IGNORECASE,
 )
 FALSE_PQC_COMPLIANCE_ENGINE_RE = re.compile(
@@ -49,21 +51,20 @@ PIN_SCOPE_NOT_FULL_DISCOVERY = "not automated discovery"
 
 
 def _markdown_plain(text: str) -> str:
-    plain = text.replace("\n", " ")
-    for mark in "*_`":
-        plain = plain.replace(mark, "")
-
-    plain = plain.replace(">", " ")
-    plain = re.sub(r"\s+", " ", plain)
-
-    return plain.lower()
+    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
 class OmbM2615PqcHonestyTests(unittest.TestCase):
     def test_false_omb_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "Scope is not an OMB conformity assessment for the customer.",
+                "We are not OMB M-26-15 compliant for this tenant.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim ArchLucid certifies OMB M-26-15 compliance.",
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
@@ -102,6 +103,18 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "OMB M-26-15 validated for high-impact systems.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Procurement lists OMB M-26-15 compliance as a product feature.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "OMB M-26-15: compliant per vendor questionnaire.",
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
