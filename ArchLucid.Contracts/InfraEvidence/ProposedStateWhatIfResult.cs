@@ -12,4 +12,10 @@ public sealed class ProposedStateWhatIfResult
         get;
         init;
     } = [];
+
+    public ProposedStateWhatIfOperationalSummary? Operational
+    {
+        get;
+        init;
+    }
 }

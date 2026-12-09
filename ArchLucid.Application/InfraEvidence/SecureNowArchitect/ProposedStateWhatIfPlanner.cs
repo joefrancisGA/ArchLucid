@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Contracts.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.SecureNowArchitect;
@@ -33,5 +34,36 @@ public static class ProposedStateWhatIfPlanner
         };
 
         return new ProposedStateWhatIfResult { Deltas = [delta] };
+    }
+
+    public static ProposedStateWhatIfResult CompareOperational(
+        OperationalScenario baseline,
+        OperationalScenario proposed,
+        OperationalSafetyPolicy policy,
+        string changedPremise,
+        IReadOnlyList<ProposedStateWhatIfDimensionDelta>? additionalDeltas = null)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(changedPremise);
+
+        CounterfactualOperationalDelta.Review review = CounterfactualOperationalDelta.Compare(baseline, proposed, policy);
+        ProposedStateWhatIfOperationalSummary operational = new()
+        {
+            BaselineMaximumCriticalOutages = review.BaselineAssessment.MaximumCriticalOutages,
+            ProposedMaximumCriticalOutages = review.ProposedAssessment.MaximumCriticalOutages,
+            IntroducedUnsafeOperationalDecision = review.IntroducedUnsafeDecision,
+            BaselineSafetyDecision = review.BaselineSafety.Decision.ToString(),
+            ProposedSafetyDecision = review.ProposedSafety.Decision.ToString(),
+            ChangedPremise = changedPremise.Trim(),
+        };
+
+        List<ProposedStateWhatIfDimensionDelta> deltas = additionalDeltas is { Count: > 0 }
+            ? new List<ProposedStateWhatIfDimensionDelta>(additionalDeltas)
+            : new List<ProposedStateWhatIfDimensionDelta>();
+
+        return new ProposedStateWhatIfResult
+        {
+            Deltas = deltas.AsReadOnly(),
+            Operational = operational,
+        };
     }
 }
