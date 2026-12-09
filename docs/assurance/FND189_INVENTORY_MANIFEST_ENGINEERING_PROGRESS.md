@@ -10,14 +10,15 @@
 | **Read registry** | `fnd189-registered-property-reads.json` with manifest ⊆ registry oracle test |
 | **Engine read guards** | `fnd189-engine-read-guard-oracle.json` + `InventoryFloorFnd189EngineReadGuardTests` (source literal + duplicate checks) |
 | **Family coverage** | `InventoryFloorFnd189ManifestFamilyCoverageTests` — every manifest ARM type listed in registry |
-| **Promised-read helper** | `AzureInventoryFlattenedKeyManifestPromisedReadGuard` (test harness today) |
+| **Promised-read helper** | `AzureInventoryFlattenedKeyManifestPromisedReadGuard` (explicit read sites) |
+| **Runtime choke-point** | `AzureInventoryFlattenedKeyManifestEmbeddedPromisedKeyIndex` + forensic auto-flatten skip for unmanifested strict types |
+| **Promised-key index** | `fnd189-promised-key-index.json` (assurance + embedded Core copy; Python rebuild parity check) |
 | **CI** | Optional-slices `InventoryFloorFnd189` dotnet filter + Python smoke |
 
 ## Open before engineering close
 
 | Item | Notes |
 | --- | --- |
-| **Runtime choke-point** | Wire promised-read guard at snapshot read/materialize boundary without loading assurance JSON in production hot path |
 | **Owner sign-off** | ACTIVE row remains until closeout marked **closed** |
 
 ## Verification

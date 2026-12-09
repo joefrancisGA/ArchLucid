@@ -44,6 +44,40 @@ class Fnd189InventoryStorageManifestSmokeTests(unittest.TestCase):
         registry = json.loads(registry_path.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(registry.get("reads", [])), 16)
 
+        index_path = FAMILY_DIR / "fnd189-promised-key-index.json"
+        self.assertTrue(index_path.is_file())
+        promised_index = json.loads(index_path.read_text(encoding="utf-8"))
+        self.assertEqual(promised_index.get("schemaVersion"), 1)
+        index_by_type = promised_index.get("index", {})
+        self.assertGreaterEqual(len(index_by_type), 12)
+
+        core_index_path = (
+            ROOT
+            / "ArchLucid.Core"
+            / "AzureExtractor"
+            / "InventoryFloor"
+            / "fnd189-promised-key-index.json"
+        )
+        self.assertTrue(core_index_path.is_file())
+        self.assertEqual(
+            json.loads(core_index_path.read_text(encoding="utf-8")),
+            promised_index,
+        )
+
+        built_index: dict[str, list[str]] = {}
+        for manifest_path in manifests:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            for entry in manifest.get("entries", []):
+                resource_type = entry.get("resourceType")
+                keys = entry.get("promisedKeys", [])
+                if resource_type:
+                    built_index[resource_type] = sorted(set(keys))
+
+        self.assertEqual(
+            {resource_type: sorted(keys) for resource_type, keys in index_by_type.items()},
+            built_index,
+        )
+
         oracle_path = FAMILY_DIR / "fnd189-engine-read-guard-oracle.json"
         self.assertTrue(oracle_path.is_file())
         oracle = json.loads(oracle_path.read_text(encoding="utf-8"))
