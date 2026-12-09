@@ -31,6 +31,8 @@
 
 - **Proposed FND-196–FND-198 and gated FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195** / **FND-199** registry and hosting leaves. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
+- **Closed FND-199 for delivered engineering scope (2026-12-09):** Hosting-mode Terraform leaf declaration (`hosting-mode-terraform-leaves.v1.json`), plan guard in `apply-saas.ps1`, host binding fail-fast rules, and CI (`check_fnd199_hosting_mode_terraform_leaves.sh`; [engineering closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table. **FND-195**, **FND-196**, **FND-197**, and **FND-198** remain proposed or on separate branches.
+
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
 - **Closed inventory FND-186 for delivered engineering scope (2026-12-08):** Package secret-path catalog and `[REDACTED_NOT_IN_PACKAGE]` on `resources.json` property bags before write ([#10237](https://github.com/joefrancisGA/ArchLucid/pull/10237); [engineering closeout](assurance/FND186_INVENTORY_SECRET_ENGINEERING_CLOSEOUT.md)). Connection strings, Logic App `$connections` parameter secrets, and classified app-setting values are covered; companion rows were already host/id-only. Row removed from the active Medium inventory table. **AI exposure FND-186** (workload identity binding API) is unchanged.
@@ -758,7 +760,11 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 #### 2.0 foundations — modular component replacement (3)
 
+<<<<<<< HEAD
 Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. **FND-195** registry and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-196** and **FND-198** remain on open PR branches. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+=======
+Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. Ship **FND-195** first. **FND-196** and **FND-198** can proceed after it. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`. **FND-199** engineering scope is closed ([closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)).
+>>>>>>> origin/cursor/fnd-199-hosting-mode-terraform-leaves-2916
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
