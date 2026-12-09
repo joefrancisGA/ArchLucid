@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.mitreAttack.techniquePin.v1",
+  "attackRelease": "v20.0",
+  "pinnedUtc": "2026-10-13",
+  "changelog": "https://attack.mitre.org/docs/changelogs/v19.2-v20.0/changelog-detailed.html",
+  "source": "https://attack.mitre.org/resources/updates/updates-october-2026/",
+  "scope": "Enterprise AI-focused techniques named in rank #5 of SECURITY_AI_PUBLICATIONS_2026_H2.md. ATLAS (AML.T*) remains separate for ML adversarial packs.",
+  "techniques": [
+    {
+      "id": "T1699",
+      "name": "Direct Prompt Injection",
+      "url": "https://attack.mitre.org/techniques/T1699/",
+      "tactic": "Execution",
+      "secureNowNarrativeUse": "Optional reviewer narrative when a HumanAssertion or cited configuration shows user-originated instruction abuse — not inferred from path rank alone."
+    },
+    {
+      "id": "T1698",
+      "name": "Indirect Prompt Injection",
+      "url": "https://attack.mitre.org/techniques/T1698/",
+      "tactic": "Execution",
+      "secureNowNarrativeUse": "Optional narrative when declared untrusted content influence (FND-190) is present on the cited path — Resource Graph must not mint this claim."
+    },
+    {
+      "id": "T1700",
+      "name": "AI-Enabled Exfiltration",
+      "url": "https://attack.mitre.org/techniques/T1700/",
+      "tactic": "Exfiltration",
+      "secureNowNarrativeUse": "Thematic label for capability-to-flow paths from AI workload identities to egress endpoints; copy stays may reach / may allow — not observed exfiltration."
+    },
+    {
+      "id": "T1608.007",
+      "name": "Stage Capabilities: AI Result Poisoning",
+      "url": "https://attack.mitre.org/techniques/T1608/007/",
+      "tactic": "Resource Development",
+      "secureNowNarrativeUse": "Thematic label when retrieval-store write exposure (FND-188) is cited; does not prove poisoned embeddings without separate evidence."
+    },
+    {
+      "id": "T1685.007",
+      "name": "Disable or Modify Tools: Impair Autonomous Defenses",
+      "url": "https://attack.mitre.org/techniques/T1685/007/",
+      "tactic": "Defense Evasion",
+      "secureNowNarrativeUse": "Thematic label for architecture discussions of LLM-assisted SOC tooling; not a pass/fail on guardrails flags without path evidence."
+    }
+  ]
+}

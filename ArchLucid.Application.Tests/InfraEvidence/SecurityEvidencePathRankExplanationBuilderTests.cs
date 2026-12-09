@@ -59,4 +59,63 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
         prose.BlastRadius.Should().NotContain("%");
         prose.BusinessConsequence.Should().Contain("was not stored");
     }
+
+    [Fact]
+    public void Rank_prose_does_not_claim_mitre_attack_technique_coverage()
+    {
+        SecurityEvidencePathRecord path = new()
+        {
+            PathId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            PathKind = PathKind.CapabilityToFlow,
+            PathConfidenceBand = PathConfidenceBand.Probable,
+            CreatedUtc = DateTime.UtcNow,
+            UpdatedUtc = DateTime.UtcNow,
+        };
+
+        SecurityEvidencePathRankRecord rank = new()
+        {
+            PathId = path.PathId,
+            TenantId = path.TenantId,
+            SnapshotId = Guid.NewGuid(),
+            RuleVersion = SecurityEvidencePathRankConstants.RuleVersion,
+            TechnicalExposureScore = 3.5m,
+            PrivilegeDepthScore = 2.5m,
+            BlastRadiusScore = 2.0m,
+            BusinessConsequenceScore = null,
+            ConfidenceBandScore = 3.0m,
+            CompositeSortScore = 2.75m,
+            RankOrder = 2,
+            ExplanationSummary = SecurityEvidencePathRankExplanationBuilder.BuildSummary(
+                path,
+                technicalExposure: 3.5m,
+                privilegeDepth: 2.5m,
+                blastRadius: 2.0m,
+                businessConsequence: null,
+                confidenceBand: 3.0m,
+                compositeSortScore: 2.75m),
+            BreakdownJson = "[]",
+            ComputedUtc = DateTime.UtcNow,
+        };
+
+        SecurityEvidencePathRankProse prose =
+            SecurityEvidencePathRankExplanationBuilder.BuildDimensionProse(path, rank);
+
+        string searchable = string.Join(
+            ' ',
+            [
+                rank.ExplanationSummary,
+                prose.TechnicalExposure,
+                prose.PrivilegeDepth,
+                prose.BlastRadius,
+                prose.BusinessConsequence,
+                prose.ConfidenceBand,
+            ]);
+
+        searchable.Should().NotContain("T1699");
+        searchable.Should().NotContain("T1700");
+        searchable.Should().NotContain("MITRE", because: "path rank is not ATT&CK labeling");
+        searchable.Should().NotContain("ATT&CK", because: "path rank is not ATT&CK labeling");
+        searchable.Should().NotContain("prompt injection", because: "rank dimensions are topology-only");
+    }
 }
