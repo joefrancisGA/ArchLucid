@@ -14,8 +14,9 @@ CROSSWALK = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.m
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
 FALSE_ENISA_CLAIM_RE = re.compile(
-    rf"\bENISA(?:'s)?{_FALSE_CLAIM_SEPARATOR}"
+    rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_SEPARATOR}"
     r"(?:aligned|certified|certification|compliant|approved|endorsed|validated)\b",
     re.IGNORECASE,
 )
@@ -48,6 +49,7 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, scope.lower())
 
     def test_docs_exist_without_false_enisa_certification_wording(self) -> None:
+        self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
         combined = (
@@ -60,7 +62,11 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, plan_plain)
         self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
 
+    def test_false_enisa_claim_regex_matches_typographic_apostrophe(self) -> None:
+        self.assertIsNotNone(FALSE_ENISA_CLAIM_RE.search("ENISA\u2019s certified posture"))
+
     def test_h2_index_links_enisa_frontier_ai_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("enisa-frontier-ai-2026-theme-pin.json", h2_text)
