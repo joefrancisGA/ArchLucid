@@ -76,6 +76,7 @@ python3 scripts/tests/test_fnd192_foundry_visibility_decision_smoke.py
 python3 scripts/tests/test_fnd192_foundry_lab_package_analyzer.py
 python3 scripts/tests/test_fnd194_inventory_guardrails_id_smoke.py
 python3 scripts/tests/test_fnd194_forensic_reader_get_budget_smoke.py
+python3 scripts/tests/test_fnd146_150_second_order_smoke.py
 
 log_section "FND-194 inventory guardrails oracle (Integrations.AzureExtractor.Tests)"
 dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
