@@ -67,6 +67,5 @@ inventory scope only. It does not attest production false-positive rates,
 arbitrary claims, or general provider correctness. Verification budgets and
 operational measurements are tracked separately in the [FND-072 handoff](FND072_VERIFICATION_BUDGET_HANDOFF.md). Additional verification producers
 beyond the three-claim inventory scope were engineering-closed as **FND-180** with
-owner remainders on [G-ASSURANCE-06](../go-to-market/GTM_BACKLOG.md),
-[G-ASSURANCE-47](../go-to-market/GTM_BACKLOG.md), and [G-OPS-30](../go-to-market/GTM_BACKLOG.md)
+owner remainders on G-ASSURANCE-06 / G-ASSURANCE-47 / G-OPS-30 (see [GTM backlog](../go-to-market/GTM_BACKLOG.md))
 ([engineering closeout](../assurance/FND180_ENGINEERING_CLOSEOUT.md)).
