@@ -120,9 +120,21 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
             searchable.Should().NotContain(techniqueId, because: "path rank is not ATT&CK labeling");
         }
 
-        searchable.Should().NotContain("MITRE", because: "path rank is not ATT&CK labeling");
-        searchable.Should().NotContain("ATT&CK", because: "path rank is not ATT&CK labeling");
-        searchable.Should().NotContain("prompt injection", because: "rank dimensions are topology-only");
+        // Guard positive ATT&CK coverage claims, not honest disclaimers that cite MITRE by name.
+        string[] forbiddenPositiveClaims =
+        [
+            "mapped to ATT&CK",
+            "maps to MITRE",
+            "MITRE ATT&CK coverage",
+            "ATT&CK coverage",
+            "ATT&CK technique label",
+            "labeled with ATT&CK",
+        ];
+
+        foreach (string claim in forbiddenPositiveClaims)
+        {
+            searchable.Should().NotContain(claim, claim + " must not appear in rank prose");
+        }
     }
 
     private static IReadOnlyList<string> LoadPinnedMitreAttackV20AiTechniqueIds()

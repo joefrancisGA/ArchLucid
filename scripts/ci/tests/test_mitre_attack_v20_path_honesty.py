@@ -7,7 +7,7 @@ import re
 import unittest
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+from ci_test_helpers import REPO_ROOT
 PIN = REPO_ROOT / "docs/library/mitre-attack-v20-ai-technique-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/MITRE_ATTACK_V20_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md"

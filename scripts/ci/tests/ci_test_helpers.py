@@ -6,7 +6,23 @@ import sys
 from pathlib import Path
 
 PYTHON: str = sys.executable
-REPO_ROOT: Path = Path(__file__).resolve().parents[3]
+
+
+def find_repo_root(*, start: Path | None = None) -> Path:
+    """Walk upward from `start` (or this file) until the ArchLucid repo root is found."""
+
+    current = (start or Path(__file__)).resolve()
+    if current.is_file():
+        current = current.parent
+
+    for parent in [current, *current.parents]:
+        if (parent / "global.json").is_file() and (parent / "docs" / "library").is_dir():
+            return parent
+
+    raise RuntimeError("ArchLucid repo root not found (expected global.json and docs/library)")
+
+
+REPO_ROOT: Path = find_repo_root()
 
 
 def read_text_union(*paths: Path) -> str:
