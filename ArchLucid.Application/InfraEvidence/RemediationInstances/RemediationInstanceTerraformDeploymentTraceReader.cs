@@ -13,7 +13,8 @@ public static class RemediationInstanceTerraformDeploymentTraceReader
         RemediationInstanceRecord instance,
         RemediationDeploymentProofReadback? deploymentProof,
         AdvisoryRemediationEvidence? advisory,
-        DateTimeOffset asOfUtc)
+        DateTimeOffset asOfUtc,
+        bool? inventoryObservedAllowBlobPublicAccess = null)
     {
         ArgumentNullException.ThrowIfNull(projectScope);
         ArgumentNullException.ThrowIfNull(instance);
@@ -90,9 +91,10 @@ public static class RemediationInstanceTerraformDeploymentTraceReader
                 ?? instance.ExecutionSnapshotId
                 ?? verificationSnapshotId;
 
-            bool? observed = string.Equals(deploymentProof.State, "current", StringComparison.Ordinal)
-                ? true
-                : string.Equals(deploymentProof.State, "stale", StringComparison.Ordinal) ? false : null;
+            bool? observed = inventoryObservedAllowBlobPublicAccess
+                ?? (string.Equals(deploymentProof.State, "current", StringComparison.Ordinal)
+                    ? true
+                    : string.Equals(deploymentProof.State, "stale", StringComparison.Ordinal) ? false : null);
 
             observation = new TerraformDeploymentPropertyTrace.Observation(
                 snapshotScope,
@@ -117,8 +119,8 @@ public static class RemediationInstanceTerraformDeploymentTraceReader
             SourceRevision = sourceRevision,
             MatchesDeploymentLineage = trace.MatchesDeploymentLineage,
             DivergesFromIntent = trace.DivergesFromIntent,
+            InventoryObservedAllowBlobPublicAccess = inventoryObservedAllowBlobPublicAccess,
             AuthorizesExecution = false,
         };
     }
-
 }

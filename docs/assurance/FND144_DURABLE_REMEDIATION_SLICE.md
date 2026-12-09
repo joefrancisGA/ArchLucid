@@ -27,7 +27,12 @@
 
 - `terraformDeploymentTraceAdvisory` on remediation instance detail via `RemediationInstanceTerraformDeploymentTraceReader` + internal `TerraformDeploymentPropertyTrace`.
 
+## Delivered in slice 5
+
+- Multi-instance timeline advisory gaps on evaluate API (`recurrence_superseding_deployment`, ambiguous deployment/observation).
+- `inventoryObservedAllowBlobPublicAccess` on Terraform trace advisory from verification snapshot `resources.json`.
+
 ## Next slices (ordered)
 
-1. Recurrence-prevention and stale-generation rejection in stored multi-instance timelines.
-2. Live inventory property observation for trace `Observed` values.
+1. Persist multi-instance timeline gaps on verify JSON alongside `durableMilestone`.
+2. Broader inventory security properties beyond `allowBlobPublicAccess`.

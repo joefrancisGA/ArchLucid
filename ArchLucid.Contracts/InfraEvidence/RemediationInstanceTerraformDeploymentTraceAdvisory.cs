@@ -27,6 +27,12 @@ public sealed class RemediationInstanceTerraformDeploymentTraceAdvisory
         set;
     }
 
+    public bool? InventoryObservedAllowBlobPublicAccess
+    {
+        get;
+        set;
+    }
+
     public bool AuthorizesExecution
     {
         get;

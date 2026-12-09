@@ -58,4 +58,11 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         get;
         set;
     }
+
+  /// <summary>True when <see cref="ReviewedCaptureAttachment" /> came from a validated administrator spool sidecar.</summary>
+    public bool ReviewedCaptureAttachmentFromSpool
+    {
+        get;
+        set;
+    }
 }

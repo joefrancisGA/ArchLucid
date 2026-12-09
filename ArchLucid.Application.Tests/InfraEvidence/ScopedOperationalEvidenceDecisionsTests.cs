@@ -37,6 +37,46 @@ public sealed class ScopedOperationalEvidenceDecisionsTests
     }
 
     [Fact]
+    public void Superseding_deployment_blocks_verified_and_records_recurrence_gap()
+    {
+        var target = new DurableRemediationCoverage.Target(Guid.NewGuid(), Guid.NewGuid());
+        var source = new DurableRemediationCoverage.SourceReceipt(Scope, "corrected-revision", Guid.NewGuid());
+        var deployed = new DurableRemediationCoverage.DeploymentReceipt(
+            Scope,
+            target,
+            source.SourceRevision,
+            Guid.NewGuid(),
+            Now.AddMinutes(-5));
+        var superseding = new DurableRemediationCoverage.DeploymentReceipt(
+            Scope,
+            target,
+            "regressed-revision",
+            Guid.NewGuid(),
+            Now.AddMinutes(-1));
+        var runtime = new DurableRemediationCoverage.ObservationReceipt(
+            Scope,
+            target,
+            deployed.DeploymentId,
+            Now.AddMinutes(-2),
+            Now.AddMinutes(5),
+            Guid.NewGuid(),
+            true);
+
+        DurableRemediationCoverage.Report report = DurableRemediationCoverage.Evaluate(
+            Scope,
+            source,
+            [target],
+            [deployed, superseding],
+            [runtime],
+            Now);
+
+        DurableRemediationCoverage.InstanceProgress row = Assert.Single(report.Instances);
+        Assert.Equal(DurableRemediationCoverage.Status.Deployed, row.Stage);
+        Assert.Contains("recurrence_superseding_deployment", row.TimelineAdvisoryGaps);
+        Assert.False(report.AllVerified);
+    }
+
+    [Fact]
     public void Terraform_intent_and_runtime_remain_separate_until_the_exact_deployment_is_linked()
     {
         var snapshot = ProjectSnapshotScopeKey.Create(Scope, Guid.NewGuid());

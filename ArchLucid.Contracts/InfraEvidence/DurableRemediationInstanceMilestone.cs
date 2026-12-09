@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 
+using ArchLucid.Contracts.Serialization;
+
 namespace ArchLucid.Contracts.InfraEvidence;
 
 public sealed class DurableRemediationInstanceMilestone
@@ -25,4 +27,12 @@ public sealed class DurableRemediationInstanceMilestone
         get;
         set;
     } = DurableRemediationMilestoneStatus.Unknown;
+
+    private List<string> timelineAdvisoryGaps = [];
+
+    public List<string> TimelineAdvisoryGaps
+    {
+        get => timelineAdvisoryGaps;
+        set => timelineAdvisoryGaps = ContractCollectionDefaults.Coalesce(value);
+    }
 }

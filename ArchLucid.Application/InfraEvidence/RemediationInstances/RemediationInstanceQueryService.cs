@@ -357,6 +357,14 @@ public sealed class RemediationInstanceQueryService(
             ? new(DateTime.SpecifyKind(instance.VerifiedUtc.Value, DateTimeKind.Utc), TimeSpan.Zero)
             : new(DateTime.SpecifyKind(instance.UpdatedUtc, DateTimeKind.Utc), TimeSpan.Zero);
 
+        bool? inventoryObservedAllowBlobPublicAccess = inventory is null
+            ? null
+            : await RemediationInstanceInventoryControlPropertyReader.TryReadAllowBlobPublicAccessAsync(
+                inventory,
+                scope,
+                instance,
+                cancellationToken).ConfigureAwait(false);
+
         return new RemediationInstanceDetail
         {
             Instance = summary,
@@ -368,7 +376,8 @@ public sealed class RemediationInstanceQueryService(
                 instance,
                 deploymentProof,
                 advisoryEvidence,
-                traceAsOfUtc),
+                traceAsOfUtc,
+                inventoryObservedAllowBlobPublicAccess),
             Finding = finding,
             ActiveMatch = activeMatch,
             Evidence = evidence

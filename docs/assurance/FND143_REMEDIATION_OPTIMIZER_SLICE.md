@@ -39,6 +39,10 @@
 
 - `POST …/systemic-remediation-reviewed-capture-attachment/validate` and portfolio-compare attachment gate (`SystemicRemediationReviewedCaptureAttachmentValidator`).
 
+## Delivered in slice 7
+
+- Read validated `.systemic-remediation-capture.json` spool sidecar (`SignedSystemicRemediationReviewedCaptureSource`); advisory sets `reviewedCaptureAttachmentFromSpool`.
+
 ## Next slices (ordered)
 
-1. Host policy to persist validated attachment alongside signed reviewed portfolio spool.
+1. Custodian write/runbook for publishing spool sidecar (host policy remains administrator-owned).

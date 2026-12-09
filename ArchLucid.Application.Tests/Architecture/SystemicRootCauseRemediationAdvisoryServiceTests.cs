@@ -97,6 +97,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
             Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
             Mock.Of<ArchLucid.Persistence.InfraEvidence.IOperationalSecurityFindingRepository>(),
             Mock.Of<ArchLucid.Persistence.InfraEvidence.IRemediationPatternMatchRepository>(),
-            Mock.Of<ArchLucid.Core.Scoping.IScopeContextProvider>());
+            Mock.Of<ArchLucid.Core.Scoping.IScopeContextProvider>(),
+            new NullSystemicRemediationReviewedCaptureSpoolSource());
     }
 }

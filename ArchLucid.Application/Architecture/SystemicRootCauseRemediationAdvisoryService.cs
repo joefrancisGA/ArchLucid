@@ -18,7 +18,8 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
     IRunRepository runRepository,
     IOperationalSecurityFindingRepository operationalSecurityFindingRepository,
     IRemediationPatternMatchRepository remediationPatternMatchRepository,
-    IScopeContextProvider scopeContextProvider) : ISystemicRootCauseRemediationAdvisoryService
+    IScopeContextProvider scopeContextProvider,
+    ISystemicRemediationReviewedCaptureSpoolSource reviewedCaptureSpoolSource) : ISystemicRootCauseRemediationAdvisoryService
 {
     private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
         candidateQueryService ?? throw new ArgumentNullException(nameof(candidateQueryService));
@@ -34,6 +35,9 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
 
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
+
+    private readonly ISystemicRemediationReviewedCaptureSpoolSource _reviewedCaptureSpoolSource =
+        reviewedCaptureSpoolSource ?? throw new ArgumentNullException(nameof(reviewedCaptureSpoolSource));
 
     public async Task<SystemicRootCauseRemediationAdvisoryResponse?> TryGetByRunIdAsync(
         string runId,
@@ -63,6 +67,27 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
             await TryBuildPortfolioBindingAsync(runId, candidates, response, cancellationToken).ConfigureAwait(false);
 
         response.ReviewedCaptureAttachment = SystemicRemediationReviewedCaptureAttachmentBuilder.Build(runId, response);
+
+        if (Guid.TryParse(runId, out Guid runGuid) && runGuid != Guid.Empty)
+        {
+            ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+            RunRecord? run = await _runRepository.GetByIdAsync(scope, runGuid, cancellationToken).ConfigureAwait(false);
+
+            if (run is not null)
+            {
+                ProjectScopeKey projectScope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
+                SystemicRemediationReviewedCaptureAttachment? spooled =
+                    await _reviewedCaptureSpoolSource.TryReadForRunAsync(projectScope, runId, cancellationToken)
+                        .ConfigureAwait(false);
+
+                if (spooled is not null
+                    && SystemicRemediationReviewedCaptureAttachmentValidator.TryValidate(runId, spooled, response, out _))
+                {
+                    response.ReviewedCaptureAttachment = spooled;
+                    response.ReviewedCaptureAttachmentFromSpool = true;
+                }
+            }
+        }
 
         if (response.PortfolioProposalBinding is not null)
         {
