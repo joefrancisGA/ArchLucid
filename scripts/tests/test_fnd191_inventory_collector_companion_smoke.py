@@ -44,7 +44,8 @@ class Fnd191InventoryCollectorCompanionSmokeTests(unittest.TestCase):
         self.assertIn("document", workflow)
 
         self.assertTrue(PROGRESS.is_file())
-        self.assertIn("in progress", PROGRESS.read_text(encoding="utf-8").lower())
+        progress_text = PROGRESS.read_text(encoding="utf-8").lower()
+        self.assertRegex(progress_text, r"\bengineering\s+closed\b")
 
 
 if __name__ == "__main__":
