@@ -30,7 +30,7 @@ public sealed class CommittedReviewStandardsSnapshotDescriptorDeserializationTes
     }
 
     [Fact]
-    public void Deserialize_omitted_lists_preserve_review_bar_metadata()
+    public void Deserialize_omitted_lists_default_to_empty_and_preserves_review_bar_metadata()
     {
         const string json = """
             {
