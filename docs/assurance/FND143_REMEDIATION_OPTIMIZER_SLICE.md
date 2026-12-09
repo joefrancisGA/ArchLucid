@@ -47,6 +47,10 @@
 
 - Custodian runbook: [SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md](../engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md).
 
+## Delivered in slice 9
+
+- `portfolio-compare` accepts `ConcentrationGraphPreviewOptions` (shared `ConcentrationGraphPreviewBindingResolver` with FND-150 receipts).
+
 ## Next slices (ordered)
 
 1. Automation to mint spool envelope from validated attachment (still administrator-signed).

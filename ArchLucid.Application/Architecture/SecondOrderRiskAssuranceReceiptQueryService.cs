@@ -1,4 +1,3 @@
-using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
@@ -101,13 +100,10 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
 
         receipt.EvidenceGaps.Add("synthetic_second_order_worlds_not_emulated");
 
-        ResolveConcentrationBinding(
-            request,
-            out bool wantsConcentration,
-            out bool includeRecordedConcentrationPreview,
-            out List<SystemicRootCauseConcentrationContingency> concentrationContingencies,
-            out ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding,
-            receipt.EvidenceGaps);
+        ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
+            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+
+        receipt.EvidenceGaps.AddRange(concentrationBinding.EvidenceGaps);
 
         (SecondOrderRiskAssuranceGraphResolver.ResolvedGraph? resolved, List<string> resolverGaps) =
             await SecondOrderRiskAssuranceGraphResolver.TryResolveAsync(
@@ -132,12 +128,12 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
                     resolved.SnapshotId,
                     projectScope,
                     request.FailureDomainNodePairs,
-                    wantsConcentration && includeRecordedConcentrationPreview,
-                    wantsConcentration ? concentrationContingencies : [],
-                    wantsConcentration ? concentrationGraphPreviewBinding : null);
+                    concentrationBinding.WantsConcentration && concentrationBinding.IncludeRecordedConcentrationPreview,
+                    concentrationBinding.WantsConcentration ? concentrationBinding.ConcentrationContingencies : [],
+                    concentrationBinding.WantsConcentration ? concentrationBinding.GraphBinding : null);
 
             receipt.FailureDomainCandidates.AddRange(evaluation.FailureDomainCandidates);
-            receipt.ConcentrationGraphPreview = wantsConcentration ? evaluation.ConcentrationGraphPreview : null;
+            receipt.ConcentrationGraphPreview = concentrationBinding.WantsConcentration ? evaluation.ConcentrationGraphPreview : null;
             receipt.ConcentrationCompletenessGaps.AddRange(evaluation.ConcentrationCompletenessGaps);
             receipt.SecondOrderAdvisoryGaps.AddRange(evaluation.SecondOrderAdvisoryGaps);
             receipt.EvidenceGaps.AddRange(evaluation.BindingEvidenceGaps);
@@ -162,53 +158,5 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         receipt.AuthorizesExecution = false;
 
         return receipt;
-    }
-
-    private static void ResolveConcentrationBinding(
-        SecondOrderRiskAssuranceReceiptRequest request,
-        out bool wantsConcentration,
-        out bool includeRecordedConcentrationPreview,
-        out List<SystemicRootCauseConcentrationContingency> concentrationContingencies,
-        out ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding? concentrationGraphPreviewBinding,
-        List<string> evidenceGaps)
-    {
-        concentrationContingencies = request.ConcentrationContingencies.ToList();
-        concentrationGraphPreviewBinding = null;
-        includeRecordedConcentrationPreview = request.IncludeRecordedConcentrationPreview;
-
-        if (request.ConcentrationGraphPreviewOptions is { } graphOptions)
-        {
-            if (!OperationalDependencyConcentrationGraphPreviewQuery.TryValidateOptions(
-                    graphOptions,
-                    out int contingencyBudget,
-                    out bool includeAutoN2,
-                    out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
-                    out string? parseFailure))
-            {
-                evidenceGaps.Add($"concentration_graph_preview_options_invalid:{parseFailure}");
-            }
-            else
-            {
-                concentrationGraphPreviewBinding = new ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding(
-                    contingencyBudget,
-                    includeAutoN2);
-
-                if (includeAutoN2)
-                {
-                    includeRecordedConcentrationPreview = true;
-                }
-
-                foreach (IReadOnlyList<string> row in explicitPairs)
-                {
-                    concentrationContingencies.Add(new SystemicRootCauseConcentrationContingency
-                    {
-                        UnavailableDependencyIds = row.ToList(),
-                    });
-                }
-            }
-        }
-
-        wantsConcentration = request.IncludeConcentrationPreview
-            && (includeRecordedConcentrationPreview || concentrationContingencies.Count > 0);
     }
 }

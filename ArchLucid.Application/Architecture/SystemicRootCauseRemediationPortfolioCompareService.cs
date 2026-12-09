@@ -148,15 +148,22 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             return CollectGraphUnavailableGaps(request);
         }
 
+        ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
+            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+
         ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation = ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
             graph,
             graphSnapshotId,
             projectScope,
             request.FailureDomainNodePairs,
-            request.IncludeRecordedConcentrationPreview,
-            request.ConcentrationContingencies);
+            concentrationBinding.WantsConcentration && concentrationBinding.IncludeRecordedConcentrationPreview,
+            concentrationBinding.WantsConcentration ? concentrationBinding.ConcentrationContingencies : [],
+            concentrationBinding.WantsConcentration ? concentrationBinding.GraphBinding : null);
 
-        return evaluation.SecondOrderAdvisoryGaps.ToList();
+        List<string> gaps = evaluation.SecondOrderAdvisoryGaps.ToList();
+        gaps.AddRange(concentrationBinding.EvidenceGaps);
+
+        return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 
     private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
@@ -168,10 +175,15 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             gaps.Add("operational_dependency_graph_unavailable_for_second_order");
         }
 
-        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
+        ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
+            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+
+        if (concentrationBinding.WantsConcentration)
         {
             gaps.Add("concentration_graph_unavailable");
         }
+
+        gaps.AddRange(concentrationBinding.EvidenceGaps);
 
         return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
