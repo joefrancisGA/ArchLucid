@@ -7,12 +7,16 @@ import re
 import unittest
 from pathlib import Path
 
-from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+try:
+    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+except ImportError:
+    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/enisa-agentic-cyber-ops-seven-phase-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md"
+H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
 _FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
@@ -76,6 +80,12 @@ class EnisaAgenticCyberOpsHonestyTests(unittest.TestCase):
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_ENISA_CLAIM_RE))
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY_ASSESSMENT, response_text.lower())
         self.assertIn("FND-185", crosswalk_text)
+
+    def test_h2_index_links_enisa_agentic_cyber_ops_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
+        h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertIn("ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md", h2_text)
+        self.assertIn("enisa-agentic-cyber-ops-seven-phase-pin.json", h2_text)
 
 
 if __name__ == "__main__":
