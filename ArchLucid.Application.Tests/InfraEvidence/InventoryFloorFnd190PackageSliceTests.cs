@@ -95,8 +95,6 @@ public sealed class InventoryFloorFnd190PackageSliceTests
             archive.GetEntry(AzureExtractorPackageZipEntryNames.AdfPipelineFlows)!.Should().NotBeNull();
         }
 
-        verifyStream.Position = 0;
-
         RunAdfFloorPackageThroughDataFlowOracle(zipBytes, factoryId, storageId);
     }
 
