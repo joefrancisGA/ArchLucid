@@ -76,7 +76,10 @@ describe("SecureNow governance contextual help rows", () => {
         "security",
       )?.slug,
     ).toBe("audit-evidence-lineage");
-    expect(nested?.whatToDoNextAction?.href).not.toContain("approval-queue");
+
+    const nestedHref = nested?.whatToDoNextAction?.href;
+    expect(nestedHref).toBeDefined();
+    expect(nestedHref!).not.toContain("approval-queue");
   });
 
   it("uses infrastructure overview copy only on the exact hub path", () => {
