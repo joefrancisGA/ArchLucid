@@ -67,6 +67,14 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
                 FALSE_EU_COMMISSION_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim—European Commission endorsed without filing evidence.",
+                FALSE_EU_COMMISSION_CLAIM_RE,
+            )
+        )
+
+    def test_false_eu_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "European Commission validated our architecture program",
@@ -95,21 +103,21 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
         self.assertIn("not eu legal conformity assessment", scope.lower())
 
     def test_docs_exist_without_false_eu_certification_wording(self) -> None:
+        self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
-        combined = join_honesty_corpus(
-            RESPONSE_PLAN.read_text(encoding="utf-8"),
-            CROSSWALK.read_text(encoding="utf-8"),
-            PIN.read_text(encoding="utf-8"),
-        )
+        response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
+        crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
+        pin_text = PIN.read_text(encoding="utf-8")
+        combined = join_honesty_corpus(response_text, crosswalk_text, pin_text)
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_EU_COMMISSION_CLAIM_RE))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_NIS2_CONFORMITY_RE))
-        plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
+        plan_plain = _markdown_plain(response_text)
         self.assertIn(PLAN_SCOPE_NOT_EU_CONFORMITY, plan_plain)
-        self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
+        self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_h2_index_and_path_ranking_link_eu_action_plan_slice(self) -> None:
-        self.assertTrue(H2_INDEX.is_file())
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("eu-ai-cyber-action-plan-2026-theme-pin.json", h2_text)
