@@ -32,7 +32,10 @@ public sealed class FindingVerificationGoldenManifestImmutabilityArchitectureTes
 
             if (relativePath.EndsWith("373_FindingVerificationReports.sql", StringComparison.Ordinal))
             {
-                text.Should().Contain("FindingVerificationReports");
+                // Be strict: require a DDL statement that targets the expected schema-qualified table name.
+                // This avoids passing due to unrelated occurrences (e.g., comments/string literals).
+                text.Should().MatchRegex(
+                    @"(?is)\b(?:CREATE|ALTER)\s+TABLE\s+(?:(?:dbo)\.|(?:\[\s*dbo\s*\]\s*\.\s*))\s*(?:FindingVerificationReports|\[\s*FindingVerificationReports\s*\])\b");
             }
 
             text.Should().NotContain(
