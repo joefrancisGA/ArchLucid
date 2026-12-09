@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 68 | CL-first-hour-guard | `cursor/e2e-cognitive-load-question-queue-577a` | Ratchet `check_securenow_cognitive_load.py` for first-hour NOT VERIFIED + guardrails |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
