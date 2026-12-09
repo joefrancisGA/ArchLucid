@@ -42,8 +42,8 @@ class MsDdr2026HonestyTests(unittest.TestCase):
         self.assertTrue(CROSSWALK.is_file())
         response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
         crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
-        combined = response_text + crosswalk_text
-        self.assertIsNone(FALSE_MS_DDR_CLAIM_RE.search(combined))
+        self.assertIsNone(FALSE_MS_DDR_CLAIM_RE.search(response_text))
+        self.assertIsNone(FALSE_MS_DDR_CLAIM_RE.search(crosswalk_text))
         self.assertIn(SCOPE_NOT_MS_ENDORSEMENT, response_text.lower())
         self.assertIn("FND-186", crosswalk_text)
 
