@@ -30,4 +30,18 @@ describe("declared-connections-table-filter", () => {
       Revoked: 1,
     });
   });
+
+  it("counts NearExpiry display status separately from Active", () => {
+    const nearExpiryRow: SecurityDeclaredConnectionRow = {
+      ...activeRow,
+      connectionId: "connection-near",
+      expirationUtc: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+
+    expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
+      all: 2,
+      Active: 1,
+      NearExpiry: 1,
+    });
+  });
 });
