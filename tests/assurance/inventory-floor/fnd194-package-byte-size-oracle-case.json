@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd194-hosted-package-byte-size-guardrail",
+  "largePackageWarningBytes": 50331648,
+  "warningCode": "comprehensive-collection-package-byte-size-large",
+  "manifestField": "warnings"
+}
