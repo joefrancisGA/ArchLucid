@@ -7,6 +7,7 @@ using ArchLucid.Application.InfraEvidence.Mermaid;
 using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Application.Runs.Finalization;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
@@ -256,19 +257,28 @@ public sealed class OperationalDependencyCoverageController(
     /// <summary>FND-146: compare recorded DNS/identity failure domains for two dependency-graph nodes on a sealed run.</summary>
     [HttpGet("runs/{runId:guid}/failure-domain-independence")]
     [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FailureDomainIndependenceBatchResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetFailureDomainIndependenceForRun(
         Guid runId,
-        [FromQuery] string primaryNodeId,
-        [FromQuery] string standbyNodeId,
+        [FromQuery] string? primaryNodeId,
+        [FromQuery] string? standbyNodeId,
+        [FromQuery] string? nodePairs,
         [FromQuery] string? requiredClasses,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        if (!FailureDomainIndependenceBatchQuery.TryParseNodePairs(nodePairs, out IReadOnlyList<FailureDomainNodePair> batchPairs, out string? parseFailure))
         {
-            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+            return this.BadRequestProblem(parseFailure ?? "Invalid nodePairs.", ProblemTypes.ValidationFailed);
+        }
+
+        bool batchMode = batchPairs.Count > 0;
+
+        if (!batchMode && (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId)))
+        {
+            return this.BadRequestProblem("Provide primaryNodeId and standbyNodeId, or nodePairs.", ProblemTypes.ValidationFailed);
         }
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
@@ -294,14 +304,70 @@ public sealed class OperationalDependencyCoverageController(
             IReadOnlyList<string> required =
                 FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);
 
+            if (batchMode)
+            {
+                FailureDomainIndependenceBatchResponse? batch =
+                    FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraphBatch(graph, batchPairs, required);
+
+                return batch is null ? Unavailable() : Ok(batch);
+            }
+
             FailureDomainIndependenceAdvisoryResponse? response =
                 FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
                     graph,
-                    primaryNodeId.Trim(),
-                    standbyNodeId.Trim(),
+                    primaryNodeId!.Trim(),
+                    standbyNodeId!.Trim(),
                     required);
 
             return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-146: multi-pair failure-domain batch on a sealed run (POST body parity).</summary>
+    [MutatingAuditExcluded("Advisory failure-domain batch; no tenant state mutation.")]
+    [HttpPost("runs/{runId:guid}/failure-domain-independence/batch")]
+    [ProducesResponseType(typeof(FailureDomainIndependenceBatchResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> PostFailureDomainIndependenceBatchForRun(
+        Guid runId,
+        [FromBody] FailureDomainIndependenceBatchRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            IReadOnlyList<string> required =
+                FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(request.RequiredClasses);
+
+            FailureDomainIndependenceBatchResponse? batch =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraphBatch(graph, request.NodePairs, required);
+
+            return batch is null ? Unavailable() : Ok(batch);
         }
         catch (ConflictException ex)
         {
@@ -524,21 +590,30 @@ public sealed class OperationalDependencyCoverageController(
     [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/failure-domain-independence")]
     [RequiresCommercialTenantTier(TenantTier.Standard)]
     [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(FailureDomainIndependenceBatchResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetFailureDomainIndependenceForSnapshot(
         Guid snapshotId,
-        [FromQuery] string primaryNodeId,
-        [FromQuery] string standbyNodeId,
+        [FromQuery] string? primaryNodeId,
+        [FromQuery] string? standbyNodeId,
+        [FromQuery] string? nodePairs,
         [FromQuery] string? requiredClasses,
         [FromQuery] Guid? declarationRunId,
         [FromQuery] Guid? declarationGraphId,
         CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        if (!FailureDomainIndependenceBatchQuery.TryParseNodePairs(nodePairs, out IReadOnlyList<FailureDomainNodePair> batchPairs, out string? parseFailure))
         {
-            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+            return this.BadRequestProblem(parseFailure ?? "Invalid nodePairs.", ProblemTypes.ValidationFailed);
+        }
+
+        bool batchMode = batchPairs.Count > 0;
+
+        if (!batchMode && (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId)))
+        {
+            return this.BadRequestProblem("Provide primaryNodeId and standbyNodeId, or nodePairs.", ProblemTypes.ValidationFailed);
         }
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
@@ -598,14 +673,107 @@ public sealed class OperationalDependencyCoverageController(
             IReadOnlyList<string> required =
                 FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);
 
+            if (batchMode)
+            {
+                FailureDomainIndependenceBatchResponse? batch =
+                    FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraphBatch(graph, batchPairs, required);
+
+                return batch is null ? Unavailable() : Ok(batch);
+            }
+
             FailureDomainIndependenceAdvisoryResponse? response =
                 FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
                     graph,
-                    primaryNodeId.Trim(),
-                    standbyNodeId.Trim(),
+                    primaryNodeId!.Trim(),
+                    standbyNodeId!.Trim(),
                     required);
 
             return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-146: multi-pair failure-domain batch on an inventory capture (POST body parity).</summary>
+    [MutatingAuditExcluded("Advisory inventory failure-domain batch; no tenant state mutation.")]
+    [HttpPost("infra-evidence/snapshots/{snapshotId:guid}/failure-domain-independence/batch")]
+    [RequiresCommercialTenantTier(TenantTier.Standard)]
+    [ProducesResponseType(typeof(FailureDomainIndependenceBatchResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> PostFailureDomainIndependenceBatchForSnapshot(
+        Guid snapshotId,
+        [FromBody] FailureDomainIndependenceBatchRequest request,
+        [FromQuery] Guid? declarationRunId = null,
+        [FromQuery] Guid? declarationGraphId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+        {
+            return Unavailable();
+        }
+
+        AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+        if (header is null || header.SnapshotId != snapshotId || header.TenantId != scope.TenantId
+            || header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId)
+        {
+            return Unavailable();
+        }
+
+        if (declarationRunId.HasValue != declarationGraphId.HasValue || declarationRunId == Guid.Empty || declarationGraphId == Guid.Empty)
+        {
+            return this.BadRequestProblem("Provide both declarationRunId and declarationGraphId, or omit both.", ProblemTypes.ValidationFailed);
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? declarations = null;
+
+            if (declarationRunId is Guid runId)
+            {
+                IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+                if (denied is not null)
+                {
+                    return denied;
+                }
+
+                declarations = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+                if (declarations is null || declarations.Value.GraphSnapshotId != declarationGraphId)
+                {
+                    return Unavailable();
+                }
+            }
+
+            await InfraEvidenceSnapshotSealedManifestHashGuard.EnsureRunCitedSnapshotSealedOrThrowAsync(
+                scope,
+                snapshotId,
+                reconciliation,
+                authorityQueries,
+                manifestHashes,
+                (citedRunId, ct) => citedRunAccess.CanReadRunAsync(scope, citedRunId, ct),
+                cancellationToken);
+
+            OperationalDependencyGraph? graph = declarations is { } pin
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
+
+            IReadOnlyList<string> required =
+                FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(request.RequiredClasses);
+
+            FailureDomainIndependenceBatchResponse? batch =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraphBatch(graph, request.NodePairs, required);
+
+            return batch is null ? Unavailable() : Ok(batch);
         }
         catch (ConflictException ex)
         {

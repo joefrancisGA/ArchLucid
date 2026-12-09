@@ -206,6 +206,7 @@
 - **FND-148 concentration slice 4 (2026-12-09):** Graph-preview **N-2** auto/explicit contingencies + bounded budgets. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
 - **FND-148 concentration slice 3 (2026-12-09):** Inventory snapshot concentration **graph-preview** route. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
 - **FND-145 product receipt slice 9 (2026-12-09):** SecureNow inventory read-model receipt builder (separate scope/world). See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-146 failure-domain slice 5 (2026-12-09):** Multi-pair batches (`nodePairs` query + POST batch) on run and snapshot routes. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-146 failure-domain slice 4 (2026-12-09):** Inventory snapshot failure-domain independence route. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-150 second-order slice 6 (2026-12-09):** Batch second-order receipt POST + portfolio-aligned advisory gaps. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 5 (2026-12-09):** Architecture-run **`second-order-risk-assurance-receipt`** binds FND-146–148 graph outputs. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).

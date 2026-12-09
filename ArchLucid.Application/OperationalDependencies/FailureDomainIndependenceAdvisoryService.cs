@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 
@@ -6,6 +7,8 @@ namespace ArchLucid.Application.OperationalDependencies;
 /// <summary>FND-146 advisory projection over mounted operational dependency graphs.</summary>
 public static class FailureDomainIndependenceAdvisoryService
 {
+    public const int MaxPairBudget = FailureDomainIndependenceBatchQuery.MaxPairs;
+
     private static readonly FailureDomainIndependence.Kind[] DefaultRequired =
     [
         FailureDomainIndependence.Kind.Dns,
@@ -33,6 +36,71 @@ public static class FailureDomainIndependenceAdvisoryService
         ApplyProvenanceBasis(graph, primaryNodeId, standbyNodeId, response);
 
         return response;
+    }
+
+    public static FailureDomainIndependenceBatchResponse? TryEvaluateRecordedGraphBatch(
+        OperationalDependencyGraph? graph,
+        IReadOnlyList<FailureDomainNodePair> pairs,
+        IReadOnlyList<string>? requiredClassTokens = null)
+    {
+        if (graph is null)
+        {
+            return null;
+        }
+
+        FailureDomainIndependenceBatchResponse batch = new()
+        {
+            AuthorizesExecution = false,
+        };
+
+        if (pairs.Count == 0)
+        {
+            batch.EvidenceGaps.Add("failure_domain_pair_batch_empty");
+            return batch;
+        }
+
+        if (pairs.Count > MaxPairBudget)
+        {
+            batch.EvidenceGaps.Add("failure_domain_pair_budget_exceeded");
+            return batch;
+        }
+
+        foreach (FailureDomainNodePair pair in pairs)
+        {
+            FailureDomainIndependencePairResult row = new()
+            {
+                PrimaryNodeId = pair.PrimaryNodeId ?? string.Empty,
+                StandbyNodeId = pair.StandbyNodeId ?? string.Empty,
+            };
+
+            if (string.IsNullOrWhiteSpace(pair.PrimaryNodeId) || string.IsNullOrWhiteSpace(pair.StandbyNodeId))
+            {
+                row.BindingGap = "failure_domain_pair_invalid";
+                batch.Results.Add(row);
+                continue;
+            }
+
+            string primary = pair.PrimaryNodeId.Trim();
+            string standby = pair.StandbyNodeId.Trim();
+            row.PrimaryNodeId = primary;
+            row.StandbyNodeId = standby;
+
+            FailureDomainIndependenceAdvisoryResponse? advisory =
+                TryEvaluateRecordedGraph(graph, primary, standby, requiredClassTokens);
+
+            if (advisory is null)
+            {
+                row.BindingGap = "failure_domain_pair_unavailable";
+            }
+            else
+            {
+                row.Advisory = advisory;
+            }
+
+            batch.Results.Add(row);
+        }
+
+        return batch;
     }
 
     private static FailureDomainIndependence.Result CompareProjectedRoutes(
