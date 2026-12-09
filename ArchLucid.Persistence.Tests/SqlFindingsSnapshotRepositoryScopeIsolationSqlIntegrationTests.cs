@@ -109,5 +109,6 @@ public sealed class SqlFindingsSnapshotRepositoryScopeIsolationSqlIntegrationTes
         FindingsSnapshot? owned = await repository.GetByIdAsync(ScopeA, findingsId, CancellationToken.None);
 
         owned.Should().NotBeNull();
+        owned!.FindingsSnapshotId.Should().Be(findingsId);
     }
 }

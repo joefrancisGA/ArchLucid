@@ -44,5 +44,10 @@ public sealed class InMemoryTenantCostSettingsRepositoryTests
         loaded!.ArchitectHourlyRateUsd.Should().Be(175m);
         loaded.EaDiscountMultiplier.Should().Be(1.0m);
         loaded.UpdatedByActorId.Should().Be("operator");
+
+        TenantCostSettingsRecord? otherTenant =
+            await repository.TryGetAsync(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), CancellationToken.None);
+
+        otherTenant.Should().BeNull();
     }
 }

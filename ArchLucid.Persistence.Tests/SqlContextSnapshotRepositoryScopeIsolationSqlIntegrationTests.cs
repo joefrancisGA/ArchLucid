@@ -75,5 +75,6 @@ public sealed class SqlContextSnapshotRepositoryScopeIsolationSqlIntegrationTest
         ContextSnapshot? owned = await repository.GetByIdAsync(ScopeA.ToReadScope(), contextId, CancellationToken.None);
 
         owned.Should().NotBeNull();
+        owned!.SnapshotId.Should().Be(contextId);
     }
 }
