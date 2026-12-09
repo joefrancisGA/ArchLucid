@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 62 | Aspects-posture-summary | `cursor/test-aspects-architecture-posture-deser-577a` | `ArchitecturePostureSummary` omitted pillars + headline round-trip |
 
 ## Completed (merged / trunk)
 
