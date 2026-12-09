@@ -21,10 +21,13 @@
 
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
+<<<<<<< HEAD
 - **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** Root-cause slices 1–3, causal advisory slices 1–2 (portfolio binder), durable milestone evaluation API, and offline FND-145 oracle CI (`cursor/fnd-critical-wave-1-7-2916`); see [FND142](assurance/FND142_ENGINEERING_CLOSEOUT.md), [FND143](assurance/FND143_ENGINEERING_CLOSEOUT.md), [FND144](assurance/FND144_ENGINEERING_CLOSEOUT.md), [FND145](assurance/FND145_ENGINEERING_CLOSEOUT.md) closeouts. Rows removed from the active Critical table.
 
 - **Closed FND-151–156, FND-173–176, and FND-181–184 foundation slices (2026-12-09):** Attacker security-state contracts/evaluator (**FND-151**), customer capability prerequisite evaluator (**FND-173/174**), tenant intelligence contribution admission gate (**FND-181**); long-form pipelines for composition, reachability, aggregation, training, and independent oracles remain on historical intent — [FND151_156](assurance/FND151_156_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND173_176](assurance/FND173_176_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND181_184](assurance/FND181_184_FOUNDATION_ENGINEERING_CLOSEOUT.md). Rows removed from the active Critical table.
 
+=======
+>>>>>>> origin/cursor/fnd-195-replaceable-unit-registry-2916
 - **Closed FND-195 for delivered replaceable-unit registry (2026-12-09):** Machine-readable [`replaceable-unit-registry.v1.json`](architecture/data/replaceable-unit-registry.v1.json) beside the OP-01 capability map, MODULAR_DEPLOYMENT_REVIEW cross-links, and `ReplaceableUnitRegistryContractTests` ([engineering closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md)). Production DI, Terraform, and SQL unchanged. Row removed from the active Medium 2.0 modular table.
 
 - **Proposed FND-196–FND-199 (2026-12-09):** Modular deployment follow-on rows after **FND-195** registry delivery. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). Medium 2.0 foundations. Not a 1.0 release blocker. Rows do not authorize implementation, a second production host, a second DDL file, or a change to INV-006, ADR 0037, ADR 0104, TB-2400, or the TB-2401 `physicalCatalogSplitAuthorized` flag.
