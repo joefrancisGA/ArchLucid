@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   sn-cog-05-waves-empty:
-    name: "@sn-cog-05-waves-empty (mock remediation factory)"
+    name: "@sn-cog-05-waves-empty (standalone SecureNow mock)"
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -32,18 +32,20 @@ jobs:
         working-directory: .
         run: python3 scripts/ci/check_securenow_cognitive_load.py
 
-      - name: Build UI and run tagged mock spec
+      - name: Build SecureNow standalone mock UI and run tagged spec
         env:
           CI: true
           NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_DIST_DIR: .next-security
         run: |
           npm ci
           npm run build
           MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
           MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
-            e2e/securenow-remediation-waves-empty.mock.spec.ts \
-            -c playwright.mock.config.ts \
-            --project=chromium
+            -c playwright.securenow-mock.config.ts \
+            --project=chromium-securenow-cognitive-mock \
+            --grep @sn-cog-05-waves-empty
 
       - uses: actions/upload-artifact@v7
         if: always()

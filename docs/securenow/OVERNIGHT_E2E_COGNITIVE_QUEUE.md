@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 83 | E2E-sn-waves-standalone | #10443 | `cursor/e2e-sn-waves-empty-standalone-577a` |
 | 82 | Aspects-committed-gov-snapshot | #10434 | `cursor/test-aspects-committed-gov-snapshot-deser-577a` |
 | 81 | Aspects-exam-state-resolution | #10426 | `cursor/test-aspects-exam-state-resolution-deser-577a` |
 | 80 | Aspects-generate-policy-pack | #10425 | `cursor/test-aspects-generate-policy-pack-deser-577a` |
