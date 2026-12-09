@@ -66,10 +66,17 @@ public sealed class DapperAuditRepositoryScopeIsolationSqlIntegrationTests(SqlSe
 
         leaked.Should().BeEmpty("audit search must not return rows when the tenant predicate does not match.");
 
+        Guid workspaceB = Guid.NewGuid();
+
+        IReadOnlyList<AuditEvent> wrongWorkspace =
+            await repository.GetFilteredAsync(TenantA, workspaceB, ProjectA, filter, CancellationToken.None);
+
+        wrongWorkspace.Should().BeEmpty("audit search must not return rows when the workspace predicate does not match.");
+
         IReadOnlyList<AuditEvent> owned =
             await repository.GetFilteredAsync(TenantA, WorkspaceA, ProjectA, filter, CancellationToken.None);
 
-        owned.Should().Contain(x => x.EventId == evt.EventId);
+        owned.Should().ContainSingle(x => x.EventId == evt.EventId);
     }
 
     [SkippableFact]

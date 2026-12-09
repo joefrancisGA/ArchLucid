@@ -9,6 +9,7 @@
     <Compile Include="../../../ArchLucid.Application/Budgeting/ReviewWorkAdmission.cs;
                       ../../../ArchLucid.Application/Budgeting/ReviewWorkBudget.cs;
                       ../../../ArchLucid.Application/Reviews/ReviewEvidenceWorkPlanner.cs;
+                      ../../../ArchLucid.Application/Reviews/ReviewWorkReceipt.cs;
                       ../../../ArchLucid.Core/Scoping/ProjectScopeKey.cs;
                       ../../../ArchLucid.Core/Scoping/ScopeContext.cs"
              Link="Runtime/%(Filename)%(Extension)" />
