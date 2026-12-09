@@ -52,7 +52,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 81 | Aspects-exam-state-resolution | *(pending push)* | `cursor/test-aspects-exam-state-resolution-deser-577a` |
+| 82 | Aspects-committed-gov-snapshot | *(pending push)* | `cursor/test-aspects-committed-gov-snapshot-deser-577a` |
+| 81 | Aspects-exam-state-resolution | #10426 | `cursor/test-aspects-exam-state-resolution-deser-577a` |
 | 80 | Aspects-generate-policy-pack | #10425 | `cursor/test-aspects-generate-policy-pack-deser-577a` |
 | 79 | E2E-sn-waves-empty | #10424 | `cursor/e2e-sn-waves-empty-mock-577a` |
 | 78 | Aspects-exam-elicitation | #10423 | `cursor/test-aspects-gov-examination-elicitation-deser-577a` |
