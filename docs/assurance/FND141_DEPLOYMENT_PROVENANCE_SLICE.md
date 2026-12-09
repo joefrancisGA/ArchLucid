@@ -1,4 +1,4 @@
-# FND-141 — deployment provenance graph (engineering slices 1–2)
+# FND-141 — deployment provenance graph (engineering slices 1–3)
 
 **Status:** In progress (2026-12-08). **Backlog:** `ACTIVE_TECHNICAL_BACKLOG.md` **FND-141**.
 
@@ -16,16 +16,21 @@
 - Advisory join helper `DeploymentConfigurationProvenanceAdvisoryJoiner` (ARM id → advisory Terraform mapping row; explicit ambiguity/gap markers).
 - Regressions: `DeploymentProvenanceGraphSnapshotCodecTests`, `InfrastructureDeclarationsPayloadNormalizerTests` (terraform-show-json), `ContextIngestionServiceTests` (pin), `DeploymentConfigurationProvenanceAdvisoryJoinerTests`.
 
+## Delivered in slice 3
+
+- `ContextIngestionRequest.AdvisoryTerraformInventorySnapshotId` optional override; authority pipeline resolves bound architecture inventory snapshot when omitted.
+- `DeploymentProvenanceAdvisoryEnricher` runs after connector ingestion, loads advisory Terraform mappings, rewrites pinned graphs, records `ContextScopeMetadataKeys.AdvisoryTerraformInventorySnapshotId`.
+- Read API: `GET /v1/architecture/reviews/{runId}/deployment-provenance` (`DeploymentConfigurationProvenanceQueryService`).
+- Regressions: `DeploymentProvenanceAdvisoryEnricherTests`, `DeploymentConfigurationProvenanceQueryServiceTests`.
+
 ## Explicitly not claimed
 
-- Automatic advisory join during ingestion (no snapshot-scoped mapping load on `ContextIngestionRequest` yet).
-- Join to live Azure inventory snapshots or SA-12 four-reality drift (**FND-141** remainder).
-- API/UI surfaces, dedicated SQL persistence column, or pre-finalize gates.
+- Join to live Azure inventory resource graph (beyond advisory Terraform rows) or SA-12 four-reality drift (**FND-141** remainder).
+- Dedicated SQL persistence column, UI surfaces, or pre-finalize gates.
 - Parameter-binding graphs, pipeline artifacts, or policy-version lineage.
 - Module version inference from module address naming.
 
 ## Next slices (ordered)
 
-1. Wire advisory Terraform mapping load (inventory snapshot id) into ingestion or post-ingest enrichment.
-2. Expose read API for operators (scoped, tenant-gated).
-3. Feed **FND-142** root-cause candidate edges from shared module instances.
+1. Feed **FND-142** root-cause candidate edges from shared module instances and runtime inventory joins.
+2. UI operator surfaces and export bundle inclusion.

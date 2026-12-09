@@ -8,6 +8,7 @@ using ArchLucid.Contracts.Agents;
 using ArchLucid.Contracts.Persistence.Artifacts;
 using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Contracts.Persistence.TechnologyLedger;
+using ArchLucid.Core.Persistence.ApplicationPorts.Context;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Contracts.Persistence.DecisionTraces;
 using ArchLucid.Contracts.Persistence.Ports;
@@ -322,6 +323,7 @@ internal static class AuthorityPipelineStagesExecutorTestFactory
             new AuthorityPipelineContextIngestionStage(
                 ingest.Object,
                 ctxRepo.Object,
+                Mock.Of<IDeploymentProvenanceAdvisoryEnricher>(),
                 stagePersistence,
                 NullLogger<AuthorityPipelineContextIngestionStage>.Instance),
             new AuthorityPipelineGraphStage(
