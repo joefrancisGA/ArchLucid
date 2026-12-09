@@ -239,6 +239,16 @@ paths = [
   '''(?:^|/)ArchLucid\.Application\.Tests/Integrations/Itsm/ItsmInboundDispositionSyncTests\.cs$''',
 ]
 
+[[allowlists]]
+description = "FND-122 remediation instance timing advisory HTTP test: PatternKey domain fixture fnd122.fixture, not an API secret; generic-api-key false positive on PatternKey assignment"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(?:^|/)ArchLucid\.Api\.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests\.cs$''',
+]
+regexes = [
+  "fnd122\\.fixture",
+]
+
 
 [[allowlists]]
 description = "CliRunCreationRetryTests (master FND-065): StableKey is a synthetic idempotency-key UUID fixture, not an API secret; generic-api-key false positive in full-history scan"
