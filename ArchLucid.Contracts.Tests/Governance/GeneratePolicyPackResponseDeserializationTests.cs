@@ -21,36 +21,17 @@ public sealed class GeneratePolicyPackResponseDeserializationTests
             """;
 
         GeneratePolicyPackResponse response =
-            JsonSerializer.Deserialize<GeneratePolicyPackResponse>(json, ContractJson.CamelCaseCompact)!;
-
-        response.ValidationWarnings.Should().NotBeNull().And.BeEmpty();
-    }
-
-    [Fact]
-    public void Deserialize_null_validation_warnings_with_default_serializer_yields_empty_list()
-    {
-        const string json = """
-            {
-              "curatedRulesDocumentJson": "{}",
-              "validationWarnings": null,
-              "requiresHumanReview": true
-            }
-            """;
-
-        GeneratePolicyPackResponse response =
             JsonSerializer.Deserialize<GeneratePolicyPackResponse>(json, ContractJson.Default)!;
 
         response.ValidationWarnings.Should().NotBeNull().And.BeEmpty();
-        response.RequiresHumanReview.Should().BeTrue();
     }
 
     [Fact]
-    public void Deserialize_populated_validation_warnings_round_trip_strings()
+    public void Deserialize_omitted_validation_warnings_yields_empty_list_not_null()
     {
         const string json = """
             {
               "curatedRulesDocumentJson": "{\"schemaVersion\":1}",
-              "validationWarnings": [ "Rule key not in catalog" ],
               "requiresHumanReview": true
             }
             """;
@@ -58,6 +39,54 @@ public sealed class GeneratePolicyPackResponseDeserializationTests
         GeneratePolicyPackResponse response =
             JsonSerializer.Deserialize<GeneratePolicyPackResponse>(json, ContractJson.Default)!;
 
-        response.ValidationWarnings.Should().ContainSingle().Which.Should().Contain("catalog");
+        response.ValidationWarnings.Should().NotBeNull().And.BeEmpty();
+        response.CuratedRulesDocumentJson.Should().Contain("schemaVersion");
+        response.RequiresHumanReview.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Deserialize_round_trips_disclaimer_warnings_and_curated_document_json()
+    {
+        const string json = """
+            {
+              "disclaimer": "Custom disclaimer for human review.",
+              "curatedRulesDocumentJson": "{\"schemaVersion\":1,\"rules\":[]}",
+              "validationWarnings": ["severity mapping incomplete"],
+              "requiresHumanReview": true
+            }
+            """;
+
+        GeneratePolicyPackResponse response =
+            JsonSerializer.Deserialize<GeneratePolicyPackResponse>(json, ContractJson.Default)!;
+
+        response.Disclaimer.Should().Be("Custom disclaimer for human review.");
+        response.ValidationWarnings.Should().ContainSingle("severity mapping incomplete");
+        response.CuratedRulesDocumentJson.Should().Contain("\"rules\"");
+
+        string roundTrip = JsonSerializer.Serialize(response, ContractJson.Default);
+        GeneratePolicyPackResponse restored =
+            JsonSerializer.Deserialize<GeneratePolicyPackResponse>(roundTrip, ContractJson.Default)!;
+
+        restored.Disclaimer.Should().Be(response.Disclaimer);
+        restored.ValidationWarnings.Should().Equal(response.ValidationWarnings);
+        restored.CuratedRulesDocumentJson.Should().Be(response.CuratedRulesDocumentJson);
+        restored.RequiresHumanReview.Should().BeTrue();
+    }
+
+    [Fact]
+    public void Deserialize_omitted_disclaimer_uses_default_human_review_disclaimer()
+    {
+        const string json = """
+            {
+              "curatedRulesDocumentJson": "{}",
+              "validationWarnings": []
+            }
+            """;
+
+        GeneratePolicyPackResponse response =
+            JsonSerializer.Deserialize<GeneratePolicyPackResponse>(json, ContractJson.Default)!;
+
+        response.Disclaimer.Should().Be(DraftPolicyPackRuleResponse.DefaultDisclaimer);
+        response.RequiresHumanReview.Should().BeTrue();
     }
 }
