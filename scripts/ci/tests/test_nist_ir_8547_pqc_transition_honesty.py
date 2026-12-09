@@ -34,7 +34,7 @@ FALSE_NIST_IR_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 FALSE_PQC_MIGRATION_ENGINE_RE = re.compile(
-    r"\bArchLucid\s+(?:executes|implements|certifies)\s+(?:PQC|post[\s-]quantum)\s+migration\b",
+    rf"\bArchLucid\s+(?:executes|implements|certifies)\s+(?:PQC|post{_FALSE_CLAIM_SEPARATOR}quantum)\s+migration\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -44,8 +44,7 @@ EXPECTED_THEME_IDS = (
     "separate-from-platform-ir-8587",
     "customer-owned-migration-plan",
 )
-PLAN_SCOPE_NOT_NIST_CONFORMITY = "not a nist conformity assessment"
-PIN_SCOPE_NOT_NIST_CONFORMITY = "not a nist conformity assessment"
+SCOPE_NOT_NIST_CONFORMITY = "not a nist conformity assessment"
 PIN_SCOPE_NOT_MIGRATION_EXEC = "not automated pqc migration execution"
 
 
@@ -95,6 +94,12 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
                 FALSE_PQC_MIGRATION_ENGINE_RE,
             )
         )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "ArchLucid implements post\u2011quantum migration on your schedule.",
+                FALSE_PQC_MIGRATION_ENGINE_RE,
+            )
+        )
 
     def test_theme_pin_lists_five_transition_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -114,7 +119,7 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         # Pin theme order matches crosswalk narrative (timeline → IR 8587 separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
-        self.assertIn(PIN_SCOPE_NOT_NIST_CONFORMITY, scope.lower())
+        self.assertIn(SCOPE_NOT_NIST_CONFORMITY, scope.lower())
         self.assertIn(PIN_SCOPE_NOT_MIGRATION_EXEC, scope.lower())
 
     def test_docs_exist_without_false_nist_certification_wording(self) -> None:
@@ -128,7 +133,7 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_NIST_IR_CLAIM_RE))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_PQC_MIGRATION_ENGINE_RE))
         plan_plain = _markdown_plain(response_text)
-        self.assertIn(PLAN_SCOPE_NOT_NIST_CONFORMITY, plan_plain)
+        self.assertIn(SCOPE_NOT_NIST_CONFORMITY, plan_plain)
         self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_h2_index_links_nist_ir_8547_response_plan(self) -> None:
