@@ -71,6 +71,18 @@ public sealed class EvidenceAcquisitionInvestigationCandidate
         init;
     }
 
+    public int EstimatedComputeUnits
+    {
+        get;
+        init;
+    }
+
+    public int EstimatedTokenUnits
+    {
+        get;
+        init;
+    }
+
     /// <summary>When true, admission must use critical-capacity rules (FND-159) and unresolved work may require escalation (FND-160).</summary>
     public bool MandatoryCriticalInvestigation
     {
