@@ -32,4 +32,4 @@ python3 scripts/tests/test_fnd194_inventory_guardrails_closeout_smoke.py
 
 ## Distinction
 
-Inventory **FND-194** is comprehensive-collection cost and size guardrails for hosted inventory. **AI exposure FND-192** (renumbered from inventory FND-192) is unrelated.
+Inventory **FND-194** is comprehensive-collection cost and size guardrails for hosted inventory. Inventory **FND-192** was renumbered to inventory **FND-194**; **AI exposure FND-192** is a separate/unrelated item.
