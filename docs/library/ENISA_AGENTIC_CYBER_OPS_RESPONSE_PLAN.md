@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference for product, content, and GTM owners. Response to rank **#6** in the June–December 2026 publication review. It is not an ENISA conformity assessment, not SOC automation certification, and not runtime agent security monitoring.
+> **Scope:** Contributor-reference for product, content, and GTM owners. Response to rank **#6** in the June–December 2026 publication review. It is not an ENISA conformity assessment, not a SOC automation certification, and not runtime agent security monitoring.
 
 # ENISA — agentic AI in cyber security operations (draft) — response plan
 

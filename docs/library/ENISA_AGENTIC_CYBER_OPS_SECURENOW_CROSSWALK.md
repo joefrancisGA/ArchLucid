@@ -11,7 +11,7 @@
 | Phase | ENISA decision theme | SecureNow / ArchLucid evidence (honest) | Out of scope for SecureNow |
 | --- | --- | --- | --- |
 | **01** Research, goals & plans | Define purpose, invoker, authority, oversight | Pack A + agentic pack **review questions** on manifest; no production agent | Use-case approval workflow |
-| **02** Design | Identity, permissions, tools, memory boundaries | **FND-186** identity binding; **FND-190** declared influence (HumanAssertion only); policy-pack rules citing cited paths (**FND-191**) | Multi-agent trust boundary 2 proof without assertions |
+| **02** Design | Identity, permissions, tools, memory boundaries | **FND-186** identity binding; **FND-190** declared influence (HumanAssertion only); policy-pack rules citing manifest paths (**FND-191**) | Multi-agent trust boundary 2 proof without assertions |
 | **03** Implementing | Least privilege, allow-lists in code/platform | **Privilege** and **capability-to-flow** paths (**FND-187**, **FND-189**); retrieval write (**FND-188**) | Tool orchestration code review; provenance in app repos |
 | **04** Testing | Adversarial and failure testing before deploy | Offline prompt-injection regression (`tests/eval-datasets/prompt-injection/`) for **ArchLucid’s own** agent surfaces — not customer SOC agents | Customer purple-team, ENISA test catalogue |
 | **05** Deploy | Hardened config, exposure, credential scope | **Intended reachability** + **technical exposure** on snapshot; public endpoint hops labeled **intended** not live-tested | Production rollout, emergency stop, quotas |

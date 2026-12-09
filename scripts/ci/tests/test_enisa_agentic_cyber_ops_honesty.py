@@ -18,10 +18,10 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.
 CROSSWALK = REPO_ROOT / "docs/library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_GLUE = r"(?:[\s\u00A0\u2010-\u2015\u2212-]+|[-\u2010-\u2015\u2212])"
 _FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
 FALSE_ENISA_CLAIM_RE = re.compile(
-    rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_SEPARATOR}"
+    rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_GLUE}"
     r"(?:aligned|certified|certification|compliant|approved|endorsed|validated)\b",
     re.IGNORECASE,
 )
@@ -46,6 +46,18 @@ class EnisaAgenticCyberOpsHonestyTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "Do not claim ENISA aligned operations without evidence.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim, imply, or assert ENISA certified operations without evidence.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Don't say you're ENISA certified without a conformity assessment on file.",
                 FALSE_ENISA_CLAIM_RE,
             )
         )
