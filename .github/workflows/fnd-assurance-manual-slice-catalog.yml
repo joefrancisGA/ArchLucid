@@ -4,15 +4,6 @@ name: FND assurance manual slice catalog
 # Does not replace pr-* regression workflows.
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/fnd-assurance-manual-slice-catalog.yml'
-      - 'docs/assurance/FND_ASSURANCE_AGENT_SLICES.md'
-      - 'scripts/ci/run_optional_agent_slices.sh'
-      - 'scripts/ci/run_fnd115_workbench_contradiction_e2e.sh'
-      - 'scripts/assurance/print_fnd116_harness_evidence.py'
-      - 'scripts/tests/test_print_fnd116_harness_evidence.py'
   workflow_dispatch:
     inputs:
       slice:

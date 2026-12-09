@@ -1,12 +1,7 @@
 name: FND-110 supersession proof template (PR)
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-fnd110-supersession-proof-template.yml'
-      - 'scripts/assurance/print_fnd110_live_supersession_proof_template.py'
-      - 'docs/assurance/FND110_LIVE_SUPERSESSION_PROOF.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

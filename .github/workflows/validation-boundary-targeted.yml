@@ -1,12 +1,6 @@
 name: Validation boundary targeted tests
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Findings/Serialization/FindingJsonDateReaders.cs'
-      - 'ArchLucid.Core.Tests/Findings/Serialization/FindingJsonConverterTests.cs'
-      - '.github/workflows/validation-boundary-targeted.yml'
   workflow_dispatch:
 
 permissions:

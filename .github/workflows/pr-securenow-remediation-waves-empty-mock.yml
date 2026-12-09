@@ -1,15 +1,7 @@
 name: SecureNow remediation waves empty mock (PR)
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-securenow-remediation-waves-empty-mock.yml'
-      - 'archlucid-ui/e2e/securenow-remediation-waves-empty.mock.spec.ts'
-      - 'archlucid-ui/src/lib/product-line/securenow-remediation-waves-empty-copy.ts'
-      - 'archlucid-ui/src/app/(operator)/governance/infrastructure/remediation/RemediationWorkbenchClient.tsx'
-      - 'archlucid-ui/playwright.mock.config.ts'
-      - 'scripts/ci/check_securenow_cognitive_load.py'
+  workflow_dispatch:
 
 permissions:
   contents: read

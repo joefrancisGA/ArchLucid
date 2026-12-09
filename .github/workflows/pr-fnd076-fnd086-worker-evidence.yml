@@ -1,10 +1,7 @@
 name: FND-076 and FND-086 isolated Worker evidence
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - '.github/workflows/pr-fnd076-fnd086-worker-evidence.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

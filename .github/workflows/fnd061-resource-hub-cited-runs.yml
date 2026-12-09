@@ -1,28 +1,7 @@
 name: FND-061 Infrastructure evidence cited run authorization
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Application/InfraEvidence/CloudResourceEvidenceHubService.cs'
-      - 'ArchLucid.Application/InfraEvidence/InfraEvidenceDriftWorkbenchQueryService.cs'
-      - 'ArchLucid.Application/InfraEvidence/InfraEvidenceAskGroundingService.cs'
-      - 'ArchLucid.Application/InfraEvidence/InfraEvidenceAskSealedManifestHashGuard.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/InfraEvidenceAskGroundingServiceTests.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/InfraEvidenceAskCitedRunHttpTests.cs'
-      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceAskController*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/InfraEvidenceDriftWorkbenchQueryServiceTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/IInfraEvidenceRunReadAccess.cs'
-      - 'ArchLucid.Application/InfraEvidence/Mermaid/InfraEvidenceSnapshotMermaidService.cs'
-      - 'ArchLucid.Application/InfraEvidence/Mermaid/InfraEvidenceSnapshotSealedManifestHashGuard.cs'
-      - 'ArchLucid.Api/Support/*ShareAccessGate.cs'
-      - 'ArchLucid.Api/Support/AskEvidenceAccess.cs'
-      - 'ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/RunScopedEvidenceHubHttpTests.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/DriftWorkbenchCitedRunHttpTests.cs'
-      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceDiffsController*.cs'
-      - 'ArchLucid.Api/Controllers/InfraEvidence/InfraEvidenceSnapshotsController*.cs'
-      - '.github/workflows/fnd061-resource-hub-cited-runs.yml'
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

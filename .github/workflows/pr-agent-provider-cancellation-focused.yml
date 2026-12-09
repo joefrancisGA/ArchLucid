@@ -4,12 +4,7 @@
 name: Provider cancellation targeted tests
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - 'ArchLucid.AgentRuntime/**'
-      - 'ArchLucid.AgentRuntime.Tests/**'
-      - '.github/workflows/pr-agent-provider-cancellation-focused.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

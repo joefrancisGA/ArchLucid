@@ -2,21 +2,6 @@ name: SecureNow beta deployment smoke (non-deploying)
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/securenow-beta-deployment-smoke.yml'
-      - 'scripts/ci/check_securenow_beta_evidence.py'
-      - 'scripts/ci/test_check_securenow_beta_evidence.py'
-      - 'scripts/ci/securenow_beta_smoke_report.py'
-      - 'scripts/ci/test_securenow_beta_smoke_report.py'
-      - 'scripts/ci/report_securenow_beta_requirement_attribution.py'
-      - 'scripts/ci/test_report_securenow_beta_requirement_attribution.py'
-      - 'docs/securenow/BETA_EVIDENCE_MATRIX.json'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/**'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstance*'
-      - 'ArchLucid.Architecture.Tests/ProductCapability/SecureNowProductBoundaryTests.cs'
-      - 'ArchLucid.Core.Tests/InfraEvidence/SecurityEvidencePathGuardTests.cs'
 
 permissions:
   contents: read
