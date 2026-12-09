@@ -32,7 +32,7 @@ _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
 _OPTIONAL_PUNCT_WRAPPER = r"[\(\)\[\]]*"
 FALSE_EO_14434_CLAIM_RE = re.compile(
     rf"\b(?:EO{_FALSE_CLAIM_SEPARATOR}14434|Executive{_FALSE_CLAIM_SEPARATOR}Order{_FALSE_CLAIM_SEPARATOR}14434)"
-    rf"{_FALSE_CLAIM_SEPARATOR}{_OPTIONAL_PUNCT_WRAPPER}"
+    rf"(?:{_FALSE_CLAIM_SEPARATOR})?{_OPTIONAL_PUNCT_WRAPPER}"
     r"(?:aligned|certified|certification|compliance|compliant|validated|implements)\b",
     re.IGNORECASE,
 )
@@ -103,6 +103,12 @@ class EO14434SuperIntelligenceHonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "Marketing claims EO 14434 (compliant) on the one-pager.",
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Datasheet lists EO 14434(compliant) without counsel review.",
                 FALSE_EO_14434_CLAIM_RE,
             )
         )
