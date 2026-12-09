@@ -61,6 +61,17 @@ describe("resolveWorkspaceScopeLabelFromRecord", () => {
   it("resolves a label with no record present", () => {
     expect(resolveWorkspaceScopeLabelFromRecord(null)).toBe("Development");
   });
+
+  it("prefers a trimmed custom workspace label for non-dev workspace ids", () => {
+    expect(
+      resolveWorkspaceScopeLabelFromRecord(
+        record({
+          workspaceId: "12345678-1234-1234-1234-123456789abc",
+          workspaceLabel: "  Payments workspace  ",
+        }),
+      ),
+    ).toBe("Payments");
+  });
 });
 
 describe("readActiveWorkspaceScopeLabel", () => {
