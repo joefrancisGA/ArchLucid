@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 71 | Aspects-risk-register | `cursor/test-aspects-risk-register-deser-577a` | Risk register response/list-options/bundle `ContractJson.Default` boundaries |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
@@ -52,6 +52,12 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 71 | Aspects-risk-register | *(pending push)* | `cursor/test-aspects-risk-register-deser-577a` |
+| 70 | Aspects-adr-register | #10412 | `cursor/test-aspects-adr-register-deser-577a` |
+| 69 | E2E-sn-first-hour | #10411 | `cursor/e2e-sn-first-hour-mock-577a` |
+| 68 | E2E-cognitive-qq | #10410 | `cursor/e2e-cognitive-load-question-queue-577a` |
+| 67 | Aspects-gov-dashboard | #10409 | `cursor/test-aspects-governance-dashboard-deser-577a` |
+| 66 | Aspects-gov-conflict | #10405 | `cursor/test-aspects-governance-conflict-deser-577a` |
 | 65 | Aspects-gov-preview | #10394 | `cursor/test-aspects-governance-preview-deser-577a` |
 | 64 | Aspects-dryrun-response | #10368 | `cursor/test-aspects-dryrun-response-deser-577a` |
 | 63 | Aspects-schema-key-node | #10367 | `cursor/test-aspects-schema-key-node-deser-577a` |
