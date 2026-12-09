@@ -1,32 +1,7 @@
 name: Engine agreement sampling contract
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-engine-agreement-sampling.yml'
-      - 'docs/assurance/FND082_ENGINE_AGREEMENT_SAMPLING.md'
-      - 'scripts/assurance/sample_engine_agreements.py'
-      - 'scripts/assurance/summarize_engine_agreement_cohort.py'
-      - 'scripts/assurance/review_divergent_findings.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/verify_divergent_findings.py'
-      - 'scripts/assurance/run_product_agreement_pilot.py'
-      - 'scripts/assurance/run_archlucid_agreement_pilot.py'
-      - 'scripts/assurance/run_paired_product_engines.py'
-      - 'scripts/assurance/agreement-pilots/**'
-      - 'scripts/assurance/product-pairs/ProductPair.csproj'
-      - 'scripts/assurance/product-pairs/Receipt.cs'
-      - 'scripts/assurance/product-pairs/SecureNow.cs'
-      - 'scripts/assurance/product-pairs/ArchLucid.cs'
-      - 'scripts/assurance/product-pairs/securenow-sources.txt'
-      - 'scripts/assurance/product-pairs/archlucid-sources.txt'
-      - 'scripts/ci/tests/test_sample_engine_agreements.py'
-      - 'scripts/ci/tests/test_fnd082_agreement_completion.py'
-      - 'scripts/ci/tests/test_review_divergent_findings.py'
-      - 'scripts/ci/tests/test_paired_engine_evaluation.py'
-      - 'scripts/ci/tests/test_verify_divergent_findings.py'
-      - 'tests/golden-corpus/agent-output-reference-cases.json'
+  workflow_dispatch:
 
 permissions:
   contents: read

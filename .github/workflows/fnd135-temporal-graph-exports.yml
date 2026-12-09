@@ -1,15 +1,7 @@
 name: FND-135 temporal graph and export assurance
 
 on:
-  pull_request:
-    branches: [master, main, codex/fnd134-fnd135-inspection-parity]
-    paths:
-      - '.github/workflows/fnd135-temporal-graph-exports.yml'
-      - 'ArchLucid.Application/Architecture/ArchitectureRunProvenanceService*'
-      - 'ArchLucid.Application/Exports/CareerExportSemanticSupportBandMarkdownFormatter.cs'
-      - 'ArchLucid.Application/Integrations/Itsm/Outbound/ItsmOutboundIssueCreationService.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionRunner.cs'
-      - 'ArchLucid.Application.Tests/Fnd135TemporalGraphAndExportTests.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

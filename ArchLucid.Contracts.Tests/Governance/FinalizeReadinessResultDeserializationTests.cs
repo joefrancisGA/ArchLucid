@@ -32,4 +32,23 @@ public sealed class FinalizeReadinessResultDeserializationTests
         result.Blocks.Should().NotBeNull().And.BeEmpty();
         result.ScorecardBlockingReasons.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_omitted_blocks_and_scorecard_reasons_yields_empty_lists()
+    {
+        const string json = """
+            {
+              "runId": "run-42",
+              "readyToFinalize": true,
+              "finalizeQualityGateEnabled": false
+            }
+            """;
+
+        FinalizeReadinessResult result =
+            JsonSerializer.Deserialize<FinalizeReadinessResult>(json, ContractJson.Default)!;
+
+        result.Blocks.Should().NotBeNull().And.BeEmpty();
+        result.ScorecardBlockingReasons.Should().NotBeNull().And.BeEmpty();
+        result.ReadyToFinalize.Should().BeTrue();
+    }
 }

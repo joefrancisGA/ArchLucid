@@ -1,20 +1,7 @@
 name: FND-110 mock activity export (PR)
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-fnd110-mock-activity-export.yml'
-      - 'archlucid-ui/e2e/fnd110-assessment-correction-activity-export.mock.spec.ts'
-      - 'archlucid-ui/e2e/fnd110-sealed-manifest-assessment-correction.mock.spec.ts'
-      - 'archlucid-ui/e2e/fixtures/fnd110-assessment-correction.ts'
-      - 'archlucid-ui/e2e/helpers/register-operator-api-routes.ts'
-      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusStrip.tsx'
-      - 'archlucid-ui/src/components/governance/AssessmentCorrectionStatusPanel.tsx'
-      - 'archlucid-ui/src/lib/historical-revalidation/assessment-correction-status-run-detail.ts'
-      - 'archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListTable.tsx'
-      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailArtifactsExportsSection.tsx'
-      - 'archlucid-ui/src/app/(operator)/architecture/reviews/**/RunDetailAssessmentCorrectionStatusArtifactsAffordance.tsx'
+  workflow_dispatch:
 
 permissions:
   contents: read

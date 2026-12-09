@@ -63,5 +63,7 @@ describe("GovernanceEnvironmentsClient", () => {
       );
     });
     expect(screen.getByTestId("governance-environments-save-error")).toHaveTextContent("Catalog save blocked.");
+    expect(showSuccess).not.toHaveBeenCalled();
+    expect(replaceGovernanceEnvironmentCatalogMock).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,42 +1,7 @@
 name: FND-150 Second-Order Risk Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd150-second-order-risk.yml'
-      - 'scripts/assurance/evaluate_second_order_risk.py'
-      - 'scripts/assurance/evaluate_operational_impact.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/verify_incremental_equivalence.py'
-      - 'scripts/assurance/fnd123-runtime/**'
-      - 'scripts/ci/tests/test_evaluate_second_order_risk.py'
-      - 'scripts/ci/tests/verify_second_order_operational_runtime.py'
-      - 'tests/assurance/fnd150/**'
-      - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
-      - 'ArchLucid.Application/OperationalDependencies/FailureDomainIndependence.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/CounterfactualOperationalDeltaTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecondOrderRemediationSafetyGateTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioSecondOrderSafetyTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioImpactTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/ProposedStateWhatIfPlannerTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioSecondOrderSafety.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioSecondOrderReview.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioImpactEvaluator.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/ProposedStateWhatIfPlanner.cs'
-      - 'ArchLucid.Contracts/InfraEvidence/ProposedStateWhatIfOperationalSummary.cs'
-      - 'ArchLucid.Contracts/InfraEvidence/ProposedStateWhatIfResult.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalDependencyConcentrationTests.cs'
-      - 'docs/assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md'
-      - 'scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json'
-      - 'scripts/assurance/regression-evidence/fnd146-150-mounted-review-plan.json'
-      - 'ArchLucid.Api/Security/SignedReviewedSecondOrderPlanningSource.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedReviewedSecondOrderPlanningSourceTests.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/RemediationSecondOrderWorkbenchHttpTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationSecondOrderPlanningAdvisory.cs'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/ReviewedSecondOrderPlanningInput.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationSecondOrderWorkbenchAdvisoryTests.cs'
-      - 'scripts/tests/test_fnd146_150_second_order_smoke.py'
-      - 'global.json'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

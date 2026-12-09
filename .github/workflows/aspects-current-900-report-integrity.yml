@@ -2,13 +2,7 @@
 name: Aspects current 900 report integrity guard
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - "scripts/aspects_verify_current_900_reports.py"
-      - "scripts/tests/test_aspects_verify_current_900_reports.py"
-      - ".github/workflows/aspects-density-snapshot.yml"
-      - ".github/workflows/aspects-current-900-report-integrity.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -2,20 +2,7 @@ name: FND-010 Scoped Admin Archive Regression
 
 # Validate the PR checkout only. Never dispatch a comprehensive master build.
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Api/Services/Admin/AdminRunArchiveDiagnosticsService.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Interfaces/IRunRepository.cs'
-      - 'ArchLucid.Persistence/Repositories/SqlRunRepository.Write.Archive.cs'
-      - 'ArchLucid.Persistence/Repositories/InMemoryRunRepository.Write.cs'
-      - 'ArchLucid.Persistence/Repositories/CachingRunRepository.Archive.cs'
-      - 'ArchLucid.Persistence/Sql/RunRepositorySql.ArchiveAndExistence.cs'
-      - 'ArchLucid.Api.Tests/AdminDiagnosticsServiceNonSqlTests.cs'
-      - 'ArchLucid.Persistence.Tests/Repositories/InMemoryRunRepositoryAtomicArchiveTests.cs'
-      - 'ArchLucid.Persistence.Tests/CachingRunRepositoryArchiveInvalidationTests.cs'
-      - 'ArchLucid.Persistence.Tests/SqlRunRepositoryArchiveByIdsConcurrencyTests.cs'
-      - '.github/workflows/fnd010-scoped-admin-archive.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

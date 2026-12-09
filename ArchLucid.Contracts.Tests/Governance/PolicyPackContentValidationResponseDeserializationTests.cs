@@ -43,4 +43,52 @@ public sealed class PolicyPackContentValidationResponseDeserializationTests
 
         response.Summary.Should().NotBeNull();
     }
+
+    [Fact]
+    public void Deserialize_omitted_issues_yields_empty_list_not_null()
+    {
+        const string json = """
+            {
+              "valid": false,
+              "summary": {
+                "errorCount": 1,
+                "warningCount": 0
+              }
+            }
+            """;
+
+        PolicyPackContentValidationResponse response =
+            JsonSerializer.Deserialize<PolicyPackContentValidationResponse>(json, ContractJson.Default)!;
+
+        response.Issues.Should().NotBeNull().And.BeEmpty();
+        response.Valid.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Deserialize_populated_issue_preserves_kind_message_and_path()
+    {
+        const string json = """
+            {
+              "valid": false,
+              "summary": {
+                "errorCount": 1,
+                "warningCount": 0
+              },
+              "issues": [
+                {
+                  "kind": 1,
+                  "message": "Unknown compliance rule key",
+                  "path": "complianceRuleKeys[0]"
+                }
+              ]
+            }
+            """;
+
+        PolicyPackContentValidationResponse response =
+            JsonSerializer.Deserialize<PolicyPackContentValidationResponse>(json, ContractJson.Default)!;
+
+        var issue = response.Issues.Should().ContainSingle().Which;
+        issue.Message.Should().Contain("compliance rule");
+        issue.Path.Should().Be("complianceRuleKeys[0]");
+    }
 }

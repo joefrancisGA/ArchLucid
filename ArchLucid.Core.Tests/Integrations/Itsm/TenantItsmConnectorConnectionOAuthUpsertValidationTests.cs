@@ -53,4 +53,26 @@ public sealed class TenantItsmConnectorConnectionOAuthUpsertValidationTests
         command!.AuthMode.Should().Be(ItsmConnectorAuthMode.OAuth2RefreshToken);
         command.OAuthRefreshTokenKeyVaultSecretName.Should().Be("kv-jira-refresh");
     }
+
+    [Fact]
+    public void TryBuildUpsertCommand_OAuth2RefreshToken_fails_when_refresh_token_secret_missing()
+    {
+        bool ok = TenantItsmConnectorConnectionUpsertValidation.TryBuildUpsertCommand(
+            "https://tenant.atlassian.net",
+            "OAuth2RefreshToken",
+            authUserName: null,
+            credentialKeyVaultSecretName: null,
+            oauthClientIdKeyVaultSecretName: "kv-jira-client-id",
+            oauthClientSecretKeyVaultSecretName: "kv-jira-client-secret",
+            oauthRefreshTokenKeyVaultSecretName: null,
+            inboundWebhookKeyVaultSecretName: null,
+            isEnabled: true,
+            label: null,
+            out TenantItsmConnectorConnectionUpsertCommand? command,
+            out string? error);
+
+        ok.Should().BeFalse();
+        command.Should().BeNull();
+        error.Should().Contain("OAuthRefreshTokenKeyVaultSecretName");
+    }
 }

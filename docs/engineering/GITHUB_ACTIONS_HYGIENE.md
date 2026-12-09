@@ -6,7 +6,7 @@ Operational practices for keeping `.github/workflows/` maintainable on ArchLucid
 
 | Concern | Where it lives |
 | --- | --- |
-| PR + merge queue gates | `ci.yml`, path-scoped `pr-*` / `fnd-*` workflows |
+| PR + merge queue gates | `ci.yml` only. Other workflows are `workflow_dispatch`, `schedule`, or the trunk push corset |
 | Push corset | `ui-typecheck-on-push.yml` on `master` / `main` only |
 | Full regression matrix | `ci.yml` **`workflow_dispatch`** on `master`, `main`, or `RC<n>` |
 | OpenAPI snapshot regen | `openapi-snapshot-refresh.yml` dispatch on trunk or `RC*` |
@@ -21,7 +21,7 @@ Numbered **`RC*`** branches are not pull-request targets. Retired RC regression 
 
 | Script | Purpose |
 | --- | --- |
-| `check_workflow_pull_request_branches.py` | `pull_request` / `merge_group` must target `main`/`master`; no `architecture/`, `audit/`, `integration/`, or `RC<n>` branch names |
+| `check_workflow_pull_request_branches.py` | Only `ci.yml` may use `pull_request` / `merge_group`, and those branches must be `main`/`master` (no `architecture/`, `audit/`, `integration/`, or `RC<n>`). `push` is limited to `ui-typecheck-on-push.yml`, `publish-cli.yml`, `rc-release-gate.yml`, and `codeql.yml` |
 | `check_github_actions_run_block_scalars.py` | Multiline `run:` must use block scalars |
 | `check_live_api_private_beta_access_ci_wiring.py` | Private-beta job wired in `ci.yml` |
 

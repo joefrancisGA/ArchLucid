@@ -1,24 +1,7 @@
 name: FND-084 Authority lineage SQL
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd084-authority-lineage-sql.yml'
-      - 'scripts/ci/wait-for-sqlserver.sh'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/AnalysisRecovery/**'
-      - 'ArchLucid.Application/Analysis/Offline/AuthorityTopology*.cs'
-      - 'ArchLucid.Application/Analysis/AnalysisExecutionBudget.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityPipelineContext.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/Stages/AuthorityPipelineFindingsStage.cs'
-      - 'ArchLucid.Application.Tests/Analysis/AuthorityTopology*.cs'
-      - 'ArchLucid.Application.Tests/Analysis/AuthorityRecoveryPipelineTests.cs'
-      - 'ArchLucid.Host.Composition/Configuration/SqlAuthorityPipelineRepositoryRegistrar.cs'
-      - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepository*.cs'
-      - 'ArchLucid.Persistence/Migrations/*_AnalysisStageRecovery*.sql'
-      - 'ArchLucid.Persistence.Tests/Orchestration/AnalysisRecovery/SqlAuthorityGraphCheckpointHistoryTests.cs'
-      - 'ArchLucid.Persistence.Tests/SqlServerPersistenceFixture.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

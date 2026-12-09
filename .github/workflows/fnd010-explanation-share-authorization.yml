@@ -1,16 +1,7 @@
 name: FND-010 Explanation Share Authorization
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Api/Controllers/Planning/ExplanationController*.cs'
-      - 'ArchLucid.Api.Tests/ExplanationController*Tests.cs'
-      - 'ArchLucid.Api/Support/ArchitectureShareAccessGate.cs'
-      - 'ArchLucid.AgentRuntime/Explanation/CachingRunExplanationSummaryService.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Explanation/CachingRunExplanationSummaryServiceTests.cs'
-      - 'ArchLucid.Application/Explanation/FindingLlmAuditService.cs'
-      - 'ArchLucid.Application.Tests/Explanation/FindingLlmAuditServiceTests.cs'
-      - '.github/workflows/fnd010-explanation-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

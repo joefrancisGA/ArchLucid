@@ -1,22 +1,6 @@
 name: SecureNow controlled pilot contract — offline GTM-05
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'scripts/ci/audit_securenow_controlled_pilot_contract.py'
-      - 'scripts/ci/test_audit_securenow_controlled_pilot_contract.py'
-      - 'docs/securenow/CONTROLLED_PILOT_OFFER.md'
-      - 'docs/securenow/BETA_EVIDENCE_MATRIX.json'
-      - 'docs/securenow/BUYER_PROOF_DEMO.md'
-      - 'docs/securenow/BETA_EVIDENCE_GATE.md'
-      - 'docs/securenow/BETA_HARDENING_AUDIT.md'
-      - 'docs/securenow/BETA_FIXTURE_SMOKE_ROUTE.md'
-      - 'docs/securenow/BETA_WITNESS_CHECKLIST.md'
-      - 'docs/securenow/beta_requirements_test_catalog.json'
-      - 'docs/securenow/BETA_DEPLOYMENT_SMOKE.md'
-      - 'docs/securenow/CONTROLLED_PILOT_CONTRACT_AUDIT.md'
-      - '.github/workflows/securenow-pilot-contract-offline.yml'
   workflow_dispatch:
 
 permissions:

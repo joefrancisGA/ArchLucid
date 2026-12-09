@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Record Aspects backend systematic reviews from a JSON batch file."""
+"""Record Aspects backend systematic reviews from a JSON batch file.
+
+The default command is `aspects-backend`; use `--command` to override the lane
+(e.g., frontend) when needed.
+"""
 from __future__ import annotations
 
 import argparse
@@ -12,7 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "scripts"))
 
 from aspects_commands import record_lane_review  # noqa: E402
-from aspects_review_evidence import parse_spans, read_records, git_blob_text  # noqa: E402
+from aspects_review_evidence import git_blob_text, parse_spans, read_records, split_source_lines  # noqa: E402
 
 
 def covered_systematic_lines(ledger: list[dict], path: str, blob: str) -> set[int]:
@@ -85,10 +89,7 @@ def remaining_nonblank_span_strings(
     blob: str,
     ledger: list[dict],
 ) -> list[str]:
-    source = git_blob_text(repo, f"{baseline}:{path}").split("\n")
-
-    if source and not source[-1]:
-        source.pop()
+    source = split_source_lines(git_blob_text(repo, f"{baseline}:{path}"))
 
     covered = covered_systematic_lines(ledger, path, blob)
 
@@ -99,6 +100,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", required=True)
     parser.add_argument("--batch", type=Path, required=True)
+    parser.add_argument(
+        "--command",
+        default="aspects-backend",
+        choices=("aspects-backend", "aspects-front-end", "aspects-frontend"),
+    )
     args = parser.parse_args()
 
     batch = json.loads(args.batch.read_text(encoding="utf-8"))
@@ -131,7 +137,7 @@ def main() -> None:
 
         ok = record_lane_review(
             REPO,
-            "aspects-backend",
+            args.command,
             args.baseline,
             path,
             spans,
