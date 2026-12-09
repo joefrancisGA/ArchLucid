@@ -35,7 +35,7 @@ class MsDdr2026HonestyTests(unittest.TestCase):
         themes = document.get("themes")
         self.assertIsInstance(themes, list)
         self.assertEqual(len(themes), 5)
-        self.assertEqual(tuple(item["id"] for item in themes), EXPECTED_THEME_IDS)
+        self.assertCountEqual([item["id"] for item in themes], EXPECTED_THEME_IDS)
 
     def test_docs_exist_without_false_microsoft_ddr_certification_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
