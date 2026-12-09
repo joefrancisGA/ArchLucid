@@ -39,6 +39,10 @@
 - `SystemicRemediationSyntheticReceiptEvaluator` — C# test producer from harness **request** JSON only (parity with `test_evaluate_systemic_remediation.project_candidate`).
 - `scripts/assurance/fnd145-systemic-receipt/` stdin producer (`ArchLucidSystemicRemediationReceipt`) for offline `compare` wiring alongside Python producers.
 
+## Delivered in slice 8
+
+- `scripts/ci/tests/test_fnd145_product_receipt.py` — both product receipts via .NET CLI through harness `compare` (`fnd145-systemic-remediation.yml`).
+
 ## Next slices (ordered)
 
 1. Full SecureNow independent read-model receipt (not ArchLucid projection).

@@ -20,7 +20,10 @@
 - ~~End-to-end harness `compare` for four product/mode .NET receipts~~ — `test_fnd150_product_receipt.py` in CI.
 - Runtime second-order pipeline in production review flows.
 
+## Delivered in slice 4
+
+- `test_fnd150_product_receipt.py` also runs **`verify_second_order_operational_runtime.py`** after receipt `compare` (FND-123 native adapter parity).
+
 ## Next slices (ordered)
 
-1. Native FND-123 availability adapter parity rows exercised from receipt tests.
-2. Candidate receipt binding from FND-146–149 graph-backed outputs.
+1. Candidate receipt binding from FND-146–149 graph-backed outputs.

@@ -24,4 +24,3 @@
 ## Next slices (ordered)
 
 1. SecureNow snapshot path without sealed architecture run.
-2. Portfolio compare distinguishes hypothesis-only shared domains from blocking gaps.

@@ -180,9 +180,14 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 continue;
             }
 
-            if (string.Equals(advisory.Verdict, "shared", StringComparison.Ordinal))
+            string? sharedGap = SystemicRootCausePortfolioSecondOrderGapPolicy.TryFormatSharedFailureDomainGap(
+                advisory,
+                pair.PrimaryNodeId.Trim(),
+                pair.StandbyNodeId.Trim());
+
+            if (sharedGap is not null)
             {
-                gaps.Add($"shared_failure_domain:{pair.PrimaryNodeId.Trim()}+{pair.StandbyNodeId.Trim()}");
+                gaps.Add(sharedGap);
             }
         }
 
@@ -380,21 +385,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         VerifiedSharedModulePreference? preference,
         IReadOnlyList<string> secondOrderAdvisoryGaps)
     {
-        bool blocksRecommendation = secondOrderAdvisoryGaps.Any(static gap =>
-            gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
-            || gap.StartsWith("concentration_definite:", StringComparison.Ordinal));
-
+        bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
         List<string> advisoryGaps = [];
-
-        if (secondOrderAdvisoryGaps.Any(static gap => gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)))
-        {
-            advisoryGaps.Add("second_order_shared_failure_domain");
-        }
-
-        if (secondOrderAdvisoryGaps.Any(static gap => gap.StartsWith("concentration_definite:", StringComparison.Ordinal)))
-        {
-            advisoryGaps.Add("second_order_concentration_risk");
-        }
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(secondOrderAdvisoryGaps, advisoryGaps);
 
         return new SystemicRootCausePortfolioCompareResponse
         {

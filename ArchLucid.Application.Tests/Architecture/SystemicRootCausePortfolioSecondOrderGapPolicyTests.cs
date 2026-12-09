@@ -1,0 +1,53 @@
+using ArchLucid.Application.Architecture;
+using ArchLucid.Contracts.InfraEvidence;
+using FluentAssertions;
+
+namespace ArchLucid.Application.Tests.Architecture;
+
+public sealed class SystemicRootCausePortfolioSecondOrderGapPolicyTests
+{
+    [Fact]
+    public void BlocksRecommendation_ignores_hypothesis_only_shared_failure_domain_gaps()
+    {
+        IReadOnlyList<string> gaps =
+        [
+            "shared_failure_domain_hypothesis:primary+standby",
+            "concentration_completeness:partial_collection",
+        ];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(gaps).Should().BeFalse();
+    }
+
+    [Fact]
+    public void BlocksRecommendation_when_confirmed_shared_failure_domain_present()
+    {
+        IReadOnlyList<string> gaps = ["shared_failure_domain:primary+standby"];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(gaps).Should().BeTrue();
+    }
+
+    [Fact]
+    public void TryFormatSharedFailureDomainGap_uses_hypothesis_prefix_when_not_confirmed()
+    {
+        FailureDomainIndependenceAdvisoryResponse advisory = new()
+        {
+            Verdict = "shared",
+            SharedDependencies =
+            [
+                new FailureDomainSharedDependencyReceipt
+                {
+                    Kind = "dns",
+                    DependencyId = "resolver",
+                    ProvenanceBasis = "hypothesis",
+                },
+            ],
+        };
+
+        string? gap = SystemicRootCausePortfolioSecondOrderGapPolicy.TryFormatSharedFailureDomainGap(
+            advisory,
+            "primary",
+            "standby");
+
+        gap.Should().Be("shared_failure_domain_hypothesis:primary+standby");
+    }
+}

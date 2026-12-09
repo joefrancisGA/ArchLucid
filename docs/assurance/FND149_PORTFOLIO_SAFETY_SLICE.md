@@ -20,7 +20,10 @@
 
 - Compare **`concentrationContingencies`** (bounded explicit N-1/N-2 loss sets) merged with optional recorded-graph contingencies.
 
+## Delivered in slice 4
+
+- Confirmed shared-failure-domain gaps hard-block recommendations; **`shared_failure_domain_hypothesis:`** gaps surface advisory only (`second_order_shared_failure_domain_hypothesis`).
+
 ## Next slices (ordered)
 
 1. Human-approval requirement flags on layered options with material second-order risk.
-2. Hypothesis-only shared-failure-domain pairs withheld from hard blocks unless owner promotes.
