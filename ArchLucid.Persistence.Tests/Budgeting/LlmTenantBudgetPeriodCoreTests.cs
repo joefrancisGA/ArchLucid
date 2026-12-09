@@ -36,4 +36,14 @@ public sealed class LlmTenantBudgetPeriodCoreTests
         mismatch.Should().BeTrue();
         expectedKey.Should().Be("2026-03");
     }
+
+    [Fact]
+    public void ResolveMonthlyPeriodKeyMismatch_when_key_matches_expected_returns_no_mismatch()
+    {
+        (bool mismatch, string expectedKey) =
+            LlmTenantBudgetPeriodCore.ResolveMonthlyPeriodKeyMismatch("2026-03", 2026, 3);
+
+        mismatch.Should().BeFalse();
+        expectedKey.Should().Be("2026-03");
+    }
 }
