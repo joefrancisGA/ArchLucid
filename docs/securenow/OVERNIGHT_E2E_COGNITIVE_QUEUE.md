@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| 80 | Aspects-generate-policy-pack | `cursor/test-aspects-generate-policy-pack-deser-577a` | ContractJson `GeneratePolicyPackResponse` |
+| — | — | — | — |
 
 ## Completed (merged / trunk)
 
@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 80 | Aspects-generate-policy-pack | *(pending push)* | `cursor/test-aspects-generate-policy-pack-deser-577a` |
 | 65 | Aspects-gov-preview | #10394 | `cursor/test-aspects-governance-preview-deser-577a` |
 | 64 | Aspects-dryrun-response | #10368 | `cursor/test-aspects-dryrun-response-deser-577a` |
 | 63 | Aspects-schema-key-node | #10367 | `cursor/test-aspects-schema-key-node-deser-577a` |
