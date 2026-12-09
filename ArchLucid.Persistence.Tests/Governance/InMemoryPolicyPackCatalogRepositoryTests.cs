@@ -34,7 +34,7 @@ public sealed class InMemoryPolicyPackCatalogRepositoryTests
         demoted.Should().BeTrue();
 
         bool demotedAgain = await sut.TryDemoteAsync(promoted.PolicyPackCatalogEntryId, CancellationToken.None);
-        demotedAgain.Should().BeTrue();
+        demotedAgain.Should().BeTrue("in-memory demote is idempotent once the entry is already demoted");
 
         IReadOnlyList<PolicyPackCatalogListItem> after = await sut.ListPromotedAsync(CancellationToken.None);
         after.Should().BeEmpty();
