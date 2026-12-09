@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 75 | Aspects-lineage-rationale | *(pending push)* | `cursor/test-aspects-gov-lineage-rationale-deser-577a` |
+| 75 | Aspects-lineage-rationale | #10418 | `cursor/test-aspects-gov-lineage-rationale-deser-577a` |
 | 74 | Aspects-approval-gate | #10417 | `cursor/test-aspects-gov-approval-request-deser-577a` |
 | 73 | Aspects-drift-env-compare | #10416 | `cursor/test-aspects-gov-approval-drift-deser-577a` |
 | 72 | Aspects-gov-env-reviews | #10415 | `cursor/test-aspects-gov-env-reviews-deser-577a` |
