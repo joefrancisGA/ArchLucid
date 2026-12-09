@@ -10,7 +10,7 @@ public static class AzureInventoryFlattenedKeyManifestRegisteredReadEngineGuard
     {
         ArgumentNullException.ThrowIfNull(reads);
 
-        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        HashSet<string> seen = new(StringComparer.Ordinal);
         List<string> duplicates = [];
 
         foreach (AzureInventoryFlattenedKeyManifestRegisteredRead read in reads)
