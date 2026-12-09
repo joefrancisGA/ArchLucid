@@ -3,16 +3,17 @@ using ArchLucid.Core.InfraEvidence;
 namespace ArchLucid.Application.OperationalDependencies;
 
 /// <summary>Compares dependencies of two authorized service routes. Missing observations never establish redundancy.</summary>
-internal static class FailureDomainIndependence
+/// <summary>FND-146 evidence-bound failure-domain and shared trust dependency comparison.</summary>
+public static class FailureDomainIndependence
 {
-    internal enum Kind { Dns, Identity, Network, Region, ControlPlane, KeyManagement }
-    internal enum Verdict { Unknown, Shared, IndependentWithinCoverage }
-    internal sealed record Domain(Kind Kind, string Id);
-    internal sealed record Route(OperationalDependencyScope Scope, Guid SnapshotId, string RouteId,
+    public enum Kind { Dns, Identity, Network, Region, ControlPlane, KeyManagement }
+    public enum Verdict { Unknown, Shared, IndependentWithinCoverage }
+    public sealed record Domain(Kind Kind, string Id);
+    public sealed record Route(OperationalDependencyScope Scope, Guid SnapshotId, string RouteId,
         IReadOnlyList<Domain> Dependencies, IReadOnlyList<Kind> VerifiedClasses);
-    internal sealed record Result(Verdict State, IReadOnlyList<Domain> Shared, IReadOnlyList<Kind> MissingCoverage);
+    public sealed record Result(Verdict State, IReadOnlyList<Domain> Shared, IReadOnlyList<Kind> MissingCoverage);
 
-    internal static Result Compare(OperationalDependencyScope scope, Guid snapshotId, Route left, Route right,
+    public static Result Compare(OperationalDependencyScope scope, Guid snapshotId, Route left, Route right,
         IReadOnlyList<Kind> required)
     {
         if (!scope.IsComplete || snapshotId == Guid.Empty || required.Count is < 1 or > 6
@@ -35,7 +36,7 @@ internal static class FailureDomainIndependence
     }
 
     /// <summary>The mounted graph can identify recorded shared domains, but edge absence never proves independence.</summary>
-    internal static Result InspectRecordedGraph(OperationalDependencyGraph graph, string primaryNode, string standbyNode)
+    public static Result InspectRecordedGraph(OperationalDependencyGraph graph, string primaryNode, string standbyNode)
     {
         ArgumentNullException.ThrowIfNull(graph);
         Kind[] required = [Kind.Dns, Kind.Identity];
