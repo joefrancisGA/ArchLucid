@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "docs" / "architecture" / "data" / "replaceable-unit-registry.v1.json"
 CLOSEOUT = ROOT / "docs" / "assurance" / "FND195_ENGINEERING_CLOSEOUT.md"
 ACTIVE = ROOT / "docs" / "ACTIVE_TECHNICAL_BACKLOG.md"
-_ROW = re.compile(r"^\| (FND-\d+) \|", re.MULTILINE)
+_ROW = re.compile(r"^\s*\|{1,2}\s*(FND-\d+)\s*\|", re.MULTILINE)
 
 
 class Fnd195EngineeringCloseoutSmokeTests(unittest.TestCase):
