@@ -98,6 +98,20 @@ Pinned IDs for procurement and pack authors: [`mitre-attack-v20-ai-technique-pin
 
 **Findings still need a cited path:** operational findings cite `PathId`; ATT&CK names belong in explainable narrative, not in composite sort scores or LLM-invented hop rows.
 
+### CISA agentic offensive frameworks alert (November 2026)
+
+Rank **#19** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. CISA alerts that **agentic offensive frameworks** are in operational use. **`SA09-rank-v1` does not detect those frameworks**, block autonomous intrusion, or ingest offensive-tool IOCs.
+
+| Alert theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Frameworks in operational use | — | **Unmapped** — procurement context only |
+| Exposure and privilege on targets | **Technical exposure**, **privilege depth**, **capability-to-flow** | May-reach on captured snapshot — not live attacker tooling |
+| No runtime framework detection | — | **Unmapped** — customer SOC/EDR scope |
+| Cited path before findings | Inspect + rank explain cited `PathId` | Alert mention alone does not mint a finding |
+| Machine-speed triage | Same composite sort as other paths | **Not** a CISA alert engine or new scanner |
+
+Pin and crosswalk: [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md) · [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md).
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)
