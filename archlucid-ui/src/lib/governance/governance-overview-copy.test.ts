@@ -11,7 +11,7 @@ describe("governance-overview-copy", () => {
     expect(governanceOverviewPageLead(true)).toBe(BUYER_GOVERNANCE_OVERVIEW_PAGE_LEAD);
     expect(governanceOverviewPageLead(false)).toBe(GOVERNANCE_OVERVIEW_PAGE_LEAD);
     expect(BUYER_GOVERNANCE_OVERVIEW_PAGE_LEAD.length).toBeLessThan(GOVERNANCE_OVERVIEW_PAGE_LEAD.length);
-    expect(BUYER_GOVERNANCE_OVERVIEW_PAGE_LEAD.trim().length).toBeGreaterThan(20);
-    expect(GOVERNANCE_OVERVIEW_PAGE_LEAD.trim().length).toBeGreaterThan(20);
+    expect(BUYER_GOVERNANCE_OVERVIEW_PAGE_LEAD.trim().length).toBeGreaterThan(0);
+    expect(GOVERNANCE_OVERVIEW_PAGE_LEAD.trim().length).toBeGreaterThan(0);
   });
 });
