@@ -33,6 +33,14 @@ public sealed class TenantErasureEligibilityTests
         TenantErasureEligibility.IsTenantLoginBlocked(tenant, now).Should().BeFalse();
     }
 
+    [Fact]
+    public void IsTenantLoginBlocked_false_for_active_tenant_without_offboard_or_erasure()
+    {
+        DateTimeOffset now = new(2026, 5, 26, 12, 0, 0, TimeSpan.Zero);
+
+        TenantErasureEligibility.IsTenantLoginBlocked(CreateTenant(), now).Should().BeFalse();
+    }
+
     private static TenantRecord CreateTenant(
         DateTimeOffset? offboardedUtc = null,
         DateTimeOffset? tenantErasureRequestedUtc = null)
