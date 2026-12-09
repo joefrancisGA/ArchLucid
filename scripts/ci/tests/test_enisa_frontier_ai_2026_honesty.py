@@ -25,11 +25,11 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.m
 CROSSWALK = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
 _FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
 FALSE_ENISA_CLAIM_RE = re.compile(
     rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_SEPARATOR}"
-    r"(?:aligned|certified|certification|compliant|approved|endorsed|validated)\b",
+    r"(?:aligned|alignment|certified|certification|compliant|approved|endorsed|validated)\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -51,7 +51,13 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
     def test_false_enisa_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "This is not an ENISA conformity assessment.",
+                "This is not ENISA certified for your tenant.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim **ENISA alignment** in procurement copy.",
                 FALSE_ENISA_CLAIM_RE,
             )
         )
@@ -71,6 +77,12 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
     def test_false_enisa_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match("ENISA certified frontier program", FALSE_ENISA_CLAIM_RE)
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ENISA alignment with national SOC guidance", FALSE_ENISA_CLAIM_RE)
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ENISA: compliant with buyer questionnaire", FALSE_ENISA_CLAIM_RE)
         )
 
     def test_theme_pin_lists_five_frontier_ai_themes(self) -> None:
