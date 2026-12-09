@@ -66,4 +66,35 @@ public sealed class DurableRemediationVerificationServiceTests
         response.Instances.Should().Contain(row =>
             row.InstanceId == instanceB && row.MilestoneStatus == DurableRemediationMilestoneStatus.SourceCorrected);
     }
+
+    [Fact]
+    public void Evaluate_rejects_deployment_with_mismatched_source_revision()
+    {
+        Guid instanceId = Guid.NewGuid();
+        Guid resourceId = Guid.NewGuid();
+        Guid deploymentId = Guid.NewGuid();
+
+        DurableRemediationVerificationRequest request = new()
+        {
+            SourceRevision = "corrected",
+            SourceEvidenceId = Guid.NewGuid(),
+            Targets = [new() { InstanceId = instanceId, ResourceId = resourceId }],
+            Deployments =
+            [
+                new()
+                {
+                    InstanceId = instanceId,
+                    ResourceId = resourceId,
+                    SourceRevision = "stale",
+                    DeploymentId = deploymentId,
+                    DeployedUtc = Now.AddMinutes(-3),
+                },
+            ],
+        };
+
+        DurableRemediationVerificationService service = new();
+        DurableRemediationVerificationResponse response = service.Evaluate(Scope, request, Now);
+
+        Assert.Equal(DurableRemediationMilestoneStatus.SourceCorrected, Assert.Single(response.Instances).MilestoneStatus);
+    }
 }

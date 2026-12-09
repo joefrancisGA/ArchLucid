@@ -12,7 +12,34 @@
 - Full `evaluate_systemic_remediation.py` compare against synthetic worlds without additional integration work.
 - SecureNow product receipt generation from this endpoint.
 
+## Delivered in slice 2
+
+- Harness-shaped `worlds[]` payload (`architecture-run` world, `selected` / `coveredInstances` / `benefit` plan).
+- `selected` prefers resolved portfolio action ids when pattern matches exist.
+
+## Delivered in slice 3
+
+- Synthetic baseline + optional `plan-approved` checkpoint (`SystemicRemediationAssuranceCheckpointBuilder`).
+
+## Delivered in slice 4
+
+- `at=2` runtime projection checkpoint from linked remediation instance `durableMilestone` data (`SystemicRemediationAssuranceReceiptQueryService`).
+- `?product=SecureNow` receipt projection stub (explicit gap).
+
+## Delivered in slice 5
+
+- `SystemicRemediationAssuranceHarnessShapeValidator` + `GET …?harnessShapeValidation=true` wrapper response.
+
+## Delivered in slice 6
+
+- `GET …/systemic-remediation-assurance-receipt/harness-wire?suiteSha256=&releaseSha=` exports FND-145 compare input JSON (architecture-run scope; compare vs synthetic worlds expected to block).
+
+## Delivered in slice 7
+
+- `SystemicRemediationSyntheticReceiptEvaluator` — C# test producer from harness **request** JSON only (parity with `test_evaluate_systemic_remediation.project_candidate`).
+- `scripts/assurance/fnd145-systemic-receipt/` stdin producer (`ArchLucidSystemicRemediationReceipt`) for offline `compare` wiring alongside Python producers.
+
 ## Next slices (ordered)
 
-1. Align receipt shape with harness `compare` after checkpoint projection lands (FND-144).
-2. SecureNow symmetric receipt producer.
+1. Full SecureNow independent read-model receipt (not ArchLucid projection).
+2. End-to-end `evaluate_systemic_remediation.py compare` against both .NET and Python receipts on every synthetic world (full digest parity, not spot checks).

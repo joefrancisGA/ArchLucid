@@ -4,6 +4,7 @@ using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Application.InfraEvidence.Mermaid;
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.InfraEvidence;
@@ -62,6 +63,108 @@ public sealed class OperationalDependencyCoverageController(
 
             OperationalDependencyGraph? graph = await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
             return await PresentAsync(graph, serviceId, environment, fromUtc, toUtc, dependencyClasses, disablePublicAccessOn, cancellationToken);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-148: bounded N-1/N-2 contingency preview over an explicit caller-supplied scenario.</summary>
+    [HttpPost("runs/{runId:guid}/operational-dependency-concentration/preview")]
+    [ProducesResponseType(typeof(OperationalDependencyConcentrationPreviewResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PreviewOperationalDependencyConcentrationForRun(
+        Guid runId,
+        [FromBody] OperationalDependencyConcentrationPreviewRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+            OperationalDependencyConcentrationPreviewResponse? response =
+                OperationalDependencyConcentrationAdvisoryService.TryPreview(
+                    projectScope,
+                    anchor.Value.GraphSnapshotId,
+                    request);
+
+            return response is null
+                ? this.BadRequestProblem("Concentration preview request is invalid or out of bounds.", ProblemTypes.ValidationFailed)
+                : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-146: compare recorded DNS/identity failure domains for two dependency-graph nodes on a sealed run.</summary>
+    [HttpGet("runs/{runId:guid}/failure-domain-independence")]
+    [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetFailureDomainIndependenceForRun(
+        Guid runId,
+        [FromQuery] string primaryNodeId,
+        [FromQuery] string standbyNodeId,
+        [FromQuery] string? requiredClasses,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        {
+            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            IReadOnlyList<string> required =
+                FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);
+
+            FailureDomainIndependenceAdvisoryResponse? response =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
+                    graph,
+                    primaryNodeId.Trim(),
+                    standbyNodeId.Trim(),
+                    required);
+
+            return response is null ? Unavailable() : Ok(response);
         }
         catch (ConflictException ex)
         {

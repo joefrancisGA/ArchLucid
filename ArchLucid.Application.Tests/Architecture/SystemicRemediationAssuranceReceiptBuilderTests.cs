@@ -38,6 +38,9 @@ public sealed class SystemicRemediationAssuranceReceiptBuilderTests
         receipt.AuthorizesExecution.Should().BeFalse();
         receipt.AttributionByInstanceKey.Should().ContainKey("tf-node-a");
         receipt.Plan!.Benefit.Should().Be(10);
-        receipt.EvidenceGaps.Should().Contain("durable_checkpoints_not_projected");
+        receipt.EvidenceGaps.Should().Contain("durable_timeline_partial");
+        receipt.Worlds[0].Checkpoints.Should().NotBeEmpty();
+        receipt.Worlds.Should().ContainSingle(world => world.WorldId == "architecture-run");
+        receipt.Worlds[0].Plan!.Benefit.Should().Be(10);
     }
 }

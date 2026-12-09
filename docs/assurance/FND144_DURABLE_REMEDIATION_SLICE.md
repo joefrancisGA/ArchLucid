@@ -18,7 +18,29 @@
 
 - `durableMilestoneAdvisory` on remediation instance detail (`RemediationInstanceDurableMilestoneReader` over verification JSON + deployment proof readback).
 
+## Delivered in slice 3
+
+- Verify flow enriches `verificationResultJson` with `durableMilestone` evaluation (`RemediationInstanceVerifyDurableMilestoneEnricher`).
+- Instance detail reader prefers persisted milestone block when present.
+
+## Delivered in slice 4
+
+- `terraformDeploymentTraceAdvisory` on remediation instance detail via `RemediationInstanceTerraformDeploymentTraceReader` + internal `TerraformDeploymentPropertyTrace`.
+
+## Delivered in slice 5
+
+- Multi-instance timeline advisory gaps on evaluate API (`recurrence_superseding_deployment`, ambiguous deployment/observation).
+- `inventoryObservedAllowBlobPublicAccess` on Terraform trace advisory from verification snapshot `resources.json`.
+
+## Delivered in slice 6
+
+- Verify JSON `durableMilestone.timelineAdvisoryGaps` + evaluation instance rows; detail reader restores gaps.
+
+## Delivered in slice 7
+
+- Verify enricher evaluates **correlated finding instances** (targets + peer deployments) in one `durableMilestone` evaluation.
+
 ## Next slices (ordered)
 
-1. Bind milestones to remediation instance verify flow and Terraform deployment trace (`TerraformDeploymentPropertyTrace`).
-2. Recurrence-prevention and stale-generation rejection in stored instance timelines.
+1. Peer-instance runtime observations on verify (not only verifying instance observation).
+2. Broader inventory security properties beyond `allowBlobPublicAccess`.

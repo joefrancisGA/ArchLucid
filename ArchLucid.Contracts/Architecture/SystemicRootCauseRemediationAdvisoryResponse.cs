@@ -44,4 +44,25 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         get;
         set;
     }
+
+    private List<SystemicRootCausePortfolioOptionActionBinding> suggestedPortfolioCompareBindings = [];
+
+    public List<SystemicRootCausePortfolioOptionActionBinding> SuggestedPortfolioCompareBindings
+    {
+        get => suggestedPortfolioCompareBindings;
+        set => suggestedPortfolioCompareBindings = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    public SystemicRemediationReviewedCaptureAttachment? ReviewedCaptureAttachment
+    {
+        get;
+        set;
+    }
+
+  /// <summary>True when <see cref="ReviewedCaptureAttachment" /> came from a validated administrator spool sidecar.</summary>
+    public bool ReviewedCaptureAttachmentFromSpool
+    {
+        get;
+        set;
+    }
 }

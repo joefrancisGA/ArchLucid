@@ -26,7 +26,27 @@
 - `POST …/systemic-root-cause-remediation-advisory/portfolio-compare` — prerequisite receipt + reviewed graph binding compare with `VerifiedSharedModulePreference` from confirmed shared-module advisory recommendation.
 - `SystemicRootCauseRemediationPortfolioCompareService`.
 
+## Delivered in slice 4
+
+- `SystemicRootCausePortfolioActionIdResolver` — stable portfolio graph action ids from active pattern matches.
+- `resolvedPortfolioActionIds` on action drafts; `suggestedPortfolioCompareBindings` on advisory response.
+
+## Delivered in slice 5
+
+- `SystemicRemediationReviewedCaptureAttachment` + digest on advisory / `portfolioProposalBinding` for custodian merge into signed reviewed capture.
+
+## Delivered in slice 6
+
+- `POST …/systemic-remediation-reviewed-capture-attachment/validate` and portfolio-compare attachment gate (`SystemicRemediationReviewedCaptureAttachmentValidator`).
+
+## Delivered in slice 7
+
+- Read validated `.systemic-remediation-capture.json` spool sidecar (`SignedSystemicRemediationReviewedCaptureSource`); advisory sets `reviewedCaptureAttachmentFromSpool`.
+
+## Delivered in slice 8
+
+- Custodian runbook: [SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md](../engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md).
+
 ## Next slices (ordered)
 
-1. Signed reviewed capture attachment for custodian submission.
-2. Automated action-id resolution from `portfolioProposalBinding` drafts.
+1. Automation to mint spool envelope from validated attachment (still administrator-signed).

@@ -1,3 +1,5 @@
+using System.Text.Json.Nodes;
+
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 
@@ -44,11 +46,14 @@ public sealed partial class RunQueryController
     /// <summary>FND-145 product receipt projection from FND-141–143 read models (checkpoints incomplete).</summary>
     [HttpGet("reviews/{runId}/systemic-remediation-assurance-receipt")]
     [ProducesResponseType(typeof(SystemicRemediationAssuranceReceiptResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SystemicRemediationAssuranceReceiptWithHarnessShapeValidationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetSystemicRemediationAssuranceReceipt(
         [FromRoute] string runId,
-        CancellationToken cancellationToken)
+        [FromQuery] string product = "ArchLucid",
+        [FromQuery] bool harnessShapeValidation = false,
+        CancellationToken cancellationToken = default)
     {
         try
         {
@@ -59,32 +64,102 @@ public sealed partial class RunQueryController
                 return sealedGuardResult;
             }
 
-            SystemicRootCauseCandidateResponse? candidates =
-                await systemicRootCauseCandidateQueryService.TryGetByRunIdAsync(runId, cancellationToken)
+            SystemicRemediationAssuranceReceiptResponse? receipt =
+                await systemicRemediationAssuranceReceiptQueryService
+                    .TryBuildAsync(runId, product, cancellationToken)
                     .ConfigureAwait(false);
 
-            if (candidates is null || candidates.Candidates.Count == 0)
+            if (receipt is null)
             {
                 return NotFound();
             }
 
-            SystemicRootCauseRemediationAdvisoryResponse? advisory =
-                await systemicRootCauseRemediationAdvisoryService.TryGetByRunIdAsync(runId, cancellationToken)
-                    .ConfigureAwait(false);
-
-            if (advisory is null)
+            if (!harnessShapeValidation)
             {
-                return NotFound();
+                return Ok(receipt);
             }
 
-            SystemicRemediationAssuranceReceiptResponse receipt =
-                SystemicRemediationAssuranceReceiptBuilder.Build(runId, candidates, advisory);
-
-            return Ok(receipt);
+            return Ok(new SystemicRemediationAssuranceReceiptWithHarnessShapeValidationResponse
+            {
+                Receipt = receipt,
+                HarnessShapeValidation = SystemicRemediationAssuranceHarnessShapeValidator.Validate(receipt),
+            });
         }
         catch (ConflictException ex)
         {
             return MapProductRunQuerySealedManifestConflict(ex);
         }
+    }
+
+    /// <summary>FND-145: export harness-wire receipt JSON for offline <c>evaluate_systemic_remediation.py compare</c>.</summary>
+    [HttpGet("reviews/{runId}/systemic-remediation-assurance-receipt/harness-wire")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetSystemicRemediationAssuranceReceiptHarnessWire(
+        [FromRoute] string runId,
+        [FromQuery] string suiteSha256,
+        [FromQuery] string releaseSha,
+        [FromQuery] string product = "ArchLucid",
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(suiteSha256) || string.IsNullOrWhiteSpace(releaseSha))
+        {
+            return BadRequest(new { error = "suiteSha256 and releaseSha query parameters are required." });
+        }
+
+        SystemicRemediationAssuranceReceiptResponse? receipt =
+            await systemicRemediationAssuranceReceiptQueryService
+                .TryBuildAsync(runId, product, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (receipt is null)
+        {
+            return NotFound();
+        }
+
+        try
+        {
+            JsonObject wire = SystemicRemediationAssuranceReceiptHarnessWireMapper.ToWireObject(receipt, suiteSha256, releaseSha);
+            return Content(wire.ToJsonString(), "application/json");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+    }
+
+    /// <summary>FND-143: validate systemic attachment digest against current advisory (no spool write).</summary>
+    [HttpPost("reviews/{runId}/systemic-remediation-reviewed-capture-attachment/validate")]
+    [ProducesResponseType(typeof(SystemicRemediationReviewedCaptureAttachmentValidationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> ValidateSystemicRemediationReviewedCaptureAttachment(
+        [FromRoute] string runId,
+        [FromBody] SystemicRemediationReviewedCaptureAttachment attachment,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(attachment);
+
+        SystemicRootCauseRemediationAdvisoryResponse? advisory =
+            await systemicRootCauseRemediationAdvisoryService.TryGetByRunIdAsync(runId, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (advisory is null)
+        {
+            return NotFound();
+        }
+
+        bool valid = SystemicRemediationReviewedCaptureAttachmentValidator.TryValidate(
+            runId,
+            attachment,
+            advisory,
+            out string? failure);
+
+        return Ok(new SystemicRemediationReviewedCaptureAttachmentValidationResponse
+        {
+            IsValid = valid,
+            FailureReasons = valid || failure is null ? [] : [failure],
+            AuthorizesExecution = false,
+        });
     }
 }

@@ -56,4 +56,13 @@ public sealed class SystemicRootCausePortfolioActionDraft
         get => bindingGaps;
         set => bindingGaps = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<string> resolvedPortfolioActionIds = [];
+
+    /// <summary>Stable graph action ids when pattern matches resolve (FND-143 slice 4).</summary>
+    public List<string> ResolvedPortfolioActionIds
+    {
+        get => resolvedPortfolioActionIds;
+        set => resolvedPortfolioActionIds = ContractCollectionDefaults.Coalesce(value);
+    }
 }

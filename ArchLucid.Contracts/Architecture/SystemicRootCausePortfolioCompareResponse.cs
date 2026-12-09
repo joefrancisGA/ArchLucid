@@ -32,7 +32,22 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         set => advisoryGaps = ContractCollectionDefaults.Coalesce(value);
     }
 
+    private List<string> secondOrderAdvisoryGaps = [];
+
+    public List<string> SecondOrderAdvisoryGaps
+    {
+        get => secondOrderAdvisoryGaps;
+        set => secondOrderAdvisoryGaps = ContractCollectionDefaults.Coalesce(value);
+    }
+
     public bool AuthorizesExecution
+    {
+        get;
+        set;
+    }
+
+    /// <summary>True when material second-order shared-failure-domain gaps block recommending a ready option.</summary>
+    public bool SecondOrderBlocksRecommendation
     {
         get;
         set;

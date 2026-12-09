@@ -24,7 +24,16 @@ public static class RemediationInstanceDurableMilestoneReader
             return null;
         }
 
-        bool verificationPassed = TryReadVerificationPassed(instance.VerificationResultJson, instance.VerificationSnapshotId);
+        DurableRemediationInstanceMilestone? persisted = TryReadPersistedMilestone(instance);
+
+        if (persisted is not null)
+        {
+            return persisted;
+        }
+
+        bool verificationPassed = RemediationInstanceVerificationJson.TryReadVerificationPassed(
+            instance.VerificationResultJson,
+            instance.VerificationSnapshotId ?? Guid.Empty);
         bool hasExecution = instance.ExecutionSnapshotId is Guid executionId && executionId != Guid.Empty;
         bool hasVerificationSnapshot = instance.VerificationSnapshotId is Guid verifyId && verifyId != Guid.Empty;
 
@@ -51,40 +60,87 @@ public static class RemediationInstanceDurableMilestoneReader
         };
     }
 
-    private static bool TryReadVerificationPassed(string? payload, Guid? expectedSnapshotId)
+    private static DurableRemediationInstanceMilestone? TryReadPersistedMilestone(RemediationInstanceRecord instance)
     {
-        if (payload is not { Length: > 0 and <= 16384 }
-            || expectedSnapshotId is not Guid snapshotId
-            || snapshotId == Guid.Empty)
+        if (instance.VerificationResultJson is not { Length: > 0 and <= 65536 })
         {
-            return false;
+            return null;
         }
 
         try
         {
-            using JsonDocument json = JsonDocument.Parse(payload);
+            using JsonDocument json = JsonDocument.Parse(instance.VerificationResultJson);
             JsonElement root = json.RootElement;
 
-            if (root.ValueKind != JsonValueKind.Object
-                || !root.TryGetProperty("passed", out JsonElement passed)
-                || passed.ValueKind != JsonValueKind.True)
+            if (!root.TryGetProperty("durableMilestone", out JsonElement durable)
+                || !durable.TryGetProperty("evaluation", out JsonElement evaluation)
+                || !evaluation.TryGetProperty("instances", out JsonElement instances)
+                || instances.ValueKind != JsonValueKind.Array)
             {
-                return false;
+                return null;
             }
 
-            if (!root.TryGetProperty("verificationSnapshotId", out JsonElement pin)
-                || pin.ValueKind != JsonValueKind.String
-                || !pin.TryGetGuid(out Guid id)
-                || id != snapshotId)
+            foreach (JsonElement row in instances.EnumerateArray())
             {
-                return false;
-            }
+                if (!row.TryGetProperty("instanceId", out JsonElement instanceIdElement)
+                    || !instanceIdElement.TryGetGuid(out Guid instanceId)
+                    || instanceId != instance.InstanceId)
+                {
+                    continue;
+                }
 
-            return true;
+                Guid resourceId = instance.CloudResourceId ?? Guid.Empty;
+                string milestone = DurableRemediationMilestoneStatus.Unknown;
+
+                if (row.TryGetProperty("milestoneStatus", out JsonElement statusElement)
+                    && statusElement.ValueKind == JsonValueKind.String)
+                {
+                    milestone = statusElement.GetString() ?? milestone;
+                }
+
+                List<string> timelineGaps = TryReadTimelineGaps(durable, row);
+
+                return new DurableRemediationInstanceMilestone
+                {
+                    InstanceId = instanceId,
+                    ResourceId = resourceId,
+                    MilestoneStatus = milestone,
+                    TimelineAdvisoryGaps = timelineGaps,
+                };
+            }
         }
         catch (JsonException)
         {
-            return false;
+            return null;
         }
+
+        return null;
     }
+
+    private static List<string> TryReadTimelineGaps(JsonElement durable, JsonElement instanceRow)
+    {
+        if (durable.TryGetProperty("timelineAdvisoryGaps", out JsonElement durableGaps)
+            && durableGaps.ValueKind == JsonValueKind.Array)
+        {
+            return ReadStringArray(durableGaps);
+        }
+
+        if (instanceRow.TryGetProperty("timelineAdvisoryGaps", out JsonElement rowGaps)
+            && rowGaps.ValueKind == JsonValueKind.Array)
+        {
+            return ReadStringArray(rowGaps);
+        }
+
+        return [];
+    }
+
+    private static List<string> ReadStringArray(JsonElement array) =>
+        array.EnumerateArray()
+            .Where(element => element.ValueKind == JsonValueKind.String)
+            .Select(element => element.GetString())
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Select(static value => value!)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
 }

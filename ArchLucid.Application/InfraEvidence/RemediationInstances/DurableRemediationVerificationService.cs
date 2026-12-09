@@ -81,6 +81,7 @@ public sealed class DurableRemediationVerificationService : IDurableRemediationV
             InstanceId = progress.Target.InstanceId,
             ResourceId = progress.Target.ResourceId,
             MilestoneStatus = MapStatus(progress.Stage),
+            TimelineAdvisoryGaps = progress.TimelineAdvisoryGaps.ToList(),
         };
 
     private static string MapStatus(DurableRemediationCoverage.Status status) =>
