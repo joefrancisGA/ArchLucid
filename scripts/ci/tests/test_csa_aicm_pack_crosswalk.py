@@ -19,8 +19,11 @@ AI_GOV_RULES = REPO_ROOT / "docs/samples/policy-packs/ai-governance-responsible-
 SLUG_IN_BACKTICKS_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
 SHIPPED_STATUS_RE = re.compile(r"\bshipped\b", re.IGNORECASE)
 
+# Include common Unicode dash characters (en/em/minus) so typographic separators are caught.
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
 FALSE_CLAIM_RE = re.compile(
-    r"\b(?:CSA\s+)?(?:AICM|STAR)[\s-]+(?:aligned|certified|certification)\b",
+    rf"\b(?:CSA\s+)?(?:AICM|STAR){_FALSE_CLAIM_SEPARATOR}"
+    r"(?:aligned|certified|certification)\b",
     re.IGNORECASE,
 )
 
@@ -34,8 +37,13 @@ def _table_columns(line: str) -> list[str]:
     return [cell.strip() for cell in stripped.strip("|").split("|")]
 
 
-def _rollup_slug_and_status_column_indices(rollup_text: str) -> tuple[int, int]:
-    for line in rollup_text.splitlines():
+def _primary_pack_rollup_table_lines(rollup_text: str) -> list[str]:
+    lines = rollup_text.splitlines()
+    header_index: int | None = None
+    slug_index = -1
+    status_index = -1
+
+    for index, line in enumerate(lines):
         columns = _table_columns(line)
 
         if len(columns) < 3:
@@ -44,22 +52,40 @@ def _rollup_slug_and_status_column_indices(rollup_text: str) -> tuple[int, int]:
         lowered = [cell.lower() for cell in columns]
 
         if "bundled slug" in lowered and "status" in lowered:
+            header_index = index
             slug_index = lowered.index("bundled slug")
             status_index = lowered.index("status")
+            break
 
-            return slug_index, status_index
+    if header_index is None:
+        raise AssertionError("rollup table must contain Bundled slug and Status header columns")
 
-    raise AssertionError("rollup table must contain Bundled slug and Status header columns")
+    table_lines: list[str] = []
+    for line in lines[header_index + 1 :]:
+        stripped = line.strip()
+
+        if not stripped:
+            break
+
+        if not stripped.startswith("|"):
+            break
+
+        table_lines.append(line)
+
+    return table_lines, slug_index, status_index
 
 
 def shipped_slugs_from_rollup(rollup_text: str) -> set[str]:
-    slug_index, status_index = _rollup_slug_and_status_column_indices(rollup_text)
+    table_lines, slug_index, status_index = _primary_pack_rollup_table_lines(rollup_text)
     slugs: set[str] = set()
 
-    for line in rollup_text.splitlines():
+    for line in table_lines:
         columns = _table_columns(line)
 
         if len(columns) <= max(slug_index, status_index):
+            continue
+
+        if all(cell.replace("-", "").strip() == "" for cell in columns):
             continue
 
         status_cell = columns[status_index]
