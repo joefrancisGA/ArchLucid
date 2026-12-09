@@ -123,7 +123,10 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return Map(comparison, preference, secondOrderGaps);
+        Dictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId = advisory.LayerOptions
+            .ToDictionary(static row => row.OptionId, static row => row, StringComparer.Ordinal);
+
+        return Map(comparison, preference, secondOrderGaps, layerByOptionId);
     }
 
     private async Task<List<string>> EvaluateSecondOrderGapsAsync(
@@ -298,7 +301,8 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     private static SystemicRootCausePortfolioCompareResponse Map(
         PortfolioOptionsComparison comparison,
         VerifiedSharedModulePreference? preference,
-        IReadOnlyList<string> secondOrderAdvisoryGaps)
+        IReadOnlyList<string> secondOrderAdvisoryGaps,
+        IReadOnlyDictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId)
     {
         bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
         List<string> advisoryGaps = [];
@@ -306,7 +310,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         return new SystemicRootCausePortfolioCompareResponse
         {
-            Options = comparison.Options.Select(MapOption).ToList(),
+            Options = comparison.Options
+                .Select(row => SystemicRootCausePortfolioCompareOptionMapper.Map(row, layerByOptionId, secondOrderAdvisoryGaps))
+                .ToList(),
             BestReadyOptionId = blocksRecommendation ? null : comparison.BestReadyOption?.OptionId,
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
@@ -315,35 +321,6 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             AuthorizesExecution = false,
         };
     }
-
-    private static SystemicRootCausePortfolioOptionAssessment MapOption(PortfolioOptionAssessment row) =>
-        new()
-        {
-            OptionId = row.OptionId,
-            Layer = MapLayerOut(row.Layer),
-            Status = MapStatus(row.Status),
-            ModeledCoveragePoints = row.Plan?.ModeledCoveragePoints,
-            Prerequisites = row.Prerequisites.Select(MapPrerequisite).ToList(),
-            Issues = row.Issues.Select(static issue => issue.Reason).Order(StringComparer.Ordinal).ToList(),
-        };
-
-    private static SystemicRootCausePortfolioPrerequisiteAssessment MapPrerequisite(
-        PortfolioPrerequisiteAssessment row) =>
-        new()
-        {
-            PortfolioActionId = row.ActionId,
-            Requirement = row.Requirement.ToString(),
-            State = row.State.ToString(),
-            EvidenceId = row.EvidenceId,
-        };
-
-    private static string MapLayerOut(RemediationCausalLayer layer) =>
-        layer switch
-        {
-            RemediationCausalLayer.SharedModule => RemediationCausalLayerKind.SharedModule,
-            RemediationCausalLayer.Guardrail => RemediationCausalLayerKind.Guardrail,
-            _ => RemediationCausalLayerKind.Resource,
-        };
 
     private static bool TryParsePrerequisite(string value, out RemediationPrerequisite prerequisite)
     {
@@ -361,14 +338,4 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             or nameof(RemediationPrerequisite.Quota)
             or nameof(RemediationPrerequisite.Policy);
     }
-
-    private static string MapStatus(PortfolioOptionStatus status) =>
-        status switch
-        {
-            PortfolioOptionStatus.ReadyWithinModeledBounds => "readyWithinModeledBounds",
-            PortfolioOptionStatus.PrerequisiteFailed => "prerequisiteFailed",
-            PortfolioOptionStatus.PrerequisiteUnknown => "prerequisiteUnknown",
-            PortfolioOptionStatus.Infeasible => "infeasible",
-            _ => "invalidSelection",
-        };
 }

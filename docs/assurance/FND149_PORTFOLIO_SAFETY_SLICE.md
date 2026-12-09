@@ -24,6 +24,11 @@
 
 - Confirmed shared-failure-domain gaps hard-block recommendations; **`shared_failure_domain_hypothesis:`** gaps surface advisory only (`second_order_shared_failure_domain_hypothesis`).
 
+## Delivered in slice 5
+
+- Ready portfolio options set **`requiresHumanApprovalForSecondOrderRisk`** when material second-order gaps are present (hypothesis shared failure domain, concentration completeness/definite, confirmed shared failure).
+- Compare **`advisoryGaps`** include **`second_order_human_approval_required`** when applicable.
+
 ## Next slices (ordered)
 
-1. Human-approval requirement flags on layered options with material second-order risk.
+1. Surface lower-concentration alternatives when second-order blocks recommendation (FND-148 coupling).

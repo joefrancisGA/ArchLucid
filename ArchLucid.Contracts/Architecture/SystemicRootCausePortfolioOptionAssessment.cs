@@ -44,4 +44,18 @@ public sealed class SystemicRootCausePortfolioOptionAssessment
         get => issues;
         set => issues = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>Layer advisory or material second-order risk requires human approval before execution.</summary>
+    public bool RequiresHumanApproval
+    {
+        get;
+        set;
+    }
+
+    /// <summary>Ready option only: FND-149 second-order gaps require explicit human approval.</summary>
+    public bool RequiresHumanApprovalForSecondOrderRisk
+    {
+        get;
+        set;
+    }
 }

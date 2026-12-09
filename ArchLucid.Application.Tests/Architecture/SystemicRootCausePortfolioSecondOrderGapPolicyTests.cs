@@ -50,4 +50,18 @@ public sealed class SystemicRootCausePortfolioSecondOrderGapPolicyTests
 
         gap.Should().Be("shared_failure_domain_hypothesis:primary+standby");
     }
+
+    [Fact]
+    public void RequiresHumanApprovalForReadyOption_when_hypothesis_shared_failure_domain()
+    {
+        IReadOnlyList<string> gaps = ["shared_failure_domain_hypothesis:primary+standby"];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption(gaps).Should().BeTrue();
+    }
+
+    [Fact]
+    public void RequiresHumanApprovalForReadyOption_false_when_no_material_gaps()
+    {
+        SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption([]).Should().BeFalse();
+    }
 }
