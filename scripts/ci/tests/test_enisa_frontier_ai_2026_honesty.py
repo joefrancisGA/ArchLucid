@@ -7,6 +7,11 @@ import re
 import unittest
 from pathlib import Path
 
+try:
+    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+except ImportError:
+    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/enisa-frontier-ai-2026-theme-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md"
@@ -36,6 +41,17 @@ def _markdown_plain(text: str) -> str:
 
 
 class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
+    def test_false_enisa_claim_scan_skips_negated_disclaimers(self) -> None:
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "This is not an ENISA conformity assessment.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ENISA certified frontier program", FALSE_ENISA_CLAIM_RE)
+        )
+
     def test_theme_pin_lists_five_frontier_ai_themes(self) -> None:
         self.assertTrue(PIN.is_file())
         document = json.loads(PIN.read_text(encoding="utf-8"))
@@ -43,7 +59,15 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         themes = document.get("themes")
         self.assertIsInstance(themes, list)
         self.assertEqual(len(themes), 5)
-        self.assertEqual(tuple(item["id"] for item in themes), EXPECTED_THEME_IDS)
+        theme_ids: list[str] = []
+        for index, item in enumerate(themes):
+            self.assertIsInstance(item, dict, f"themes[{index}] must be an object")
+            theme_id = item.get("id")
+            self.assertIsInstance(theme_id, str, f"themes[{index}] must include id string")
+            self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
+            theme_ids.append(theme_id)
+
+        self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_ENISA_ENDORSEMENT, scope.lower())
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, scope.lower())
@@ -52,15 +76,14 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
-        combined = (
-            RESPONSE_PLAN.read_text(encoding="utf-8")
-            + CROSSWALK.read_text(encoding="utf-8")
-            + PIN.read_text(encoding="utf-8")
-        )
-        self.assertIsNone(FALSE_ENISA_CLAIM_RE.search(combined))
-        plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
+        response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
+        crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
+        pin_text = PIN.read_text(encoding="utf-8")
+        combined = join_honesty_corpus(response_text, crosswalk_text, pin_text)
+        self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_ENISA_CLAIM_RE))
+        plan_plain = _markdown_plain(response_text)
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, plan_plain)
-        self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
+        self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_false_enisa_claim_regex_matches_typographic_apostrophe(self) -> None:
         self.assertIsNotNone(FALSE_ENISA_CLAIM_RE.search("ENISA\u2019s certified posture"))
