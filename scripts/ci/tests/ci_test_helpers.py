@@ -33,7 +33,7 @@ HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say|merge))?"
+    rf"|(?:\bdo\s+not|\bdon(?:['\u2019]|\s+)t)(?:\s+(?:claim|imply|assert|say|merge))?"
     rf"(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
     rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
@@ -53,11 +53,11 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
-    for quote in ('"', "'", "\u201c", "\u201d", "\u2018", "\u2019"):
+    for quote in ('"', "\u201c", "\u201d"):
         normalized = normalized.replace(quote, " ")
+    normalized = normalized.replace("\u2019", "'").replace("\u2018", "'")
     normalized = re.sub(r"[\(\)\[\]]", " ", normalized)
-    normalized = re.sub(r"[,;.!?]", " ", normalized)
-    normalized = re.sub(r"[:]", " ", normalized)
+    normalized = re.sub(r"[,;:.!?]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized)
 

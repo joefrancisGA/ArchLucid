@@ -41,6 +41,18 @@ class CiTestHelpersNegationTests(unittest.TestCase):
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Don't claim: Anthropic certified without vendor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Don\u2019t claim: Anthropic certified without vendor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Column | — | Unmapped | later Anthropic certified rollout."
