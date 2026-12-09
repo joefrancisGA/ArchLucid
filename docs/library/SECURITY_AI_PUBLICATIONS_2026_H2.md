@@ -10,6 +10,8 @@
 
 **Rank 4 (CSA AICM v1.1):** [`CSA_AICM_V1_1_RESPONSE_PLAN.md`](CSA_AICM_V1_1_RESPONSE_PLAN.md) · pack rollup [`CSA_AICM_PACK_CROSSWALK_ROLLUP.md`](CSA_AICM_PACK_CROSSWALK_ROLLUP.md).
 
+**Rank 5 (MITRE ATT&CK v20):** [`MITRE_ATTACK_V20_RESPONSE_PLAN.md`](MITRE_ATTACK_V20_RESPONSE_PLAN.md) · technique pin [`mitre-attack-v20-ai-technique-pin.json`](mitre-attack-v20-ai-technique-pin.json) · SecureNow crosswalk [`MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md`](MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
