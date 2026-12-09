@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ModuleNotFoundError:
+except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -30,7 +30,7 @@ _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
 FALSE_NIST_IR_CLAIM_RE = re.compile(
     rf"\b(?:NIST{_FALSE_CLAIM_SEPARATOR}IR{_FALSE_CLAIM_SEPARATOR}8547|IR{_FALSE_CLAIM_SEPARATOR}8547)"
     rf"{_FALSE_CLAIM_SEPARATOR}"
-    r"(?:aligned|certified|certification|compliant|validated|endorsed)\b",
+    r"(?:aligned|certification|certified|compliance|compliant|validated|endorsed)\b",
     re.IGNORECASE,
 )
 FALSE_PQC_MIGRATION_ENGINE_RE = re.compile(
@@ -78,6 +78,12 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         self.assertIsNotNone(
             first_non_negated_pattern_match(
                 "Marketing claims NIST IR 8547 compliant for federal tenants.",
+                FALSE_NIST_IR_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Procurement lists IR 8547 compliance as a product feature.",
                 FALSE_NIST_IR_CLAIM_RE,
             )
         )
