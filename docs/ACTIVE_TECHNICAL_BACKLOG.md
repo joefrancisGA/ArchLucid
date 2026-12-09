@@ -264,7 +264,7 @@
 | Priority | QA & stabilization | Release readiness | 2.0 foundations | Total |
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
-| Critical | 31 | 0 | 0 | 31 |
+| Critical | 30 | 0 | 0 | 30 |
 | High | 264 | 136 | 0 | 400 |
 | Medium | 14 | 2 | 15 | 31 |
 | Low | 0 | 0 | 59 | 59 |
@@ -281,7 +281,7 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 
 ### Critical
 
-#### QA & stabilization (26)
+#### QA & stabilization (25)
 
 
 | ID | Technical item | Origin / qualification |
