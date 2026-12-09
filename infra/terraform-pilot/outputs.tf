@@ -23,6 +23,20 @@ output "nested_infrastructure_roots" {
   description = "Ordered leaf stacks for the opt-in multi-root path (paths relative to repository root)."
 }
 
+output "hosting_profile" {
+  description = "Required and optional leaf roots for the ArchLucidHosted three-wave deployment."
+  value = {
+    hosting_mode    = "ArchLucidHosted"
+    required_leaves = local.hosted_required_leaves
+    optional_leaves = local.hosted_optional_leaves
+  }
+
+  precondition {
+    condition     = length(local.missing_hosted_leaves) == 0
+    error_message = "ArchLucidHosted is missing required Terraform leaves: ${join(", ", local.missing_hosted_leaves)}."
+  }
+}
+
 output "deployment_profile" {
   value       = var.deployment_profile
   description = "pilot = cost-aware defaults; production = stricter reference posture (documentation-only here)."

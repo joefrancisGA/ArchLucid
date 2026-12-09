@@ -1,30 +1,19 @@
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.BlobStore;
 
-using Azure;
-using Azure.Core;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
 namespace ArchLucid.Application.InfraEvidence.Branding;
 
 public sealed class TenantBrandAssetBlobStore : ITenantBrandAssetBlobStore
 {
     private const string ContainerName = "tenant-branding";
 
-    private readonly IScopeContextProvider _scopeProvider;
-    private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
-    private readonly TokenCredential? _credential;
+    private readonly IScopeContextProvider? _scopeProvider;
+    private readonly ITenantArtifactBytesStore? _bytesStore;
     private readonly string? _localRootPath;
 
-    public TenantBrandAssetBlobStore(
-        IScopeContextProvider scopeProvider,
-        ITenantRegionalArtifactBlobClients regionalClients,
-        TokenCredential credential)
+    public TenantBrandAssetBlobStore(ITenantArtifactBytesStore bytesStore)
     {
-        _scopeProvider = scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
-        _regionalClients = regionalClients ?? throw new ArgumentNullException(nameof(regionalClients));
-        _credential = credential ?? throw new ArgumentNullException(nameof(credential));
+        _bytesStore = bytesStore ?? throw new ArgumentNullException(nameof(bytesStore));
     }
 
     public TenantBrandAssetBlobStore(IScopeContextProvider scopeProvider, string localBlobRootPath)
@@ -48,9 +37,9 @@ public sealed class TenantBrandAssetBlobStore : ITenantBrandAssetBlobStore
 
         string logicalPath = $"assets/{assetId:N}{fileExtension}";
 
-        if (_regionalClients is not null && _credential is not null)
+        if (_bytesStore is not null)
         {
-            await UploadAzureAsync(logicalPath, mimeType, assetBytes, cancellationToken);
+            await _bytesStore.WriteAsync(ContainerName, logicalPath, assetBytes, mimeType, cancellationToken);
             return logicalPath;
         }
 
@@ -68,8 +57,8 @@ public sealed class TenantBrandAssetBlobStore : ITenantBrandAssetBlobStore
         if (string.IsNullOrWhiteSpace(storageReference))
             return null;
 
-        if (_regionalClients is not null && _credential is not null)
-            return await TryReadAzureAsync(storageReference, cancellationToken);
+        if (_bytesStore is not null)
+            return await _bytesStore.TryReadAsync(ContainerName, storageReference, cancellationToken);
 
         if (_localRootPath is null)
             return null;
@@ -82,22 +71,6 @@ public sealed class TenantBrandAssetBlobStore : ITenantBrandAssetBlobStore
         return await File.ReadAllBytesAsync(fullPath, cancellationToken);
     }
 
-    private async Task UploadAzureAsync(string logicalPath, string mimeType, byte[] assetBytes, CancellationToken cancellationToken)
-    {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
-        BlobServiceClient serviceClient =
-            await _regionalClients!.GetArtifactsBlobServiceClientAsync(tenantId, cancellationToken);
-        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
-        BlobContainerClient container = serviceClient.GetBlobContainerClient(ContainerName.ToLowerInvariant());
-        await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken);
-        BlobClient blob = container.GetBlobClient(scopedBlobName);
-
-        await blob.UploadAsync(
-            new BinaryData(assetBytes),
-            new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = mimeType } },
-            cancellationToken);
-    }
-
     private async Task UploadLocalAsync(string logicalPath, byte[] assetBytes, CancellationToken cancellationToken)
     {
         string fullPath = ResolveLocalFullPath(logicalPath);
@@ -105,26 +78,10 @@ public sealed class TenantBrandAssetBlobStore : ITenantBrandAssetBlobStore
         await File.WriteAllBytesAsync(fullPath, assetBytes, cancellationToken);
     }
 
-    private async Task<byte[]?> TryReadAzureAsync(string logicalPath, CancellationToken cancellationToken)
-    {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
-        BlobServiceClient serviceClient =
-            await _regionalClients!.GetArtifactsBlobServiceClientAsync(tenantId, cancellationToken);
-        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
-        BlobContainerClient container = serviceClient.GetBlobContainerClient(ContainerName.ToLowerInvariant());
-        BlobClient blob = container.GetBlobClient(scopedBlobName);
-
-        if (!await blob.ExistsAsync(cancellationToken))
-            return null;
-
-        Response<BlobDownloadResult> response = await blob.DownloadContentAsync(cancellationToken);
-        return response.Value.Content.ToArray();
-    }
-
     private string ResolveLocalFullPath(string logicalPath)
     {
         string safeContainer = SanitizeSegment(ContainerName);
-        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
         string safeName = SanitizeBlobName(scopedLogical);
         return Path.Combine(_localRootPath!, safeContainer, safeName);
     }

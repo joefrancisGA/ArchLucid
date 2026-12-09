@@ -27,7 +27,6 @@ using ArchLucid.Persistence.Repositories;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchLucid.Host.Composition.Startup.Modules;
 
@@ -82,7 +81,6 @@ partial class CoordinatorArtifactsCompositionModule
             services.AddSingleton<IEvidenceBundleRepository, InMemoryEvidenceBundleRepository>();
             services.AddSingleton<IRunStoredEvidenceFileRepository, InMemoryRunStoredEvidenceFileRepository>();
             services.AddSingleton<IAgentEvidencePackageRepository, InMemoryAgentEvidencePackageRepository>();
-            services.TryAddSingleton<IAgentExecutionTraceRepository, InMemoryAgentExecutionTraceRepository>();
             services.AddSingleton<ITechnologyLedgerRepository, InMemoryTechnologyLedgerRepository>();
             services.AddSingleton<ICoverageAssignmentRepository, InMemoryCoverageAssignmentRepository>();
             services.AddSingleton<IAgentOutputEvaluationResultRepository, NoOpAgentOutputEvaluationResultRepository>();
@@ -136,7 +134,6 @@ partial class CoordinatorArtifactsCompositionModule
         services.AddScoped<IUnifiedGoldenManifestReader, UnifiedGoldenManifestReader>();
         services.AddScoped<IEvidenceBundleRepository, EvidenceBundleRepository>();
         services.AddScoped<IAgentEvidencePackageRepository, AgentEvidencePackageRepository>();
-        services.TryAddScoped<IAgentExecutionTraceRepository, AgentExecutionTraceRepository>();
         services.AddScoped<ITechnologyLedgerRepository, TechnologyLedgerRepository>();
         services.AddScoped<ICoverageAssignmentRepository, DapperCoverageAssignmentRepository>();
         services.AddScoped<IAgentOutputEvaluationResultRepository, AgentOutputEvaluationResultRepository>();
