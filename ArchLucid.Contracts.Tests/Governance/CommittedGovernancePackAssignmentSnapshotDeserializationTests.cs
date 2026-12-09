@@ -67,7 +67,7 @@ public sealed class CommittedGovernancePackAssignmentSnapshotDeserializationTest
 
         result.Should().NotBeNull();
         result!.ComplianceRuleKeys.Should().Equal("logging.retention", "network.encryption");
-        result.ScopeLevel.Should().Be("Organization");
+        result.ScopeLevel.Should().Be(GovernanceScopeLevel.Organization);
 
         string roundTrip = JsonSerializer.Serialize(result, ContractJson.Default);
         CommittedGovernancePackAssignmentSnapshot? restored =
