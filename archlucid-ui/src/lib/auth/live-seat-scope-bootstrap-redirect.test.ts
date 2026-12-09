@@ -39,23 +39,22 @@ vi.mock("@/lib/operator/operator-scope-storage", () => ({
 import { runSignedInDedicatedScopeBootstrap } from "@/lib/auth/live-seat-scope-bootstrap-redirect";
 import { DEV_SCOPE_WORKSPACE_ID } from "@/lib/scope";
 
-const originalWindowLocationDescriptor = Object.getOwnPropertyDescriptor(window, "location");
+let replaceSpy: ReturnType<typeof vi.spyOn> | undefined;
 
 function stubWindowLocation(pathname: string): ReturnType<typeof vi.fn> {
-  const replace = vi.fn();
+  window.history.pushState({}, "", pathname);
 
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: { ...window.location, pathname, replace },
+  replaceSpy?.mockRestore();
+  replaceSpy = vi.spyOn(window.location, "replace").mockImplementation(() => {
+    // noop: prevent actual navigation in tests
   });
 
-  return replace;
+  return replaceSpy as unknown as ReturnType<typeof vi.fn>;
 }
 
 function restoreWindowLocation(): void {
-  if (originalWindowLocationDescriptor !== undefined) {
-    Object.defineProperty(window, "location", originalWindowLocationDescriptor);
-  }
+  replaceSpy?.mockRestore();
+  replaceSpy = undefined;
 }
 
 describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
