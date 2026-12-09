@@ -29,6 +29,10 @@ describe("GovernanceSetupConfigHubsVocabularyRail (TB-2297)", () => {
     const setupPeer = screen.getByTestId("governance-setup-config-hubs-vocabulary-peer-setup");
     expect(setupPeer).toHaveTextContent("Setup");
     expect(setupPeer).toHaveAttribute("href", GOVERNANCE_SETUP_CONFIG_HUBS_SETUP_LINK.href);
+    expect(screen.getByTestId("governance-setup-config-hubs-vocabulary")).toHaveAttribute(
+      "data-current-surface",
+      "alert-rules",
+    );
   });
 
   it("renders full variant with why-separate explanation", () => {
