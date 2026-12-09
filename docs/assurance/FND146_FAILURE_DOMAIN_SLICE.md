@@ -13,7 +13,11 @@
 - AND/OR quorum, conditional activation, or KeyManagement/Region graph projection beyond recorded DNS/identity edges.
 - SecureNow snapshot route without sealed architecture run pin.
 
+## Delivered in slice 2
+
+- Optional `requiredClasses` query (comma-separated) with route projection + `FailureDomainIndependence.Compare`.
+
 ## Next slices (ordered)
 
-1. Custom `required` dependency class sets and pairwise route comparison beyond DNS+identity inspect.
-2. Hypothesis vs confirmed provenance labeling on shared dependency receipts.
+1. Hypothesis vs confirmed provenance labeling on shared dependency receipts.
+2. SecureNow snapshot path without sealed architecture run.

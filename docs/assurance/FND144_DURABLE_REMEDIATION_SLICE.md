@@ -36,7 +36,11 @@
 
 - Verify JSON `durableMilestone.timelineAdvisoryGaps` + evaluation instance rows; detail reader restores gaps.
 
+## Delivered in slice 7
+
+- Verify enricher evaluates **correlated finding instances** (targets + peer deployments) in one `durableMilestone` evaluation.
+
 ## Next slices (ordered)
 
-1. Multi-instance deployment bundles on verify (not single-instance projection only).
+1. Peer-instance runtime observations on verify (not only verifying instance observation).
 2. Broader inventory security properties beyond `allowBlobPublicAccess`.

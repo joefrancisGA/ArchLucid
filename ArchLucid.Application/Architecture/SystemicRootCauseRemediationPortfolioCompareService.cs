@@ -1,5 +1,8 @@
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
+using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
@@ -20,6 +23,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     RemediationPortfolioGraphReader graphReader,
     IRunRepository runRepository,
     IScopeContextProvider scopeContextProvider,
+    OperationalDependencyGraphQuery? dependencyGraphQuery,
     TimeProvider clock) : ISystemicRootCauseRemediationPortfolioCompareService
 {
     public async Task<SystemicRootCausePortfolioCompareResponse?> TryCompareAsync(
@@ -108,7 +112,73 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             return Hold("portfolio_compare_invalid_input");
         }
 
-        return Map(comparison, preference);
+        Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
+        List<string> secondOrderGaps = await EvaluateSecondOrderGapsAsync(
+                scope,
+                runGuid,
+                graphSnapshotId,
+                request,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return Map(comparison, preference, secondOrderGaps);
+    }
+
+    private async Task<List<string>> EvaluateSecondOrderGapsAsync(
+        ScopeContext scope,
+        Guid runId,
+        Guid graphSnapshotId,
+        SystemicRootCausePortfolioCompareRequest request,
+        CancellationToken cancellationToken)
+    {
+        if (dependencyGraphQuery is null || request.FailureDomainNodePairs.Count == 0 || graphSnapshotId == Guid.Empty)
+        {
+            return [];
+        }
+
+        if (request.FailureDomainNodePairs.Count > 8)
+        {
+            return ["failure_domain_pair_budget_exceeded"];
+        }
+
+        OperationalDependencyGraph? graph = await dependencyGraphQuery
+            .ReadForArchitectureRunAsync(scope, new OperationalArchitectureEvidencePin(runId, graphSnapshotId), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (graph is null)
+        {
+            return ["operational_dependency_graph_unavailable_for_second_order"];
+        }
+
+        List<string> gaps = [];
+
+        foreach (FailureDomainNodePair pair in request.FailureDomainNodePairs)
+        {
+            if (string.IsNullOrWhiteSpace(pair.PrimaryNodeId) || string.IsNullOrWhiteSpace(pair.StandbyNodeId))
+            {
+                gaps.Add("failure_domain_pair_invalid");
+                continue;
+            }
+
+            FailureDomainIndependenceAdvisoryResponse? advisory =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
+                    graph,
+                    pair.PrimaryNodeId.Trim(),
+                    pair.StandbyNodeId.Trim());
+
+            if (advisory is null)
+            {
+                gaps.Add("failure_domain_pair_unavailable");
+                continue;
+            }
+
+            if (string.Equals(advisory.Verdict, "shared", StringComparison.Ordinal))
+            {
+                gaps.Add($"shared_failure_domain:{pair.PrimaryNodeId.Trim()}+{pair.StandbyNodeId.Trim()}");
+            }
+        }
+
+        return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 
     private static SystemicRootCausePortfolioCompareResponse Hold(string gap) =>
@@ -220,12 +290,14 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
     private static SystemicRootCausePortfolioCompareResponse Map(
         PortfolioOptionsComparison comparison,
-        VerifiedSharedModulePreference? preference) =>
+        VerifiedSharedModulePreference? preference,
+        IReadOnlyList<string> secondOrderAdvisoryGaps) =>
         new()
         {
             Options = comparison.Options.Select(MapOption).ToList(),
             BestReadyOptionId = comparison.BestReadyOption?.OptionId,
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
+            SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             AuthorizesExecution = false,
         };
 

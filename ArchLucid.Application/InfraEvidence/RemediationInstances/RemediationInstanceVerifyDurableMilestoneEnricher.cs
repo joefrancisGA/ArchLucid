@@ -27,7 +27,8 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
         Guid executionSnapshotId,
         DateTime? executionCapturedUtc,
         DateTime? verificationCapturedUtc,
-        AdvisoryRemediationEvidence? advisory)
+        AdvisoryRemediationEvidence? advisory,
+        IReadOnlyList<RemediationInstanceRecord>? correlatedInstances = null)
     {
         if (string.IsNullOrWhiteSpace(resultJson)
             || instance.InstanceId == Guid.Empty
@@ -54,7 +55,8 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
                 executionCapturedUtc,
                 verificationSnapshotId,
                 verificationCapturedUtc,
-                advisory);
+                advisory,
+                correlatedInstances);
 
             if (!verificationCapturedUtc.HasValue)
             {
@@ -99,7 +101,8 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
         DateTime? executionCapturedUtc,
         Guid verificationSnapshotId,
         DateTime? verificationCapturedUtc,
-        AdvisoryRemediationEvidence? advisory)
+        AdvisoryRemediationEvidence? advisory,
+        IReadOnlyList<RemediationInstanceRecord>? correlatedInstances)
     {
         string? sourceRevision = advisory?.FixedDeploymentArtifactSha256;
 
@@ -110,25 +113,75 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
                 : instance.PatternVersionId.ToString("D");
         }
 
+        HashSet<Guid> targetIds = [instance.InstanceId];
+
+        if (correlatedInstances is not null)
+        {
+            foreach (RemediationInstanceRecord row in correlatedInstances)
+            {
+                if (row.InstanceId != Guid.Empty
+                    && row.InstanceId != instance.InstanceId
+                    && row.CloudResourceId is Guid correlatedResource
+                    && correlatedResource != Guid.Empty
+                    && targetIds.Add(row.InstanceId)
+                    && targetIds.Count >= 128)
+                {
+                    break;
+                }
+            }
+        }
+
+        List<DurableRemediationTargetReceipt> targets = targetIds
+            .Select(id =>
+            {
+                RemediationInstanceRecord? row = id == instance.InstanceId
+                    ? instance
+                    : correlatedInstances?.FirstOrDefault(candidate => candidate.InstanceId == id);
+                Guid resource = row?.CloudResourceId ?? resourceId;
+                return new DurableRemediationTargetReceipt { InstanceId = id, ResourceId = resource };
+            })
+            .ToList();
+
         DurableRemediationVerificationRequest request = new()
         {
             SourceRevision = sourceRevision,
             SourceEvidenceId = instance.PatternVersionId == Guid.Empty ? null : instance.PatternVersionId,
-            Targets = [new() { InstanceId = instance.InstanceId, ResourceId = resourceId }],
+            Targets = targets,
         };
 
-        if (executionSnapshotId != Guid.Empty && executionCapturedUtc.HasValue)
+        void AddDeployment(RemediationInstanceRecord row, Guid deploymentSnapshotId, DateTime? deployedUtc)
         {
+            if (deploymentSnapshotId == Guid.Empty
+                || !deployedUtc.HasValue
+                || row.CloudResourceId is not Guid deploymentResource
+                || deploymentResource == Guid.Empty)
+            {
+                return;
+            }
+
             request.Deployments.Add(new DurableRemediationDeploymentReceipt
             {
-                InstanceId = instance.InstanceId,
-                ResourceId = resourceId,
-                SourceRevision = sourceRevision ?? instance.PatternVersionId.ToString("D"),
-                DeploymentId = executionSnapshotId,
-                DeployedUtc = new DateTimeOffset(
-                    DateTime.SpecifyKind(executionCapturedUtc.Value, DateTimeKind.Utc),
-                    TimeSpan.Zero),
+                InstanceId = row.InstanceId,
+                ResourceId = deploymentResource,
+                SourceRevision = sourceRevision ?? row.PatternVersionId.ToString("D"),
+                DeploymentId = deploymentSnapshotId,
+                DeployedUtc = new DateTimeOffset(DateTime.SpecifyKind(deployedUtc.Value, DateTimeKind.Utc), TimeSpan.Zero),
             });
+        }
+
+        AddDeployment(instance, executionSnapshotId, executionCapturedUtc);
+
+        if (correlatedInstances is not null)
+        {
+            foreach (RemediationInstanceRecord row in correlatedInstances)
+            {
+                if (row.InstanceId == instance.InstanceId || row.ExecutionSnapshotId is not Guid executionId)
+                {
+                    continue;
+                }
+
+                AddDeployment(row, executionId, row.ChangeImplementedUtc);
+            }
         }
 
         if (verificationCapturedUtc.HasValue && verificationSnapshotId != Guid.Empty)

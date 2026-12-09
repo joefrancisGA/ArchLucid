@@ -26,4 +26,12 @@ public sealed class SystemicRootCausePortfolioCompareRequest
         get;
         set;
     }
+
+    private List<FailureDomainNodePair> failureDomainNodePairs = [];
+
+    public List<FailureDomainNodePair> FailureDomainNodePairs
+    {
+        get => failureDomainNodePairs;
+        set => failureDomainNodePairs = ContractCollectionDefaults.Coalesce(value);
+    }
 }

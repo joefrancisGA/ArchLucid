@@ -758,6 +758,10 @@ public sealed partial class RemediationInstanceService(
         if (!RemediationInstanceGuard.CanTransition(instance.Status, nextStatus, out string? transitionError))
             return Failed(transitionError ?? "Invalid remediation instance transition.");
 
+        IReadOnlyList<RemediationInstanceRecord> correlatedInstances =
+            await instanceRepository.ListByFindingIdInScopeAsync(projectScope, instance.FindingId, cancellationToken)
+                .ConfigureAwait(false);
+
         string verificationResultJson = RemediationInstanceVerifyDurableMilestoneEnricher.Enrich(
             verification.ResultJson,
             projectScope,
@@ -767,7 +771,8 @@ public sealed partial class RemediationInstanceService(
             instance.ExecutionSnapshotId!.Value,
             executionHeader.CapturedUtc,
             verificationSnapshot.Header.CapturedUtc,
-            advisory);
+            advisory,
+            correlatedInstances);
 
         RemediationInstanceRecord updated = CloneInstance(
             instance,

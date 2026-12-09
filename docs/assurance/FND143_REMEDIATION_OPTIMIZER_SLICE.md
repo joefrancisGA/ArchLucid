@@ -43,6 +43,10 @@
 
 - Read validated `.systemic-remediation-capture.json` spool sidecar (`SignedSystemicRemediationReviewedCaptureSource`); advisory sets `reviewedCaptureAttachmentFromSpool`.
 
+## Delivered in slice 8
+
+- Custodian runbook: [SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md](../engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md).
+
 ## Next slices (ordered)
 
-1. Custodian write/runbook for publishing spool sidecar (host policy remains administrator-owned).
+1. Automation to mint spool envelope from validated attachment (still administrator-signed).

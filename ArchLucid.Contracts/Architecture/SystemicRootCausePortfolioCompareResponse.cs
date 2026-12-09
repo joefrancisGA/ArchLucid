@@ -32,6 +32,14 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         set => advisoryGaps = ContractCollectionDefaults.Coalesce(value);
     }
 
+    private List<string> secondOrderAdvisoryGaps = [];
+
+    public List<string> SecondOrderAdvisoryGaps
+    {
+        get => secondOrderAdvisoryGaps;
+        set => secondOrderAdvisoryGaps = ContractCollectionDefaults.Coalesce(value);
+    }
+
     public bool AuthorizesExecution
     {
         get;
