@@ -13,6 +13,6 @@ describe("ASPECTS-FE-D-48701-golden-journey-unscoped-sealed-record", () => {
 describe("ASPECTS-FE-D-48765-cli-usage-retired-path-redirect-comment-mismatch", () => {
   it("documents removed internal route without implying a redirect", () => {
     expect(RETIRED_CLI_USAGE_INTERNAL_PATH).toBe("/internal/cli-usage");
-    expect(CLI_USAGE_HELP_ROUTE_METADATA.description).toContain("archlucid");
+    expect(CLI_USAGE_HELP_ROUTE_METADATA.description).not.toMatch(/redirect/i);
   });
 });
