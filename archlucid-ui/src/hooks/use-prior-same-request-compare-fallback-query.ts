@@ -7,6 +7,7 @@ import {
   listRunsInScopePaged,
   shouldListReviewsAcrossProjectSlugs,
 } from "@/lib/api/architecture-runs";
+import { shouldDisableLiveRunScopedOperatorQuery } from "@/lib/operator-static-demo/run-scoped-live-operator-query";
 import { runSummaryBlockedReason } from "@/lib/runs/run-summary-blocked-reason";
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
@@ -44,12 +45,26 @@ export function usePriorSameRequestCompareFallbackQuery(
   options?: UsePriorSameRequestCompareFallbackQueryOptions,
 ) {
   const trimmed = runId.trim();
+  const skipLiveRunScopedApi = shouldDisableLiveRunScopedOperatorQuery(trimmed);
 
   const query = createOperatorQueryHook<PriorSameRequestCompareFallbackResult>({
     queryKey: operatorQueryKeys.priorSameRequestCompareFallback(trimmed),
     queryFn: () => fetchPriorSameRequestCompareFallback(trimmed),
-    enabled: (options?.enabled ?? true) && trimmed.length > 0,
+    enabled: (options?.enabled ?? true) && trimmed.length > 0 && !skipLiveRunScopedApi,
   });
+
+  if (skipLiveRunScopedApi) {
+    return {
+      ...query,
+      isPending: false,
+      isFetching: false,
+      isFetched: true,
+      isError: false,
+      data: { priorRunId: null },
+      failure: null,
+      blockedReason: null,
+    };
+  }
 
   const failure: ApiLoadFailureState | null = query.isError ? toApiLoadFailure(query.error) : null;
   const blockedReason = runSummaryBlockedReason(failure);
