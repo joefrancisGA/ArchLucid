@@ -25,6 +25,7 @@ using ArchLucid.Application.InfraEvidence.SecurityCrosswalk;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
 
 using Microsoft.Extensions.Configuration;
@@ -112,6 +113,7 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<ICutPointAnalysisEngine, CutPointAnalysisEngine>();
         services.AddScoped<ISecurityEvidencePathRoutingSyncService, SecurityEvidencePathRoutingSyncService>();
         services.AddScoped<ISecurityEvidencePathInspectorQueryService, SecurityEvidencePathInspectorQueryService>();
+        services.AddScoped<IAttackerSecurityStateTraceQueryService, AttackerSecurityStateTraceQueryService>();
         services.AddScoped<ISecurityEvidencePathRankQueryService, SecurityEvidencePathRankQueryService>();
         services.AddScoped<ISecurityEvidencePathReportQueryService, SecurityEvidencePathReportQueryService>();
         services.AddScoped<ISecurityEvidencePathExplanationService, SecurityEvidencePathExplanationService>();
