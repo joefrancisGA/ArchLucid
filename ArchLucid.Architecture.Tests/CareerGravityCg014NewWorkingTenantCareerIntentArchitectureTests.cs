@@ -20,6 +20,8 @@ public sealed class CareerGravityCg014NewWorkingTenantCareerIntentArchitectureTe
         WorkingCareerRehearsalDoorValues.Default.Should().Be(WorkingCareerRehearsalDoorValues.Career);
         WorkingCareerRehearsalDoorValues.Default.Should().NotBe(WorkingCareerRehearsalDoorValues.Rehearsal);
         WorkingCareerRehearsalDoorValues.ParseOrDefault(null).Should().Be(WorkingCareerRehearsalDoorValues.Career);
+        WorkingCareerRehearsalDoorValues.ParseOrDefault("unknown-door").Should().Be(WorkingCareerRehearsalDoorValues.Career);
+        WorkingCareerRehearsalDoorValues.NormalizeOrNull("unknown-door").Should().BeNull();
     }
 
     [Fact]

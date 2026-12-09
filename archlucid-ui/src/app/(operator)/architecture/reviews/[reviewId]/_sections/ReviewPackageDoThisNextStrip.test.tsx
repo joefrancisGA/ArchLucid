@@ -3,13 +3,24 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { SessionAiReadinessState } from "@/hooks/use-session-ai-readiness";
 import { REVIEW_PRE_STAGE_FAILURE_INTACT_SUMMARY } from "@/lib/resolve-review-failure-recovery-guidance";
+import { REVIEW_PACKAGE_SHARING_PROOF_UNAVAILABLE_COPY } from "@/lib/runs/review-package-sponsor-sharing-honesty";
 
 import { ReviewPackageDoThisNextStrip } from "./ReviewPackageDoThisNextStrip";
 
 const useReviewPipelineReRunInFlightMock = vi.hoisted(() => vi.fn(() => false));
+const usePilotRunDeltasQueryMock = vi.hoisted(() =>
+  vi.fn(() => ({
+    isPending: false,
+    isError: false,
+  })),
+);
 
 vi.mock("@/hooks/use-review-pipeline-rerun-in-flight", () => ({
   useReviewPipelineReRunInFlight: useReviewPipelineReRunInFlightMock,
+}));
+
+vi.mock("@/hooks/use-pilot-run-deltas-query", () => ({
+  usePilotRunDeltasQuery: usePilotRunDeltasQueryMock,
 }));
 
 vi.mock("@/components/governance/WorkingExecuteStartHonestyNotices", () => ({
@@ -173,6 +184,36 @@ vi.mock("@/components/reviews/WorkspaceAiAvailabilityPanel", () => ({
 }));
 
 describe("ReviewPackageDoThisNextStrip", () => {
+  it("withholds the all-clear sharing line when sponsor proof gate did not load", () => {
+    usePilotRunDeltasQueryMock.mockReturnValueOnce({
+      isPending: false,
+      isError: true,
+    });
+
+    render(
+      <ReviewPackageDoThisNextStrip
+        runId="run-1"
+        hasGoldenManifest={true}
+        commitBlockedReason={null}
+        sessionAiReadiness={readySessionAiReadiness}
+        reviewTitle="Example review"
+        next={{
+          kind: "send-to-sponsor",
+          sentence: "Share the package.",
+          actionLabel: "Share package",
+          href: "/architecture/reviews/run-1/print",
+        }}
+      />,
+    );
+
+    expect(screen.getByTestId("review-package-sponsor-sharing-line")).toHaveTextContent(
+      REVIEW_PACKAGE_SHARING_PROOF_UNAVAILABLE_COPY,
+    );
+    expect(screen.getByTestId("review-package-sponsor-sharing-line")).not.toHaveTextContent(
+      "Nothing on this package blocks sharing.",
+    );
+  });
+
   it("labels a missing review title on finalized packages without saying This review (P-12)", () => {
     const { rerender } = render(
       <ReviewPackageDoThisNextStrip
