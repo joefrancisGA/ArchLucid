@@ -71,6 +71,7 @@ public sealed class InMemoryGraphSnapshotScopedReadTests
         GraphSnapshot? loaded =
             await repository.GetByIdAsync(TenantAScope, snapshot.GraphSnapshotId, CancellationToken.None);
 
-        loaded.Should().NotBeNull().Which.GraphSnapshotId.Should().Be(snapshot.GraphSnapshotId);
+        loaded.Should().NotBeNull();
+        loaded!.GraphSnapshotId.Should().Be(snapshot.GraphSnapshotId);
     }
 }
