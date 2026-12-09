@@ -44,6 +44,12 @@ class CiTestHelpersNegationTests(unittest.TestCase):
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "> Do not claim — ENISA certified without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Labelling | — | Unmapped | later ENISA certified rollout."
