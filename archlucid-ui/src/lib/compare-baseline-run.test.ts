@@ -3,10 +3,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   COMPARE_BASELINE_CHANGED_EVENT,
   COMPARE_BASELINE_RUN_STORAGE_KEY,
+  COMPARE_BASELINE_RUN_STORAGE_KEY_PREFIX,
   isRunCommittedForBaseline,
   persistCompareBaselineRunId,
   readCompareBaselineRunId,
 } from "@/lib/compare-baseline-run";
+import { writeOperatorScopeToStorage } from "@/lib/operator/operator-scope-storage";
 import type { RunSummary } from "@/types/authority";
 
 function minimalRun(overrides: Partial<RunSummary>): RunSummary {
@@ -19,9 +21,20 @@ function minimalRun(overrides: Partial<RunSummary>): RunSummary {
   };
 }
 
+function clearCompareBaselineRunStorageKeys(): void {
+  const keys = Object.keys(window.localStorage);
+
+  for (const key of keys) {
+    if (key === COMPARE_BASELINE_RUN_STORAGE_KEY || key.startsWith(COMPARE_BASELINE_RUN_STORAGE_KEY_PREFIX)) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
 describe("compare-baseline-run", () => {
   afterEach(() => {
-    window.localStorage.removeItem(COMPARE_BASELINE_RUN_STORAGE_KEY);
+    clearCompareBaselineRunStorageKeys();
+    window.localStorage.removeItem("archlucid_operator_scope_v1");
   });
 
   it("notifies same-tab listeners after storing the normalized baseline ID", () => {
@@ -51,5 +64,37 @@ describe("compare-baseline-run", () => {
   it("ignores empty persist", () => {
     persistCompareBaselineRunId("   ");
     expect(readCompareBaselineRunId()).toBeNull();
+  });
+
+  it("scopes baseline id per operator workspace selection", () => {
+    writeOperatorScopeToStorage({
+      tenantId: "tenant-a",
+      workspaceId: "workspace-a",
+      projectId: "project-a",
+      workspaceLabel: "",
+      projectLabel: "",
+    });
+    persistCompareBaselineRunId("baseline-a");
+
+    writeOperatorScopeToStorage({
+      tenantId: "tenant-b",
+      workspaceId: "workspace-b",
+      projectId: "project-b",
+      workspaceLabel: "",
+      projectLabel: "",
+    });
+    expect(readCompareBaselineRunId()).toBeNull();
+
+    persistCompareBaselineRunId("baseline-b");
+    expect(readCompareBaselineRunId()).toBe("baseline-b");
+
+    writeOperatorScopeToStorage({
+      tenantId: "tenant-a",
+      workspaceId: "workspace-a",
+      projectId: "project-a",
+      workspaceLabel: "",
+      projectLabel: "",
+    });
+    expect(readCompareBaselineRunId()).toBe("baseline-a");
   });
 });
