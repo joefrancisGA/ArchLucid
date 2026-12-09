@@ -24,11 +24,11 @@ describe("GovernanceFindingsRegisterFilterCompact", () => {
     );
 
     expect(screen.getByRole("link", { name: "All (12)" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Open (4)" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByTestId("governance-findings-register-filter-compact-open")).toHaveAttribute(
-      "href",
-      "/governance/findings?filter=open",
-    );
+
+    const openLink = screen.getByRole("link", { name: "Open (4)" });
+    expect(openLink).toHaveAttribute("aria-current", "page");
+    expect(openLink).toHaveAttribute("href", "/governance/findings?filter=open");
+
     fireEvent.click(screen.getByRole("link", { name: "All (12)" }));
     expect(onRegisterFilterChange).toHaveBeenCalledWith("all");
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
