@@ -151,6 +151,9 @@ class EuAiCyberActionPlan2026HonestyTests(unittest.TestCase):
     def test_h2_index_and_path_ranking_link_eu_action_plan_slice(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", h2_text)
+        self.assertNotIn("=======", h2_text)
+        self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("eu-ai-cyber-action-plan-2026-theme-pin.json", h2_text)
         self.assertTrue(PATH_RANKING.is_file())
