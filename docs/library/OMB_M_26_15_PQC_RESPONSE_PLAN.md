@@ -20,9 +20,9 @@
 - **Do not** merge customer PQC planning with **platform** IR 8587 token work in one compliance sentence.
 - **Do not** imply sealed review **is** the agency's official PQC inventory system of record.
 
-## Owner vs Cursor
+## Owner vs Engineering
 
-| Work | Owner | Cursor / engineering |
+| Work | Owner | Engineering |
 | --- | --- | --- |
 | Agency PQC plans and inventories | Customer CISO / architect | Crosswalk + honesty tests |
 | OMB / NIST memo updates | GTM / security | Re-pin dates and theme labels |

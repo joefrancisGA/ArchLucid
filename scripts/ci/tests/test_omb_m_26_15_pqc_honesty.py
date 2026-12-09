@@ -32,7 +32,8 @@ FALSE_OMB_PQC_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 FALSE_PQC_COMPLIANCE_ENGINE_RE = re.compile(
-    r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+(?:PQC|post[\s-]quantum)\b",
+    r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+"
+    r"(?:PQC|post[\s-]quantum)(?:\s+(?:compliance|migration|plans?))?\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -70,9 +71,6 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
                 FALSE_OMB_PQC_CLAIM_RE,
             )
         )
-        self.assertIsNotNone(
-            first_non_negated_pattern_match("ArchLucid files federal PQC.", FALSE_PQC_COMPLIANCE_ENGINE_RE)
-        )
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "Do not claim: OMB M-26-15 compliant without cryptography inventory.",
@@ -83,6 +81,17 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
             first_non_negated_pattern_match(
                 "Do not claim—OMB M-26-15 aligned without assessor evidence.",
                 FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+
+    def test_false_pqc_compliance_engine_scan_finds_non_negated_matches(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match("ArchLucid files federal PQC.", FALSE_PQC_COMPLIANCE_ENGINE_RE)
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Product implements OMB post-quantum migration.",
+                FALSE_PQC_COMPLIANCE_ENGINE_RE,
             )
         )
 
@@ -110,16 +119,15 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
-        combined = join_honesty_corpus(
-            RESPONSE_PLAN.read_text(encoding="utf-8"),
-            CROSSWALK.read_text(encoding="utf-8"),
-            PIN.read_text(encoding="utf-8"),
-        )
+        response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
+        crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
+        pin_text = PIN.read_text(encoding="utf-8")
+        combined = join_honesty_corpus(response_text, crosswalk_text, pin_text)
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_OMB_PQC_CLAIM_RE))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_PQC_COMPLIANCE_ENGINE_RE))
-        plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
+        plan_plain = _markdown_plain(response_text)
         self.assertIn(SCOPE_NOT_OMB_CONFORMITY, plan_plain)
-        self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
+        self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_h2_index_links_omb_m_26_15_response_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
