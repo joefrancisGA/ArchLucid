@@ -191,6 +191,9 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
     def test_h2_index_links_omb_m_26_15_response_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
+        self.assertNotIn("<<<<<<<", h2_text)
+        self.assertNotIn("=======", h2_text)
+        self.assertNotIn(">>>>>>>", h2_text)
         self.assertIn("OMB_M_26_15_PQC_RESPONSE_PLAN.md", h2_text)
         self.assertIn("omb-m-26-15-pqc-migration-pin.json", h2_text)
 
