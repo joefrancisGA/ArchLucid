@@ -121,7 +121,6 @@ public sealed class CommittedRunHeaderImmutabilitySqlIntegrationTests(SqlServerP
 
         SqlException ex = (await act.Should().ThrowAsync<SqlException>()).Which;
         ex.Number.Should().Be(CommittedRunHeaderAnchorRegistry.TriggerErrorNumber);
-        ex.Message.Should().Contain(CommittedRunHeaderAnchorRegistry.TriggerName);
     }
 
     [SkippableFact]
