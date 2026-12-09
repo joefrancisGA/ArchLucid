@@ -49,8 +49,12 @@ public sealed class CommittedEffectiveGovernanceSnapshotDescriptorDeserializatio
             JsonSerializer.Deserialize<CommittedEffectiveGovernanceSnapshotDescriptor>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
-        result!.RuleSetId.Should().Be("baseline");
+        result!.GeneratedUtc.Should().Be(System.DateTimeOffset.Parse("2026-03-01T12:00:00Z"));
+        result.RuleSetId.Should().Be("baseline");
         result.RuleSetVersion.Should().Be("3.0.0");
+        result.RuleSetHash.Should().Be("sha256:abc");
+        result.ComplianceRuleKeyCount.Should().Be(0);
+        result.ConflictCount.Should().Be(0);
         result.HasEffectivePolicy.Should().BeFalse();
         result.ComplianceRuleKeys.Should().NotBeNull().And.BeEmpty();
         result.PackAssignments.Should().NotBeNull().And.BeEmpty();
