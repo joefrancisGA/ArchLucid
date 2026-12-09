@@ -17,6 +17,14 @@
     {
       "fnd": "FND-149",
       "test": "ArchLucid.Application.Tests.InfraEvidence.SecondOrderRemediationSafetyGateTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.RemediationPortfolioImpactTests.Second_order_operational_block_marks_otherwise_modeled_plan_infeasible"
+    },
+    {
+      "fnd": "FND-147",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.ProposedStateWhatIfPlannerTests.CompareOperational_surfaces_counterfactual_unsafe_transition"
     }
   ],
   "note": "Candidate receipts for FND-150 promotion review; not mounted-product or live rollout evidence."

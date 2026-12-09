@@ -16,6 +16,15 @@ on:
       - 'ArchLucid.Application/OperationalDependencies/FailureDomainIndependence.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/CounterfactualOperationalDeltaTests.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecondOrderRemediationSafetyGateTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioSecondOrderSafetyTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPortfolioImpactTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/ProposedStateWhatIfPlannerTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioSecondOrderSafety.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioSecondOrderReview.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationPortfolioImpactEvaluator.cs'
+      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/ProposedStateWhatIfPlanner.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/ProposedStateWhatIfOperationalSummary.cs'
+      - 'ArchLucid.Contracts/InfraEvidence/ProposedStateWhatIfResult.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/OperationalDependencyConcentrationTests.cs'
       - 'docs/assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md'
       - 'scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json'
@@ -42,5 +51,5 @@ jobs:
             --dotnet "$(command -v dotnet)" \
             --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-            --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests'
+            --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests|FullyQualifiedName~RemediationPortfolioSecondOrderSafetyTests|FullyQualifiedName~ProposedStateWhatIfPlannerTests|FullyQualifiedName~RemediationPortfolioImpactTests.Second_order'
           python3 scripts/tests/test_fnd146_150_second_order_smoke.py
