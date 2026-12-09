@@ -16,6 +16,7 @@
 
 **Rank 7 (Microsoft Digital Defense Report 2026):** [`MS_DDR_2026_RESPONSE_PLAN.md`](MS_DDR_2026_RESPONSE_PLAN.md) · theme pin [`ms-ddr-2026-threat-theme-pin.json`](ms-ddr-2026-threat-theme-pin.json) · architecture evidence crosswalk [`MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md`](MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md).
 
+**Rank 21 (EU AI cyber action plan, COM 2026/577):** [`EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md`](EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md) · theme pin [`eu-ai-cyber-action-plan-2026-theme-pin.json`](eu-ai-cyber-action-plan-2026-theme-pin.json) · product crosswalk [`EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md`](EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md).
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
