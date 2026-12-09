@@ -26,7 +26,11 @@
 
 - Graph-preview routes accept **`maxContingencies`** (1–24), optional **`includeAutoN2Contingencies`**, and explicit **`n2UnavailablePairs`** (`id1|id2,id3|id4`).
 
+## Delivered in slice 5
+
+- `POST …/operational-dependency-concentration/graph-preview` on run and inventory snapshot routes with `OperationalDependencyConcentrationGraphPreviewOptions` body.
+
 ## Next slices (ordered)
 
-1. POST graph-preview body parity for snapshot and run routes.
+1. Privilege concentration coupling (**FND-150**).
 2. Privilege concentration coupling (**FND-150**).

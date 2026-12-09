@@ -8,6 +8,7 @@ using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.InfraEvidence;
@@ -71,6 +72,7 @@ public sealed class OperationalDependencyCoverageController(
     }
 
     /// <summary>FND-148: bounded N-1/N-2 contingency preview over an explicit caller-supplied scenario.</summary>
+    [MutatingAuditExcluded("Advisory concentration preview; no tenant state mutation.")]
     [HttpPost("runs/{runId:guid}/operational-dependency-concentration/preview")]
     [ProducesResponseType(typeof(OperationalDependencyConcentrationPreviewResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -175,6 +177,72 @@ public sealed class OperationalDependencyCoverageController(
                     graph,
                     contingencyBudget,
                     includeAutoN2Contingencies,
+                    explicitPairs);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-148: graph-preview options via POST body (parity with GET query parameters).</summary>
+    [MutatingAuditExcluded("Advisory graph-preview; no tenant state mutation.")]
+    [HttpPost("runs/{runId:guid}/operational-dependency-concentration/graph-preview")]
+    [ProducesResponseType(typeof(OperationalDependencyConcentrationGraphPreviewResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PostOperationalDependencyConcentrationGraphPreviewForRun(
+        Guid runId,
+        [FromBody] OperationalDependencyConcentrationGraphPreviewOptions options,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (!OperationalDependencyConcentrationGraphPreviewQuery.TryValidateOptions(
+                options,
+                out int contingencyBudget,
+                out bool includeAutoN2,
+                out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+                out string? parseFailure))
+        {
+            return this.BadRequestProblem(parseFailure ?? "Invalid graph-preview options.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            if (graph is null)
+            {
+                return Unavailable();
+            }
+
+            ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+            OperationalDependencyConcentrationGraphPreviewResponse? response =
+                OperationalDependencyConcentrationAdvisoryService.TryPreviewFromRecordedGraph(
+                    projectScope,
+                    anchor.Value.GraphSnapshotId,
+                    graph,
+                    contingencyBudget,
+                    includeAutoN2,
                     explicitPairs);
 
             return response is null ? Unavailable() : Ok(response);
@@ -339,6 +407,109 @@ public sealed class OperationalDependencyCoverageController(
                     graph,
                     contingencyBudget,
                     includeAutoN2Contingencies,
+                    explicitPairs);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-148: snapshot graph-preview options via POST body.</summary>
+    [MutatingAuditExcluded("Advisory inventory graph-preview; no tenant state mutation.")]
+    [HttpPost("infra-evidence/snapshots/{snapshotId:guid}/operational-dependency-concentration/graph-preview")]
+    [RequiresCommercialTenantTier(TenantTier.Standard)]
+    [ProducesResponseType(typeof(OperationalDependencyConcentrationGraphPreviewResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> PostOperationalDependencyConcentrationGraphPreviewForSnapshot(
+        Guid snapshotId,
+        [FromBody] OperationalDependencyConcentrationGraphPreviewOptions options,
+        [FromQuery] Guid? declarationRunId = null,
+        [FromQuery] Guid? declarationGraphId = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+
+        if (!OperationalDependencyConcentrationGraphPreviewQuery.TryValidateOptions(
+                options,
+                out int contingencyBudget,
+                out bool includeAutoN2,
+                out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+                out string? parseFailure))
+        {
+            return this.BadRequestProblem(parseFailure ?? "Invalid graph-preview options.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+        {
+            return Unavailable();
+        }
+
+        if (declarationRunId.HasValue != declarationGraphId.HasValue || declarationRunId == Guid.Empty || declarationGraphId == Guid.Empty)
+        {
+            return this.BadRequestProblem("Provide both declarationRunId and declarationGraphId, or omit both.", ProblemTypes.ValidationFailed);
+        }
+
+        AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+        if (header is null || header.SnapshotId != snapshotId || header.TenantId != scope.TenantId
+            || header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId)
+        {
+            return Unavailable();
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? declarations = null;
+
+            if (declarationRunId is Guid runId)
+            {
+                IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+                if (denied is not null)
+                {
+                    return denied;
+                }
+
+                declarations = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+                if (declarations is null || declarations.Value.GraphSnapshotId != declarationGraphId)
+                {
+                    return Unavailable();
+                }
+            }
+
+            await InfraEvidenceSnapshotSealedManifestHashGuard.EnsureRunCitedSnapshotSealedOrThrowAsync(
+                scope,
+                snapshotId,
+                reconciliation,
+                authorityQueries,
+                manifestHashes,
+                (citedRunId, ct) => citedRunAccess.CanReadRunAsync(scope, citedRunId, ct),
+                cancellationToken);
+
+            OperationalDependencyGraph? graph = declarations is { } pin
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
+
+            if (graph is null)
+            {
+                return Unavailable();
+            }
+
+            ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+            OperationalDependencyConcentrationGraphPreviewResponse? response =
+                OperationalDependencyConcentrationAdvisoryService.TryPreviewFromRecordedGraph(
+                    projectScope,
+                    snapshotId,
+                    graph,
+                    contingencyBudget,
+                    includeAutoN2,
                     explicitPairs);
 
             return response is null ? Unavailable() : Ok(response);

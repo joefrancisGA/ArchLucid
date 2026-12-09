@@ -1,3 +1,5 @@
+using ArchLucid.Contracts.InfraEvidence;
+
 namespace ArchLucid.Application.InfraEvidence.OperationalImpact;
 
 /// <summary>Parses FND-148 graph-preview query options shared by run and snapshot routes.</summary>
@@ -43,6 +45,71 @@ public static class OperationalDependencyConcentrationGraphPreviewQuery
         }
 
         pairs = parsed;
+        return true;
+    }
+
+    public static bool TryMapExplicitContingencies(
+        IReadOnlyList<OperationalDependencyConcentrationPreviewContingency> rows,
+        out IReadOnlyList<IReadOnlyList<string>> pairs,
+        out string? failure)
+    {
+        pairs = [];
+        failure = null;
+
+        if (rows.Count == 0)
+        {
+            return true;
+        }
+
+        if (rows.Count > 8)
+        {
+            failure = "At most eight explicit contingencies are allowed.";
+            return false;
+        }
+
+        List<IReadOnlyList<string>> parsed = [];
+
+        foreach (OperationalDependencyConcentrationPreviewContingency row in rows)
+        {
+            if (row.UnavailableDependencyIds.Count is < 1 or > 2)
+            {
+                failure = "Each explicit contingency must list one or two dependency ids.";
+                return false;
+            }
+
+            parsed.Add(row.UnavailableDependencyIds.Order(StringComparer.Ordinal).ToList());
+        }
+
+        pairs = parsed;
+        return true;
+    }
+
+    public static bool TryValidateOptions(
+        OperationalDependencyConcentrationGraphPreviewOptions options,
+        out int contingencyBudget,
+        out bool includeAutoN2,
+        out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+        out string? failure)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        explicitPairs = [];
+        includeAutoN2 = options.IncludeAutoN2Contingencies;
+
+        if (options.MaxContingencies > 24)
+        {
+            failure = "maxContingencies cannot exceed 24.";
+            contingencyBudget = 0;
+            return false;
+        }
+
+        if (!TryMapExplicitContingencies(options.ExplicitContingencies, out explicitPairs, out failure))
+        {
+            contingencyBudget = 0;
+            return false;
+        }
+
+        contingencyBudget = NormalizeContingencyBudget(options.MaxContingencies);
+        failure = null;
         return true;
     }
 }

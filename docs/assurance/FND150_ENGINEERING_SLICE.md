@@ -32,6 +32,10 @@
 
 - `POST …/second-order-risk-assurance-receipt` accepts up to **8** `failureDomainNodePairs` plus concentration options; receipt carries **`secondOrderAdvisoryGaps`** / **`secondOrderBlocksRecommendation`** aligned with portfolio compare (`ArchitectureRunSecondOrderAssuranceEvaluator`).
 
+## Delivered in slice 7
+
+- `?product=SecureNow` second-order receipts prefer **inventory-captured** dependency graphs when advisory binds an inventory snapshot (`SecondOrderRiskAssuranceGraphResolver`).
+
 ## Next slices (ordered)
 
-1. SecureNow independent pathway projection on architecture-run receipts.
+1. Wire graph-preview POST options into second-order receipt concentration binding.

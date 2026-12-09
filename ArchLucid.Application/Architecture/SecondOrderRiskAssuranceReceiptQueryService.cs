@@ -26,7 +26,8 @@ public interface ISecondOrderRiskAssuranceReceiptQueryService
 public sealed class SecondOrderRiskAssuranceReceiptQueryService(
     IRunRepository runRepository,
     IScopeContextProvider scopeContextProvider,
-    OperationalDependencyGraphQuery? dependencyGraphQuery) : ISecondOrderRiskAssuranceReceiptQueryService
+    OperationalDependencyGraphQuery? dependencyGraphQuery,
+    ISystemicRootCauseRemediationAdvisoryService remediationAdvisoryService) : ISecondOrderRiskAssuranceReceiptQueryService
 {
     private static readonly HashSet<string> AllowedProducts = new(StringComparer.Ordinal)
     {
@@ -87,12 +88,13 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         }
 
         ProjectScopeKey projectScope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
-        Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
+        SystemicRootCauseRemediationAdvisoryResponse? advisory =
+            await remediationAdvisoryService.TryGetByRunIdAsync(runId, cancellationToken).ConfigureAwait(false);
+
         SecondOrderRiskAssuranceReceiptResponse receipt = new()
         {
             RunId = runId,
             Product = product,
-            OperationalDependencyGraphSnapshotId = graphSnapshotId == Guid.Empty ? null : graphSnapshotId,
         };
 
         receipt.EvidenceGaps.Add("synthetic_second_order_worlds_not_emulated");
@@ -100,46 +102,49 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         bool wantsConcentration = request.IncludeConcentrationPreview
             && (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0);
 
-        if (graphSnapshotId == Guid.Empty)
-        {
-            receipt.EvidenceGaps.Add("operational_dependency_graph_snapshot_absent");
-        }
-        else if (dependencyGraphQuery is null)
-        {
-            receipt.EvidenceGaps.Add("operational_dependency_graph_query_unavailable");
-        }
-        else
-        {
-            OperationalDependencyGraph? graph = await dependencyGraphQuery
-                .ReadForArchitectureRunAsync(scope, new OperationalArchitectureEvidencePin(runGuid, graphSnapshotId), cancellationToken)
-                .ConfigureAwait(false);
+        (SecondOrderRiskAssuranceGraphResolver.ResolvedGraph? resolved, List<string> resolverGaps) =
+            await SecondOrderRiskAssuranceGraphResolver.TryResolveAsync(
+                product,
+                run,
+                runGuid,
+                advisory,
+                dependencyGraphQuery,
+                scope,
+                cancellationToken)
+            .ConfigureAwait(false);
 
-            if (graph is null)
-            {
-                receipt.EvidenceGaps.Add("operational_dependency_graph_unavailable");
-            }
-            else
-            {
-                ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation =
-                    ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
-                        graph,
-                        graphSnapshotId,
-                        projectScope,
-                        request.FailureDomainNodePairs,
-                        wantsConcentration && request.IncludeRecordedConcentrationPreview,
-                        wantsConcentration ? request.ConcentrationContingencies : []);
+        receipt.EvidenceGaps.AddRange(resolverGaps);
 
-                receipt.FailureDomainCandidates.AddRange(evaluation.FailureDomainCandidates);
-                receipt.ConcentrationGraphPreview = wantsConcentration ? evaluation.ConcentrationGraphPreview : null;
-                receipt.ConcentrationCompletenessGaps.AddRange(evaluation.ConcentrationCompletenessGaps);
-                receipt.SecondOrderAdvisoryGaps.AddRange(evaluation.SecondOrderAdvisoryGaps);
-                receipt.EvidenceGaps.AddRange(evaluation.BindingEvidenceGaps);
-            }
+        if (resolved is not null)
+        {
+            receipt.OperationalDependencyGraphSnapshotId = resolved.SnapshotId;
+
+            ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation =
+                ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+                    resolved.Graph,
+                    resolved.SnapshotId,
+                    projectScope,
+                    request.FailureDomainNodePairs,
+                    wantsConcentration && request.IncludeRecordedConcentrationPreview,
+                    wantsConcentration ? request.ConcentrationContingencies : []);
+
+            receipt.FailureDomainCandidates.AddRange(evaluation.FailureDomainCandidates);
+            receipt.ConcentrationGraphPreview = wantsConcentration ? evaluation.ConcentrationGraphPreview : null;
+            receipt.ConcentrationCompletenessGaps.AddRange(evaluation.ConcentrationCompletenessGaps);
+            receipt.SecondOrderAdvisoryGaps.AddRange(evaluation.SecondOrderAdvisoryGaps);
+            receipt.EvidenceGaps.AddRange(evaluation.BindingEvidenceGaps);
+        }
+        else if (resolved is null
+            && string.Equals(product, "SecureNow", StringComparison.Ordinal)
+            && (advisory?.PortfolioProposalBinding?.InventorySnapshotId is not Guid pinnedInventoryId
+                || pinnedInventoryId == Guid.Empty))
+        {
+            receipt.EvidenceGaps.Add("securenow_inventory_snapshot_unpinned");
         }
 
-        if (string.Equals(product, "SecureNow", StringComparison.Ordinal))
+        if (string.Equals(product, "SecureNow", StringComparison.Ordinal) && resolved?.SecureNowInventoryPath != true)
         {
-            receipt.EvidenceGaps.Add("securenow_independent_pathways_not_projected");
+            receipt.EvidenceGaps.Add("securenow_inventory_graph_not_used");
         }
 
         receipt.SecondOrderBlocksRecommendation =
