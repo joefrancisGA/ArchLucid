@@ -118,8 +118,13 @@ public sealed class ScimBearerTokenAuthenticatorTests
             CancellationToken.None);
 
         result.Should().NotBeNull();
-        result!.TenantId.Should().Be(tenantId);
-        result.TokenRowId.Should().Be(tokenRowId);
+        ScimBearerAuthenticationResult nonNullResult = result!;
+        nonNullResult.TenantId.Should().Be(tenantId);
+        nonNullResult.TokenRowId.Should().Be(tokenRowId);
+
+        tokens.Verify(
+            repository => repository.FindActiveByPublicLookupKeyAsync(publicLookupKey, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
