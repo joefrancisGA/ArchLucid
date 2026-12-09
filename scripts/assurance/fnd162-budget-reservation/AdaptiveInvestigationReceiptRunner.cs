@@ -182,7 +182,8 @@ internal static class AdaptiveInvestigationReceiptRunner
                         chosen.CandidateId,
                         resolvedAssignedQuestion: true,
                         completedWithOutcome);
-                _ = replanned;
+
+                candidates = replanned;
             }
         }
 
