@@ -23,7 +23,10 @@ dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Re
   --filter 'FullyQualifiedName~FailureDomainIndependence|FullyQualifiedName~OperationalDependencyConcentrationTests|FullyQualifiedName~OperationalImpactFailoverAcceptanceTests|FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~RemediationPortfolioSecondOrderSafetyTests|FullyQualifiedName~RemediationPortfolioImpactTests.Second_order|FullyQualifiedName~ProposedStateWhatIfPlannerTests'
 python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_second_order_risk.py -v
 python3 scripts/tests/test_fnd146_150_second_order_smoke.py
+bash scripts/assurance/record_fnd146_150_mounted_receipt.sh
 ```
+
+Mounted consumer receipt (TRX-reconciled): `scripts/assurance/regression-evidence/fnd146-150-mounted-review-receipt.json`. Re-record after changing mounted Api tests with `record_fnd146_150_mounted_receipt.sh`.
 
 ## Out of scope (still on long-form FND intent)
 

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[2]
 CLOSEOUT = ROOT / "docs" / "assurance" / "FND146_FND150_ENGINEERING_CLOSEOUT.md"
 RECEIPT = ROOT / "scripts" / "assurance" / "regression-evidence" / "fnd146-149-engineering-receipt.json"
 MOUNTED_PLAN = ROOT / "scripts" / "assurance" / "regression-evidence" / "fnd146-150-mounted-review-plan.json"
+MOUNTED_RECEIPT = ROOT / "scripts" / "assurance" / "regression-evidence" / "fnd146-150-mounted-review-receipt.json"
 GATE = ROOT / "ArchLucid.Application" / "InfraEvidence" / "OperationalImpact" / "SecondOrderRemediationSafetyGate.cs"
 DELTA = ROOT / "ArchLucid.Application" / "InfraEvidence" / "OperationalImpact" / "CounterfactualOperationalDelta.cs"
 
@@ -27,6 +28,10 @@ class Fnd146150SecondOrderSmokeTests(unittest.TestCase):
         self.assertTrue(MOUNTED_PLAN.is_file())
         plan = json.loads(MOUNTED_PLAN.read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(plan.get("consumers", [])), 2)
+        self.assertTrue(MOUNTED_RECEIPT.is_file())
+        receipt = json.loads(MOUNTED_RECEIPT.read_text(encoding="utf-8"))
+        self.assertEqual("verified", receipt.get("status"))
+        self.assertEqual(plan.get("revision"), receipt.get("revision"))
 
     def test_public_gate_and_delta_sources_exist(self) -> None:
         self.assertTrue(GATE.is_file())
