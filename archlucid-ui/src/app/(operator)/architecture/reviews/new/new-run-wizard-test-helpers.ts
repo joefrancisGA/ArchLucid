@@ -4,6 +4,7 @@ import { expect, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import { GUIDED_INTAKE_CREATION_SYSTEM_NAME_LABEL } from "@/lib/guided-intake-copy";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 import {
   buildWizardSessionStorageKey,
   WIZARD_SESSION_IDS,
@@ -32,9 +33,7 @@ const newRunWizardUrlHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.query = "";
