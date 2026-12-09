@@ -15,5 +15,7 @@ describe("governance-policy-packs-page-copy", () => {
 
   it("keeps architecture page lead unchanged", () => {
     expect(resolveGovernancePolicyPacksPageLead("architecture")).toBe(GOVERNANCE_POLICY_PACKS_PAGE_LEAD);
+    expect(GOVERNANCE_POLICY_PACKS_PAGE_LEAD.toLowerCase()).toContain("review");
+    expect(GOVERNANCE_POLICY_PACKS_PAGE_LEAD).not.toBe(SECURENOW_GOVERNANCE_POLICY_PACKS_PAGE_LEAD);
   });
 });

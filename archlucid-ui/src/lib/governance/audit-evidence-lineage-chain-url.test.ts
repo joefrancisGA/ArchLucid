@@ -13,6 +13,8 @@ describe("audit-evidence-lineage-chain-url", () => {
     expect(parseAuditEvidenceLineageChainOpenFromSearch("0")).toBe(false);
     expect(parseAuditEvidenceLineageChainOpenFromSearch("false")).toBe(false);
     expect(parseAuditEvidenceLineageChainOpenFromSearch(null)).toBe(false);
+    expect(parseAuditEvidenceLineageChainOpenFromSearch("")).toBe(false);
+    expect(parseAuditEvidenceLineageChainOpenFromSearch("  ")).toBe(false);
   });
 
   it("defaults working seats to expanded and buyer-polished seats to collapsed", () => {
