@@ -11,6 +11,7 @@ using ArchLucid.Application.Diagrams;
 using ArchLucid.Application.Diffs;
 using ArchLucid.Application.Evidence;
 using ArchLucid.Application.Explanation;
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.Exports;
 using ArchLucid.Application.Exports.ArchitectureReviewBoard;
 using ArchLucid.Application.Governance;
@@ -80,6 +81,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IDeploymentConfigurationProvenanceQueryService, DeploymentConfigurationProvenanceQueryService>();
         services.AddScoped<ISystemicRootCauseCandidateQueryService, SystemicRootCauseCandidateQueryService>();
         services.AddScoped<ISystemicRootCauseRemediationAdvisoryService, SystemicRootCauseRemediationAdvisoryService>();
+        services.AddScoped<IDurableRemediationCoverageApplicationService, DurableRemediationCoverageApplicationService>();
         services.AddScoped<IExportReplayService, ExportReplayService>();
         services.AddScoped<IArchitectureKnowledgeModelIntakeBuilder, ArchitectureKnowledgeModelIntakeBuilder>();
         services.AddScoped<IArchitectureSynthesisKernel, ArchitectureSynthesisKernel>();

@@ -60,4 +60,21 @@ public sealed class SystemicRootCauseRemediationLayerOption
         get => advisoryGaps;
         set => advisoryGaps = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>FND-143 slice 2: portfolio cause keys when a reviewed proposal is bound.</summary>
+    private List<string> portfolioLinkedCauseKeys = [];
+
+    public List<string> PortfolioLinkedCauseKeys
+    {
+        get => portfolioLinkedCauseKeys;
+        set => portfolioLinkedCauseKeys = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> portfolioEvidenceSha256Pins = [];
+
+    public List<string> PortfolioEvidenceSha256Pins
+    {
+        get => portfolioEvidenceSha256Pins;
+        set => portfolioEvidenceSha256Pins = ContractCollectionDefaults.Coalesce(value);
+    }
 }
