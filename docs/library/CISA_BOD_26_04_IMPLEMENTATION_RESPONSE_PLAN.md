@@ -14,7 +14,7 @@ The **binding directive** (rank #2) defines four factors for ordering security u
 
 - **Do** keep remediation **advisory** and cite **later snapshot** verification in architect-plane copy — [`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md).
 - **Do** point federal buyers at the **crosswalk** and existing IE-15 / path-rank honesty tables when they ask about CISA guidance.
-- **Do** maintain the five-theme pin when CISA revises implementation text (update `publishedDate` and changelog link in pin JSON).
+- **Do** maintain the five-theme pin when CISA revises implementation text (update `publishedDate` and the `source` URL in pin JSON).
 
 ## Do not
 

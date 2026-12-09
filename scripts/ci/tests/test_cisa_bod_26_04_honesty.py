@@ -79,6 +79,8 @@ class CisaBod2604HonestyTests(unittest.TestCase):
             _first_false_bod_claim("This is not a BOD 26-04 conformity assessment."),
         )
         self.assertIsNotNone(_first_false_bod_claim("Fully implements BOD 26-04 federal patch order"))
+        self.assertIsNotNone(_first_false_bod_claim("Certified with CISA BOD 26-04"))
+        self.assertIsNone(_first_false_bod_claim("Not certified with CISA BOD 26-04"))
 
     def test_verify_triage_pin_lists_five_themes(self) -> None:
         self.assertTrue(PIN.is_file())
