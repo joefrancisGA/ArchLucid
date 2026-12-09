@@ -380,9 +380,9 @@ public sealed class GoldenManifestProvenanceRelationalBranchesDirectSqlIntegrati
         ManifestDocument hydrated =
             await GoldenManifestPhase1RelationalRead.HydrateAsync(connection, row, CancellationToken.None);
 
-        hydrated.Provenance.SourceFindingIds.Should().ContainSingle().Which.Should().Be("f-json");
-        hydrated.Provenance.SourceGraphNodeIds.Should().ContainSingle().Which.Should().Be("n-json");
-        hydrated.Provenance.AppliedRuleIds.Should().ContainSingle().Which.Should().Be("r-json");
+        hydrated.Provenance.SourceFindingIds.Should().Equal("f-json");
+        hydrated.Provenance.SourceGraphNodeIds.Should().Equal("n-json");
+        hydrated.Provenance.AppliedRuleIds.Should().Equal("r-json");
     }
 
     [SkippableFact]
@@ -465,6 +465,9 @@ public sealed class GoldenManifestProvenanceRelationalBranchesDirectSqlIntegrati
             await GoldenManifestPhase1RelationalRead.HydrateAsync(connection, row, CancellationToken.None);
 
         hydrated.Assumptions.Should().Equal("from-json-assumption");
+        hydrated.Provenance.SourceFindingIds.Should().BeEmpty();
+        hydrated.Provenance.SourceGraphNodeIds.Should().BeEmpty();
+        hydrated.Provenance.AppliedRuleIds.Should().BeEmpty();
     }
 
     private static async Task<GoldenManifestStorageRow> QueryManifestRowAsync(
