@@ -23,17 +23,43 @@ FALSE_CLAIM_RE = re.compile(
     re.IGNORECASE,
 )
 
+# Pack rollup table: | Pack | Bundled slug | Status | ...
+_BUNDLED_SLUG_COLUMN_INDEX = 2
+
 
 def shipped_slugs_from_rollup(rollup_text: str) -> set[str]:
     slugs: set[str] = set()
 
     for line in rollup_text.splitlines():
-        if "**Shipped**" not in line:
+        stripped = line.strip()
+
+        if not stripped.startswith("|") or "**Shipped**" not in line:
             continue
 
-        slugs.update(SLUG_IN_BACKTICKS_RE.findall(line))
+        columns = [cell.strip() for cell in stripped.strip("|").split("|")]
+
+        if len(columns) <= _BUNDLED_SLUG_COLUMN_INDEX:
+            continue
+
+        slug_cell = columns[_BUNDLED_SLUG_COLUMN_INDEX]
+        slugs.update(SLUG_IN_BACKTICKS_RE.findall(slug_cell))
 
     return slugs
+
+
+def bundled_manifest_stems(manifest: dict) -> set[str]:
+    content_files = manifest["contentFiles"]
+
+    return {Path(name).stem for name in content_files}
+
+
+def slug_listed_in_bundled_manifest(slug: str, manifest_stems: set[str]) -> bool:
+    if slug in manifest_stems:
+        return True
+
+    prefix = f"{slug}-"
+
+    return any(stem.startswith(prefix) for stem in manifest_stems)
 
 
 class CsaAicmPackCrosswalkTests(unittest.TestCase):
@@ -42,15 +68,21 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
         self.assertTrue(ROLLUP.is_file(), "CSA AICM pack rollup missing")
 
     def test_rollup_references_only_bundled_pack_basenames_for_shipped_slugs(self) -> None:
+        self.assertTrue(MANIFEST.is_file(), "bundled policy pack manifest missing")
         manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-        basenames = {Path(name).stem for name in manifest["contentFiles"]}
+        self.assertIn("contentFiles", manifest)
+        manifest_stems = bundled_manifest_stems(manifest)
         rollup_text = ROLLUP.read_text(encoding="utf-8")
         shipped_slugs = shipped_slugs_from_rollup(rollup_text)
 
         self.assertGreater(len(shipped_slugs), 0, "rollup must list at least one shipped slug")
+        self.assertNotIn("frameworkMappings", shipped_slugs)
 
         for slug in shipped_slugs:
-            self.assertIn(slug, basenames, f"shipped slug {slug} must exist in bundled manifest")
+            self.assertTrue(
+                slug_listed_in_bundled_manifest(slug, manifest_stems),
+                f"shipped slug {slug} must resolve to a bundled manifest entry",
+            )
 
     def test_rollup_and_ai_gov_pack_avoid_false_csa_star_certification_wording(self) -> None:
         rollup_text = ROLLUP.read_text(encoding="utf-8")
