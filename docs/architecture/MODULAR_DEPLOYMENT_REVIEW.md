@@ -26,7 +26,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 | Tenant catalog | Medium | High | One Azure SQL database per tenant (ADR 0037). Replacing one catalog leaves the others alone. | Every capability’s tables move together. |
 | Chat completion vendor | Medium | Medium | `ILlmProvider` and `ILlmProviderFactory`. A new chat vendor registers in `ArchLucid.Host.Composition`. | Embeddings and fine-tuning are Azure OpenAI types. |
 | Secret store | Low | Medium | `SecretProviderKind` is environment variable or Key Vault. Startup fail-closes a bad production choice (INV-005). | Two values. Call sites and health checks know Key Vault. |
-| Artifact blob store | Low | Low | `IArtifactBlobStore` is the application port. | `ITenantRegionalArtifactBlobClients` returns `BlobServiceClient`. |
+| Artifact blob store | Low | Low | `IArtifactBlobStore` and `ITenantRegionalArtifactBlobClient` are application ports. | Azure SDK types remain inside persistence adapters only (FND-198). |
 | Product catalog engine | Low | Low | Sql and InMemory each have a full registrar, with parity tests. | InMemory is dev and demo. Production is `Microsoft.Data.SqlClient` and one `ArchLucid.sql`. |
 | One capability | Low | Low | Four facades exist. The other product line’s routes return 403. A second host compiles against three facades. | Production always calls all four. The compile check does not boot without authority. Tables stay in one journal. |
 

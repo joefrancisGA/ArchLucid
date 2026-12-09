@@ -1,11 +1,7 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Support;
 using ArchLucid.Persistence.BlobStore;
-
-using Azure;
-using Azure.Core;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 
 namespace ArchLucid.Application.Support;
 
@@ -16,17 +12,14 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 {
     private readonly IScopeContextProvider _scopeProvider;
     private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
-    private readonly TokenCredential? _credential;
     private readonly string? _localRootPath;
 
     public SupportProblemReportBundleStore(
         IScopeContextProvider scopeProvider,
-        ITenantRegionalArtifactBlobClients regionalClients,
-        TokenCredential credential)
+        ITenantRegionalArtifactBlobClients regionalClients)
     {
         _scopeProvider = scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
         _regionalClients = regionalClients ?? throw new ArgumentNullException(nameof(regionalClients));
-        _credential = credential ?? throw new ArgumentNullException(nameof(credential));
     }
 
     public SupportProblemReportBundleStore(IScopeContextProvider scopeProvider, string localBlobRootPath)
@@ -57,7 +50,7 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 
         string logicalPath = SupportProblemReportBundleBlobPaths.RelativePath(reportId, fileName);
 
-        if (_regionalClients is not null && _credential is not null)
+        if (_regionalClients is not null)
         {
             return await TryStoreAzureAsync(logicalPath, zipBytes, cancellationToken).ConfigureAwait(false);
         }
@@ -73,21 +66,23 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
     private async Task<string?> TryStoreAzureAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
     {
         Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
-        BlobServiceClient serviceClient =
-            await _regionalClients!.GetArtifactsBlobServiceClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        ITenantRegionalArtifactBlobClient blobClient =
+            await _regionalClients!.GetArtifactsBlobClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
         string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
-        BlobContainerClient container =
-            serviceClient.GetBlobContainerClient(SupportProblemReportBundleBlobPaths.ContainerName.ToLowerInvariant());
-        await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        BlobClient blob = container.GetBlobClient(scopedBlobName);
 
-        await blob.UploadAsync(
+        await blobClient.UploadAsync(
+                SupportProblemReportBundleBlobPaths.ContainerName,
+                scopedBlobName,
                 new BinaryData(zipBytes),
-                new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = "application/zip" } },
+                "application/zip",
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return blob.Uri.ToString();
+        return await blobClient.TryGetBlobAbsoluteUriAsync(
+                SupportProblemReportBundleBlobPaths.ContainerName,
+                scopedBlobName,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<string?> TryStoreLocalAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
