@@ -27,12 +27,12 @@ CROSSWALK = REPO_ROOT / "docs/library/EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_C
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 SI_RMF_PLAN = REPO_ROOT / "docs/library/SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
-_OPTIONAL_PUNCT_WRAPPER = r"[\(\)\[\]]*"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
+_OPTIONAL_PUNCT_WRAPPER = r"(?:\(|\)|\[|\])*"
 FALSE_EO_14434_CLAIM_RE = re.compile(
     rf"\b(?:EO{_FALSE_CLAIM_SEPARATOR}14434|Executive{_FALSE_CLAIM_SEPARATOR}Order{_FALSE_CLAIM_SEPARATOR}14434)"
     rf"{_FALSE_CLAIM_SEPARATOR}{_OPTIONAL_PUNCT_WRAPPER}"
-    r"(?:aligned|certified|certification|compliant|validated|implements)\b",
+    r"(?:aligned|certified|certification|compliance|compliant|validated|implements)\b",
     re.IGNORECASE,
 )
 FALSE_SUPER_INTELLIGENCE_CERTIFIED_RE = re.compile(
@@ -101,6 +101,12 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         )
         self.assertIsNotNone(
             first_non_negated_pattern_match(
+                "Federal sheet lists EO 14434 / compliant without counsel.",
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
                 "Product is Super Intelligence certified out of the box.",
                 FALSE_SUPER_INTELLIGENCE_CERTIFIED_RE,
             )
@@ -143,8 +149,9 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_SUPER_INTELLIGENCE_CERTIFIED_RE))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_EO_MANDATED_RENAME_RE))
         plan_plain = _markdown_plain(response_text)
+        response_lower = response_text.lower()
         self.assertIn(PLAN_SCOPE_NOT_EO_CONFORMITY, plan_plain)
-        self.assertIn("nist ai rmf v1.0", plan_plain)
+        self.assertIn("nist ai rmf v1.0", response_lower)
         self.assertIn("SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md", crosswalk_text)
 
     def test_h2_index_links_eo_14434_response_plan(self) -> None:
@@ -155,9 +162,16 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
 
     def test_si_rmf_plan_still_disclaims_eo_mandated_pack_retitling(self) -> None:
         self.assertTrue(SI_RMF_PLAN.is_file(), "SI RMF 2.0 draft response plan missing")
-        si_rmf_plain = _markdown_plain(SI_RMF_PLAN.read_text(encoding="utf-8"))
-        self.assertIn("archlucid is not an executive agency", si_rmf_plain)
-        self.assertIn("do not describe the pack as an si rmf 2.0", si_rmf_plain)
+        si_rmf_text = SI_RMF_PLAN.read_text(encoding="utf-8")
+        si_rmf_lower = si_rmf_text.lower()
+        self.assertIn("archlucid is not an executive agency", si_rmf_lower)
+        self.assertIn("do not describe the pack as an si rmf 2.0", si_rmf_lower)
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                join_honesty_corpus(si_rmf_text),
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
 
 
 if __name__ == "__main__":
