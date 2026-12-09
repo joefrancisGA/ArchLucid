@@ -26,9 +26,9 @@
       "kind": "adapter",
       "entryPoints": [
         "IArtifactBlobStore",
-        "ITenantRegionalArtifactBlobClients"
+        "ITenantArtifactBytesStore"
       ],
-      "replacementBoundary": "The artifact store is a port, but the regional client contract returns Azure BlobServiceClient. Rebinding the artifact store alone does not replace every consumer."
+      "replacementBoundary": "Text and binary artifact consumers use provider-neutral ports. The lower-level regional client still exposes Azure BlobServiceClient to Azure persistence adapters; an object-store replacement also needs a strategy for old references and persistence-specific I/O."
     },
     {
       "id": "catalog-engine",
