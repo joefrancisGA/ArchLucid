@@ -68,8 +68,7 @@ public static class RemediationPortfolioGraphBuilder
                     && items.Any(reference => reference.Kind == PortfolioEvidenceKind.Path && reference.RecordId == item.PathId)))
                 && items.Any(reference => reference.Kind == PortfolioEvidenceKind.Finding && reference.RecordId == id));
 
-        string Stable(string kind, params object[] keys) => AnalysisDependencyFingerprint.Create(scoped.Project,
-            RemediationPortfolioGraph.SchemaVersion + "-" + kind, keys);
+        string Stable(string kind, params object[] keys) => ComputeStableId(scoped.Project, kind, keys);
         List<PortfolioIssue> issues = [];
         var blocked = new HashSet<string>(StringComparer.Ordinal);
         void Issue(string id, string reason) => issues.Add(new(id, reason));
@@ -329,4 +328,16 @@ public static class RemediationPortfolioGraphBuilder
         values is not null && values.Count <= maximum && values.All(value => value is not null)
             ? values : throw Invalid("A missing or oversized portfolio collection was supplied.");
     private static ArgumentException Invalid(string message) => new(message, "proposal");
+
+    /// <summary>FND-143: same stable portfolio action id used when building the reviewed graph.</summary>
+    public static string ComputeStablePortfolioActionId(
+        ProjectScopeKey project,
+        string actionKind,
+        Guid targetResourceId,
+        Guid patternId,
+        Guid patternVersionId) =>
+        ComputeStableId(project, "action", actionKind, targetResourceId, patternId, patternVersionId);
+
+    private static string ComputeStableId(ProjectScopeKey project, string kind, params object[] keys) =>
+        AnalysisDependencyFingerprint.Create(project, RemediationPortfolioGraph.SchemaVersion + "-" + kind, keys);
 }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Architecture;
@@ -57,5 +59,14 @@ public sealed class SystemicRemediationAssuranceReceiptResponse
     {
         get;
         set;
+    }
+
+    private List<SystemicRemediationAssuranceWorldReceipt> worlds = [];
+
+    [JsonPropertyName("worlds")]
+    public List<SystemicRemediationAssuranceWorldReceipt> Worlds
+    {
+        get => worlds;
+        set => worlds = ContractCollectionDefaults.Coalesce(value);
     }
 }

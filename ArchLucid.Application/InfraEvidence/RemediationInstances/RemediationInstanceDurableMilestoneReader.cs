@@ -24,6 +24,13 @@ public static class RemediationInstanceDurableMilestoneReader
             return null;
         }
 
+        DurableRemediationInstanceMilestone? persisted = TryReadPersistedMilestone(instance);
+
+        if (persisted is not null)
+        {
+            return persisted;
+        }
+
         bool verificationPassed = TryReadVerificationPassed(instance.VerificationResultJson, instance.VerificationSnapshotId);
         bool hasExecution = instance.ExecutionSnapshotId is Guid executionId && executionId != Guid.Empty;
         bool hasVerificationSnapshot = instance.VerificationSnapshotId is Guid verifyId && verifyId != Guid.Empty;
@@ -49,6 +56,60 @@ public static class RemediationInstanceDurableMilestoneReader
             ResourceId = resourceId,
             MilestoneStatus = milestone,
         };
+    }
+
+    private static DurableRemediationInstanceMilestone? TryReadPersistedMilestone(RemediationInstanceRecord instance)
+    {
+        if (instance.VerificationResultJson is not { Length: > 0 and <= 65536 })
+        {
+            return null;
+        }
+
+        try
+        {
+            using JsonDocument json = JsonDocument.Parse(instance.VerificationResultJson);
+            JsonElement root = json.RootElement;
+
+            if (!root.TryGetProperty("durableMilestone", out JsonElement durable)
+                || !durable.TryGetProperty("evaluation", out JsonElement evaluation)
+                || !evaluation.TryGetProperty("instances", out JsonElement instances)
+                || instances.ValueKind != JsonValueKind.Array)
+            {
+                return null;
+            }
+
+            foreach (JsonElement row in instances.EnumerateArray())
+            {
+                if (!row.TryGetProperty("instanceId", out JsonElement instanceIdElement)
+                    || !instanceIdElement.TryGetGuid(out Guid instanceId)
+                    || instanceId != instance.InstanceId)
+                {
+                    continue;
+                }
+
+                Guid resourceId = instance.CloudResourceId ?? Guid.Empty;
+                string milestone = DurableRemediationMilestoneStatus.Unknown;
+
+                if (row.TryGetProperty("milestoneStatus", out JsonElement statusElement)
+                    && statusElement.ValueKind == JsonValueKind.String)
+                {
+                    milestone = statusElement.GetString() ?? milestone;
+                }
+
+                return new DurableRemediationInstanceMilestone
+                {
+                    InstanceId = instanceId,
+                    ResourceId = resourceId,
+                    MilestoneStatus = milestone,
+                };
+            }
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        return null;
     }
 
     private static bool TryReadVerificationPassed(string? payload, Guid? expectedSnapshotId)

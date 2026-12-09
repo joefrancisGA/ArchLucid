@@ -1,0 +1,153 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+
+namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
+
+/// <summary>FND-144: persist milestone evaluation alongside verify artifacts (not execution approval).</summary>
+internal static class RemediationInstanceVerifyDurableMilestoneEnricher
+{
+    private static readonly DurableRemediationVerificationService Evaluator = new();
+
+    private static readonly JsonSerializerOptions CamelCase = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+    };
+
+    internal static string Enrich(
+        string resultJson,
+        ProjectScopeKey scope,
+        RemediationInstanceRecord instance,
+        bool verificationPassed,
+        Guid verificationSnapshotId,
+        Guid executionSnapshotId,
+        DateTime? executionCapturedUtc,
+        DateTime? verificationCapturedUtc,
+        AdvisoryRemediationEvidence? advisory)
+    {
+        if (string.IsNullOrWhiteSpace(resultJson)
+            || instance.InstanceId == Guid.Empty
+            || instance.CloudResourceId is not Guid resourceId
+            || resourceId == Guid.Empty)
+        {
+            return resultJson;
+        }
+
+        try
+        {
+            JsonNode? root = JsonNode.Parse(resultJson);
+
+            if (root is not JsonObject obj)
+            {
+                return resultJson;
+            }
+
+            DurableRemediationVerificationRequest request = BuildRequest(
+                instance,
+                resourceId,
+                verificationPassed,
+                executionSnapshotId,
+                executionCapturedUtc,
+                verificationSnapshotId,
+                verificationCapturedUtc,
+                advisory);
+
+            if (!verificationCapturedUtc.HasValue)
+            {
+                return resultJson;
+            }
+
+            DateTimeOffset nowUtc = new(
+                DateTime.SpecifyKind(verificationCapturedUtc.Value, DateTimeKind.Utc),
+                TimeSpan.Zero);
+
+            DurableRemediationVerificationResponse evaluation = Evaluator.Evaluate(scope, request, nowUtc);
+            DurableRemediationInstanceMilestone? milestone = evaluation.Instances
+                .FirstOrDefault(row => row.InstanceId == instance.InstanceId);
+
+            if (milestone is null)
+            {
+                return resultJson;
+            }
+
+            obj["durableMilestone"] = JsonSerializer.SerializeToNode(new
+            {
+                milestoneStatus = milestone.MilestoneStatus,
+                evaluatedUtc = nowUtc,
+                evaluation,
+                authorizesExecution = false,
+            }, CamelCase);
+
+            return obj.ToJsonString();
+        }
+        catch (JsonException)
+        {
+            return resultJson;
+        }
+    }
+
+    private static DurableRemediationVerificationRequest BuildRequest(
+        RemediationInstanceRecord instance,
+        Guid resourceId,
+        bool verificationPassed,
+        Guid executionSnapshotId,
+        DateTime? executionCapturedUtc,
+        Guid verificationSnapshotId,
+        DateTime? verificationCapturedUtc,
+        AdvisoryRemediationEvidence? advisory)
+    {
+        string? sourceRevision = advisory?.FixedDeploymentArtifactSha256;
+
+        if (string.IsNullOrWhiteSpace(sourceRevision))
+        {
+            sourceRevision = instance.PatternVersionId == Guid.Empty
+                ? null
+                : instance.PatternVersionId.ToString("D");
+        }
+
+        DurableRemediationVerificationRequest request = new()
+        {
+            SourceRevision = sourceRevision,
+            SourceEvidenceId = instance.PatternVersionId == Guid.Empty ? null : instance.PatternVersionId,
+            Targets = [new() { InstanceId = instance.InstanceId, ResourceId = resourceId }],
+        };
+
+        if (executionSnapshotId != Guid.Empty && executionCapturedUtc.HasValue)
+        {
+            request.Deployments.Add(new DurableRemediationDeploymentReceipt
+            {
+                InstanceId = instance.InstanceId,
+                ResourceId = resourceId,
+                SourceRevision = sourceRevision ?? instance.PatternVersionId.ToString("D"),
+                DeploymentId = executionSnapshotId,
+                DeployedUtc = new DateTimeOffset(
+                    DateTime.SpecifyKind(executionCapturedUtc.Value, DateTimeKind.Utc),
+                    TimeSpan.Zero),
+            });
+        }
+
+        if (verificationCapturedUtc.HasValue && verificationSnapshotId != Guid.Empty)
+        {
+            DateTimeOffset observed = new(
+                DateTime.SpecifyKind(verificationCapturedUtc.Value, DateTimeKind.Utc),
+                TimeSpan.Zero);
+
+            request.Observations.Add(new DurableRemediationObservationReceipt
+            {
+                InstanceId = instance.InstanceId,
+                ResourceId = resourceId,
+                DeploymentId = executionSnapshotId == Guid.Empty ? verificationSnapshotId : executionSnapshotId,
+                ObservedUtc = observed,
+                ExpiresUtc = observed.AddHours(24),
+                EvidenceId = verificationSnapshotId,
+                ControlEffective = verificationPassed,
+            });
+        }
+
+        return request;
+    }
+}

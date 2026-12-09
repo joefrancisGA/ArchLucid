@@ -26,7 +26,11 @@
 - `POST …/systemic-root-cause-remediation-advisory/portfolio-compare` — prerequisite receipt + reviewed graph binding compare with `VerifiedSharedModulePreference` from confirmed shared-module advisory recommendation.
 - `SystemicRootCauseRemediationPortfolioCompareService`.
 
+## Delivered in slice 4
+
+- `SystemicRootCausePortfolioActionIdResolver` — stable portfolio graph action ids from active pattern matches.
+- `resolvedPortfolioActionIds` on action drafts; `suggestedPortfolioCompareBindings` on advisory response.
+
 ## Next slices (ordered)
 
 1. Signed reviewed capture attachment for custodian submission.
-2. Automated action-id resolution from `portfolioProposalBinding` drafts.

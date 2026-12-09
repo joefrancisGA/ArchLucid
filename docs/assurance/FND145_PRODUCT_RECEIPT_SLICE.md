@@ -12,7 +12,12 @@
 - Full `evaluate_systemic_remediation.py` compare against synthetic worlds without additional integration work.
 - SecureNow product receipt generation from this endpoint.
 
+## Delivered in slice 2
+
+- Harness-shaped `worlds[]` payload (`architecture-run` world, `selected` / `coveredInstances` / `benefit` plan).
+- `selected` prefers resolved portfolio action ids when pattern matches exist.
+
 ## Next slices (ordered)
 
-1. Align receipt shape with harness `compare` after checkpoint projection lands (FND-144).
+1. Populate `checkpoints` after durable timeline persistence (FND-144 remainder).
 2. SecureNow symmetric receipt producer.

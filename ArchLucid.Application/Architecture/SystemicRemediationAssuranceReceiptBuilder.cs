@@ -37,11 +37,28 @@ public static class SystemicRemediationAssuranceReceiptBuilder
             .Order(StringComparer.Ordinal)
             .ToList();
 
+        List<string> selectedActions = ResolveSelectedPortfolioActions(advisory);
+
         SystemicRemediationAssurancePlanReceipt? plan = new()
         {
             SelectedLayerOptionIds = advisory.RecommendedOptionId is null ? [] : [advisory.RecommendedOptionId],
             CoveredFindingIds = coveredFindingIds,
             Benefit = dedup.DedupedModeledCoveragePoints,
+        };
+
+        List<string> coveredInstances = attribution.Keys
+            .Where(static key => !string.Equals(key, "none", StringComparison.Ordinal)
+                && !string.Equals(key, "unknown", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        SystemicRemediationAssuranceHarnessPlanReceipt harnessPlan = new()
+        {
+            Selected = selectedActions.Count > 0
+                ? selectedActions
+                : plan.SelectedLayerOptionIds,
+            CoveredInstances = coveredInstances,
+            Benefit = plan.Benefit,
         };
 
         List<string> gaps = ["durable_checkpoints_not_projected", "securenow_world_parity_not_claimed"];
@@ -57,9 +74,34 @@ public static class SystemicRemediationAssuranceReceiptBuilder
             RunId = runId,
             AttributionByInstanceKey = attribution,
             Plan = plan,
+            Worlds =
+            [
+                new SystemicRemediationAssuranceWorldReceipt
+                {
+                    WorldId = "architecture-run",
+                    Attribution = attribution,
+                    Plan = harnessPlan,
+                    Checkpoints = [],
+                },
+            ],
             EvidenceGaps = gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
             AuthorizesExecution = false,
         };
+    }
+
+    private static List<string> ResolveSelectedPortfolioActions(SystemicRootCauseRemediationAdvisoryResponse advisory)
+    {
+        if (advisory.PortfolioProposalBinding is null || string.IsNullOrWhiteSpace(advisory.RecommendedOptionId))
+        {
+            return [];
+        }
+
+        return advisory.PortfolioProposalBinding.Actions
+            .Where(action => string.Equals(action.LinkedLayerOptionId, advisory.RecommendedOptionId, StringComparison.Ordinal))
+            .SelectMany(static action => action.ResolvedPortfolioActionIds)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
     }
 
     private static string MapAttributionOrigin(SystemicRootCauseCandidate candidate)

@@ -17,6 +17,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
     ISystemicRootCauseCandidateQueryService candidateQueryService,
     IRunRepository runRepository,
     IOperationalSecurityFindingRepository operationalSecurityFindingRepository,
+    IRemediationPatternMatchRepository remediationPatternMatchRepository,
     IScopeContextProvider scopeContextProvider) : ISystemicRootCauseRemediationAdvisoryService
 {
     private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
@@ -27,6 +28,9 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
 
     private readonly IOperationalSecurityFindingRepository _operationalSecurityFindingRepository =
         operationalSecurityFindingRepository ?? throw new ArgumentNullException(nameof(operationalSecurityFindingRepository));
+
+    private readonly IRemediationPatternMatchRepository _remediationPatternMatchRepository =
+        remediationPatternMatchRepository ?? throw new ArgumentNullException(nameof(remediationPatternMatchRepository));
 
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -55,20 +59,24 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
             AuthorizesExecution = false,
         };
 
-        response.PortfolioProposalBinding = await TryBuildPortfolioBindingAsync(runId, candidates, cancellationToken)
-            .ConfigureAwait(false);
+        (response.PortfolioProposalBinding, response.SuggestedPortfolioCompareBindings) =
+            await TryBuildPortfolioBindingAsync(runId, candidates, response, cancellationToken).ConfigureAwait(false);
 
         return response;
     }
 
-    private async Task<SystemicRootCausePortfolioProposalBinding?> TryBuildPortfolioBindingAsync(
+    private async Task<(SystemicRootCausePortfolioProposalBinding? Binding, List<SystemicRootCausePortfolioOptionActionBinding> Suggested)> TryBuildPortfolioBindingAsync(
         string runId,
         SystemicRootCauseCandidateResponse candidates,
+        SystemicRootCauseRemediationAdvisoryResponse advisory,
         CancellationToken cancellationToken)
     {
         if (!Guid.TryParse(runId, out Guid runGuid) || runGuid == Guid.Empty)
         {
-            return SystemicRootCausePortfolioProposalBinder.Bind(candidates, null, new Dictionary<string, Guid>());
+            SystemicRootCausePortfolioProposalBinding orphanBinding =
+                SystemicRootCausePortfolioProposalBinder.Bind(candidates, null, new Dictionary<string, Guid>());
+
+            return (orphanBinding, []);
         }
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
@@ -85,7 +93,21 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
                     cancellationToken)
                 .ConfigureAwait(false);
 
-        return SystemicRootCausePortfolioProposalBinder.Bind(candidates, projectScope, operationalMap);
+        SystemicRootCausePortfolioProposalBinding binding =
+            SystemicRootCausePortfolioProposalBinder.Bind(candidates, projectScope, operationalMap);
+
+        await SystemicRootCausePortfolioActionIdResolver.EnrichAsync(
+                binding,
+                projectScope!,
+                _operationalSecurityFindingRepository,
+                _remediationPatternMatchRepository,
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        List<SystemicRootCausePortfolioOptionActionBinding> suggested =
+            SystemicRootCausePortfolioActionIdResolver.BuildSuggestedCompareBindings(binding, advisory);
+
+        return (binding, suggested);
     }
 
     private static List<SystemicRootCauseRemediationLayerOption> BuildLayerOptions(

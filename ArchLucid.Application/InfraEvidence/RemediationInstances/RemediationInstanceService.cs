@@ -758,11 +758,22 @@ public sealed partial class RemediationInstanceService(
         if (!RemediationInstanceGuard.CanTransition(instance.Status, nextStatus, out string? transitionError))
             return Failed(transitionError ?? "Invalid remediation instance transition.");
 
+        string verificationResultJson = RemediationInstanceVerifyDurableMilestoneEnricher.Enrich(
+            verification.ResultJson,
+            projectScope,
+            instance,
+            verification.Passed,
+            verificationSnapshotId,
+            instance.ExecutionSnapshotId!.Value,
+            executionHeader.CapturedUtc,
+            verificationSnapshot.Header.CapturedUtc,
+            advisory);
+
         RemediationInstanceRecord updated = CloneInstance(
             instance,
             status: nextStatus,
             verificationSnapshotId: verificationSnapshotId,
-            verificationResultJson: verification.ResultJson,
+            verificationResultJson: verificationResultJson,
             verifiedUtc: utcNow,
             updatedUtc: utcNow);
 
@@ -772,7 +783,7 @@ public sealed partial class RemediationInstanceService(
             InstanceId = instanceId,
             TenantId = scope.TenantId,
             Phase = RemediationEvidencePhase.Verify,
-            PayloadJson = verification.ResultJson,
+            PayloadJson = verificationResultJson,
             ActorKey = actorKey.Trim(),
             CorrelationId = instance.InstanceId.ToString("N"),
             CreatedUtc = utcNow,
