@@ -5,11 +5,16 @@ on:
     paths:
       - '.github/workflows/fnd193-ai-agent-exposure-assurance.yml'
       - 'tests/assurance/fnd193/**'
+      - 'scripts/tests/test_fnd193_*.py'
       - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/**'
       - 'ArchLucid.Application.Tests/InfraEvidence/AiAgentExposure*.cs'
       - 'docs/architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md'
       - 'docs/assurance/FND187_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND188_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND189_ENGINEERING_CLOSEOUT.md'
       - 'docs/assurance/FND190_ENGINEERING_CLOSEOUT.md'
+      - 'docs/assurance/FND193_ENGINEERING_CLOSEOUT.md'
+      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
       - 'ArchLucid.Application/InfraEvidence/SecurityAssetAssertions/**'
       - 'ArchLucid.Application.Tests/InfraEvidence/SecurityAssetAssertion*.cs'
       - 'ArchLucid.Application.Tests/InfraEvidence/AiDeclaredInfluence*.cs'
@@ -32,7 +37,9 @@ jobs:
       - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
       - name: JSON oracle schema smoke
         run: python3 scripts/tests/test_fnd193_ai_agent_exposure_oracle.py
-      - name: Pinned synthetic regression gate (FND-187 scope)
+      - name: Engineering closeout and ACTIVE backlog smoke
+        run: python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py
+      - name: Pinned synthetic regression gate (FND-187–FND-190 scope)
         run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
           --filter "FullyQualifiedName~AiAgentExposureFnd193RegressionGateTests|FullyQualifiedName~AiAgentExposureRegressionTests"
