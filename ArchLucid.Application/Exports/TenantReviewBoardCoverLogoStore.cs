@@ -1,5 +1,6 @@
 using ArchLucid.Application.Exports.ArchitectureReviewBoard;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Persistence.BlobStore;
 
 namespace ArchLucid.Application.Exports;
