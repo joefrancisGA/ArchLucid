@@ -13,6 +13,13 @@ on:
       - 'scripts/ci/tests/verify_second_order_operational_runtime.py'
       - 'tests/assurance/fnd150/**'
       - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
+      - 'ArchLucid.Application/OperationalDependencies/FailureDomainIndependence.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/CounterfactualOperationalDeltaTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/SecondOrderRemediationSafetyGateTests.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalDependencyConcentrationTests.cs'
+      - 'docs/assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md'
+      - 'scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json'
+      - 'scripts/tests/test_fnd146_150_second_order_smoke.py'
       - 'global.json'
 permissions:
   contents: read
@@ -34,3 +41,6 @@ jobs:
           python scripts/ci/tests/verify_second_order_operational_runtime.py \
             --dotnet "$(command -v dotnet)" \
             --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+            --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests'
+          python3 scripts/tests/test_fnd146_150_second_order_smoke.py

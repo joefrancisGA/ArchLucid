@@ -1,0 +1,23 @@
+{
+  "scope": "FND-146-FND-149-component-regression",
+  "status": "verified",
+  "checks": [
+    {
+      "fnd": "FND-146",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.ScopedOperationalEvidenceDecisionsTests"
+    },
+    {
+      "fnd": "FND-147",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.CounterfactualOperationalDeltaTests"
+    },
+    {
+      "fnd": "FND-148",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.SecondOrderRemediationSafetyGateTests"
+    }
+  ],
+  "note": "Candidate receipts for FND-150 promotion review; not mounted-product or live rollout evidence."
+}

@@ -2,19 +2,19 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence.OperationalImpact;
 
-internal sealed record OperationalDependencyContingency(IReadOnlyList<string> DependencyIds);
-internal sealed record OperationalConcentrationCase(IReadOnlyList<string> UnavailableDependencies,
+public sealed record OperationalDependencyContingency(IReadOnlyList<string> DependencyIds);
+public sealed record OperationalConcentrationCase(IReadOnlyList<string> UnavailableDependencies,
     IReadOnlyList<string> DefiniteNewCriticalOutages, IReadOnlyList<string> PossibleNewCriticalOutages);
-internal sealed record OperationalConcentrationReview(ProjectSnapshotScopeKey Scope, bool CompleteTopology,
+public sealed record OperationalConcentrationReview(ProjectSnapshotScopeKey Scope, bool CompleteTopology,
     IReadOnlyList<OperationalConcentrationCase> Cases);
 
 /// <summary>
-/// Bounded availability-only analysis of explicit N-1 and selective N-2 cases on one
+/// FND-148 bounded availability-only analysis of explicit N-1 and selective N-2 cases on one
 /// caller-authorized snapshot. Uses the existing dependency evaluator, not an inferred graph.
 /// </summary>
-internal static class OperationalDependencyConcentration
+public static class OperationalDependencyConcentration
 {
-    internal static OperationalConcentrationReview? Assess(ProjectSnapshotScopeKey expected,
+    public static OperationalConcentrationReview? Assess(ProjectSnapshotScopeKey expected,
         ProjectSnapshotScopeKey source, OperationalScenario baseline, IReadOnlyList<OperationalDependencyContingency> cases)
     {
         if (expected != source || baseline.Removed.Count != 0 || cases.Count is < 1 or > 24)

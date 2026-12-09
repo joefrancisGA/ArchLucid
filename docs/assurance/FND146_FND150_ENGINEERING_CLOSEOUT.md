@@ -1,0 +1,30 @@
+# FND-146 through FND-150 engineering closeout — operational second-order slice
+
+**Status:** Engineering **closed** for the bounded operational dependency slice (2026-12-09). This does not close the full Critical backlog narratives for typed attack-path transforms, privilege-graph counterfactuals, or portfolio-optimizer wiring; those remain on historical FND rows in `TECH_BACKLOG.md`.
+
+## Shipped surfaces
+
+| FND | Deliverable |
+| --- | --- |
+| **146** | Public `FailureDomainIndependence` API on recorded operational graphs (existing compare/inspect semantics). |
+| **147** | Public `CounterfactualOperationalDelta.Compare` for baseline versus proposed operational scenarios and safety policy. |
+| **148** | Public `OperationalDependencyConcentration` and `EqualBenefitRolloutComparison`; concentration regression tests aligned with evaluator outcomes. |
+| **149** | Public `SecondOrderRemediationSafetyGate.Evaluate` composing operational safety, contingency concentration, counterfactual delta, and optional equal-benefit hold. |
+| **150** | Existing `evaluate_second_order_risk.py` / FND-123 runtime harness unchanged; candidate engineering receipt pinned under `scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json`. |
+
+## Verification
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+  --filter 'FullyQualifiedName~FailureDomainIndependence|FullyQualifiedName~OperationalDependencyConcentrationTests|FullyQualifiedName~OperationalImpactFailoverAcceptanceTests|FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests'
+python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_second_order_risk.py -v
+python3 scripts/tests/test_fnd146_150_second_order_smoke.py
+```
+
+## Out of scope (still on long-form FND intent)
+
+- Typed remediation graph transformations beyond operational dependency snapshots.
+- Privilege/trust concentration counterfactuals and attack-path invalidation (TB-2412 breadth).
+- Automatic integration into `RemediationPortfolioImpactEvaluator` / production approval UI.
+- Mounted-product consumer receipts beyond component-level regression evidence.
