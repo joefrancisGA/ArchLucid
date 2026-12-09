@@ -147,6 +147,47 @@ public sealed class OperationalSecurityPathsControllerTests
     }
 
     [Fact]
+    public async Task GetAttackerStateBoundedReachability_passes_budget_to_query_service()
+    {
+        Guid pathId = Guid.Parse("88888888-8888-8888-8888-888888888888");
+        const int maxExpansions = 16;
+
+        Mock<IAttackerSecurityStateTraceQueryService> traceQuery = new();
+        traceQuery
+            .Setup(service => service.TryGetBoundedReachabilityAsync(
+                Scope,
+                pathId,
+                null,
+                maxExpansions,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttackerSecurityStateBoundedReachabilityResponse { PathId = pathId, MaxExpansions = maxExpansions });
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
+
+        OperationalSecurityPathsController controller = new(
+            Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            traceQuery.Object,
+            Mock.Of<ISecurityEvidencePathRankQueryService>(),
+            Mock.Of<ISecurityEvidencePathReportQueryService>(),
+            Mock.Of<ISecurityEvidencePathExplanationService>(),
+            Mock.Of<ISecureNowPilotPathDispositionService>(),
+            scopeProvider.Object,
+            Mock.Of<IActorContext>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        IActionResult result = await controller.GetAttackerStateBoundedReachability(
+            pathId,
+            goalNodeId: null,
+            maxExpansions,
+            CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+    }
+
+    [Fact]
     public async Task GetPathDetail_returns_not_found_when_service_returns_null()
     {
         Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");

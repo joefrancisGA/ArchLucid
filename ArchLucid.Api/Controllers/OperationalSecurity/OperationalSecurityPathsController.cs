@@ -285,6 +285,40 @@ public sealed class OperationalSecurityPathsController(
         return Ok(feasibility);
     }
 
+    [HttpGet("{pathId:guid}/attacker-state-bounded-reachability")]
+    [ProducesResponseType(typeof(AttackerSecurityStateBoundedReachabilityResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStateBoundedReachability(
+        Guid pathId,
+        [FromQuery] string? goalNodeId,
+        [FromQuery] int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStateBoundedReachabilityResponse? reachability =
+            await attackerSecurityStateTraceQueryService.TryGetBoundedReachabilityAsync(
+                scope,
+                pathId,
+                goalNodeId,
+                maxExpansions,
+                cancellationToken);
+
+        if (reachability is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(reachability);
+    }
+
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("{pathId:guid}/explanations")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]

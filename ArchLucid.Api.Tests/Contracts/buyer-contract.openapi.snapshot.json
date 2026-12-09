@@ -6405,6 +6405,66 @@
         ],
         "type": "object"
       },
+      "AttackerSecurityStateBoundedReachabilityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "expandedStateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "goalNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "incompleteReasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxExpansions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathFeasibility": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathFeasibilityResponse"
+              }
+            ]
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reusedStateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "searchComplete": {
+            "type": "boolean"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizesExecution"
+        ],
+        "type": "object"
+      },
       "AttackerSecurityStatePathFeasibilityResponse": {
         "properties": {
           "authorizesExecution": {

@@ -72,4 +72,22 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
 
         return AttackerSecurityStatePathFeasibilityValidator.Validate(trace, goalNodeId);
     }
+
+    public async Task<AttackerSecurityStateBoundedReachabilityResponse?> TryGetBoundedReachabilityAsync(
+        ScopeContext scope,
+        Guid pathId,
+        string? goalNodeId = null,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        AttackerSecurityStateTraceResponse? trace = await TryGetTraceAsync(scope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (trace is null)
+        {
+            return null;
+        }
+
+        return AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId, maxExpansions);
+    }
 }
