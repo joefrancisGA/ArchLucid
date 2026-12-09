@@ -2,8 +2,8 @@ using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.Architecture;
@@ -21,7 +21,8 @@ public sealed class SystemicRemediationAssuranceReceiptQueryService(
     ISystemicRootCauseRemediationAdvisoryService advisoryService,
     IRunRepository runRepository,
     IScopeContextProvider scopeContextProvider,
-    IProjectScopedRemediationInstanceRepository remediationInstanceRepository) : ISystemicRemediationAssuranceReceiptQueryService
+    IProjectScopedRemediationInstanceRepository remediationInstanceRepository,
+    ISecurityEvidencePathRepository securityEvidencePathRepository) : ISystemicRemediationAssuranceReceiptQueryService
 {
     private static readonly HashSet<string> AllowedProducts = new(StringComparer.Ordinal)
     {
@@ -74,12 +75,29 @@ public sealed class SystemicRemediationAssuranceReceiptQueryService(
             }
         }
 
+        IReadOnlyList<SecurityEvidencePathWithHops> attackPathsWithHops = [];
+
+        if (string.Equals(product, "SecureNow", StringComparison.Ordinal)
+            && advisory.PortfolioProposalBinding?.InventorySnapshotId is Guid inventorySnapshotId
+            && inventorySnapshotId != Guid.Empty
+            && Guid.TryParse(runId, out Guid runGuidForPaths)
+            && runGuidForPaths != Guid.Empty)
+        {
+            ScopeContext pathScope = scopeContextProvider.GetCurrentScope();
+            ProjectScopeKey projectScope = ProjectScopeKey.Create(pathScope.TenantId, pathScope.WorkspaceId, pathScope.ProjectId);
+            ProjectSnapshotScopeKey snapshotScope = ProjectSnapshotScopeKey.Create(projectScope, inventorySnapshotId);
+            attackPathsWithHops = await securityEvidencePathRepository
+                .ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         SystemicRemediationAssuranceReceiptResponse receipt = string.Equals(product, "SecureNow", StringComparison.Ordinal)
             ? SystemicRemediationAssuranceSecureNowReceiptBuilder.Build(
                 runId,
                 candidates,
                 advisory,
-                remediationMilestonesByInstanceKey)
+                remediationMilestonesByInstanceKey,
+                attackPathsWithHops)
             : SystemicRemediationAssuranceReceiptBuilder.Build(
                 runId,
                 candidates,

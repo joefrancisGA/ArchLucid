@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
 
@@ -13,12 +14,13 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
         string runId,
         SystemicRootCauseCandidateResponse candidates,
         SystemicRootCauseRemediationAdvisoryResponse advisory,
-        IReadOnlyDictionary<string, DurableRemediationInstanceMilestone>? remediationMilestonesByInstanceKey = null)
+        IReadOnlyDictionary<string, DurableRemediationInstanceMilestone>? remediationMilestonesByInstanceKey = null,
+        IReadOnlyList<SecurityEvidencePathWithHops>? attackPathsWithHops = null)
     {
         ArgumentNullException.ThrowIfNull(candidates);
         ArgumentNullException.ThrowIfNull(advisory);
 
-        Dictionary<string, string> attribution = BuildSecureNowAttribution(candidates.Candidates);
+        Dictionary<string, string> attribution = BuildSecureNowAttribution(candidates.Candidates, attackPathsWithHops);
 
         if (attribution.Count == 0)
         {
@@ -98,6 +100,12 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
             gaps.Add("attack_path_correlation_partial");
         }
 
+        if (candidates.Candidates.Any(static c => c.CorrelatedAttackPathIds.Count > 0)
+            && (attackPathsWithHops is null || attackPathsWithHops.Count == 0))
+        {
+            gaps.Add("attack_path_hop_bodies_unavailable");
+        }
+
         if (candidates.Candidates.Any(static c =>
                 !string.Equals(c.AttributionStatus, SystemicRootCauseAttributionStatus.Confirmed, StringComparison.Ordinal)))
         {
@@ -126,9 +134,12 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
         };
     }
 
-    private static Dictionary<string, string> BuildSecureNowAttribution(IReadOnlyList<SystemicRootCauseCandidate> candidates)
+    private static Dictionary<string, string> BuildSecureNowAttribution(
+        IReadOnlyList<SystemicRootCauseCandidate> candidates,
+        IReadOnlyList<SecurityEvidencePathWithHops>? attackPathsWithHops)
     {
         Dictionary<string, string> attribution = new(StringComparer.Ordinal);
+        Dictionary<string, HashSet<string>> pathIdToHopInstanceKeys = BuildPathHopInstanceKeyIndex(attackPathsWithHops);
 
         foreach (SystemicRootCauseCandidate candidate in candidates)
         {
@@ -146,12 +157,59 @@ public static class SystemicRemediationAssuranceSecureNowReceiptBuilder
                     continue;
                 }
 
+                if (pathIdToHopInstanceKeys.TryGetValue(NormalizePathId(pathId), out HashSet<string>? hopKeys) && hopKeys.Count > 0)
+                {
+                    foreach (string hopKey in hopKeys.Order(StringComparer.Ordinal))
+                    {
+                        attribution.TryAdd(hopKey, origin);
+                    }
+
+                    continue;
+                }
+
                 attribution.TryAdd(pathId.ToLowerInvariant(), origin);
             }
         }
 
         return attribution;
     }
+
+    private static Dictionary<string, HashSet<string>> BuildPathHopInstanceKeyIndex(
+        IReadOnlyList<SecurityEvidencePathWithHops>? attackPathsWithHops)
+    {
+        Dictionary<string, HashSet<string>> index = new(StringComparer.OrdinalIgnoreCase);
+
+        if (attackPathsWithHops is null)
+        {
+            return index;
+        }
+
+        foreach (SecurityEvidencePathWithHops row in attackPathsWithHops)
+        {
+            string pathKey = row.Path.PathId.ToString("D");
+
+            foreach (SecurityEvidencePathHopRecord hop in row.Hops)
+            {
+                if (hop.CloudResourceId is not Guid cloudResourceId || cloudResourceId == Guid.Empty)
+                {
+                    continue;
+                }
+
+                if (!index.TryGetValue(pathKey, out HashSet<string>? hopKeys))
+                {
+                    hopKeys = new HashSet<string>(StringComparer.Ordinal);
+                    index[pathKey] = hopKeys;
+                }
+
+                hopKeys.Add(cloudResourceId.ToString("D").ToLowerInvariant());
+            }
+        }
+
+        return index;
+    }
+
+    private static string NormalizePathId(string pathId) =>
+        Guid.TryParse(pathId, out Guid parsed) ? parsed.ToString("D") : pathId.Trim();
 
     private static List<string> ResolveSelectedPortfolioActions(SystemicRootCauseRemediationAdvisoryResponse advisory)
     {

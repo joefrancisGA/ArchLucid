@@ -1,5 +1,7 @@
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Persistence.InfraEvidence;
 using FluentAssertions;
 
 namespace ArchLucid.Application.Tests.Architecture;
@@ -9,6 +11,8 @@ public sealed class SystemicRemediationAssuranceSecureNowReceiptBuilderTests
     [Fact]
     public void Build_uses_attack_path_world_and_securenow_scope()
     {
+        Guid pathId = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        Guid cloudResourceId = Guid.Parse("11111111-2222-3333-4444-555555555555");
         SystemicRootCauseCandidateResponse candidates = new()
         {
             Candidates =
@@ -17,7 +21,7 @@ public sealed class SystemicRemediationAssuranceSecureNowReceiptBuilderTests
                 {
                     CandidateId = "cause-1",
                     SharedModuleReferenceId = "module/shared",
-                    CorrelatedAttackPathIds = ["path-alpha", "path-beta"],
+                    CorrelatedAttackPathIds = [pathId.ToString("D")],
                     AttributionStatus = SystemicRootCauseAttributionStatus.Candidate,
                 },
             ],
@@ -32,15 +36,29 @@ public sealed class SystemicRemediationAssuranceSecureNowReceiptBuilderTests
             },
         };
 
+        SecurityEvidencePathWithHops[] attackPaths =
+        [
+            new(
+                new SecurityEvidencePathRecord { PathId = pathId },
+                [
+                    new SecurityEvidencePathHopRecord
+                    {
+                        CloudResourceId = cloudResourceId,
+                        ProvenanceKind = ProvenanceKind.ObservedFact,
+                    },
+                ]),
+        ];
+
         SystemicRemediationAssuranceReceiptResponse receipt =
-            SystemicRemediationAssuranceSecureNowReceiptBuilder.Build("run-1", candidates, advisory);
+            SystemicRemediationAssuranceSecureNowReceiptBuilder.Build("run-1", candidates, advisory, attackPathsWithHops: attackPaths);
 
         receipt.Scope.Should().Be(SystemicRemediationAssuranceSecureNowReceiptBuilder.Scope);
         receipt.Product.Should().Be("SecureNow");
         receipt.Worlds.Should().ContainSingle();
         receipt.Worlds[0].WorldId.Should().Be(SystemicRemediationAssuranceSecureNowReceiptBuilder.WorldId);
-        receipt.AttributionByInstanceKey.Should().ContainKeys("path-alpha", "path-beta");
+        receipt.AttributionByInstanceKey.Should().ContainKey(cloudResourceId.ToString("D").ToLowerInvariant());
         receipt.EvidenceGaps.Should().Contain("architecture_run_projection_not_emitted_for_securenow");
         receipt.EvidenceGaps.Should().NotContain("securenow_projection_stub_same_as_archlucid_read_models");
+        receipt.EvidenceGaps.Should().NotContain("attack_path_hop_bodies_unavailable");
     }
 }

@@ -199,6 +199,8 @@
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-145 product receipt slice 10 (2026-12-09):** SecureNow hop cloud-resource instance keys on assurance receipt. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-148 concentration slice 3 (2026-12-09):** Inventory snapshot concentration **graph-preview** route. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
 - **FND-145 product receipt slice 9 (2026-12-09):** SecureNow inventory read-model receipt builder (separate scope/world). See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
 - **FND-146 failure-domain slice 4 (2026-12-09):** Inventory snapshot failure-domain independence route. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-150 second-order slice 6 (2026-12-09):** Batch second-order receipt POST + portfolio-aligned advisory gaps. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).

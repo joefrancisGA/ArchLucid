@@ -18,6 +18,10 @@
 - `OperationalDependencyConcentrationGraphScenarioBuilder` — projects sealed `OperationalDependencyGraph` into bounded N-1 contingencies (critical fan-in dependencies).
 - `GET …/operational-dependency-concentration/graph-preview` returns preview + `completenessGaps` (`partial_collection`, `permission_gap`, `no_critical_dependency_edges`, …).
 
+## Delivered in slice 3
+
+- `GET /v1/infra-evidence/snapshots/{snapshotId}/operational-dependency-concentration/graph-preview` on inventory graphs (optional `declarationRunId` / `declarationGraphId`).
+
 ## Next slices (ordered)
 
 1. Custom contingency budgets and explicit N-2 pair selection on graph preview.

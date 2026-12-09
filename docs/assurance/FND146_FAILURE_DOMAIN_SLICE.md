@@ -27,4 +27,4 @@
 
 ## Next slices (ordered)
 
-1. Snapshot concentration graph-preview parity with architecture-run routes.
+1. Multi-pair failure-domain batches on inventory snapshot routes (query array).
