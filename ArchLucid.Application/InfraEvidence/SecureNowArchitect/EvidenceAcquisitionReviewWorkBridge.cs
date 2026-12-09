@@ -17,12 +17,17 @@ internal static class EvidenceAcquisitionReviewWorkBridge
         }
 
         (int tier, decimal score) = EvidenceAcquisitionMarginalValueRanking.SortKey(candidate);
-        int relevance = checked((int)Math.Min(int.MaxValue, tier * 1_000 + score));
+        decimal rawRelevance = ((decimal)tier * 1_000m) + score;
+        decimal clampedRelevance = decimal.Max(0m, decimal.Min((decimal)int.MaxValue, rawRelevance));
+        int relevance = checked((int)clampedRelevance);
         int uncertainty = Math.Max(candidate.MarginalUnresolvedHighSeverityCount, candidate.OpenAssertionCount);
 
-        ReviewWorkUnits cost = candidate.CostEstimateUnavailable
-            ? new(0, 0)
-            : new(candidate.EstimatedAzureApiCalls, candidate.EstimatedWorkerMilliseconds);
+        if (candidate.CostEstimateUnavailable)
+        {
+            throw new InvalidOperationException("Cannot create a review work item without a bounded cost estimate.");
+        }
+
+        ReviewWorkUnits cost = new(candidate.EstimatedAzureApiCalls, candidate.EstimatedWorkerMilliseconds);
 
         return new ReviewEvidenceRead(
             candidate.CandidateId,
