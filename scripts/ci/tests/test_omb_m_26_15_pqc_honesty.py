@@ -6,7 +6,8 @@ import json
 import re
 import unittest
 from pathlib import Path
-from re import Match
+
+from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
@@ -24,7 +25,6 @@ FALSE_PQC_COMPLIANCE_ENGINE_RE = re.compile(
     r"\b(?:certifies|implements|files)\s+(?:OMB|federal)\s+(?:PQC|post[\s-]quantum)\s+",
     re.IGNORECASE,
 )
-NEGATED_BEFORE_CLAIM_RE = re.compile(r"\bnot\b\s*$", re.IGNORECASE)
 EXPECTED_THEME_IDS = (
     "hi-impact-hva-migration-plan",
     "cryptography-inventory-in-review",
@@ -36,26 +36,25 @@ SCOPE_NOT_OMB_CONFORMITY = "not an omb conformity assessment"
 PIN_SCOPE_NOT_FULL_DISCOVERY = "not automated discovery"
 
 
-def _join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
-
-
-def _first_non_negated_false_claim(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
-    for match in pattern.finditer(text):
-        prefix = text[max(0, match.start() - 120) : match.start()]
-        if NEGATED_BEFORE_CLAIM_RE.search(prefix):
-            continue
-
-        return match
-
-    return None
-
-
 def _markdown_plain(text: str) -> str:
     return text.replace("*", "").lower()
 
 
 class OmbM2615PqcHonestyTests(unittest.TestCase):
+    def test_false_omb_claim_scan_skips_negated_disclaimers(self) -> None:
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Scope is not an OMB conformity assessment for the customer.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim OMB M-26-15 compliant without inventory evidence.",
+                FALSE_OMB_PQC_CLAIM_RE,
+            )
+        )
+
     def test_pin_lists_five_pqc_migration_themes(self) -> None:
         self.assertTrue(PIN.is_file())
         document = json.loads(PIN.read_text(encoding="utf-8"))
@@ -69,20 +68,22 @@ class OmbM2615PqcHonestyTests(unittest.TestCase):
         self.assertIn(PIN_SCOPE_NOT_FULL_DISCOVERY, scope.lower())
 
     def test_docs_avoid_false_omb_pqc_certification_wording(self) -> None:
+        self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
-        combined = _join_honesty_corpus(
+        combined = join_honesty_corpus(
             RESPONSE_PLAN.read_text(encoding="utf-8"),
             CROSSWALK.read_text(encoding="utf-8"),
             PIN.read_text(encoding="utf-8"),
         )
-        self.assertIsNone(_first_non_negated_false_claim(combined, FALSE_OMB_PQC_CLAIM_RE))
-        self.assertIsNone(_first_non_negated_false_claim(combined, FALSE_PQC_COMPLIANCE_ENGINE_RE))
+        self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_OMB_PQC_CLAIM_RE))
+        self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_PQC_COMPLIANCE_ENGINE_RE))
         plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
         self.assertIn(SCOPE_NOT_OMB_CONFORMITY, plan_plain)
         self.assertIn("REPEAT_REVIEW_LOOP.md", CROSSWALK.read_text(encoding="utf-8"))
 
     def test_h2_index_links_omb_m_26_15_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("OMB_M_26_15_PQC_RESPONSE_PLAN.md", h2_text)
         self.assertIn("omb-m-26-15-pqc-migration-pin.json", h2_text)
