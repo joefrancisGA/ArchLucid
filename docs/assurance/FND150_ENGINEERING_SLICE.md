@@ -28,6 +28,10 @@
 
 - `GET …/reviews/{runId}/second-order-risk-assurance-receipt` — binds FND-146 failure-domain evaluation and FND-148 concentration graph preview from the sealed run dependency graph (`SecondOrderRiskAssuranceReceiptBinder`).
 
+## Delivered in slice 6
+
+- `POST …/second-order-risk-assurance-receipt` accepts up to **8** `failureDomainNodePairs` plus concentration options; receipt carries **`secondOrderAdvisoryGaps`** / **`secondOrderBlocksRecommendation`** aligned with portfolio compare (`ArchitectureRunSecondOrderAssuranceEvaluator`).
+
 ## Next slices (ordered)
 
-1. Multi-pair failure-domain candidate batches and portfolio-gap parity on the receipt.
+1. SecureNow independent pathway projection on architecture-run receipts.

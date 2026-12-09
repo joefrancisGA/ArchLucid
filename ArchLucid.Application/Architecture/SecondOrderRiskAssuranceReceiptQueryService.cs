@@ -15,6 +15,12 @@ public interface ISecondOrderRiskAssuranceReceiptQueryService
         string? standbyNodeId,
         bool includeConcentrationPreview,
         CancellationToken cancellationToken = default);
+
+    Task<SecondOrderRiskAssuranceReceiptResponse?> TryBuildAsync(
+        string runId,
+        string product,
+        SecondOrderRiskAssuranceReceiptRequest request,
+        CancellationToken cancellationToken = default);
 }
 
 public sealed class SecondOrderRiskAssuranceReceiptQueryService(
@@ -28,7 +34,7 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         "SecureNow",
     };
 
-    public async Task<SecondOrderRiskAssuranceReceiptResponse?> TryBuildAsync(
+    public Task<SecondOrderRiskAssuranceReceiptResponse?> TryBuildAsync(
         string runId,
         string product,
         string? primaryNodeId,
@@ -36,6 +42,32 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
         bool includeConcentrationPreview,
         CancellationToken cancellationToken = default)
     {
+        SecondOrderRiskAssuranceReceiptRequest request = new()
+        {
+            IncludeConcentrationPreview = includeConcentrationPreview,
+            IncludeRecordedConcentrationPreview = includeConcentrationPreview,
+        };
+
+        if (!string.IsNullOrWhiteSpace(primaryNodeId) && !string.IsNullOrWhiteSpace(standbyNodeId))
+        {
+            request.FailureDomainNodePairs.Add(new FailureDomainNodePair
+            {
+                PrimaryNodeId = primaryNodeId.Trim(),
+                StandbyNodeId = standbyNodeId.Trim(),
+            });
+        }
+
+        return TryBuildAsync(runId, product, request, cancellationToken);
+    }
+
+    public async Task<SecondOrderRiskAssuranceReceiptResponse?> TryBuildAsync(
+        string runId,
+        string product,
+        SecondOrderRiskAssuranceReceiptRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
         if (!AllowedProducts.Contains(product))
         {
             return null;
@@ -65,6 +97,9 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
 
         receipt.EvidenceGaps.Add("synthetic_second_order_worlds_not_emulated");
 
+        bool wantsConcentration = request.IncludeConcentrationPreview
+            && (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0);
+
         if (graphSnapshotId == Guid.Empty)
         {
             receipt.EvidenceGaps.Add("operational_dependency_graph_snapshot_absent");
@@ -85,14 +120,20 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
             }
             else
             {
-                SecondOrderRiskAssuranceReceiptBinder.BindGraphOutputs(
-                    graph,
-                    graphSnapshotId,
-                    projectScope,
-                    primaryNodeId,
-                    standbyNodeId,
-                    includeConcentrationPreview,
-                    receipt);
+                ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation =
+                    ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+                        graph,
+                        graphSnapshotId,
+                        projectScope,
+                        request.FailureDomainNodePairs,
+                        wantsConcentration && request.IncludeRecordedConcentrationPreview,
+                        wantsConcentration ? request.ConcentrationContingencies : []);
+
+                receipt.FailureDomainCandidates.AddRange(evaluation.FailureDomainCandidates);
+                receipt.ConcentrationGraphPreview = wantsConcentration ? evaluation.ConcentrationGraphPreview : null;
+                receipt.ConcentrationCompletenessGaps.AddRange(evaluation.ConcentrationCompletenessGaps);
+                receipt.SecondOrderAdvisoryGaps.AddRange(evaluation.SecondOrderAdvisoryGaps);
+                receipt.EvidenceGaps.AddRange(evaluation.BindingEvidenceGaps);
             }
         }
 
@@ -101,7 +142,10 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
             receipt.EvidenceGaps.Add("securenow_independent_pathways_not_projected");
         }
 
+        receipt.SecondOrderBlocksRecommendation =
+            SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(receipt.SecondOrderAdvisoryGaps);
         receipt.EvidenceGaps = receipt.EvidenceGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        receipt.SecondOrderAdvisoryGaps = receipt.SecondOrderAdvisoryGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         receipt.AuthorizesExecution = false;
 
         return receipt;

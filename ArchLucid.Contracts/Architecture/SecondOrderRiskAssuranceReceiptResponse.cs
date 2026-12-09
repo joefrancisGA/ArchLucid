@@ -58,6 +58,21 @@ public sealed class SecondOrderRiskAssuranceReceiptResponse
         set => concentrationCompletenessGaps = ContractCollectionDefaults.Coalesce(value);
     }
 
+    private List<string> secondOrderAdvisoryGaps = [];
+
+    /// <summary>Portfolio-compare-aligned second-order gap tokens (FND-149).</summary>
+    public List<string> SecondOrderAdvisoryGaps
+    {
+        get => secondOrderAdvisoryGaps;
+        set => secondOrderAdvisoryGaps = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    public bool SecondOrderBlocksRecommendation
+    {
+        get;
+        set;
+    }
+
     private List<string> evidenceGaps = [];
 
     public List<string> EvidenceGaps

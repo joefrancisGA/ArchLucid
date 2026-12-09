@@ -7,10 +7,10 @@ using FluentAssertions;
 
 namespace ArchLucid.Application.Tests.Architecture;
 
-public sealed class SecondOrderRiskAssuranceReceiptBinderTests
+public sealed class ArchitectureRunSecondOrderAssuranceEvaluatorTests
 {
     [Fact]
-    public void BindGraphOutputs_attaches_failure_domain_and_concentration_candidates()
+    public void Evaluate_binds_multiple_failure_domain_pairs_and_concentration_gaps()
     {
         OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         Guid snapshotId = Guid.NewGuid();
@@ -32,21 +32,24 @@ public sealed class SecondOrderRiskAssuranceReceiptBinderTests
 
         OperationalDependencyGraph graph = new(scope, stamp, nodes, [Edge("primary"), Edge("standby"), Edge("service")]);
         ProjectScopeKey projectScope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
-        SecondOrderRiskAssuranceReceiptResponse receipt = new();
+        List<FailureDomainNodePair> pairs =
+        [
+            new() { PrimaryNodeId = "primary", StandbyNodeId = "standby" },
+        ];
 
-        SecondOrderRiskAssuranceReceiptBinder.BindGraphOutputs(
-            graph,
-            snapshotId,
-            projectScope,
-            "primary",
-            "standby",
-            includeConcentrationPreview: true,
-            receipt);
+        ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation =
+            ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+                graph,
+                snapshotId,
+                projectScope,
+                pairs,
+                includeRecordedConcentrationPreview: true,
+                []);
 
-        receipt.FailureDomainCandidates.Should().ContainSingle();
-        receipt.FailureDomainCandidates[0].Advisory.Verdict.Should().Be("shared");
-        receipt.ConcentrationGraphPreview.Should().NotBeNull();
-        receipt.ConcentrationGraphPreview!.Preview.Should().NotBeNull();
-        receipt.ConcentrationGraphPreview.Preview!.Cases.Should().NotBeEmpty();
+        evaluation.FailureDomainCandidates.Should().ContainSingle();
+        evaluation.FailureDomainCandidates[0].Advisory.Verdict.Should().Be("shared");
+        evaluation.SecondOrderAdvisoryGaps.Should().Contain(gap => gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal));
+        evaluation.ConcentrationGraphPreview.Should().NotBeNull();
+        evaluation.ConcentrationGraphPreview!.Preview.Should().NotBeNull();
     }
 }

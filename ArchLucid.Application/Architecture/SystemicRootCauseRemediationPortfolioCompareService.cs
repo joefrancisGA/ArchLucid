@@ -116,85 +116,17 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
         List<string> secondOrderGaps = await EvaluateSecondOrderGapsAsync(
                 scope,
+                projectScope,
                 runGuid,
                 graphSnapshotId,
                 request,
                 cancellationToken)
             .ConfigureAwait(false);
 
-        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
-        {
-            secondOrderGaps.AddRange(
-                await EvaluateConcentrationGapsAsync(scope, projectScope, runGuid, graphSnapshotId, request, cancellationToken)
-                    .ConfigureAwait(false));
-        }
-
         return Map(comparison, preference, secondOrderGaps);
     }
 
     private async Task<List<string>> EvaluateSecondOrderGapsAsync(
-        ScopeContext scope,
-        Guid runId,
-        Guid graphSnapshotId,
-        SystemicRootCausePortfolioCompareRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (dependencyGraphQuery is null || request.FailureDomainNodePairs.Count == 0 || graphSnapshotId == Guid.Empty)
-        {
-            return [];
-        }
-
-        if (request.FailureDomainNodePairs.Count > 8)
-        {
-            return ["failure_domain_pair_budget_exceeded"];
-        }
-
-        OperationalDependencyGraph? graph = await dependencyGraphQuery
-            .ReadForArchitectureRunAsync(scope, new OperationalArchitectureEvidencePin(runId, graphSnapshotId), cancellationToken)
-            .ConfigureAwait(false);
-
-        if (graph is null)
-        {
-            return ["operational_dependency_graph_unavailable_for_second_order"];
-        }
-
-        List<string> gaps = [];
-
-        foreach (FailureDomainNodePair pair in request.FailureDomainNodePairs)
-        {
-            if (string.IsNullOrWhiteSpace(pair.PrimaryNodeId) || string.IsNullOrWhiteSpace(pair.StandbyNodeId))
-            {
-                gaps.Add("failure_domain_pair_invalid");
-                continue;
-            }
-
-            FailureDomainIndependenceAdvisoryResponse? advisory =
-                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
-                    graph,
-                    pair.PrimaryNodeId.Trim(),
-                    pair.StandbyNodeId.Trim());
-
-            if (advisory is null)
-            {
-                gaps.Add("failure_domain_pair_unavailable");
-                continue;
-            }
-
-            string? sharedGap = SystemicRootCausePortfolioSecondOrderGapPolicy.TryFormatSharedFailureDomainGap(
-                advisory,
-                pair.PrimaryNodeId.Trim(),
-                pair.StandbyNodeId.Trim());
-
-            if (sharedGap is not null)
-            {
-                gaps.Add(sharedGap);
-            }
-        }
-
-        return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-    }
-
-    private async Task<List<string>> EvaluateConcentrationGapsAsync(
         ScopeContext scope,
         ProjectScopeKey projectScope,
         Guid runId,
@@ -204,12 +136,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     {
         if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
-            return ["concentration_graph_unavailable"];
-        }
-
-        if (request.ConcentrationContingencies.Count > 8)
-        {
-            return ["concentration_contingency_budget_exceeded"];
+            return CollectGraphUnavailableGaps(request);
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -218,59 +145,35 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         if (graph is null)
         {
-            return ["concentration_graph_unavailable"];
+            return CollectGraphUnavailableGaps(request);
         }
 
-        IReadOnlyList<IReadOnlyList<string>>? additional = request.ConcentrationContingencies.Count == 0
-            ? null
-            : request.ConcentrationContingencies
-                .Select(row => (IReadOnlyList<string>)row.UnavailableDependencyIds.Order(StringComparer.Ordinal).ToList())
-                .ToList();
+        ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation = ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+            graph,
+            graphSnapshotId,
+            projectScope,
+            request.FailureDomainNodePairs,
+            request.IncludeRecordedConcentrationPreview,
+            request.ConcentrationContingencies);
 
-        bool includeAuto = request.IncludeRecordedConcentrationPreview;
-        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built = includeAuto
-            ? OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph, additionalContingencies: additional)
-            : OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
-                graph,
-                maxContingencies: 0,
-                additionalContingencies: additional);
+        return evaluation.SecondOrderAdvisoryGaps.ToList();
+    }
 
-        if (built is null)
+    private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
+    {
+        List<string> gaps = [];
+
+        if (request.FailureDomainNodePairs.Count > 0)
         {
-            return ["concentration_scenario_unavailable"];
+            gaps.Add("operational_dependency_graph_unavailable_for_second_order");
         }
 
-        List<string> gaps = built.CompletenessGaps
-            .Select(row => $"concentration_completeness:{row}")
-            .ToList();
-
-        if (built.Request is null)
+        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
         {
-            return gaps;
+            gaps.Add("concentration_graph_unavailable");
         }
 
-        OperationalDependencyConcentrationPreviewResponse? preview =
-            OperationalDependencyConcentrationAdvisoryService.TryPreview(projectScope, graphSnapshotId, built.Request);
-
-        if (preview is null)
-        {
-            gaps.Add("concentration_preview_invalid");
-            return gaps;
-        }
-
-        foreach (OperationalDependencyConcentrationPreviewCase row in preview.Cases)
-        {
-            if (row.DefiniteNewCriticalOutages.Count == 0)
-            {
-                continue;
-            }
-
-            string unavailable = string.Join(',', row.UnavailableDependencyIds.Order(StringComparer.Ordinal));
-            string outages = string.Join(',', row.DefiniteNewCriticalOutages.Order(StringComparer.Ordinal));
-            gaps.Add($"concentration_definite:{unavailable}:{outages}");
-        }
-
-        return gaps;
+        return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
 
     private static SystemicRootCausePortfolioCompareResponse Hold(string gap) =>
