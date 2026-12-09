@@ -27,7 +27,7 @@ Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The own
 | TG-AUD-02 | FND-164 | Critical | Closed — scoped PersistenceCoordination closeout |
 | TG-AUD-03 | FND-165 | Critical | Closed changelog; PR diff guard remains long-form |
 | TG-AUD-04 | FND-166 | Critical | Closed — Critical regression intake |
-| TG-AUD-05 | FND-167 | High | **Open** |
+| TG-AUD-05 | FND-167 | High | Closed — bounded inventory/TRX reconciliation ([FND167_ENGINEERING_CLOSEOUT.md](../assurance/FND167_ENGINEERING_CLOSEOUT.md)) |
 | TG-AUD-06 | FND-168 | High | Closed — bounded golden-cohort review slice |
 | TG-AUD-07 | FND-169 | High | Closed — differential Stryker dispatch |
 | TG-AUD-08 | FND-170 | High | Closed — TRX component receipt slice |
@@ -65,6 +65,8 @@ Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The own
 **Gap:** Localized inventory and zero-test controls do not establish a complete all-runner coverage record.
 
 **Requirement:** Extend existing test tiers/shard manifests and test-result summaries to reconcile expected discovered/executed tests with actual selected, passed, failed, skipped, quarantined, timed-out and not-run states by runner, project and revision. Detect unexpected disappearance, narrower filters, duplicated or missing shards, silent environment-dependent skips and zero-test success. Preserve intentional scoped selection and documented optional dependencies. Quarantines require ownership, reason, expiry and replacement verification where material. No blanket test-count minimum that discourages legitimate test consolidation.
+
+**Engineering (FND-167 closed 2026-12-09):** [`FND167_ENGINEERING_CLOSEOUT.md`](../assurance/FND167_ENGINEERING_CLOSEOUT.md) — `reconcile_test_scope.py`, shard inventory modules, quarantine registry, workflow **fnd167-test-governance-reconciliation.yml**. Repo-wide TRX aggregation remains long-form intent; ACTIVE row removed.
 
 ### TG-AUD-06 — High: authorized contract and baseline evolution
 

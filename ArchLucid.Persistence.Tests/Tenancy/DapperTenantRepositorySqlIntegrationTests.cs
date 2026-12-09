@@ -26,7 +26,8 @@ public sealed class DapperTenantRepositorySqlIntegrationTests(SqlServerPersisten
 
         Func<Task> act = async () => await sut.GetBySlugAsync("   ", CancellationToken.None);
 
-        await act.Should().ThrowAsync<ArgumentException>();
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithParameterName("slug");
     }
 
     [SkippableFact]

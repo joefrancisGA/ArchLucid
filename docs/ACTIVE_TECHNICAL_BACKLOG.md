@@ -21,9 +21,13 @@
 
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
+<<<<<<< HEAD
 - **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** Root-cause slices 1–3, causal advisory slices 1–2 (portfolio binder), durable milestone evaluation API, and offline FND-145 oracle CI (`cursor/fnd-critical-wave-1-7-2916`); see [FND142](assurance/FND142_ENGINEERING_CLOSEOUT.md), [FND143](assurance/FND143_ENGINEERING_CLOSEOUT.md), [FND144](assurance/FND144_ENGINEERING_CLOSEOUT.md), [FND145](assurance/FND145_ENGINEERING_CLOSEOUT.md) closeouts. Rows removed from the active Critical table.
 
 - **Closed FND-151–156, FND-173–176, and FND-181–184 foundation slices (2026-12-09):** Attacker security-state contracts/evaluator (**FND-151**), customer capability prerequisite evaluator (**FND-173/174**), tenant intelligence contribution admission gate (**FND-181**); long-form pipelines for composition, reachability, aggregation, training, and independent oracles remain on historical intent — [FND151_156](assurance/FND151_156_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND173_176](assurance/FND173_176_FOUNDATION_ENGINEERING_CLOSEOUT.md), [FND181_184](assurance/FND181_184_FOUNDATION_ENGINEERING_CLOSEOUT.md). Rows removed from the active Critical table.
+=======
+- **Proposed FND-195–FND-199 (2026-12-09):** Modular replacement of five named units (chat provider, secret provider, object store, catalog engine, product-line host). Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). Medium 2.0 foundations. Not a 1.0 release blocker. Rows do not authorize implementation, a second production host, a second DDL file, or a change to INV-006, ADR 0037, ADR 0104, TB-2400, or the TB-2401 `physicalCatalogSplitAuthorized` flag.
+>>>>>>> origin/master
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -64,6 +68,8 @@
 - **Closed FND-193 for delivered engineering scope (2026-12-09):** Ranker-independent AI agent exposure regression gate — pinned JSON oracle (`tests/assurance/fnd193/ai-agent-exposure-regression-cases.json`), `AiAgentExposureFnd193RegressionGateTests`, workflow `.github/workflows/fnd193-ai-agent-exposure-assurance.yml`, and Python schema smoke ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND193_ENGINEERING_CLOSEOUT.md)). **Live dogfood** on the ArchLucid Azure AI subscription is **GTM/owner**; extend the oracle only when product adds exposure kinds. Row removed from the active High AI-exposure table.
 
 - **Closed FND-146 through FND-150 for delivered operational second-order slice (2026-12-09):** Public failure-domain, counterfactual operational delta, contingency concentration, and second-order remediation safety gate APIs; signed second-order planning + remediation workbench approval gate; concentration regression alignment; component receipt plus **TRX-reconciled mounted receipt** (`fnd146-150-mounted-review-receipt.json`, `record_fnd146_150_mounted_receipt.sh`) ([engineering closeout](assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md), [FND-150 harness](assurance/FND150_SECOND_ORDER_RISK.md)). Remaining long-form intent (production attack-path pipelines, live rollout evidence) stays on historical `TECH_BACKLOG.md` narrative, not the active Critical table.
+
+- **Closed FND-167 for delivered test discovery and execution reconciliation (2026-12-09):** Vitest and fast-core corset shard inventory verification, TRX execution summaries, time-bounded quarantine registry, and `reconcile_test_scope.py` CLI with CI workflow and negative-control tests ([engineering closeout](assurance/FND167_ENGINEERING_CLOSEOUT.md)). Row removed from the active High table. Repo-wide TRX aggregation and **FND-171** Test Aspects breadth remain long-form intent.
 
 - **Closed FND-157, FND-168, FND-170, and FND-172 for delivered test-governance slice (2026-12-09):** FND-157 evidence-acquisition candidate contracts and planner; FND-168 golden-cohort baseline review packet (existing CI script); FND-170 TRX-reconciled FND-148 component verification receipt (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`); FND-172 topology merge metamorphic oracle reinforcement and PR independent-oracle lane ([engineering closeout](assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md)). Rows removed from the active High table. Full-repository Test Aspects audit breadth (**FND-171**) and mounted FND-148 product consumers remain on long-form intent.
 
@@ -272,7 +278,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 29 | 0 | 0 | 29 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 15 | 31 |
+| Medium | 14 | 2 | 20 | 36 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -554,7 +560,6 @@ No Critical FND rows remain after the 2026-12-09 systemic-remediation wave close
 | TB-2106 | Engine identity as first-class run provenance + replay diff | TECH_BACKLOG_OPEN.md; Traceability P1 **V1.1** — ADR 0065 D5; deliberately **not** in `ManifestHash` |
 | TB-2109 | Non-Azure engine data-boundary gate — subprocessor disclosure + regulated-evidence acknowledgment | TECH_BACKLOG_OPEN.md; Compliance readiness P1 **V1.1** — ADR 0065 D11; must precede **TB-2108** / **TB-873** availability |
 | TB-2110 | Two-tier engine selection — workspace allowed set + per-review user choice | TECH_BACKLOG_OPEN.md; Adoption friction P1 **V1.1** — ADR 0065 D13; bounds within-workspace engine variance; server-side enforcement of the allowed set |
-| FND-167 | Test discovery, skip, quarantine and coverage reconciliation | High TG-AUD-05; [test governance audit](quality/AI_ASSISTED_TEST_GOVERNANCE_AUDIT.md#tg-aud-05--high-discovery-skip-quarantine-and-coverage-reconciliation). Extend current test tiers, runner inventories, shard manifests and result reporting to reconcile expected and actual discovered, selected, executed, passed, failed, skipped, quarantined, timed-out and not-run tests by scope and revision. Detect unexpected disappearance, narrowed filters, missing or duplicated shards, environment-dependent skips and zero-test success; preserve intentional scoped selection and documented optional dependencies. Require accountable, time-bounded quarantines with replacement verification where material. Test legitimate consolidation, partial results and false-green cases; no blanket test-count minimum or new full CI requirement. |
 #### Release readiness (136)
 
 | ID | Technical item | Origin / qualification |
@@ -743,6 +748,18 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-013 | Aspects measurement ledger interface | New proposal (not implemented); Reviewed unique LOC, distinct defects, verified fixes, trend provenance |
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
+
+#### 2.0 foundations — modular component replacement (5)
+
+Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. Ship **FND-195** first. **FND-196**, **FND-198**, and **FND-199** can proceed after it. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-195 | Replaceable-unit registry for five named units | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. Name chat completion, secrets, object store, catalog engine, and product-line host, each with the port or config key that already exists. Machine-readable list beside the capability map. Production DI, Terraform, and SQL stay unchanged. INV-006 stays the only registration door. No plugin loader (**FND-003** stays separate). |
+| FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. A host built from platform, infra-evidence, and governance, without `AddAuthorityCapability`, starts and passes health. Negative control: a reference to `ArchLucid.Application.Runs` fails the check. TB-2400 compile check stays and is not this proof. No production Container App, Terraform worker, or second migrator. |
+| FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
+| FND-198 | Vendor-neutral ports for embeddings, fine-tuning, blobs, and secrets | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. Ports registered only from `ArchLucid.Host.Composition`, with the current Azure adapter as the production implementation. Callers of artifact storage stop depending on `BlobServiceClient`. A test can register a fake adapter without the Azure SDK type. No second-cloud Terraform estate. INV-005 and INV-010 stay. |
+| FND-199 | Hosting mode declares the Terraform leaves it binds | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. `ArchLucidHosted` and `InTenant` each list required and optional leaves. Plan fails when a required leaf is absent. Boot fails when a required binding is missing. Leaf state addresses stay. Hosted image `ignore_changes` stays off the in-tenant declaration. Do not collapse leaves into one state. |
 
 ### Low
 
