@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 90 | Aspects-posture-read-model | *(pending push)* | `cursor/test-aspects-posture-read-model-deser-577a` |
+| 90 | Aspects-posture-read-model | #10496 | `cursor/test-aspects-posture-read-model-deser-577a` |
 | 89 | Aspects-simulate-bulk-summary | #10491 | `cursor/test-aspects-simulate-bulk-summary-deser-577a` |
 | 88 | Aspects-env-catalog-request | #10488 | `cursor/test-aspects-env-catalog-request-deser-577a` |
 | 87 | Aspects-recurrence-preview | #10472 | `cursor/test-aspects-recurrence-preview-deser-577a` |
