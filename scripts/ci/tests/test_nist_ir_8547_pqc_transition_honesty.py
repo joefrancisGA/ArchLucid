@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -111,12 +111,14 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin theme order matches crosswalk narrative (timeline → IR 8587 separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_NIST_CONFORMITY, scope.lower())
         self.assertIn(PIN_SCOPE_NOT_MIGRATION_EXEC, scope.lower())
 
     def test_docs_exist_without_false_nist_certification_wording(self) -> None:
+        self.assertTrue(PIN.is_file(), "nist-ir-8547-pqc-transition-pin.json missing")
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
         response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
@@ -138,6 +140,7 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         self.assertIn("NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md", h2_text)
         self.assertIn("nist-ir-8547-pqc-transition-pin.json", h2_text)
         self.assertRegex(h2_text, r"\*\*Rank 23\b")
+        self.assertIn("**Rank 8 (NIST IR 8587", h2_text)
 
 
 if __name__ == "__main__":
