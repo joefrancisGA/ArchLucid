@@ -10,7 +10,7 @@ The review packet names the affected checks and stays in `review-required` statu
 
 ## FND-170: operational dependency review example
 
-The [FND-148 comparison](https://github.com/joefrancisGA/ArchLucid/pull/9284) was run on the exact changed files and the existing evaluator/model retrieved at commit `c1ba909ad27c967250e73f023c410fab61370001`. The local optimized warnings-as-errors harness used cached supporting assemblies. The retained VSTest report contains two passes and zero failures or skips. The recorded component-level observations are in the [review receipt](../../scripts/assurance/regression-evidence/fnd170-fnd148-review-receipt.json).
+The [FND-148 comparison](https://github.com/joefrancisGA/ArchLucid/pull/9284) was run on the exact changed files and the existing evaluator/model retrieved at commit `c1ba909ad27c967250e73f023c410fab61370001`. The local optimized warnings-as-errors harness used cached supporting assemblies. The retained VSTest report contains two passes and zero failures or skips. The TRX-reconciled component receipt is maintained by `record_fnd170_fnd148_verification_receipt.sh` and pinned in [review receipt](../../scripts/assurance/regression-evidence/fnd170-fnd148-review-receipt.json) (`status: verified` for both FND-148 consumers; mounted product consumer not pinned). See [FND-157/168/170/172 engineering closeout](FND157_168_170_172_ENGINEERING_CLOSEOUT.md).
 
 | Affected boundary | Named check | Observed |
 | --- | --- | --- |
