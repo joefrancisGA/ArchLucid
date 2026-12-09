@@ -33,7 +33,9 @@
 
 - **Closed inventory FND-185 for delivered engineering scope (2026-12-08):** Owner-approved inventory completeness and Data flow floor decision record ([`INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md`](securenow/INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md); [engineering closeout](assurance/FND185_INVENTORY_FLOOR_ENGINEERING_CLOSEOUT.md)). Docs-only row; no collector change. Implementation continues on **FND-189**–**FND-191** and **FND-194**. Row removed from the active Medium inventory table. **AI exposure FND-185** (workload classification) is unchanged.
 
-- **Closed FND-187 for delivered engineering scope (2026-12-08):** Agent blast-radius matchers, remediation factory and path inspect UX, neighborhood capability-to-flow `runScope`, and FND-193 pinned oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND187_ENGINEERING_CLOSEOUT.md)). Live demo SQL inventory rows (GTM) and persisted **FND-186** binding API remain open. Row removed from the active High AI-exposure table.
+- **Closed FND-185 / FND-186 for delivered engineering scope (2026-12-08):** Workload classification and identity binding core ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); optional SQL polish migrations **458**–**460** ([#10328](https://github.com/joefrancisGA/ArchLucid/pull/10328), [#10344](https://github.com/joefrancisGA/ArchLucid/pull/10344); [engineering closeout](assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)). Live demo SQL (GTM) only remains open.
+
+- **Closed FND-187 for delivered engineering scope (2026-12-08):** Agent blast-radius matchers, remediation factory and path inspect UX, neighborhood capability-to-flow `runScope`, and FND-193 pinned oracle ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND187_ENGINEERING_CLOSEOUT.md)). Live demo SQL inventory rows (GTM) remain open. Row removed from the active High AI-exposure table.
 
 - **Closed FND-188 for delivered engineering scope (2026-12-08):** Retrieval-store write exposure catalog, factory/path chips, insufficient-evidence honesty, and FND-193 oracle extension ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND188_ENGINEERING_CLOSEOUT.md)). Optional wider principal tagging and live demo SQL (GTM) remain open. Row removed from the active High AI-exposure table.
 
@@ -703,15 +705,12 @@ No reproducible Immediate blockers are listed. This is not a full release-gate r
 | TB-1900 | Internal developer tools — Vitest gate + catalog + CLI copy | TECH_BACKLOG_OPEN.md; Testability P2 **V1** — with **TB-1896** |
 | TB-1941 | Sealed records list — traffic section honesty (not Marketing) | TECH_BACKLOG_OPEN.md; Trustworthiness P1 **V1** — SI ~50 |
 
-#### 2.0 foundations — SecureNow AI agent exposure (3)
+#### 2.0 foundations — SecureNow AI agent exposure (0 active rows)
 
-Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). **FND-187**–**FND-190** engineering closed on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158) (closeouts under `docs/assurance/FND187`–`FND190_ENGINEERING_CLOSEOUT.md`). A row does not authorize implementation. Owner directs one FND per session. Do not pull these ahead of Critical QA.
+Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Review: [`architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md). **All FND-185–FND-193 engineering rows closed** (closeouts under `docs/assurance/`). Optional FND-185/186 polish shipped ([#10328](https://github.com/joefrancisGA/ArchLucid/pull/10328), [#10344](https://github.com/joefrancisGA/ArchLucid/pull/10344); [remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). Live dogfood, demo SQL, and marketing remain GTM.
 
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-185 | AI workload classification on the Azure inventory snapshot | Tag `Microsoft.CognitiveServices/` accounts, `Microsoft.MachineLearningServices/workspaces`, and `Microsoft.Search/searchServices`. **Classifier shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); explorer + hub tags + list **`aiWorkloadKind`** + ML data-flow **Transform** stage shipped. Remaining: optional SQL identity column ([remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md)). |
-| FND-186 | AI workload identity binding | **Binder shipped** ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158)); hub + list API; optional materialized table ([#10337](https://github.com/joefrancisGA/ArchLucid/pull/10337)); Entra companion on API (fail-soft). See [remainder](assurance/FND185_FND186_AI_EXPOSURE_REMAINDER.md). |
-| FND-193 | AI agent exposure regression gate | **Engineering oracle shipped** (FND-187–190 cases, CI workflow, Python mirror) on [#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158). Remaining: matrix expansion only if product adds exposure kinds; live dogfood on the ArchLucid Azure AI subscription is owner/GTM execution and is not closed by synthetics. |
+- **Closed FND-185 and FND-186** — [engineering closeout](assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md).
+- **Closed FND-193** — Pinned oracle + CI + Python mirror ([#10158](https://github.com/joefrancisGA/ArchLucid/pull/10158); [engineering closeout](assurance/FND193_ENGINEERING_CLOSEOUT.md)). Live subscription dogfood is owner/GTM only.
 
 ### Medium
 
