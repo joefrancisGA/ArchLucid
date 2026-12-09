@@ -22,7 +22,7 @@ class Fnd168170172ActiveBacklogHygieneTests(unittest.TestCase):
         table_ids = set(_ROW.findall(text))
         for fnd_id in ("FND-168", "FND-170", "FND-172", "FND-180"):
             self.assertNotIn(fnd_id, table_ids, msg=f"{fnd_id} must not remain in ACTIVE table")
-        self.assertIn("FND-167", table_ids)
+        self.assertNotIn("FND-167", table_ids)
 
     def test_closeout_doc_present(self) -> None:
         self.assertTrue(CLOSEOUT.is_file())

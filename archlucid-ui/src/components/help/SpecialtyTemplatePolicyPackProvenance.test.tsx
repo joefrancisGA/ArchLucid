@@ -17,7 +17,10 @@ describe("SpecialtyTemplatePolicyPackProvenance", () => {
     );
 
     expect(screen.getByText(/Backed by/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /SaaS Security Controls v2\.1\.0/i })).toBeInTheDocument();
+    const packLink = screen.getByRole("link", { name: /SaaS Security Controls v2\.1\.0/i });
+
+    expect(packLink).toBeInTheDocument();
+    expect(packLink).toHaveAttribute("href", template.policyPacks[0].href);
     expect(screen.getByText(/Pack guidance last reviewed/i)).toBeInTheDocument();
     expect(screen.queryByTestId("specialty-template-policy-pack-provenance-loading")).not.toBeInTheDocument();
   });

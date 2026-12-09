@@ -59,8 +59,10 @@ public static class SystemicRootCauseCausalVerifier
             .GroupBy(static f => f.FindingId, StringComparer.Ordinal)
             .ToDictionary(static g => g.Key, static g => g.First(), StringComparer.Ordinal);
 
-        foreach (SystemicRootCauseCandidate candidate in candidates)
+        for (int index = 0; index < candidates.Count; index++)
         {
+            SystemicRootCauseCandidate candidate = candidates[index];
+
             if (!graphsByDeclaration.TryGetValue(candidate.SourceDeclarationId, out DeploymentConfigurationProvenanceGraph? graph))
             {
                 graph = provenanceGraphs.FirstOrDefault();
@@ -87,6 +89,7 @@ public static class SystemicRootCauseCausalVerifier
                     searchableArmIds,
                     findingsById),
                 EvaluateModuleVersionPresence(candidate, graph),
+                EvaluateBoundedSharedCauseUniqueness(candidate, candidates),
             ];
 
             candidate.CausalVerificationMarkers = markers
@@ -105,7 +108,88 @@ public static class SystemicRootCauseCausalVerifier
             }
 
             candidate.AttributionStatus = RollupAttributionStatus(candidate, markers);
+            ApplyCutPointPromotionFlags(candidate, markers);
         }
+    }
+
+    private static SystemicRootCauseCausalVerificationMarker EvaluateBoundedSharedCauseUniqueness(
+        SystemicRootCauseCandidate candidate,
+        IList<SystemicRootCauseCandidate> allCandidates)
+    {
+        HashSet<string> terraformResources = candidate.AffectedTerraformResourceNodeIds
+            .ToHashSet(StringComparer.Ordinal);
+
+        if (terraformResources.Count == 0)
+        {
+            return BuildMarker(
+                candidate.CandidateId,
+                SystemicRootCauseCausalPropertyKeys.BoundedSharedCauseUniqueness,
+                SystemicRootCauseCausalVerificationStatus.Inconclusive,
+                "No Terraform resources to test competing shared-cause hypotheses.",
+                []);
+        }
+
+        foreach (SystemicRootCauseCandidate other in allCandidates)
+        {
+            if (ReferenceEquals(other, candidate)
+                || string.Equals(other.CandidateId, candidate.CandidateId, StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            bool sharesResource = other.AffectedTerraformResourceNodeIds
+                .Any(terraformResources.Contains);
+
+            if (!sharesResource)
+            {
+                continue;
+            }
+
+            if (!string.Equals(other.SharedModuleReferenceId, candidate.SharedModuleReferenceId, StringComparison.OrdinalIgnoreCase))
+            {
+                return BuildMarker(
+                    candidate.CandidateId,
+                    SystemicRootCauseCausalPropertyKeys.BoundedSharedCauseUniqueness,
+                    SystemicRootCauseCausalVerificationStatus.Refuted,
+                    "Another shared-module candidate explains overlapping Terraform resources with a different module reference.",
+                    candidate.EvidenceEdgeIds);
+            }
+        }
+
+        return BuildMarker(
+            candidate.CandidateId,
+            SystemicRootCauseCausalPropertyKeys.BoundedSharedCauseUniqueness,
+            SystemicRootCauseCausalVerificationStatus.Verified,
+            "No competing shared-module candidate overlaps the affected Terraform resources within the reviewed batch.",
+            candidate.EvidenceEdgeIds);
+    }
+
+    private static void ApplyCutPointPromotionFlags(
+        SystemicRootCauseCandidate candidate,
+        IReadOnlyList<SystemicRootCauseCausalVerificationMarker> markers)
+    {
+        bool counterfactualRefuted = markers.Any(static marker =>
+            string.Equals(marker.PropertyKey, SystemicRootCauseCausalPropertyKeys.BoundedSharedCauseUniqueness, StringComparison.Ordinal)
+            && string.Equals(marker.Status, SystemicRootCauseCausalVerificationStatus.Refuted, StringComparison.Ordinal));
+
+        bool runtimeVerified = markers.Any(static marker =>
+            string.Equals(marker.PropertyKey, SystemicRootCauseCausalPropertyKeys.RuntimeObservationCoverage, StringComparison.Ordinal)
+            && string.Equals(marker.Status, SystemicRootCauseCausalVerificationStatus.Verified, StringComparison.Ordinal));
+
+        bool symptomVerified = markers.Any(static marker =>
+            string.Equals(marker.PropertyKey, SystemicRootCauseCausalPropertyKeys.SymptomResourceAlignment, StringComparison.Ordinal)
+            && string.Equals(marker.Status, SystemicRootCauseCausalVerificationStatus.Verified, StringComparison.Ordinal));
+
+        bool hasCutPoints = candidate.CorrelatedCutPointIds.Count > 0;
+
+        bool promotionBase = hasCutPoints
+            && !counterfactualRefuted
+            && (string.Equals(candidate.AttributionStatus, SystemicRootCauseAttributionStatus.Confirmed, StringComparison.Ordinal)
+                || (runtimeVerified && symptomVerified));
+
+        candidate.CutPointPromotionEligible = promotionBase;
+        candidate.HumanReviewOverrideRecommended = promotionBase
+            && !string.Equals(candidate.AttributionStatus, SystemicRootCauseAttributionStatus.Confirmed, StringComparison.Ordinal);
     }
 
     private static SystemicRootCauseCausalVerificationMarker EvaluateModuleAddressUniformity(

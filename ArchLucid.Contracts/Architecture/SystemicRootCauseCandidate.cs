@@ -122,4 +122,22 @@ public sealed class SystemicRootCauseCandidate
         get => causalVerificationMarkers;
         set => causalVerificationMarkers = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>
+    ///     True when correlated cut-point evidence may inform promotion subject to human review when not confirmed.
+    /// </summary>
+    public bool CutPointPromotionEligible
+    {
+        get;
+        set;
+    }
+
+    /// <summary>
+    ///     True when attribution is not confirmed but cut-point promotion should route through human override.
+    /// </summary>
+    public bool HumanReviewOverrideRecommended
+    {
+        get;
+        set;
+    }
 }

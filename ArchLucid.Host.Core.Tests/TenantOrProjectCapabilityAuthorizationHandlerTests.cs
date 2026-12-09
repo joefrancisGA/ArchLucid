@@ -51,6 +51,52 @@ public sealed class TenantOrProjectCapabilityAuthorizationHandlerTests
     }
 
     [Fact]
+    public async Task HandleRequirementAsync_reader_jwt_fails_execute_without_project_lookup()
+    {
+        TenantOrProjectCapabilityAuthorizationHandler handler = CreateHandler(
+            out Mock<IScimUserRepository> scimMock,
+            out Mock<IProjectRoleAssignmentRepository> projectMock);
+
+        ClaimsPrincipal user = AuthenticatedUser(new Claim(ClaimTypes.Role, ArchLucidRoles.Reader));
+
+        AuthorizationHandlerContext context = await InvokeAsync(
+            handler,
+            user,
+            new TenantOrProjectCapabilityRequirement(TenantOrProjectCapabilityMode.Execute));
+
+        context.HasSucceeded.Should().BeFalse();
+        scimMock.Verify(
+            r => r.GetByExternalIdAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        projectMock.Verify(
+            r => r.GetHighestRoleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task HandleRequirementAsync_reader_jwt_fails_commit_run_without_permission_claim()
+    {
+        TenantOrProjectCapabilityAuthorizationHandler handler = CreateHandler(
+            out Mock<IScimUserRepository> scimMock,
+            out Mock<IProjectRoleAssignmentRepository> projectMock);
+
+        ClaimsPrincipal user = AuthenticatedUser(new Claim(ClaimTypes.Role, ArchLucidRoles.Reader));
+
+        AuthorizationHandlerContext context = await InvokeAsync(
+            handler,
+            user,
+            new TenantOrProjectCapabilityRequirement(TenantOrProjectCapabilityMode.CommitRun));
+
+        context.HasSucceeded.Should().BeFalse();
+        scimMock.Verify(
+            r => r.GetByExternalIdAsync(It.IsAny<Guid>(), It.IsAny<string>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        projectMock.Verify(
+            r => r.GetHighestRoleAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task HandleRequirementAsync_reader_jwt_succeeds_read_without_project_lookup()
     {
         TenantOrProjectCapabilityAuthorizationHandler handler = CreateHandler(

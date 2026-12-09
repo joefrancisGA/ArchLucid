@@ -6,6 +6,8 @@
 
 **Buyer disclaimer:** Starter baseline aligned to **informative thematic mapping** toward **NIST AI RMF v1.0** and **EU AI Act Annex III/high-risk motifs** — **not** legal classification or conformity assessment authority. Organizational counsel and jurisdictional applicability remain buyer responsibilities.
 
+**Successor-draft hold (9 December 2026):** NIST SP 2400-101.ipd, the Super Intelligence Risk Management Framework 2.0 initial public draft, still uses Govern, Map, Measure, and Manage, and NIST says the draft updates are intended to stay compatible with existing crosswalks. This appendix and the seeded rules still cite **NIST AI RMF v1.0**. Do not retitle those strings, and do not describe the pack as an SI RMF 2.0 mapping, until a final is published and an owner accepts a version bump. Plan: [`SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md`](SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md). Six-month ranking: [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md).
+
 ---
 
 ## Canonical source

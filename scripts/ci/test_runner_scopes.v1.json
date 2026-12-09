@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "scopes": [
+    {
+      "id": "ui-unit-vitest-shards",
+      "runner": "vitest",
+      "description": "archlucid-ui unit Vitest files partitioned by ui_unit_vitest_shards.json",
+      "inventory": {
+        "kind": "vitest_ui_unit_shards",
+        "manifestPath": "scripts/ci/ui_unit_vitest_shards.json"
+      }
+    },
+    {
+      "id": "fast-core-corset-shards",
+      "runner": "dotnet",
+      "description": "Release fast-core corset dotnet test shard projects",
+      "inventory": {
+        "kind": "dotnet_fast_core_shards",
+        "manifestPath": "scripts/ci/fast_core_corset_shards.json"
+      }
+    }
+  ],
+  "trxPolicies": [
+    {
+      "id": "fnd011-four-group-suite",
+      "description": "Pinned FND-011 focused TRX reconciliation (four groups, one required named case)",
+      "minExecuted": 1,
+      "allowZeroDiscovered": false,
+      "groups": {
+        "controller": {
+          "classes": [
+            "ArchLucid.Api.Tests.SecureNowSnapshotProjectionTests",
+            "ArchLucid.Api.Tests.SecureNowSnapshotHttpBoundaryTests",
+            "ArchLucid.Api.Tests.SecureNowSnapshotExchangeContractTests",
+            "ArchLucid.Api.Tests.SecureNowSnapshotSeededTenantIsolationTests"
+          ]
+        },
+        "two-tenant": {
+          "classes": [
+            "ArchLucid.Api.Tests.Planning.SecureNowSnapshotTwoTenantHttpTests"
+          ]
+        },
+        "persisted": {
+          "classes": [
+            "ArchLucid.Api.Tests.Planning.SecureNowPersistedTenantHttpTests"
+          ],
+          "requiredMethods": [
+            {
+              "className": "ArchLucid.Api.Tests.Planning.SecureNowPersistedTenantHttpTests",
+              "methodName": "Disabled_exchange_hides_seeded_graph_from_owner_and_foreign_tenant"
+            }
+          ]
+        },
+        "enabled": {
+          "classes": [
+            "ArchLucid.Api.Tests.Planning.SecureNowEnabledPersistedHttpTests"
+          ]
+        }
+      }
+    }
+  ]
+}
