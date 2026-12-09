@@ -1,0 +1,30 @@
+name: FND-195 replaceable-unit registry
+
+on:
+  pull_request:
+    paths:
+      - docs/architecture/data/replaceable-unit-registry.v1.json
+      - docs/architecture/MODULAR_DEPLOYMENT_REVIEW.md
+      - ArchLucid.Architecture.Tests/ModularDeployment/**
+      - scripts/tests/test_fnd195_engineering_closeout_smoke.py
+      - .github/workflows/fnd195-replaceable-unit-registry.yml
+  push:
+    branches: [master]
+    paths:
+      - docs/architecture/data/replaceable-unit-registry.v1.json
+      - ArchLucid.Architecture.Tests/ModularDeployment/**
+
+jobs:
+  fnd195-registry-contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Architecture contract tests
+        run: |
+          dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release --no-restore \
+            --filter FullyQualifiedName~ReplaceableUnitRegistryContractTests
+      - name: Engineering closeout smoke
+        run: python3 -m unittest scripts.tests.test_fnd195_engineering_closeout_smoke

@@ -89,7 +89,7 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 
 **Question:** Which five units is the platform allowed to replace, and which port or config key already names each one?
 
-**Build:** A short registry, in this document’s spirit and in a machine-readable list next to the capability map, naming exactly:
+**Build:** A short registry, in this document’s spirit and in the machine-readable [`replaceable-unit-registry.v1.json`](data/replaceable-unit-registry.v1.json) beside [`product-capability-map.json`](data/product-capability-map.json), naming exactly:
 
 1. Chat completion provider (`ILlmProvider` / `ILlmProviderFactory`).
 2. Secret provider (`SecretProviderKind`).
