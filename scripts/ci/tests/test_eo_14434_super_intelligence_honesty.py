@@ -28,7 +28,8 @@ H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 SI_RMF_PLAN = REPO_ROOT / "docs/library/SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md"
 
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\/\-]+"
-_OPTIONAL_PUNCT_WRAPPER = r"(?:\(|\)|\[|\])*"
+# Optional parens/brackets between EO reference and claim keyword (e.g. "EO 14434 (compliant)").
+_OPTIONAL_PUNCT_WRAPPER = r"[\(\)\[\]]*"
 FALSE_EO_14434_CLAIM_RE = re.compile(
     rf"\b(?:EO{_FALSE_CLAIM_SEPARATOR}14434|Executive{_FALSE_CLAIM_SEPARATOR}Order{_FALSE_CLAIM_SEPARATOR}14434)"
     rf"{_FALSE_CLAIM_SEPARATOR}{_OPTIONAL_PUNCT_WRAPPER}"
@@ -59,7 +60,7 @@ def _markdown_plain(text: str) -> str:
     return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
-class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
+class EO14434SuperIntelligenceHonestyTests(unittest.TestCase):
     def test_false_eo_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
@@ -70,6 +71,12 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "Do not claim: EO 14434 compliant without agency counsel review.",
+                FALSE_EO_14434_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim EO 14434 compliant in federal procurement copy.",
                 FALSE_EO_14434_CLAIM_RE,
             )
         )
@@ -119,7 +126,7 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         )
 
     def test_theme_pin_lists_five_super_intelligence_themes(self) -> None:
-        self.assertTrue(PIN.is_file())
+        self.assertTrue(PIN.is_file(), f"theme pin missing: {PIN}")
         document = json.loads(PIN.read_text(encoding="utf-8"))
         self.assertEqual(document.get("h2Rank"), 24)
         themes = document.get("themes")
@@ -139,8 +146,9 @@ class Eo14434SuperIntelligenceHonestyTests(unittest.TestCase):
         self.assertIn(PIN_SCOPE_NOT_PACK_RETITLE, pin_scope_plain)
 
     def test_docs_exist_without_false_eo_certification_wording(self) -> None:
-        self.assertTrue(RESPONSE_PLAN.is_file())
-        self.assertTrue(CROSSWALK.is_file())
+        self.assertTrue(PIN.is_file(), f"theme pin missing: {PIN}")
+        self.assertTrue(RESPONSE_PLAN.is_file(), f"response plan missing: {RESPONSE_PLAN}")
+        self.assertTrue(CROSSWALK.is_file(), f"architecture crosswalk missing: {CROSSWALK}")
         response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
         crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
         pin_text = PIN.read_text(encoding="utf-8")
