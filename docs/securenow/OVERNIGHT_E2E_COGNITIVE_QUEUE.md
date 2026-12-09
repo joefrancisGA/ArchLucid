@@ -52,6 +52,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 86 | Aspects-executed-gov-snapshot | *(pending push)* | `cursor/test-aspects-executed-gov-snapshot-deser-577a` |
+| 85 | Aspects-review-standards-snapshot | #10452 | `cursor/test-aspects-review-standards-snapshot-deser-577a` |
 | 84 | Aspects-pack-assignment-snapshot | #10450 | `cursor/test-aspects-pack-assignment-snapshot-deser-577a` |
 | 83 | E2E-sn-waves-standalone | #10443 | `cursor/e2e-sn-waves-empty-standalone-577a` |
 | 82 | Aspects-committed-gov-snapshot | #10434 | `cursor/test-aspects-committed-gov-snapshot-deser-577a` |

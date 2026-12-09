@@ -56,7 +56,7 @@ public sealed class CommittedGovernancePackAssignmentSnapshotDeserializationTest
             {
               "policyPackId": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
               "policyPackVersion": "3.0.1",
-              "scopeLevel": "Organization",
+              "scopeLevel": "Workspace",
               "evaluationOutcome": null,
               "complianceRuleKeys": [ "logging.retention", "network.encryption" ]
             }
@@ -67,7 +67,7 @@ public sealed class CommittedGovernancePackAssignmentSnapshotDeserializationTest
 
         result.Should().NotBeNull();
         result!.ComplianceRuleKeys.Should().Equal("logging.retention", "network.encryption");
-        result.ScopeLevel.Should().Be(GovernanceScopeLevel.Organization);
+        result.ScopeLevel.Should().Be(GovernanceScopeLevel.Workspace);
 
         string roundTrip = JsonSerializer.Serialize(result, ContractJson.Default);
         CommittedGovernancePackAssignmentSnapshot? restored =
