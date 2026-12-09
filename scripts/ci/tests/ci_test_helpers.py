@@ -32,12 +32,13 @@ HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 # Max tokens after "do not/don't …" before the false-claim phrase ends the prefix (long disclaimers).
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
+# Word tokens only here — normalize_honesty_negation_prefix() maps punctuation/dashes to spaces first.
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
     rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
-    rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
-    r"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){0,6}\s*|\bno\b\s*)"
+    rf"(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
+    rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
     re.IGNORECASE,
 )
@@ -47,7 +48,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
-    normalized = re.sub(r"[,;]", " ", normalized)
+    normalized = re.sub(r"[,;.!?]", " ", normalized)
     normalized = re.sub(r"[:]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized)
