@@ -199,6 +199,7 @@
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-150 second-order slice 5 (2026-12-09):** Architecture-run **`second-order-risk-assurance-receipt`** binds FND-146–148 graph outputs. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 4 (2026-12-09):** Product receipt test exercises FND-123 native operational runtime parity. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-149 portfolio safety slice 4 (2026-12-09):** Hypothesis-only shared failure domains advise without blocking compare. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-146 failure-domain slice 3 (2026-12-09):** Shared dependency receipts carry **`provenanceBasis`** (`confirmed` vs `hypothesis`). See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).

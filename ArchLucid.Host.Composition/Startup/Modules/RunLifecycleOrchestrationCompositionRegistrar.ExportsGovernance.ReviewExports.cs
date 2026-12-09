@@ -83,6 +83,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<ISystemicRootCauseRemediationAdvisoryService, SystemicRootCauseRemediationAdvisoryService>();
         services.AddScoped<ISystemicRootCauseRemediationPortfolioCompareService, SystemicRootCauseRemediationPortfolioCompareService>();
         services.AddScoped<ISystemicRemediationAssuranceReceiptQueryService, SystemicRemediationAssuranceReceiptQueryService>();
+        services.AddScoped<ISecondOrderRiskAssuranceReceiptQueryService, SecondOrderRiskAssuranceReceiptQueryService>();
         services.AddScoped<IExportReplayService, ExportReplayService>();
         services.AddScoped<IArchitectureKnowledgeModelIntakeBuilder, ArchitectureKnowledgeModelIntakeBuilder>();
         services.AddScoped<IArchitectureSynthesisKernel, ArchitectureSynthesisKernel>();

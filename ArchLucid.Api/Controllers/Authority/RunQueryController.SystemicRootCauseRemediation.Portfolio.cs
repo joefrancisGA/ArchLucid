@@ -43,6 +43,41 @@ public sealed partial class RunQueryController
         }
     }
 
+    /// <summary>FND-150 candidate receipt binding FND-146–148 graph-backed outputs (offline synthetic worlds separate).</summary>
+    [HttpGet("reviews/{runId}/second-order-risk-assurance-receipt")]
+    [ProducesResponseType(typeof(SecondOrderRiskAssuranceReceiptResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetSecondOrderRiskAssuranceReceipt(
+        [FromRoute] string runId,
+        [FromQuery] string product = "ArchLucid",
+        [FromQuery] string? primaryNodeId = null,
+        [FromQuery] string? standbyNodeId = null,
+        [FromQuery] bool includeConcentrationPreview = true,
+        CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            IActionResult? sealedGuardResult = await EnsureRunReadBoundaryAsync(runId, cancellationToken);
+
+            if (sealedGuardResult is not null)
+            {
+                return sealedGuardResult;
+            }
+
+            SecondOrderRiskAssuranceReceiptResponse? receipt =
+                await secondOrderRiskAssuranceReceiptQueryService
+                    .TryBuildAsync(runId, product, primaryNodeId, standbyNodeId, includeConcentrationPreview, cancellationToken)
+                    .ConfigureAwait(false);
+
+            return receipt is null ? NotFound() : Ok(receipt);
+        }
+        catch (ConflictException ex)
+        {
+            return MapProductRunQuerySealedManifestConflict(ex);
+        }
+    }
+
     /// <summary>FND-145 product receipt projection from FND-141–143 read models (checkpoints incomplete).</summary>
     [HttpGet("reviews/{runId}/systemic-remediation-assurance-receipt")]
     [ProducesResponseType(typeof(SystemicRemediationAssuranceReceiptResponse), StatusCodes.Status200OK)]

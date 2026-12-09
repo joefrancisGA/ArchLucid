@@ -24,6 +24,10 @@
 
 - `test_fnd150_product_receipt.py` also runs **`verify_second_order_operational_runtime.py`** after receipt `compare` (FND-123 native adapter parity).
 
+## Delivered in slice 5
+
+- `GET …/reviews/{runId}/second-order-risk-assurance-receipt` — binds FND-146 failure-domain evaluation and FND-148 concentration graph preview from the sealed run dependency graph (`SecondOrderRiskAssuranceReceiptBinder`).
+
 ## Next slices (ordered)
 
-1. Candidate receipt binding from FND-146–149 graph-backed outputs.
+1. Multi-pair failure-domain candidate batches and portfolio-gap parity on the receipt.
