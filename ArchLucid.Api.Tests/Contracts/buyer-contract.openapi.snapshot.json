@@ -6405,6 +6405,81 @@
         ],
         "type": "object"
       },
+      "AttackerSecurityStatePathFeasibilityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "goalNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "witness": {
+            "items": {
+              "$ref": "#/components/schemas/AttackerSecurityStatePathWitnessStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "gate",
+          "reasonCode",
+          "status"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStatePathWitnessStep": {
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "permitUntilTick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "tick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "viaTransitionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "nodeId",
+          "principalId"
+        ],
+        "type": "object"
+      },
       "AttackerSecurityStateSnapshot": {
         "properties": {
           "nodeId": {

@@ -1874,6 +1874,29 @@ export interface components {
             /** Format: uuid */
             snapshotId: string;
         };
+        AttackerSecurityStatePathFeasibilityResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            gate: string;
+            goalNodeId?: null | string;
+            /** Format: uuid */
+            pathId?: string;
+            reasonCode: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            status: string;
+            witness?: components["schemas"]["AttackerSecurityStatePathWitnessStep"][];
+        };
+        AttackerSecurityStatePathWitnessStep: {
+            nodeId: string;
+            /** Format: int32 */
+            permitUntilTick?: number;
+            principalId: string;
+            /** Format: int32 */
+            tick?: number;
+            viaTransitionId?: null | string;
+        };
         AttackerSecurityStateSnapshot: {
             nodeId: string;
             /** Format: int32 */

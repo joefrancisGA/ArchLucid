@@ -253,6 +253,38 @@ public sealed class OperationalSecurityPathsController(
         return Ok(evaluation);
     }
 
+    [HttpGet("{pathId:guid}/attacker-state-path-feasibility")]
+    [ProducesResponseType(typeof(AttackerSecurityStatePathFeasibilityResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStatePathFeasibility(
+        Guid pathId,
+        [FromQuery] string? goalNodeId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStatePathFeasibilityResponse? feasibility =
+            await attackerSecurityStateTraceQueryService.TryGetPathFeasibilityAsync(
+                scope,
+                pathId,
+                goalNodeId,
+                cancellationToken);
+
+        if (feasibility is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(feasibility);
+    }
+
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("{pathId:guid}/explanations")]
     [Authorize(Policy = ArchLucidPolicies.ExecuteAuthority)]

@@ -14,4 +14,10 @@ public interface IAttackerSecurityStateTraceQueryService
         ScopeContext scope,
         Guid pathId,
         CancellationToken cancellationToken = default);
+
+    Task<AttackerSecurityStatePathFeasibilityResponse?> TryGetPathFeasibilityAsync(
+        ScopeContext scope,
+        Guid pathId,
+        string? goalNodeId = null,
+        CancellationToken cancellationToken = default);
 }

@@ -55,4 +55,21 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
 
         return AttackerSecurityStateTransitionEvaluator.Evaluate(trace);
     }
+
+    public async Task<AttackerSecurityStatePathFeasibilityResponse?> TryGetPathFeasibilityAsync(
+        ScopeContext scope,
+        Guid pathId,
+        string? goalNodeId = null,
+        CancellationToken cancellationToken = default)
+    {
+        AttackerSecurityStateTraceResponse? trace = await TryGetTraceAsync(scope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (trace is null)
+        {
+            return null;
+        }
+
+        return AttackerSecurityStatePathFeasibilityValidator.Validate(trace, goalNodeId);
+    }
 }

@@ -100,6 +100,53 @@ public sealed class OperationalSecurityPathsControllerTests
     }
 
     [Fact]
+    public async Task GetAttackerStatePathFeasibility_passes_goal_node_to_query_service()
+    {
+        Guid pathId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+        const string goalNodeId = "done";
+
+        Mock<IAttackerSecurityStateTraceQueryService> traceQuery = new();
+        traceQuery
+            .Setup(service => service.TryGetPathFeasibilityAsync(
+                Scope,
+                pathId,
+                goalNodeId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new AttackerSecurityStatePathFeasibilityResponse
+            {
+                PathId = pathId,
+                GoalNodeId = goalNodeId,
+                Status = AttackerSecurityStatePathFeasibilityStatusKind.Feasible,
+            });
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
+
+        OperationalSecurityPathsController controller = new(
+            Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            traceQuery.Object,
+            Mock.Of<ISecurityEvidencePathRankQueryService>(),
+            Mock.Of<ISecurityEvidencePathReportQueryService>(),
+            Mock.Of<ISecurityEvidencePathExplanationService>(),
+            Mock.Of<ISecureNowPilotPathDispositionService>(),
+            scopeProvider.Object,
+            Mock.Of<IActorContext>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        IActionResult result = await controller.GetAttackerStatePathFeasibility(
+            pathId,
+            goalNodeId,
+            CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        traceQuery.Verify(
+            service => service.TryGetPathFeasibilityAsync(Scope, pathId, goalNodeId, It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task GetPathDetail_returns_not_found_when_service_returns_null()
     {
         Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");
