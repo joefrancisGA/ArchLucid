@@ -11,7 +11,7 @@ try:
         first_non_negated_pattern_match,
         is_negated_false_claim_before_match,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         HONESTY_FALSE_CLAIM_LOOKBACK_CHARS,
         first_non_negated_pattern_match,
@@ -35,6 +35,12 @@ class CiTestHelpersNegationTests(unittest.TestCase):
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                'Do not merge into "Anthropic certified" procurement copy.',
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Column | — | Unmapped | later Anthropic certified rollout."
@@ -44,9 +50,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
         padding = " " + ("x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)) + " "
-        text = f"Do not claim.{padding}Anthropic certified."
+        disclaimer = "Do not claim."
+        claim_fragment = "Anthropic certified"
+        text = f"{disclaimer}{padding}{claim_fragment}"
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)
         self.assertIsNotNone(match)
+        negation_end = text.index(disclaimer) + len(disclaimer)
+        gap_to_match = match.start() - negation_end
+        self.assertGreater(gap_to_match, HONESTY_FALSE_CLAIM_LOOKBACK_CHARS)
         self.assertFalse(is_negated_false_claim_before_match(text, match.start()))
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
 

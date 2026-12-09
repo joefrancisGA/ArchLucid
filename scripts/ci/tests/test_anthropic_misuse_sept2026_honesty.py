@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -68,6 +68,12 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
                 FALSE_ANTHROPIC_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                '**Do not** merge into "Anthropic validated" rank prose.',
+                FALSE_ANTHROPIC_CLAIM_RE,
+            )
+        )
 
     def test_false_anthropic_claim_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
@@ -98,10 +104,14 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
     def test_docs_exist_without_false_anthropic_or_misuse_detection_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
+        self.assertTrue(PATH_RANKING.is_file())
+        self.assertTrue(H2_INDEX.is_file())
         combined = join_honesty_corpus(
             RESPONSE_PLAN.read_text(encoding="utf-8"),
             CROSSWALK.read_text(encoding="utf-8"),
             PIN.read_text(encoding="utf-8"),
+            PATH_RANKING.read_text(encoding="utf-8"),
+            H2_INDEX.read_text(encoding="utf-8"),
         )
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_ANTHROPIC_CLAIM_RE))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_MISUSE_DETECTION_RE))

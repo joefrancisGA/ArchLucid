@@ -29,12 +29,13 @@ REPO_ROOT: Path = find_repo_root()
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
+# Word tokens only here — normalize_honesty_negation_prefix() maps punctuation/dashes to spaces first.
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
-    rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
-    r"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){0,6}\s*|\bno\b\s*)"
+    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say|merge))?"
+    rf"(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
+    rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
     re.IGNORECASE,
 )
@@ -45,9 +46,16 @@ def join_honesty_corpus(*parts: str) -> str:
 
 
 def normalize_honesty_negation_prefix(prefix: str) -> str:
-    """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
+    """Normalize disclaimer text before negation-prefix matching.
+
+    Strips Markdown decoration, quotation marks, and maps punctuation and dash
+    variants to spaces so 'Do not merge into \"Anthropic validated\"' negates.
+    """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
+    for quote in ('"', "'", "\u201c", "\u201d", "\u2018", "\u2019"):
+        normalized = normalized.replace(quote, " ")
+    normalized = re.sub(r"[\(\)\[\]]", " ", normalized)
     normalized = re.sub(r"[,;.!?]", " ", normalized)
     normalized = re.sub(r"[:]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
