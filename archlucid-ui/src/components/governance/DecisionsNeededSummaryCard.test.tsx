@@ -33,11 +33,16 @@ describe("DecisionsNeededSummaryCard", () => {
 
     expect(screen.getByTestId("decisions-needed-summary-card")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(6);
-    expect(screen.getByTestId("decisions-needed-tile-pendingApprovals")).toHaveTextContent("2");
-    expect(screen.getByTestId("decisions-needed-tile-pendingApprovals").closest("a")).toHaveAttribute(
-      "href",
-      "/governance/approval-queue",
-    );
+
+    const pendingApprovalsTile = screen.getByTestId("decisions-needed-tile-pendingApprovals");
+    expect(pendingApprovalsTile).toHaveTextContent("2");
+
+    const pendingApprovalsLink = screen
+      .getAllByRole("link")
+      .find((link) => link.contains(pendingApprovalsTile));
+
+    expect(pendingApprovalsLink).toBeDefined();
+    expect(pendingApprovalsLink).toHaveAttribute("href", "/governance/approval-queue");
   });
 
   it("shows empty state when totalDecisionItems is zero", () => {
