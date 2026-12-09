@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 80 | Aspects-generate-policy-pack | `cursor/test-aspects-generate-policy-pack-deser-577a` | ContractJson `GeneratePolicyPackResponse` |
 
 ## Completed (merged / trunk)
 
