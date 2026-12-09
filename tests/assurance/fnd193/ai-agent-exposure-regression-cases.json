@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "fnd": "FND-193",
-  "scope": "FND-187–FND-189 AI exposure slices (ranker-independent synthetic snapshots)",
+  "scope": "FND-187–FND-190 AI exposure slices (ranker-independent synthetic snapshots)",
   "pinnedSnapshotId": "a1870000-0000-4000-8000-000000000187",
   "cases": [
     {

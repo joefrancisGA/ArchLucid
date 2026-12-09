@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Core.Scoping;
 
@@ -13,6 +14,32 @@ public sealed class RemediationPortfolioImpactTests
 {
     private const string Scenario = "scenario";
     private static string Reference => new('A', 64);
+
+    [Fact]
+    public void Second_order_operational_block_marks_otherwise_modeled_plan_infeasible()
+    {
+        var fixture = new Fixture();
+        ProjectSnapshotScopeKey scope = fixture.Graph.Binding.Scope;
+        OperationalDependencyNode[] nodes =
+        [
+            new("shared-power", OperationalAvailability.Available, false, []),
+            new("replica-a", OperationalAvailability.Available, false, [["shared-power"]]),
+            new("replica-b", OperationalAvailability.Available, false, [["shared-power"]]),
+            new("checkout", OperationalAvailability.Available, true, [["replica-a", "replica-b"]]),
+            new("shipping", OperationalAvailability.Available, true, [["replica-b", "replica-a"]]),
+        ];
+        RemediationPortfolioSecondOrderReview secondOrder = new(
+            scope,
+            new OperationalScenario(nodes, [], TopologyComplete: true),
+            new OperationalScenario(nodes, [], TopologyComplete: true),
+            new OperationalSafetyPolicy(["checkout", "shipping"], MaxCriticalOutages: 0, Preflight: true, Rollback: true, Approval: true),
+            [new OperationalDependencyContingency(["shared-power"])]);
+
+        PortfolioImpactResult result = fixture.Run(fixture.Select("A"), secondOrder: secondOrder);
+
+        Assert.Equal(PortfolioImpactStatus.InfeasiblePlan, result.Status);
+        Assert.Contains(result.Issues, issue => issue.Reason == "second_order_operational_blocked");
+    }
 
     [Fact]
     public void Closing_one_observation_does_not_remove_a_scenario_when_an_alternative_remains()
@@ -341,9 +368,10 @@ public sealed class RemediationPortfolioImpactTests
 
         internal PortfolioImpactResult Run(PortfolioImpactPlan plan, PortfolioImpactCapture? capture = null,
             PortfolioImpactPin? authorized = null, PortfolioImpactLimits? limits = null,
-            TimeProvider? clock = null, CancellationToken cancellationToken = default) =>
+            RemediationPortfolioSecondOrderReview? secondOrder = null, TimeProvider? clock = null,
+            CancellationToken cancellationToken = default) =>
             new RemediationPortfolioImpactEvaluator(clock ?? new FakeTimeProvider()).Evaluate(authorized ?? Review(plan, capture),
-                Graph, capture ?? Capture, plan, limits ?? new(10_000, TimeSpan.FromSeconds(1)), cancellationToken);
+                Graph, capture ?? Capture, plan, limits ?? new(10_000, TimeSpan.FromSeconds(1)), secondOrder, cancellationToken);
     }
 
     private sealed class StepClock(Action<int>? onRead = null) : TimeProvider

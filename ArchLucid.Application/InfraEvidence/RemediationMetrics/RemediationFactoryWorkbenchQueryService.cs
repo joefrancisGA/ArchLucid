@@ -60,6 +60,8 @@ public sealed class RemediationFactoryWorkbenchSummary
     } = [];
 
     public RemediationPortfolioAdvisory? PortfolioAdvisory { get; init; }
+
+    public RemediationSecondOrderPlanningAdvisory? SecondOrderPlanningAdvisory { get; init; }
 }
 
 public interface IRemediationFactoryWorkbenchQueryService
@@ -73,7 +75,8 @@ public sealed class RemediationFactoryWorkbenchQueryService(
     IRemediationFactoryMetricsService metricsService,
     IProjectScopedRemediationInstanceRepository instanceRepository,
     IRemediationWaveService waveService,
-    RemediationPortfolioWorkbenchAdvisory? portfolioAdvisory = null) : IRemediationFactoryWorkbenchQueryService
+    RemediationPortfolioWorkbenchAdvisory? portfolioAdvisory = null,
+    RemediationSecondOrderWorkbenchAdvisory? secondOrderAdvisory = null) : IRemediationFactoryWorkbenchQueryService
 {
     public async Task<RemediationFactoryWorkbenchSummary> GetSummaryAsync(
         ScopeContext scope,
@@ -111,6 +114,8 @@ public sealed class RemediationFactoryWorkbenchQueryService(
             Waves = waveSummaries,
             PortfolioAdvisory = portfolioAdvisory is null ? null
                 : await portfolioAdvisory.ReadAsync(projectScope, cancellationToken),
+            SecondOrderPlanningAdvisory = secondOrderAdvisory is null ? null
+                : await secondOrderAdvisory.ReadAsync(projectScope, cancellationToken),
         };
     }
 }

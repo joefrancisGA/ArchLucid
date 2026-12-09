@@ -39,4 +39,14 @@ describe("resolveGovernanceQueueRiskExceptionAction", () => {
     expect(action.label).toBe("View exception");
     expect(action.href).toBe("/governance/exceptions");
   });
+
+  it("treats whitespace-only waiver expiry as no exception and routes to evidence trace for creating an exception", () => {
+    const action = resolveGovernanceQueueRiskExceptionAction({
+      ...baseFindingRow,
+      waiverExpiresAtUtc: "   ",
+    });
+
+    expect(action.label).toBe("Create exception");
+    expect(action.href).toBe("/architecture/reviews/run-1/findings/finding-1/evidence-trace");
+  });
 });

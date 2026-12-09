@@ -1,6 +1,6 @@
 # FND-139 — engineering closeout (closed; GTM notices remainder)
 
-**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** Durable reconsideration episodes, read API, risk-exception UI/export parity, and finding-inspect disposition suppression UX aligned with FND-138 lifecycle outcomes.
+**Status:** Engineering scope **closed (2026-12-08, owner sign-off).** ACTIVE Critical table row removed (2026-12-09; stale duplicate reconciled). Durable reconsideration episodes, read API, risk-exception UI/export parity, and finding-inspect disposition suppression UX aligned with FND-138 lifecycle outcomes.
 
 ## Verified engineering scope
 
