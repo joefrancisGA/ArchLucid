@@ -35,6 +35,8 @@ describe("working-career-rehearsal-help-route (AS-082)", () => {
   it("uses the canonical /help/career-rehearsal-doors path", () => {
     expect(WORKING_CAREER_REHEARSAL_HELP_PATH).toBe("/help/career-rehearsal-doors");
     expect(WORKING_CAREER_REHEARSAL_HELP_CANONICAL_PATH).toBe(WORKING_CAREER_REHEARSAL_HELP_PATH);
+    expect(WORKING_CAREER_REHEARSAL_HELP_PATH).not.toContain("github.com");
+    expect(PRODUCT_HANDOFF_SURFACES.length).toBeGreaterThan(3);
   });
 
   it("registers the slug as an app-guided help topic", () => {
