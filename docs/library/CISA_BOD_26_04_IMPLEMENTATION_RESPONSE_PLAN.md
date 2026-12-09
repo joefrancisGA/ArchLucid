@@ -18,7 +18,7 @@ The **binding directive** (rank #2) defines four factors for ordering security u
 
 ## Do not
 
-- **Do not** claim SecureNow **implements BOD 26-04**, **prioritizes patches per CISA**, or **ingests KEV** automatically.
+- **Do not** claim SecureNow **executes federal BOD 26-04 patch mandates**, **prioritizes patches per CISA**, or **ingests KEV** automatically.
 - **Do not** treat an approved remediation instance or closed ticket as **proof** the path or finding is gone without a **new inventory capture**.
 - **Do not** merge path rank (`SA09-rank-v1`) with IE-15 and label the result “BOD-aligned.”
 
