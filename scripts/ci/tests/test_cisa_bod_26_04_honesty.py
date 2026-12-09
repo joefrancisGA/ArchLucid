@@ -5,14 +5,21 @@ from __future__ import annotations
 import json
 import re
 import unittest
-from pathlib import Path
 
 try:
-    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+    from .ci_test_helpers import (
+        REPO_ROOT,
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 except ImportError:
-    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
+    from ci_test_helpers import (
+        REPO_ROOT,
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 PIN = REPO_ROOT / "docs/library/cisa-bod-26-04-verify-triage-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md"
@@ -56,11 +63,11 @@ EXPECTED_THEME_IDS = (
     "monitoring-and-recurrence",
     "separate-from-directive-rank-2",
 )
-SCOPE_NOT_BOD_CONFORMITY = "bod 26-04 conformity assessment"
+SCOPE_NOT_BOD_CONFORMITY = "bod 26 04 conformity assessment"
 
 
 def _markdown_plain(text: str) -> str:
-    return text.replace("*", "").lower()
+    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
 def _first_false_bod_claim(text: str) -> re.Match[str] | None:
@@ -81,6 +88,14 @@ class CisaBod2604HonestyTests(unittest.TestCase):
         self.assertIsNotNone(_first_false_bod_claim("Fully implements BOD 26-04 federal patch order"))
         self.assertIsNotNone(_first_false_bod_claim("Certified with CISA BOD 26-04"))
         self.assertIsNone(_first_false_bod_claim("Not certified with CISA BOD 26-04"))
+        self.assertIsNone(
+            _first_false_bod_claim("Do not claim: BOD 26-04 compliant without a customer attestation."),
+        )
+        self.assertIsNotNone(
+            _first_false_bod_claim(
+                "Known exploitation | — | Unmapped at path rank | later BOD 26-04 compliant rollout.",
+            ),
+        )
 
     def test_verify_triage_pin_lists_five_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -98,7 +113,8 @@ class CisaBod2604HonestyTests(unittest.TestCase):
             theme_ids.append(theme_id)
 
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
-        self.assertIn(SCOPE_NOT_BOD_CONFORMITY, document.get("scope", "").lower())
+        pin_scope_plain = normalize_honesty_negation_prefix(document.get("scope", "")).lower()
+        self.assertIn(SCOPE_NOT_BOD_CONFORMITY, pin_scope_plain)
 
     def test_new_docs_avoid_false_bod_compliance_wording(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -111,7 +127,7 @@ class CisaBod2604HonestyTests(unittest.TestCase):
         self.assertIsNone(_first_false_bod_claim(combined))
         plan_plain = _markdown_plain(response_text)
         self.assertIn(SCOPE_NOT_BOD_CONFORMITY, plan_plain)
-        self.assertIn("not a bod 26-04 conformity assessment", plan_plain)
+        self.assertIn("not a bod 26 04 conformity assessment", plan_plain)
         self.assertIn("verify on next snapshot", crosswalk_text.lower())
 
     def test_h2_index_links_cisa_bod_implementation_plan(self) -> None:
