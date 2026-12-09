@@ -32,8 +32,15 @@ class Fnd191InventoryCollectorCompanionSmokeTests(unittest.TestCase):
 
         fixture_name = payload.get("logicAppWorkflowFixture")
         self.assertIsInstance(fixture_name, str)
-        self.assertTrue(WORKFLOW_FIXTURE.is_file())
-        workflow = json.loads(WORKFLOW_FIXTURE.read_text(encoding="utf-8"))
+        # Ensure the oracle doesn't drift away from the expected fixture.
+        self.assertEqual(fixture_name, WORKFLOW_FIXTURE.name)
+
+        workflow_fixture = WORKFLOW_FIXTURE.with_name(fixture_name)
+        self.assertTrue(workflow_fixture.is_file())
+        # Guard against path changes that accidentally point at a different file.
+        self.assertEqual(workflow_fixture, WORKFLOW_FIXTURE)
+
+        workflow = json.loads(workflow_fixture.read_text(encoding="utf-8"))
         self.assertIn("document", workflow)
 
         self.assertTrue(PROGRESS.is_file())
