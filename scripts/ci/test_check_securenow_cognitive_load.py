@@ -86,6 +86,21 @@ class SecureNowCognitiveLoadTests(unittest.TestCase):
             errors = validate(root)
             self.assertTrue(any("blank-list boundary" in error for error in errors))
 
+    def test_missing_first_hour_not_verified_definition_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _copy_tree(root)
+            path = root / "archlucid-ui/src/lib/product-line/securenow-first-hour-copy.ts"
+            path.write_text(
+                path.read_text(encoding="utf-8").replace(
+                    "NOT VERIFIED — the honest outcome when a later capture, analysis, or postcondition is missing.",
+                    "",
+                ),
+                encoding="utf-8",
+            )
+            errors = validate(root)
+            self.assertTrue(any("NOT VERIFIED state definition" in error for error in errors))
+
     def test_missing_diagram_question_empty_boundary_fails(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

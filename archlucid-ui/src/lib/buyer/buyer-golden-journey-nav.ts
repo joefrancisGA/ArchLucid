@@ -1,5 +1,6 @@
 import { getShowcaseSponsorHref, getShowcaseManifestHref } from "@/lib/buyer/buyer-safe-review-navigation";
 import { signedRecordDetailPath } from "@/lib/signed-records-paths";
+import { isBuyerGoldenSpineManifestId } from "@/lib/buyer/buyer-golden-spine-manifest-id";
 import { isBuyerGoldenSpineRunId } from "@/lib/buyer/buyer-golden-spine-run-id";
 import { BUYER_SPONSOR_SUMMARY_VOCABULARY, BUYER_SURFACE_VOCABULARY } from "@/lib/vocabulary/buyer-surface-vocabulary";
 import { SIGNED_MANIFEST_LABEL } from "@/lib/usability/canonical-product-terms";
@@ -114,7 +115,7 @@ export function resolveBuyerGoldenJourneyNav(
     || path.startsWith(`${manifestBase}/`)
     || path === manifestRecord
     || path === manifestArchitecturePath
-    || (signedRecordCanonical !== null && (signedRecordCanonical[1] ?? "").trim().length > 0)
+    || (signedRecordCanonical !== null && isBuyerGoldenSpineManifestId(signedRecordCanonical[1] ?? ""))
   ) {
     stepIdx = 1;
   } else if (path === execBase) {

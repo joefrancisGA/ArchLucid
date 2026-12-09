@@ -27,4 +27,26 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
         response!.RiskRegister.Should().NotBeNull();
         response.DecisionRegister.Should().NotBeNull();
     }
+
+    [Fact]
+    public void Deserialize_nested_null_risk_register_entries_yields_empty_entries()
+    {
+        const string json = """
+            {
+              "riskRegister": {
+                "entries": null
+              },
+              "decisionRegister": {
+                "decisions": []
+              }
+            }
+            """;
+
+        GovernanceFindingsRegistersBundleResponse? response =
+            JsonSerializer.Deserialize<GovernanceFindingsRegistersBundleResponse>(json, ContractJson.Default);
+
+        response.Should().NotBeNull();
+        response!.RiskRegister.Entries.Should().NotBeNull().And.BeEmpty();
+        response.DecisionRegister.Decisions.Should().NotBeNull().And.BeEmpty();
+    }
 }
