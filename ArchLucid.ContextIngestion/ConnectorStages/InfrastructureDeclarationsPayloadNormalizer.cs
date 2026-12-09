@@ -2,6 +2,7 @@ using ArchLucid.ContextIngestion.Infrastructure;
 using ArchLucid.ContextIngestion.Interfaces;
 using ArchLucid.ContextIngestion.Models;
 using ArchLucid.ContextIngestion.Models.ConnectorPayloads;
+using ArchLucid.Contracts.Architecture;
 
 namespace ArchLucid.ContextIngestion.ConnectorStages;
 
@@ -80,6 +81,15 @@ public sealed class InfrastructureDeclarationsPayloadNormalizer(IEnumerable<IInf
                 ct);
 
             batch.CanonicalObjects.AddRange(objects);
+
+            if (parser is TerraformShowJsonInfrastructureDeclarationParser terraformShowParser
+                && string.Equals(declaration.Format, "terraform-show-json", StringComparison.OrdinalIgnoreCase))
+            {
+                DeploymentConfigurationProvenanceGraph provenanceGraph =
+                    terraformShowParser.BuildDeploymentProvenanceGraph(declaration);
+
+                batch.DeploymentProvenanceGraphs.Add(provenanceGraph);
+            }
         }
 
         return batch;

@@ -137,6 +137,7 @@ export async function buildRunDetailPresentation(
     deriveReviewStatusSummary,
     deriveReviewTemplateLabel,
     deriveRunDetailWorkspaceStatus,
+    reconcileWorkspaceStatusForStaticDemoShell,
     isReviewPipelineIncomplete,
     deriveSignedReviewRecordIdLabel,
     deriveSponsorBottomLineContent,
@@ -175,17 +176,20 @@ export async function buildRunDetailPresentation(
     highestSeverity,
   );
 
-  const workspaceStatus = deriveRunDetailWorkspaceStatus({
-    run: model.resolvedDetail.run,
-    manifestId: model.manifestId,
-    manifestStatus: model.manifestSummary?.status ?? null,
-    showProgressTracker: model.showProgressTracker,
-    operatorGovernanceDecision: model.resolvedDetail.run.operatorGovernanceDecision,
-    buyerPolishedArtifactTable: model.buyerPolishedArtifactTable,
-    blockingFindingCount: blockingApprovalCount ?? undefined,
-    workingDesk: model.buyerPolishedArtifactTable !== true,
-    effectiveWorkingCareerRehearsalDoor: model.progressForPipelineUi.workingCareerRehearsalDoor,
-  });
+  const workspaceStatus = reconcileWorkspaceStatusForStaticDemoShell(
+    deriveRunDetailWorkspaceStatus({
+      run: model.resolvedDetail.run,
+      manifestId: model.manifestId,
+      manifestStatus: model.manifestSummary?.status ?? null,
+      showProgressTracker: model.showProgressTracker,
+      operatorGovernanceDecision: model.resolvedDetail.run.operatorGovernanceDecision,
+      buyerPolishedArtifactTable: model.buyerPolishedArtifactTable,
+      blockingFindingCount: blockingApprovalCount ?? undefined,
+      workingDesk: model.buyerPolishedArtifactTable !== true,
+      effectiveWorkingCareerRehearsalDoor: model.progressForPipelineUi.workingCareerRehearsalDoor,
+    }),
+    model.usedStaticDemoRun,
+  );
 
   const evidenceGapsCount = filterUnresolvedFindings(quickDecisionFindings).filter(
     (finding) => finding.evidenceRefCount === 0,

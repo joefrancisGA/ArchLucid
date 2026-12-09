@@ -149,4 +149,18 @@ public sealed class TenantUsageStatusServiceTests
         snapshot.Should().NotBeNull();
         snapshot!.WorkspacesUsed.Should().Be(0);
     }
+
+    [Fact]
+    public async Task BuildAsync_returns_null_when_tenant_id_is_missing()
+    {
+        Mock<ITenantRepository> tenants = new();
+        tenants
+            .Setup(t => t.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TenantRecord?)null);
+        TenantUsageStatusService sut = new(tenants.Object, Mock.Of<IBillingLedger>());
+
+        TenantUsageStatusSnapshot? snapshot = await sut.BuildAsync(Guid.NewGuid(), CancellationToken.None);
+
+        snapshot.Should().BeNull();
+    }
 }

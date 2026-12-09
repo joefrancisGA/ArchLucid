@@ -81,5 +81,29 @@ describe("fetchAuditEventsSearch", () => {
       actorUserId: "actor-9",
       take: AUDIT_PAGE_SIZE,
     });
+    expect(searchAuditEvents).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        correlationId: expect.anything(),
+        runId: expect.anything(),
+      }),
+    );
+  });
+
+  it("passes eventType when filter is non-empty", async () => {
+    await fetchAuditEventsSearch({
+      eventType: "Run.Started",
+      fromUtc: "",
+      toUtc: "",
+      correlationId: "",
+      actorUserId: "",
+      runId: "",
+    });
+
+    expect(searchAuditEvents).toHaveBeenCalledWith(
+      expect.objectContaining({
+        eventType: "Run.Started",
+        take: AUDIT_PAGE_SIZE,
+      }),
+    );
   });
 });

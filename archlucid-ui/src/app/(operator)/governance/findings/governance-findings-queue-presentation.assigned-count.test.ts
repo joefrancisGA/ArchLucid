@@ -27,4 +27,16 @@ describe("hasAssignedToMeCountMismatch", () => {
       }),
     ).toBe(false);
   });
+
+  it("flags a mismatch when badge count disagrees with loaded rows", () => {
+    expect(
+      hasAssignedToMeCountMismatch({
+        isAssignedToMe: true,
+        loading: false,
+        loadFailed: false,
+        assignedToMeCountData: 5,
+        assignedToMeLoadedFindingCount: 2,
+      }),
+    ).toBe(true);
+  });
 });

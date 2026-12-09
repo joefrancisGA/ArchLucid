@@ -28,5 +28,6 @@ describe("DecisionRegisterNextReviewFooter", () => {
       "href",
       "/governance/decision-register?runId=run-2",
     );
+    expect(screen.getByText("Q2 review")).toBeInTheDocument();
   });
 });

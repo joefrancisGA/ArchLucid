@@ -19,6 +19,7 @@ describe("policy findings deferred imports (TB-571 / wave 11)", () => {
     expect(pageSource).toContain("GovernanceFindingsQueueClientDeferred");
     expect(pageSource).not.toContain("next/dynamic");
     expect(assignedPageSource).toContain("GovernanceFindingsQueueClientDeferred");
+    expect(assignedPageSource).not.toContain('import GovernanceFindingsQueueClient from "./GovernanceFindingsQueueClient"');
   });
 
   it("dynamic-imports the findings queue client via manifest loaders", () => {

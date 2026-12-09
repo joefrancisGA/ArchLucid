@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "index": {
+    "Microsoft.ContainerService/managedClusters": [
+      "addonProfiles",
+      "agentPoolProfiles",
+      "apiServerAccessProfile",
+      "apiServerAccessProfile.authorizedIPRanges",
+      "apiServerAccessProfile.enablePrivateCluster",
+      "networkProfile",
+      "nodeResourceGroup"
+    ],
+    "Microsoft.DocumentDB/databaseAccounts": [
+      "disableLocalAuth",
+      "ipRules",
+      "isVirtualNetworkFilterEnabled",
+      "networkAclBypass",
+      "publicNetworkAccess",
+      "virtualNetworkRules"
+    ],
+    "Microsoft.EventHub/namespaces": [
+      "networkRuleSets",
+      "publicNetworkAccess"
+    ],
+    "Microsoft.Network/azureFirewalls": [
+      "ipConfiguration.subnet.id[0]",
+      "ipConfigurations"
+    ],
+    "Microsoft.Network/networkInterfaces": [
+      "ipConfiguration.subnet.id"
+    ],
+    "Microsoft.Network/privateEndpoints": [
+      "privateLinkServiceConnections",
+      "privateLinkServiceId",
+      "privateLinkServiceId[0]",
+      "subnet.id"
+    ],
+    "Microsoft.Network/routeTables": [
+      "routes"
+    ],
+    "Microsoft.Network/virtualNetworks": [
+      "subnets"
+    ],
+    "Microsoft.ServiceBus/namespaces": [
+      "networkRuleSets",
+      "publicNetworkAccess"
+    ],
+    "Microsoft.Sql/servers": [
+      "firewallRules",
+      "minimalTlsVersion",
+      "publicNetworkAccess",
+      "restrictOutboundNetworkAccess",
+      "virtualNetworkRules"
+    ],
+    "Microsoft.Storage/storageAccounts": [
+      "allowBlobPublicAccess",
+      "isHnsEnabled",
+      "minimumTlsVersion",
+      "networkAcls.bypass",
+      "networkAcls.defaultAction",
+      "privateEndpointConnections"
+    ],
+    "Microsoft.Web/sites": [
+      "siteConfig.virtualNetworkSubnetId",
+      "virtualNetworkSubnetId"
+    ]
+  }
+}
