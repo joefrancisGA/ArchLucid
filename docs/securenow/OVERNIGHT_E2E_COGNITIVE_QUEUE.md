@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 68 | CL-first-hour-guard | #10410 | `cursor/e2e-cognitive-load-question-queue-577a` |
 | 67 | Aspects-gov-dashboard | #10409 | `cursor/test-aspects-governance-dashboard-deser-577a` |
 | 66 | Aspects-gov-conflict | #10405 | `cursor/test-aspects-governance-conflict-deser-577a` |
 | 65 | Aspects-gov-preview | #10394 | `cursor/test-aspects-governance-preview-deser-577a` |
