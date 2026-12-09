@@ -34,12 +34,17 @@ describe("DecisionsNeededSummaryCard", () => {
     expect(screen.getByTestId("decisions-needed-summary-card")).toBeInTheDocument();
     expect(screen.getAllByRole("link")).toHaveLength(6);
     expect(screen.getByTestId("decisions-needed-tile-pendingApprovals")).toHaveTextContent("2");
+    expect(screen.getByTestId("decisions-needed-tile-pendingApprovals").closest("a")).toHaveAttribute(
+      "href",
+      "/governance/approval-queue",
+    );
   });
 
   it("shows empty state when totalDecisionItems is zero", () => {
     render(<DecisionsNeededSummaryCard summary={emptySummary} />);
 
     expect(screen.getByText(/No decisions needed — all risks are current/i)).toBeInTheDocument();
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
   });
 
   it("marks waivers expiring tile with caution accent when count is positive", () => {

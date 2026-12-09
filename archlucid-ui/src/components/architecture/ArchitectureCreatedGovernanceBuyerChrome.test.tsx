@@ -22,6 +22,7 @@ describe("ArchitectureCreatedGovernanceBuyerChrome", () => {
     expect(screen.getByTestId(ARCHITECTURE_CREATED_GOVERNANCE_ORIENTATION_BOTTOM_TEST_ID)).toBeInTheDocument();
     expect(screen.getByTestId("architecture-governance-sources")).toBeInTheDocument();
     expect(screen.queryByTestId("architecture-governance-claim-discipline")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open Findings queue" })).toHaveAttribute("href", "/governance/findings");
   });
 
   it("renders nothing outside buyer-polished shell", () => {
