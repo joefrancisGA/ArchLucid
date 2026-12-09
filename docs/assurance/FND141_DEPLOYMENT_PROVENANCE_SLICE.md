@@ -32,5 +32,7 @@
 
 ## Next slices (ordered)
 
-1. Feed **FND-142** root-cause candidate edges from shared module instances and runtime inventory joins.
+1. Runtime inventory graph joins beyond advisory Terraform mapping rows.
 2. UI operator surfaces and export bundle inclusion.
+
+**FND-142 slice 1** now consumes shared-module candidates from pinned provenance — see [FND142 slice](FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md).
