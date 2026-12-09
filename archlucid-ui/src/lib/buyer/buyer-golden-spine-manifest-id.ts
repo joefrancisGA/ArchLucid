@@ -7,18 +7,20 @@ function normalizeManifestId(manifestId: string): string {
   return manifestId.trim().replace(/-/g, "").toLowerCase();
 }
 
+const NORMALIZED_SHOWCASE_STATIC_DEMO_MANIFEST_ID = normalizeManifestId(SHOWCASE_STATIC_DEMO_MANIFEST_ID);
+const NORMALIZED_DEMO_WORKSPACE_A_GOLDEN_MANIFEST_ID = normalizeManifestId(DEMO_WORKSPACE_A_GOLDEN_MANIFEST_ID);
+
 /** Curated buyer golden path manifest ids: static showcase seed or pinned SQL demo workspace golden record. */
 export function isBuyerGoldenSpineManifestId(manifestId: string): boolean {
-  const trimmed = manifestId.trim();
+  const normalized = normalizeManifestId(manifestId);
 
-  if (trimmed.length === 0) {
+  // Explicitly reject values that normalize to empty (e.g. whitespace, only hyphens).
+  if (normalized.length === 0) {
     return false;
   }
 
-  const normalized = normalizeManifestId(trimmed);
-
   return (
-    normalized === normalizeManifestId(SHOWCASE_STATIC_DEMO_MANIFEST_ID) ||
-    normalized === normalizeManifestId(DEMO_WORKSPACE_A_GOLDEN_MANIFEST_ID)
+    normalized === NORMALIZED_SHOWCASE_STATIC_DEMO_MANIFEST_ID ||
+    normalized === NORMALIZED_DEMO_WORKSPACE_A_GOLDEN_MANIFEST_ID
   );
 }
