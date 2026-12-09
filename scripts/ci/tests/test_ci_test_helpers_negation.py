@@ -11,7 +11,7 @@ try:
         first_non_negated_pattern_match,
         is_negated_false_claim_before_match,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         HONESTY_FALSE_CLAIM_LOOKBACK_CHARS,
         first_non_negated_pattern_match,
@@ -45,13 +45,16 @@ class CiTestHelpersNegationTests(unittest.TestCase):
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Labelling | — | Unmapped | later Article 50 compliant rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
+        adjacent = "Honesty table | Unmapped: Article 50 compliant rollout."
+        self.assertIsNotNone(first_non_negated_pattern_match(adjacent, _SAMPLE_FALSE_CLAIM_RE))
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
-        padding = "x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)
-        text = f"{padding}Do not claim Article 50 compliant."
+        padding = " " + ("x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)) + " "
+        text = f"Do not claim.{padding}Article 50 compliant."
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)
         self.assertIsNotNone(match)
         self.assertFalse(is_negated_false_claim_before_match(text, match.start()))
+        self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
 
 
 if __name__ == "__main__":

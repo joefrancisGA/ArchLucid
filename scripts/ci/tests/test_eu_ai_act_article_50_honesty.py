@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -26,7 +26,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/EU_AI_ACT_ARTICLE_50_ARCHITECTURE_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
 FALSE_EU_AI_ACT_CLAIM_RE = re.compile(
     rf"\b(?:EU{_FALSE_CLAIM_SEPARATOR}AI{_FALSE_CLAIM_SEPARATOR}Act|Article{_FALSE_CLAIM_SEPARATOR}50)"
     rf"{_FALSE_CLAIM_SEPARATOR}"
@@ -85,7 +85,7 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
     def test_false_eu_ai_act_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "This is not an EU Article 50 conformity assessment.",
+                "We are not Article 50 compliant for this tenant.",
                 FALSE_EU_AI_ACT_CLAIM_RE,
             )
         )
