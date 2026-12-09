@@ -34,4 +34,8 @@ describe("admin-tenants-ops helpers", () => {
       }),
     ).toBe("erasure-quarantine");
   });
+
+  it("rejects provision forms with whitespace-only tenant name", () => {
+    expect(canProvisionAdminTenantForm("   ", "ops@acme.example")).toBe(false);
+  });
 });

@@ -7,6 +7,11 @@ import {
 } from "@/lib/admin-tenant-directory-parse";
 
 describe("admin-tenant-directory-parse", () => {
+  it("returns empty rows for non-object payloads", () => {
+    expect(parseAdminUsersDirectoryPayload(null)).toEqual([]);
+    expect(parseAdminApiKeysDirectoryPayload(undefined)).toEqual([]);
+  });
+
   it("parses users and items arrays", () => {
     const fromUsers = parseAdminUsersDirectoryPayload({
       users: [{ userId: "a", displayName: "A", email: "a@x.test", role: "Operator" }],
