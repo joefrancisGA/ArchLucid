@@ -22,8 +22,8 @@ jobs:
             --filter 'FullyQualifiedName~EvidenceAcquisitionInvestigationSchedulerTests|FullyQualifiedName~ExposureSeverityHonestyProjectorTests|FullyQualifiedName~EvidenceAcquisitionReviewWorkBridgeTests|FullyQualifiedName~ReviewBoundedWorkTests|FullyQualifiedName~AnalyticalRunAdequacyMapperTests'
           dotnet run -c Release --project scripts/assurance/fnd162-budget-reservation/BudgetReservationAssurance.csproj
           python3 scripts/ci/tests/test_fnd162_csharp_product_receipt.py -v
-          dotnet build scripts/assurance/fnd162-budget-reservation/BudgetReservationAssurance.csproj -c Release -v q
+          dotnet build scripts/assurance/fnd162-budget-reservation/BudgetReservationAssurance.csproj -c Release -v q -o artifacts/fnd162-budget-reservation
           python3 scripts/assurance/compare_review_work_to_oracle.py \
             --dotnet dotnet \
-            --assembly scripts/assurance/fnd162-budget-reservation/bin/Release/net10.0/BudgetReservationAssurance.dll
+            --assembly artifacts/fnd162-budget-reservation/BudgetReservationAssurance.dll
           python3 -m unittest discover -s scripts/tests -p test_fnd158_161_adaptive_closeout_smoke.py -v
