@@ -11,16 +11,19 @@ BACKLOG = ROOT / "docs" / "ACTIVE_TECHNICAL_BACKLOG.md"
 FLOOR = ROOT / "docs" / "securenow" / "INVENTORY_COMPLETENESS_AND_DATA_FLOW_FLOOR.md"
 CLOSEOUT_187 = ROOT / "docs" / "assurance" / "FND187_INVENTORY_FORENSIC_ARM_ENGINEERING_CLOSEOUT.md"
 PROGRESS_194 = ROOT / "docs" / "assurance" / "FND194_INVENTORY_GUARDRAILS_ENGINEERING_PROGRESS.md"
+CLOSEOUT_194 = ROOT / "docs" / "assurance" / "FND194_INVENTORY_GUARDRAILS_ENGINEERING_CLOSEOUT.md"
 
 
 class Fnd194InventoryGuardrailsIdSmokeTests(unittest.TestCase):
-    def test_backlog_uses_fnd194_for_guardrails_row(self) -> None:
+    def test_backlog_uses_fnd194_for_guardrails_tracking(self) -> None:
         text = BACKLOG.read_text(encoding="utf-8").lower()
-        guardrails = re.search(
+        self.assertIn("closed inventory fnd-194", text)
+
+        active_row = re.search(
             r"\|\s*fnd-194\s*\|\s*comprehensive collection cost and size guardrails",
             text,
         )
-        self.assertIsNotNone(guardrails)
+        self.assertIsNone(active_row)
 
         collision = re.search(
             r"\|\s*fnd-192\s*\|\s*comprehensive collection cost and size guardrails",
@@ -40,11 +43,13 @@ class Fnd194InventoryGuardrailsIdSmokeTests(unittest.TestCase):
         self.assertIn("FND-194", closeout)
         self.assertIn("fnd-194", closeout.lower())
 
-    def test_fnd194_engineering_progress_doc_exists(self) -> None:
+    def test_fnd194_engineering_progress_and_closeout_exist(self) -> None:
         self.assertTrue(PROGRESS_194.is_file())
-        text = PROGRESS_194.read_text(encoding="utf-8")
-        self.assertIn("in progress", text.lower())
-        self.assertIn("GET budget", text)
+        progress = PROGRESS_194.read_text(encoding="utf-8")
+        self.assertIn("closed", progress.lower())
+        self.assertIn("GET budget", progress)
+
+        self.assertTrue(CLOSEOUT_194.is_file())
 
 
 if __name__ == "__main__":

@@ -13,6 +13,8 @@
     "privateEndpointTarget": "HostedAzureInventoryNetworkAssociationBuilder",
     "appServiceToSubnet": "HostedAzureInventoryNetworkAssociationBuilder"
   },
+  "logicAppWorkflowFixture": "fnd191-logic-app-workflow-reader-get.json",
+  "logicAppCollectorSurface": "HostedAzureInventoryLogicAppConnectionCollector",
   "documentedExplicitGaps": [
     "logic-app-connections.json remains an explicit empty companion when ARM has no rows"
   ]
