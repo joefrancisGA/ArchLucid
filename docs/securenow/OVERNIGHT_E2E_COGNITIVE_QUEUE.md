@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 67 | Aspects-gov-dashboard | #10409 | `cursor/test-aspects-governance-dashboard-deser-577a` |
 | 66 | Aspects-gov-conflict | #10405 | `cursor/test-aspects-governance-conflict-deser-577a` |
 | 65 | Aspects-gov-preview | #10394 | `cursor/test-aspects-governance-preview-deser-577a` |
 | 64 | Aspects-dryrun-response | #10368 | `cursor/test-aspects-dryrun-response-deser-577a` |
