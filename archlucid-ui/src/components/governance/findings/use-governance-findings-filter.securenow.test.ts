@@ -32,9 +32,19 @@ describe("useGovernanceFindingsFilter SecureNow findings queue", () => {
     expect(result.current.scopedArchitectureId).toBeNull();
     expect(result.current.architectureScopeFilterActive).toBe(false);
     expect(result.current.lastOpenArchitectureId).toBeNull();
+    expect(result.current.groupByResource).toBe(false);
 
     await waitFor(() => {
       expect(replaceMock).not.toHaveBeenCalled();
     });
+  });
+
+  it("defaults register filter to open on SecureNow compliance findings without URL override", () => {
+    searchParamsState.query = "";
+
+    const { result } = renderHook(() => useGovernanceFindingsFilter({ mode: "tenant" }));
+
+    expect(result.current.registerFilter).toBe("open");
+    expect(result.current.architectureScopeFilterActive).toBe(false);
   });
 });
