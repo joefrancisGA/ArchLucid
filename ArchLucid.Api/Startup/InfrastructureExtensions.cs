@@ -29,6 +29,8 @@ internal static partial class InfrastructureExtensions
         services.AddScoped<IReviewedPortfolioWorkbenchSource, SignedReviewedPortfolioWorkbenchSource>();
         services.AddScoped<RemediationPortfolioGraphReader>();
         services.AddScoped<RemediationPortfolioWorkbenchAdvisory>();
+        services.AddScoped<IReviewedSecondOrderPlanningSource, SignedReviewedSecondOrderPlanningSource>();
+        services.AddScoped<RemediationSecondOrderWorkbenchAdvisory>();
         services.AddScoped<IOperationalPlanReviewAuthority, HostOperationalPlanReviewAuthority>();
         services.AddScoped<SignedReviewedPortfolioReport>();
         services.AddSingleton<IAuthorizationMiddlewareResultHandler, TrialLimitAuthorizationResultHandler>();
