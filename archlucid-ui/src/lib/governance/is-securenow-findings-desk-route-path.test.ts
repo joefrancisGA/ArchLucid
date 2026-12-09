@@ -11,5 +11,7 @@ describe("isSecureNowFindingsDeskRoutePath", () => {
   it("does not match architecture findings desks", () => {
     expect(isSecureNowFindingsDeskRoutePath("/governance/findings")).toBe(false);
     expect(isSecureNowFindingsDeskRoutePath("/governance/findings/assigned-to-me")).toBe(false);
+    expect(isSecureNowFindingsDeskRoutePath(null)).toBe(false);
+    expect(isSecureNowFindingsDeskRoutePath("/compliance/findings?runId=abc")).toBe(true);
   });
 });
