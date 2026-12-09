@@ -20,6 +20,7 @@ class Fnd190InventoryDataFlowCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("engineering **closed**", text.lower())
 
     def test_active_backlog_lists_closed_inventory_bullet(self) -> None:
+        self.assertTrue(BACKLOG.is_file())
         lower = BACKLOG.read_text(encoding="utf-8").lower()
         self.assertIn("closed inventory fnd-190", lower)
         self.assertIn("fnd190_inventory_data_flow_floor_engineering_closeout.md", lower)
