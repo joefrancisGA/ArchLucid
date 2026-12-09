@@ -17,7 +17,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/CSA_AICM_V1_1_RESPONSE_PLAN.md"
 AI_GOV_RULES = REPO_ROOT / "docs/samples/policy-packs/ai-governance-responsible-ai-rules-v1.json"
 
 SLUG_IN_BACKTICKS_RE = re.compile(r"`([a-z0-9][a-z0-9-]*)`")
-SHIPPED_STATUS_RE = re.compile(r"\bshipped\b", re.IGNORECASE)
+_MARKDOWN_EMPHASIS_RE = re.compile(r"[*_`]")
 
 # Include common Unicode dash characters (en/em/minus) so typographic separators are caught.
 _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212-]+"
@@ -37,7 +37,30 @@ def _table_columns(line: str) -> list[str]:
     return [cell.strip() for cell in stripped.strip("|").split("|")]
 
 
-def _primary_pack_rollup_table_lines(rollup_text: str) -> list[str]:
+def _normalize_table_cell(cell: str) -> str:
+    text = _MARKDOWN_EMPHASIS_RE.sub("", cell.lower())
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def _status_cell_is_shipped(status_cell: str) -> bool:
+    normalized = _normalize_table_cell(status_cell)
+
+    if not normalized:
+        return False
+
+    if "not shipped" in normalized or normalized.startswith("not "):
+        return False
+
+    if normalized == "shipped":
+        return True
+
+    # Shipped rows may add a short parenthetical after the status keyword.
+    shipped_prefix = normalized.split("(", 1)[0].strip()
+
+    return shipped_prefix == "shipped"
+
+
+def _primary_pack_rollup_table_lines(rollup_text: str) -> tuple[list[str], int, int]:
     lines = rollup_text.splitlines()
     header_index: int | None = None
     slug_index = -1
@@ -90,7 +113,7 @@ def shipped_slugs_from_rollup(rollup_text: str) -> set[str]:
 
         status_cell = columns[status_index]
 
-        if not SHIPPED_STATUS_RE.search(status_cell):
+        if not _status_cell_is_shipped(status_cell):
             continue
 
         slug_cell = columns[slug_index]
@@ -118,6 +141,11 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
     def test_response_plan_and_rollup_exist(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file(), "CSA AICM response plan missing")
         self.assertTrue(ROLLUP.is_file(), "CSA AICM pack rollup missing")
+
+    def test_status_cell_is_shipped_rejects_not_shipped_wording(self) -> None:
+        self.assertFalse(_status_cell_is_shipped("Not shipped"))
+        self.assertFalse(_status_cell_is_shipped("**Spec only**"))
+        self.assertTrue(_status_cell_is_shipped("**Shipped**"))
 
     def test_rollup_references_only_bundled_pack_basenames_for_shipped_slugs(self) -> None:
         self.assertTrue(MANIFEST.is_file(), "bundled policy pack manifest missing")
