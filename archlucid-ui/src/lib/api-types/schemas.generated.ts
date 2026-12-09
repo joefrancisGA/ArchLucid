@@ -4886,6 +4886,10 @@ export interface components {
             /** Format: uuid */
             auditRowId?: null | string;
             classification?: null | components["schemas"]["FindingClassification"];
+            conditionalRiskAcceptanceFindingSuppressed?: boolean;
+            conditionalRiskAcceptanceLifecycleOutcomeWire?: null | string;
+            /** Format: uuid */
+            conditionalRiskAcceptanceSuppressingRiskExceptionId?: null | string;
             confidenceLevel?: null | components["schemas"]["FindingConfidenceLevel"];
             /** Format: double */
             confidenceScore?: null | number | string;
@@ -9171,6 +9175,7 @@ export interface components {
                 [key: string]: number;
             };
             portfolioAdvisory?: null | components["schemas"]["RemediationPortfolioAdvisory"];
+            secondOrderPlanningAdvisory?: null | components["schemas"]["RemediationSecondOrderPlanningAdvisory"];
             waves?: components["schemas"]["RemediationWaveProgressSummary"][];
         };
         RemediationInstanceAssignWaveRequest: {
@@ -9487,6 +9492,12 @@ export interface components {
             patternKey?: null | string;
             /** Format: double */
             totalScore?: number | string;
+        };
+        RemediationSecondOrderPlanningAdvisory: {
+            authorizesExecution?: boolean;
+            blocksApproval: boolean;
+            reasons: string[];
+            verdict: string;
         };
         RemediationTimingAdvisory: {
             recommendation: string;

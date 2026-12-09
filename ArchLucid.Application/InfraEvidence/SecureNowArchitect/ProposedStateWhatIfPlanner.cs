@@ -66,4 +66,53 @@ public static class ProposedStateWhatIfPlanner
             Operational = operational,
         };
     }
+
+    public static ProposedStateWhatIfResult ComparePrivilegeConcentration(
+        IReadOnlyList<CounterfactualPrivilegeConcentrationDelta.PrivilegedGrant> baseline,
+        IReadOnlyList<CounterfactualPrivilegeConcentrationDelta.PrivilegedGrant> proposed,
+        string changedPremise)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(changedPremise);
+
+        CounterfactualPrivilegeConcentrationDelta.Review review =
+            CounterfactualPrivilegeConcentrationDelta.Compare(baseline, proposed);
+
+        return new ProposedStateWhatIfResult
+        {
+            Privilege = new ProposedStateWhatIfPrivilegeSummary
+            {
+                BaselineConcentratedPrincipalCount = review.BaselineConcentratedPrincipalCount,
+                ProposedConcentratedPrincipalCount = review.ProposedConcentratedPrincipalCount,
+                IntroducedConcentratedPrincipals = review.IntroducedConcentratedPrincipals,
+                ChangedPremise = changedPremise.Trim(),
+            },
+        };
+    }
+
+    public static ProposedStateWhatIfResult CompareSecurityPosture(
+        int observedSecureNowPathCount,
+        int proposedSecureNowPathCount,
+        OperationalScenario operationalBaseline,
+        OperationalScenario operationalProposed,
+        OperationalSafetyPolicy operationalPolicy,
+        IReadOnlyList<CounterfactualPrivilegeConcentrationDelta.PrivilegedGrant> privilegeBaseline,
+        IReadOnlyList<CounterfactualPrivilegeConcentrationDelta.PrivilegedGrant> privilegeProposed,
+        string changedPremise)
+    {
+        ProposedStateWhatIfResult path = ComparePathCounts(observedSecureNowPathCount, proposedSecureNowPathCount, changedPremise);
+        ProposedStateWhatIfResult operational = CompareOperational(
+            operationalBaseline,
+            operationalProposed,
+            operationalPolicy,
+            changedPremise,
+            path.Deltas);
+        ProposedStateWhatIfResult privilege = ComparePrivilegeConcentration(privilegeBaseline, privilegeProposed, changedPremise);
+
+        return new ProposedStateWhatIfResult
+        {
+            Deltas = operational.Deltas,
+            Operational = operational.Operational,
+            Privilege = privilege.Privilege,
+        };
+    }
 }

@@ -11,7 +11,9 @@
 | **148** | Public `OperationalDependencyConcentration` and `EqualBenefitRolloutComparison`; concentration regression tests aligned with evaluator outcomes. |
 | **149** | Public `SecondOrderRemediationSafetyGate.Evaluate`; `RemediationPortfolioSecondOrderSafety` maps gate verdicts into `RemediationPortfolioImpactEvaluator` optional `RemediationPortfolioSecondOrderReview`. |
 | **147+** | `ProposedStateWhatIfPlanner.CompareOperational` attaches `ProposedStateWhatIfOperationalSummary` to contract what-if results. |
-| **150** | Existing `evaluate_second_order_risk.py` / FND-123 runtime harness unchanged; candidate engineering receipt pinned under `scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json`. |
+| **149+** | Signed `InfraEvidence:ReviewedSecondOrderPlanning` spool + `RemediationSecondOrderWorkbenchAdvisory` on factory summary; remediation workbench UI blocks approve/execute when advisory blocks; server `ApproveAsync` honors the same gate when signed review is present. |
+| **147+** | `CounterfactualPrivilegeConcentrationDelta` and `ProposedStateWhatIfPlanner.ComparePrivilegeConcentration` / `CompareSecurityPosture` on what-if results (bounded privilege snapshot slice). |
+| **150** | Existing `evaluate_second_order_risk.py` / FND-123 runtime harness unchanged; component receipt `fnd146-149-engineering-receipt.json` plus mounted review plan `fnd146-150-mounted-review-plan.json` (HTTP + signed-source consumers). |
 
 ## Verification
 
@@ -25,8 +27,6 @@ python3 scripts/tests/test_fnd146_150_second_order_smoke.py
 
 ## Out of scope (still on long-form FND intent)
 
-- Typed remediation graph transformations beyond operational dependency snapshots.
-- Privilege/trust concentration counterfactuals and attack-path invalidation (TB-2412 breadth).
-- Production approval UI surfacing of second-order holds/blocks.
-- Typed attack-path graph transforms and privilege counterfactual breadth beyond operational snapshots.
-- Mounted-product consumer receipts beyond component-level regression evidence.
+- Typed remediation graph transformations and TB-2412 attack-path invalidation in production ingestion pipelines (beyond bounded what-if and portfolio evaluators).
+- Live customer mutation / rollout evidence and GTM sign-off for retiring historical FND narrative rows in `TECH_BACKLOG.md`.
+- Portfolio optimizer paths that bypass signed reviewed portfolio / second-order attestations.

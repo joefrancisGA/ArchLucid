@@ -28,6 +28,13 @@ on:
       - 'ArchLucid.Application.Tests/InfraEvidence/OperationalDependencyConcentrationTests.cs'
       - 'docs/assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md'
       - 'scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json'
+      - 'scripts/assurance/regression-evidence/fnd146-150-mounted-review-plan.json'
+      - 'ArchLucid.Api/Security/SignedReviewedSecondOrderPlanningSource.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedReviewedSecondOrderPlanningSourceTests.cs'
+      - 'ArchLucid.Api.Tests/InfraEvidence/RemediationSecondOrderWorkbenchHttpTests.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/RemediationSecondOrderPlanningAdvisory.cs'
+      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/ReviewedSecondOrderPlanningInput.cs'
+      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationSecondOrderWorkbenchAdvisoryTests.cs'
       - 'scripts/tests/test_fnd146_150_second_order_smoke.py'
       - 'global.json'
 permissions:

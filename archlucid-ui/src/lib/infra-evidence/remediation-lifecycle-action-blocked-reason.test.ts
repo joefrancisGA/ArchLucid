@@ -13,6 +13,8 @@ describe("remediationLifecycleActionBlockedReason", () => {
         findingIdInput: "",
         selectedWaveId: "wave-1",
         selectedSnapshotId: "snap-1",
+        secondOrderBlocksApproval: false,
+        secondOrderVerdict: null,
       }),
     ).toMatch(/finding id/i);
   });
@@ -25,6 +27,8 @@ describe("remediationLifecycleActionBlockedReason", () => {
       findingIdInput: "",
       selectedWaveId: "",
       selectedSnapshotId: "",
+      secondOrderBlocksApproval: false,
+      secondOrderVerdict: null,
     };
 
     expect(remediationLifecycleActionBlockedReason("preflight", context)).toMatch(/inventory snapshot/i);
@@ -43,8 +47,25 @@ describe("remediationLifecycleActionBlockedReason", () => {
         findingIdInput: "finding-1",
         selectedWaveId: "wave-1",
         selectedSnapshotId: "snap-1",
+        secondOrderBlocksApproval: false,
+        secondOrderVerdict: null,
       }),
     ).toMatch(/preflight/i);
+  });
+
+  it("blocks approve when second-order planning review blocks approval", () => {
+  expect(
+      remediationLifecycleActionBlockedReason("approve", {
+        actionBusy: false,
+        selectedStatus: "PreflightPassed",
+        transitionsBlocked: false,
+        findingIdInput: "",
+        selectedWaveId: "",
+        selectedSnapshotId: "snap-1",
+        secondOrderBlocksApproval: true,
+        secondOrderVerdict: "blocked",
+      }),
+    ).toMatch(/second-order operational risk/i);
   });
 
   it("allows attest only after advisory output is generated", () => {
@@ -55,6 +76,8 @@ describe("remediationLifecycleActionBlockedReason", () => {
       findingIdInput: "finding-1",
       selectedWaveId: "wave-1",
       selectedSnapshotId: "snap-1",
+      secondOrderBlocksApproval: false,
+      secondOrderVerdict: null,
     };
 
     expect(remediationLifecycleActionBlockedReason("attestChangeImplemented", context)).toBeNull();
@@ -75,6 +98,8 @@ describe("remediationLifecycleActionBlockedReason", () => {
         findingIdInput: "finding-1",
         selectedWaveId: "wave-1",
         selectedSnapshotId: "snap-1",
+        secondOrderBlocksApproval: false,
+        secondOrderVerdict: null,
       }),
     ).toMatch(/verification passes/i);
   });
