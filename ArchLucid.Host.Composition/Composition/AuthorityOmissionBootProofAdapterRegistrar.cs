@@ -58,26 +58,35 @@ internal static class AuthorityOmissionBootProofAdapterRegistrar
         if (!CompositionAuthorityOmissionMode.IsActive(configuration))
             return;
 
-        ContextIngestionCompositionRegistrar.Register(services, configuration);
-        CoordinatorArtifactsCompositionModule.RegisterAuthorityOmissionBootProofCoordinator(services, configuration);
-        PipelineCompositionModule.RegisterAuthorityOmissionBootProofPipelinePorts(services, configuration);
-        RunLifecycleOrchestrationCompositionRegistrar.RegisterAuthorityOmissionBootProofPorts(services, configuration);
-        AgentExecutionCompositionModule.RegisterAuthorityOmissionBootProofQuickScan(services, configuration);
-        AgentLlmSupportCompositionModule.Register(services, configuration);
+        RegisterCompositionModules();
+        RegisterBootProofPortsAndServices_Part1();
 
-        services.TryAddSingleton<IRetrievalIndexingOutboxProcessor, AuthorityOmissionBootProofRetrievalIndexingOutboxProcessor>();
+        void RegisterCompositionModules()
+        {
+            ContextIngestionCompositionRegistrar.Register(services, configuration);
+            CoordinatorArtifactsCompositionModule.RegisterAuthorityOmissionBootProofCoordinator(services, configuration);
+            PipelineCompositionModule.RegisterAuthorityOmissionBootProofPipelinePorts(services, configuration);
+            RunLifecycleOrchestrationCompositionRegistrar.RegisterAuthorityOmissionBootProofPorts(services, configuration);
+            AgentExecutionCompositionModule.RegisterAuthorityOmissionBootProofQuickScan(services, configuration);
+            AgentLlmSupportCompositionModule.Register(services, configuration);
+        }
 
-        services.TryAddScoped<IActorContext, HttpActorContext>();
-        services.TryAddScoped<ICallerRoleAccessor, HttpCallerRoleAccessor>();
-        services.TryAddScoped<IBaselineMutationAuditService, BaselineMutationAuditService>();
-        services.TryAddScoped<IProductLearningPlanningRetrievalContributor, NullProductLearningPlanningRetrievalContributor>();
-        services.TryAddScoped<IRunDetailQueryService, AuthorityOmissionBootProofRunDetailQueryService>();
-        services.TryAddScoped<ILlmMonthlyTenantDollarBudgetStatusService, LlmMonthlyTenantDollarBudgetStatusService>();
-        services.TryAddScoped<IFeaturedCompletedSampleService, FeaturedCompletedSampleService>();
-        services.TryAddSingleton<ILlmCostEstimator, LlmCostEstimator>();
-        services.TryAddScoped<ArchLucid.Core.Llm.IAgentCompletionClient, JsonCompletionClientAdapter>();
-        services.TryAddSingleton<ISupportBundleAssembler, SupportBundleAssembler>();
-        services.TryAddScoped<IAgentResultDiffService, AgentResultDiffService>();
+        void RegisterBootProofPortsAndServices_Part1()
+        {
+            services.TryAddSingleton<IRetrievalIndexingOutboxProcessor, AuthorityOmissionBootProofRetrievalIndexingOutboxProcessor>();
+
+            services.TryAddScoped<IActorContext, HttpActorContext>();
+            services.TryAddScoped<ICallerRoleAccessor, HttpCallerRoleAccessor>();
+            services.TryAddScoped<IBaselineMutationAuditService, BaselineMutationAuditService>();
+            services.TryAddScoped<IProductLearningPlanningRetrievalContributor, NullProductLearningPlanningRetrievalContributor>();
+            services.TryAddScoped<IRunDetailQueryService, AuthorityOmissionBootProofRunDetailQueryService>();
+            services.TryAddScoped<ILlmMonthlyTenantDollarBudgetStatusService, LlmMonthlyTenantDollarBudgetStatusService>();
+            services.TryAddScoped<IFeaturedCompletedSampleService, FeaturedCompletedSampleService>();
+            services.TryAddSingleton<ILlmCostEstimator, LlmCostEstimator>();
+            services.TryAddScoped<ArchLucid.Core.Llm.IAgentCompletionClient, JsonCompletionClientAdapter>();
+            services.TryAddSingleton<ISupportBundleAssembler, SupportBundleAssembler>();
+            services.TryAddScoped<IAgentResultDiffService, AgentResultDiffService>();
+        }
         services.TryAddScoped<IRunSummaryOnePagerExportService, RunSummaryOnePagerExportService>();
         services.TryAddScoped<IGovernanceDigestDecisionNeededComposer, GovernanceDigestDecisionNeededComposer>();
         services.TryAddScoped<IPilotRunDeltaComputer, PilotRunDeltaComputer>();
