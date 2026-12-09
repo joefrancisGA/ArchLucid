@@ -39,7 +39,11 @@ public sealed class InventoryFloorFnd191LogicAppCompanionZipTests
         using MemoryStream stream = new(zipBytes);
         using ZipArchive archive = new(stream, ZipArchiveMode.Read);
 
-        using Stream entryStream = archive.GetEntry(AzureExtractorPackageZipEntryNames.LogicAppConnections)!.Open();
+        ZipArchiveEntry? entry = archive.GetEntry(AzureExtractorPackageZipEntryNames.LogicAppConnections);
+
+        entry.Should().NotBeNull("logic app connections should always be written when rows are present");
+
+        using Stream entryStream = entry!.Open();
         using JsonDocument document = JsonDocument.Parse(entryStream);
 
         document.RootElement.GetArrayLength().Should().Be(rows.Count);
