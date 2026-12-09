@@ -8,7 +8,7 @@
 | --- | --- |
 | **Oracle** | `AzureInventoryDataFlowFloorOracle` + gap kinds (source card, movement edge, store-reaching hop) |
 | **Captions** | `InventoryDiagramDataFlowFloorGapCaptionApplier` via `DiagramAstFromGraphCompiler` in Data flow mode |
-| **Assurance** | Parameterized cases under `tests/assurance/inventory-floor/fnd190-data-flow-floor-oracle-*-case.json` |
+| **Assurance** | Parameterized cases under `tests/assurance/inventory-floor/fnd190-data-flow-floor-oracle-*-case.json` (incl. Logic App `logicAppConnection` movement edge) |
 | **Package slice** | `InventoryFloorFnd190PackageSliceTests` — manual ZIP + hosted `HostedAzureExtractorZipBuilder` ADF floor path |
 | **CI smoke** | Python oracle stubs + optional-slices `InventoryFloorFnd190PackageSliceTests` filter |
 
@@ -25,5 +25,5 @@ python3 scripts/tests/test_fnd190_inventory_data_flow_floor_smoke.py
 
 | Item | Notes |
 | --- | --- |
-| **Broader hosted scenarios** | Beyond ADF package-slice golden ZIP |
+| **Broader hosted scenarios** | Beyond ADF package-slice golden ZIP (storage/PE golden path optional) |
 | **Owner sign-off** | Do not remove ACTIVE row until closeout marked **closed** |

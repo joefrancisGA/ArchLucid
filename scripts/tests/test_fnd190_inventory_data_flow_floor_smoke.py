@@ -14,7 +14,9 @@ ALLOWED_GAP_KINDS = {"SourceCard", "MovementEdge", "StoreReachHop"}
 class Fnd190InventoryDataFlowFloorSmokeTests(unittest.TestCase):
     def test_all_oracle_cases_are_well_formed(self) -> None:
         cases = sorted(FLOOR_DIR.glob("fnd190-data-flow-floor-oracle-*-case.json"))
-        self.assertGreaterEqual(len(cases), 5)
+        self.assertGreaterEqual(len(cases), 6)
+        case_ids = {json.loads(p.read_text(encoding="utf-8")).get("caseId") for p in cases}
+        self.assertIn("logic-app-movement-gap", case_ids)
 
         seen_kinds: set[str] = set()
 

@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "caseId": "logic-app-movement-gap",
+  "resources": [],
+  "relationships": [
+    {
+      "fromResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Logic/workflows/notify",
+      "toResourceId": "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Web/connections/office365",
+      "associationType": "logicAppConnection",
+      "fromArmType": "Microsoft.Logic/workflows",
+      "toArmType": "Microsoft.Web/connections"
+    }
+  ],
+  "canvasNodeIds": [],
+  "paintedEdgeKeys": [],
+  "expectedGapCount": 1,
+  "expectedGapKinds": ["MovementEdge"]
+}
