@@ -6,7 +6,9 @@
 
 CSA’s spreadsheet lists **247** objectives across **18** domains. This table does **not** reproduce those domains or IDs. It answers: *which ArchLucid packs give architecture-review evidence on the same normative themes CSA maps to ISO 42001, the EU AI Act, and NIST AI RMF?*
 
-| Pack | Bundled slug | Status | What the committed manifest can evidence | CSA-published framework overlap (via AICM download, not ArchLucid certification) | Honest gap |
+**Status column:** **Shipped** rows must resolve to a slug in `bundled-policy-packs-v1.manifest.json`. **Spec only** rows name planned slugs from design specs — they are not bundled until the pack ships.
+
+| Pack | Pack slug | Status | What the committed manifest can evidence | CSA-published framework overlap (via AICM download, not ArchLucid certification) | Honest gap |
 | --- | --- | --- | --- | --- | --- |
 | AI Governance / Responsible AI | `ai-governance-responsible-ai` | **Shipped** | Model inventory, oversight, logging themes, EU Annex III motifs | NIST AI RMF v1.0 themes; EU AI Act thematic strings in `frameworkMappings` | No per-AICM objective ID; not ISO 42001 clause coverage |
 | Agentic AI & Tool-Use Governance | `agentic-ai-mcp` | **Shipped** | Tool audit, least privilege, MCP/agent boundaries | OWASP LLM v1.1 cross-refs; overlaps AICM LLM lifecycle / threat pillars at **theme** level only | Not OWASP 2026 pack; not runtime agency proof |

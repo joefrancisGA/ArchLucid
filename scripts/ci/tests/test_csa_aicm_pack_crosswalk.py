@@ -74,9 +74,9 @@ def _primary_pack_rollup_table_lines(rollup_text: str) -> tuple[list[str], int, 
 
         lowered = [cell.lower() for cell in columns]
 
-        if "bundled slug" in lowered and "status" in lowered:
+        if "pack slug" in lowered and "status" in lowered:
             header_index = index
-            slug_index = lowered.index("bundled slug")
+            slug_index = lowered.index("pack slug")
             status_index = lowered.index("status")
             break
 

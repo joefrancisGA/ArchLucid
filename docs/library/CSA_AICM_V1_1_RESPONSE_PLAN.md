@@ -35,7 +35,7 @@ Authoring a dedicated `csa-aicm` pack is **deferred** until buyer signal exceeds
 
 | Step | When | Do | Done when |
 | --- | --- | --- | --- |
-| 1 | This change | Publish response plan + pack rollup; link from Pack A appendix and H2 ranking index | Rollup cites only bundled slugs that exist in `bundled-policy-packs-v1.manifest.json` |
+| 1 | This change | Publish response plan + pack rollup; link from Pack A appendix and H2 ranking index | Rollup **Shipped** rows cite only slugs that exist in `bundled-policy-packs-v1.manifest.json` (Spec only rows stay placeholders) |
 | 2 | Next content batch | Ship **AI-02** (`iso-42001-aims`) per spec | Pack rules cite ISO 42001 clauses; rollup row moves from “spec only” to “shipped” |
 | 3 | Buyer-triggered | If RFPs name AICM IDs explicitly, add **read-only** crosswalk appendix with official CSA control IDs copied from the download — not paraphrased | Legal review of CSA terms; version pinned to AICM v1.1 |
 | 4 | GTM | Procurement answer: “Architecture evidence mapped to themes CSA also maps to ISO 42001 / EU AI Act / NIST AI RMF; customer completes AI-CAIQ separately.” | No STAR / AICM certification wording in [`PUBLIC_CLAIM_BOUNDARY_GUIDE.md`](PUBLIC_CLAIM_BOUNDARY_GUIDE.md) violations |
