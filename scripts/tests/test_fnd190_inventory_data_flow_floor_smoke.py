@@ -55,6 +55,7 @@ class Fnd190InventoryDataFlowFloorSmokeTests(unittest.TestCase):
         self.assertEqual(payload.get("schemaVersion"), 1)
         self.assertEqual(payload.get("zipBuilder"), "HostedAzureExtractorZipBuilder")
         entries = payload.get("expectZipEntries")
+        self.assertIsInstance(entries, list, "expectZipEntries must be a list of expected zip entry names")
         self.assertIn("manifest.json", entries)
         self.assertIn("adf-linked-services.json", entries)
 
