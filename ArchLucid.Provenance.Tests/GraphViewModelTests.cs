@@ -35,4 +35,25 @@ public sealed class GraphViewModelTests
         sut.Nodes.Should().NotBeNull().And.BeEmpty();
         sut.Edges.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void GraphNodesPageResponse_Preserves_Paging_Metadata_And_Collections()
+    {
+        GraphNodesPageResponse sut = new()
+        {
+            Page = 2,
+            PageSize = 25,
+            TotalNodes = 80,
+            HasMore = true,
+            Nodes = [new GraphNodeVm(), new GraphNodeVm()],
+            Edges = [new GraphEdgeVm(), new GraphEdgeVm(), new GraphEdgeVm()],
+        };
+
+        sut.Page.Should().Be(2);
+        sut.PageSize.Should().Be(25);
+        sut.TotalNodes.Should().Be(80);
+        sut.HasMore.Should().BeTrue();
+        sut.Nodes.Should().HaveCount(2);
+        sut.Edges.Should().HaveCount(3);
+    }
 }
