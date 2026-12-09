@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+BACKLOG = ROOT / "docs" / "ACTIVE_TECHNICAL_BACKLOG.md"
 CLOSEOUT = ROOT / "docs" / "assurance" / "FND190_INVENTORY_DATA_FLOW_FLOOR_ENGINEERING_CLOSEOUT.md"
 
 
@@ -16,6 +17,12 @@ class Fnd190InventoryDataFlowCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("inventory data-flow floor", text.lower())
         self.assertIn("Not", text)
         self.assertIn("FND190_ENGINEERING_CLOSEOUT.md", text)
+        self.assertIn("engineering **closed**", text.lower())
+
+    def test_active_backlog_lists_closed_inventory_bullet(self) -> None:
+        lower = BACKLOG.read_text(encoding="utf-8").lower()
+        self.assertIn("closed inventory fnd-190", lower)
+        self.assertIn("fnd190_inventory_data_flow_floor_engineering_closeout.md", lower)
 
 
 if __name__ == "__main__":
