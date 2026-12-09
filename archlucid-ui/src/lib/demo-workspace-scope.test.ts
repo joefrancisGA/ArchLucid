@@ -33,6 +33,14 @@ describe("demo-workspace-scope", () => {
     expect(isPinnedDemoWorkspaceRunId("00000000-0000-0000-0000-000000000000")).toBe(false);
   });
 
+  it("marks pinned product tour run ids (uuid format)", () => {
+    expect(isPinnedDemoWorkspaceRunId("b6ab57c8-84b1-8ac6-28d8-d790efcd1dbf")).toBe(true);
+  });
+
+  it("marks pinned product tour run ids (legacy hex format without hyphens)", () => {
+    expect(isPinnedDemoWorkspaceRunId("61c60d762b8093f946bb2f66fd608b9b")).toBe(true);
+  });
+
   it("resolves workspace A scope for pinned product tour project id", () => {
     expect(
       resolveDemoWorkspaceScopeHeadersForProjectId("9beb918c-83d4-1385-0486-21f341806c5c"),
