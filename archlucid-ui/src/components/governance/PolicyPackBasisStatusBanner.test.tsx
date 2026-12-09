@@ -2,6 +2,9 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import { PolicyPackBasisStatusBanner } from "@/components/governance/PolicyPackBasisStatusBanner";
+import { auditTrailNavHref } from "@/lib/audit-nav-paths";
+import { getShowcaseManifestHref } from "@/lib/buyer/buyer-safe-review-navigation";
+import { SHOWCASE_STATIC_DEMO_RUN_ID } from "@/lib/showcase-static-demo";
 
 describe("PolicyPackBasisStatusBanner", () => {
   it("renders policy-pack basis copy and calm action links without arrow glyphs", () => {
@@ -14,5 +17,14 @@ describe("PolicyPackBasisStatusBanner", () => {
     expect(screen.getByRole("link", { name: "View evidence trail" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View audit trail" })).toBeInTheDocument();
     expect(screen.queryByText(/→/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "View audit trail" })).toHaveAttribute(
+      "href",
+      auditTrailNavHref(SHOWCASE_STATIC_DEMO_RUN_ID),
+    );
+    expect(screen.getByRole("link", { name: "View finalized review record" })).toHaveAttribute(
+      "href",
+      getShowcaseManifestHref(),
+    );
+    expect(screen.getByTestId("policy-pack-basis-status-banner")).toHaveAttribute("role", "status");
   });
 });
