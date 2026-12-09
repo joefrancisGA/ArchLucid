@@ -26,14 +26,20 @@ public sealed class GoldenTargetTopologyDraftStage(
     internal async Task ExecuteAsync(ClosedLoopStageContext context, CancellationToken cancellationToken)
     {
         var current = options.CurrentValue;
+
+        // The model draft is opt-in. The Golden factory still names the two target capabilities,
+        // and those names are the declared design, not observed inventory.
         if (!current.DraftGoldenTargetTopology || !current.UseLlmReview ||
             requestRepository is null || completionClient is null ||
             context.AuthorityModelTarget is not { ReturnPublicationToCaller: true } target ||
             !target.Run.ProjectId.StartsWith("GoldenCohort_", StringComparison.OrdinalIgnoreCase) ||
             !context.Interview.IsFramingComplete ||
-            context.Model.Elements.Any(static element => element.LifecycleScope == ArchitectureLifecycleScope.TargetState &&
-                element.Kind is ArchitectureElementKind.Component or ArchitectureElementKind.DeploymentTopology))
+            HasTargetTopology(context.Model))
+        {
+            await ProjectDeclaredGoldenCapabilitiesAsync(context, cancellationToken);
+
             return;
+        }
 
         string[] requirements = context.Model.Elements
             .Where(static element => element.Kind == ArchitectureElementKind.FunctionalRequirement)
@@ -78,6 +84,44 @@ public sealed class GoldenTargetTopologyDraftStage(
         context.Model.Elements.Add(CreateElement(context.RunId, draft.AppPlatform));
         context.Model.Elements.Add(CreateElement(context.RunId, draft.DatastorePlatform));
     }
+
+    private const string DeclaredAppCapability = "App Service or Container Apps";
+    private const string DeclaredSqlCapability = "Azure SQL";
+
+    // Runs only when the model draft is not eligible. A refused or empty model response stays empty.
+    private async Task ProjectDeclaredGoldenCapabilitiesAsync(
+        ClosedLoopStageContext context, CancellationToken cancellationToken)
+    {
+        if (context.AuthorityModelTarget is not { ReturnPublicationToCaller: true } target)
+            return;
+
+        if (!target.Run.ProjectId.StartsWith("GoldenCohort_", StringComparison.OrdinalIgnoreCase))
+            return;
+
+        if (HasTargetTopology(context.Model))
+            return;
+
+        if (!HasRequirement(context.Model, DeclaredAppCapability) || !HasRequirement(context.Model, DeclaredSqlCapability))
+            return;
+
+        if (requestRepository is null || string.IsNullOrWhiteSpace(target.Run.ArchitectureRequestId))
+            return;
+
+        if ((await requestRepository.GetByIdAsync(target.Run.ArchitectureRequestId, cancellationToken))?.CloudProvider
+            != CloudProvider.Azure)
+            return;
+
+        context.Model.Elements.Add(CreateElement(context.RunId, "Azure App Service"));
+        context.Model.Elements.Add(CreateElement(context.RunId, DeclaredSqlCapability));
+    }
+
+    private static bool HasTargetTopology(ArchitectureKnowledgeModel model) =>
+        model.Elements.Any(static element => element.LifecycleScope == ArchitectureLifecycleScope.TargetState &&
+            element.Kind is ArchitectureElementKind.Component or ArchitectureElementKind.DeploymentTopology);
+
+    private static bool HasRequirement(ArchitectureKnowledgeModel model, string name) =>
+        model.Elements.Any(element => element.Kind == ArchitectureElementKind.FunctionalRequirement &&
+            string.Equals(element.Name, name, StringComparison.OrdinalIgnoreCase));
 
     private static ArchitectureModelElement CreateElement(string runId, string name) => new()
     {
