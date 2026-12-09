@@ -33,9 +33,25 @@ FALSE_EU_AI_ACT_CLAIM_RE = re.compile(
     r"(?:aligned|certified|certification|compliant|validated|endorsed)\b",
     re.IGNORECASE,
 )
+FALSE_EU_AI_ACT_COMPLIANCE_NOUN_RE = re.compile(
+    rf"\b(?:EU{_FALSE_CLAIM_SEPARATOR}AI{_FALSE_CLAIM_SEPARATOR}Act|Article{_FALSE_CLAIM_SEPARATOR}50)"
+    rf"{_FALSE_CLAIM_SEPARATOR}compliance\b",
+    re.IGNORECASE,
+)
+FALSE_VERB_FIRST_EU_AI_ACT_COMPLIANCE_RE = re.compile(
+    r"\b(?:certifies|certified|claims?|claimed|implements|implemented)\s+"
+    rf"(?:EU{_FALSE_CLAIM_SEPARATOR}AI{_FALSE_CLAIM_SEPARATOR}Act|Article{_FALSE_CLAIM_SEPARATOR}50)"
+    rf"{_FALSE_CLAIM_SEPARATOR}compliance\b",
+    re.IGNORECASE,
+)
 FALSE_ARTICLE_50_ENGINE_RE = re.compile(
     r"\bArchLucid\s+(?:implements|automates|certifies)\s+Article\s+50\b",
     re.IGNORECASE,
+)
+FALSE_EU_AI_ACT_PATTERNS = (
+    FALSE_EU_AI_ACT_CLAIM_RE,
+    FALSE_EU_AI_ACT_COMPLIANCE_NOUN_RE,
+    FALSE_VERB_FIRST_EU_AI_ACT_COMPLIANCE_RE,
 )
 EXPECTED_THEME_IDS = (
     "deployer-vs-provider-duties",
@@ -44,12 +60,25 @@ EXPECTED_THEME_IDS = (
     "evidence-not-labelling-engine",
     "separate-from-rank-21-com-577",
 )
-PLAN_SCOPE_NOT_CONFORMITY = "not an eu article 50 conformity assessment"
-PIN_SCOPE_NOT_AUTO_COMPLIANCE = "not automatic article 50 compliance"
+PLAN_SCOPE_CONFORMITY_RE = re.compile(
+    r"not\s+an?\s+eu\s+article\s+50\s+conformity\s+assessment",
+    re.IGNORECASE,
+)
+PIN_SCOPE_NOT_EXPORT_SATISFACTION = "do not satisfy article 50 transparency duties"
 
 
 def _markdown_plain(text: str) -> str:
     return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
+
+
+def _first_false_eu_ai_act_claim(text: str) -> re.Match[str] | None:
+    for pattern in FALSE_EU_AI_ACT_PATTERNS:
+        match = first_non_negated_pattern_match(text, pattern)
+
+        if match is not None:
+            return match
+
+    return None
 
 
 class EuAiActArticle50HonestyTests(unittest.TestCase):
@@ -66,6 +95,12 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
                 FALSE_EU_AI_ACT_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "**Do not** claim ArchLucid certifies EU AI Act compliance.",
+                FALSE_VERB_FIRST_EU_AI_ACT_COMPLIANCE_RE,
+            )
+        )
 
     def test_false_article_50_engine_scan_finds_non_negated_matches(self) -> None:
         self.assertIsNotNone(
@@ -80,6 +115,13 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
                 FALSE_EU_AI_ACT_CLAIM_RE,
             )
         )
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Vendor certifies EU AI Act compliance for procurement reviewers.",
+                FALSE_VERB_FIRST_EU_AI_ACT_COMPLIANCE_RE,
+            )
+        )
+        self.assertIsNotNone(_first_false_eu_ai_act_claim("claimed EU AI Act compliance last quarter"))
 
     def test_theme_pin_lists_five_article_50_themes(self) -> None:
         self.assertTrue(PIN.is_file())
@@ -96,9 +138,10 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin theme order is part of the slice contract (pin JSON, crosswalk table, path ranking).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
-        self.assertIn(PIN_SCOPE_NOT_AUTO_COMPLIANCE, scope.lower())
+        self.assertIn(PIN_SCOPE_NOT_EXPORT_SATISFACTION, scope.lower())
 
     def test_docs_exist_without_false_article_50_certification_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
@@ -107,10 +150,12 @@ class EuAiActArticle50HonestyTests(unittest.TestCase):
         crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
         pin_text = PIN.read_text(encoding="utf-8")
         combined = join_honesty_corpus(response_text, crosswalk_text, pin_text)
-        self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_EU_AI_ACT_CLAIM_RE))
+        self.assertIsNone(_first_false_eu_ai_act_claim(combined))
         self.assertIsNone(first_non_negated_pattern_match(combined, FALSE_ARTICLE_50_ENGINE_RE))
         plan_plain = _markdown_plain(response_text)
-        self.assertIn(PLAN_SCOPE_NOT_CONFORMITY, plan_plain)
+        self.assertIsNotNone(PLAN_SCOPE_CONFORMITY_RE.search(plan_plain))
+        self.assertIn("article 50", plan_plain)
+        self.assertIn("conformity assessment", plan_plain)
         self.assertIn("REPEAT_REVIEW_LOOP.md", crosswalk_text)
 
     def test_h2_index_links_eu_ai_act_article_50_response_plan(self) -> None:

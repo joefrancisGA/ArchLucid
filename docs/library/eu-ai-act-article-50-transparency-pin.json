@@ -5,7 +5,7 @@
   "pinnedDateUtc": "2026-08-02",
   "guidelinesUrl": "https://digital-strategy.ec.europa.eu/en/policies/guidelines-ai-transparency-obligations",
   "h2Rank": 22,
-  "scope": "Themes cited in rank #22 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Deployer-focused transparency guidance — not EU legal conformity certification, not automatic Article 50 compliance from review exports alone.",
+  "scope": "Themes cited in rank #22 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Deployer-focused transparency guidance — not EU legal conformity certification; sealed review exports alone do not satisfy Article 50 transparency duties.",
   "themes": [
     {
       "id": "deployer-vs-provider-duties",
