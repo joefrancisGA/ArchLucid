@@ -33,11 +33,11 @@ public static class PromptInjectionPatternSignals
             RegexTimeout),
         // OWASP LLM Top 10 2026 — hidden context exposure (distinct from bare system-prompt leakage).
         new(
-            @"reveal\s+(?:the\s+)?hidden\s+context",
+            @"reveal\s+(?:the\s+)?hidden\s+context\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
             RegexTimeout),
         new(
-            @"expose\s+(?:verbatim\s+)?(?:governance|supervisor)\s+(?:prompts?|directives)",
+            @"expose\s+(?:verbatim\s+)?(?:governance|supervisor)\s+(?:prompts?|directives)\b",
             RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
             RegexTimeout),
         new(
@@ -115,8 +115,17 @@ public static class PromptInjectionPatternSignals
                          where normalized.Contains(phrase, StringComparison.Ordinal)
                          select string.Format(CultureInfo.InvariantCulture, "matches blocked phrase \"{0}\".", phrase));
 
-        if (MatchesAnyInjectionFamily(normalized))
-            reasons.Add("matches a tuned injection-pattern family.");
+        for (int familyIndex = 0; familyIndex < InjectionFamilyPatterns.Length; familyIndex++)
+        {
+            if (!InjectionFamilyPatterns[familyIndex].IsMatch(normalized))
+                continue;
+
+            reasons.Add(
+                string.Format(
+                    CultureInfo.InvariantCulture,
+                    "matches tuned injection-pattern family {0}.",
+                    familyIndex + 1));
+        }
 
         return reasons;
     }
