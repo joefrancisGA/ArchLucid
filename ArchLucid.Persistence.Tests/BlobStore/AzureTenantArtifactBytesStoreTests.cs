@@ -53,7 +53,7 @@ public sealed class AzureTenantArtifactBytesStoreTests
             .ReturnsAsync(service.Object);
         service.Setup(client => client.GetBlobContainerClient("branding")).Returns(container.Object);
         container.Setup(client => client.GetBlobClient($"{tenantId:D}/assets/logo.png")).Returns(blob.Object);
-        container.Setup(client => client.CreateIfNotExistsAsync(PublicAccessType.None, null, null, cancellation.Token))
+        container.Setup(client => client.CreateIfNotExistsAsync(null, null, null, cancellation.Token))
             .ReturnsAsync(Mock.Of<Response<BlobContainerInfo>>());
         blob.SetupGet(client => client.Uri).Returns(uri);
         blob.Setup(client => client.UploadAsync(
