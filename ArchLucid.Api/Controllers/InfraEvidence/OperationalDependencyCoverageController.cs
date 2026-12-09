@@ -123,7 +123,9 @@ public sealed class OperationalDependencyCoverageController(
     public async Task<IActionResult> GetOperationalDependencyConcentrationGraphPreviewForRun(
         Guid runId,
         [FromQuery] int maxContingencies,
-        CancellationToken cancellationToken)
+        [FromQuery] bool includeAutoN2Contingencies = false,
+        [FromQuery] string? n2UnavailablePairs = null,
+        CancellationToken cancellationToken = default)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
         IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
@@ -131,6 +133,19 @@ public sealed class OperationalDependencyCoverageController(
         if (denied is not null)
         {
             return denied;
+        }
+
+        if (maxContingencies > 24)
+        {
+            return this.BadRequestProblem("maxContingencies cannot exceed 24.", ProblemTypes.ValidationFailed);
+        }
+
+        if (!OperationalDependencyConcentrationGraphPreviewQuery.TryParseExplicitN2Pairs(
+                n2UnavailablePairs,
+                out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+                out string? parseFailure))
+        {
+            return this.BadRequestProblem(parseFailure ?? "Invalid n2UnavailablePairs.", ProblemTypes.ValidationFailed);
         }
 
         try
@@ -150,9 +165,7 @@ public sealed class OperationalDependencyCoverageController(
                 return Unavailable();
             }
 
-            int contingencyBudget = maxContingencies <= 0
-                ? OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies
-                : maxContingencies;
+            int contingencyBudget = OperationalDependencyConcentrationGraphPreviewQuery.NormalizeContingencyBudget(maxContingencies);
 
             ProjectScopeKey projectScope = scope.ToProjectScopeKey();
             OperationalDependencyConcentrationGraphPreviewResponse? response =
@@ -160,7 +173,9 @@ public sealed class OperationalDependencyCoverageController(
                     projectScope,
                     anchor.Value.GraphSnapshotId,
                     graph,
-                    contingencyBudget);
+                    contingencyBudget,
+                    includeAutoN2Contingencies,
+                    explicitPairs);
 
             return response is null ? Unavailable() : Ok(response);
         }
@@ -236,15 +251,30 @@ public sealed class OperationalDependencyCoverageController(
     public async Task<IActionResult> GetOperationalDependencyConcentrationGraphPreviewForSnapshot(
         Guid snapshotId,
         [FromQuery] int maxContingencies,
-        [FromQuery] Guid? declarationRunId,
-        [FromQuery] Guid? declarationGraphId,
-        CancellationToken cancellationToken)
+        [FromQuery] bool includeAutoN2Contingencies = false,
+        [FromQuery] string? n2UnavailablePairs = null,
+        [FromQuery] Guid? declarationRunId = null,
+        [FromQuery] Guid? declarationGraphId = null,
+        CancellationToken cancellationToken = default)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
 
         if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
         {
             return Unavailable();
+        }
+
+        if (maxContingencies > 24)
+        {
+            return this.BadRequestProblem("maxContingencies cannot exceed 24.", ProblemTypes.ValidationFailed);
+        }
+
+        if (!OperationalDependencyConcentrationGraphPreviewQuery.TryParseExplicitN2Pairs(
+                n2UnavailablePairs,
+                out IReadOnlyList<IReadOnlyList<string>> explicitPairs,
+                out string? parseFailure))
+        {
+            return this.BadRequestProblem(parseFailure ?? "Invalid n2UnavailablePairs.", ProblemTypes.ValidationFailed);
         }
 
         AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
@@ -299,9 +329,7 @@ public sealed class OperationalDependencyCoverageController(
                 return Unavailable();
             }
 
-            int contingencyBudget = maxContingencies <= 0
-                ? OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies
-                : maxContingencies;
+            int contingencyBudget = OperationalDependencyConcentrationGraphPreviewQuery.NormalizeContingencyBudget(maxContingencies);
 
             ProjectScopeKey projectScope = scope.ToProjectScopeKey();
             OperationalDependencyConcentrationGraphPreviewResponse? response =
@@ -309,7 +337,9 @@ public sealed class OperationalDependencyCoverageController(
                     projectScope,
                     snapshotId,
                     graph,
-                    contingencyBudget);
+                    contingencyBudget,
+                    includeAutoN2Contingencies,
+                    explicitPairs);
 
             return response is null ? Unavailable() : Ok(response);
         }

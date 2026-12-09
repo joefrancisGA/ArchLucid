@@ -65,10 +65,16 @@ public static class OperationalDependencyConcentrationAdvisoryService
         ProjectScopeKey scope,
         Guid snapshotId,
         OperationalDependencyGraph graph,
-        int maxContingencies = OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies)
+        int maxContingencies = OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies,
+        bool includeAutoN2Contingencies = false,
+        IReadOnlyList<IReadOnlyList<string>>? explicitN2Pairs = null)
     {
         OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
-            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(graph, maxContingencies);
+            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
+                graph,
+                maxContingencies,
+                explicitN2Pairs,
+                includeAutoN2Contingencies);
 
         if (built is null)
         {

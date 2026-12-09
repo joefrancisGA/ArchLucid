@@ -22,7 +22,11 @@
 
 - `GET /v1/infra-evidence/snapshots/{snapshotId}/operational-dependency-concentration/graph-preview` on inventory graphs (optional `declarationRunId` / `declarationGraphId`).
 
+## Delivered in slice 4
+
+- Graph-preview routes accept **`maxContingencies`** (1–24), optional **`includeAutoN2Contingencies`**, and explicit **`n2UnavailablePairs`** (`id1|id2,id3|id4`).
+
 ## Next slices (ordered)
 
-1. Custom contingency budgets and explicit N-2 pair selection on graph preview.
+1. POST graph-preview body parity for snapshot and run routes.
 2. Privilege concentration coupling (**FND-150**).
