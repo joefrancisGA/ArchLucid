@@ -88,6 +88,12 @@ log_section "FND-189 inventory manifest + engine read guards (Integrations.Azure
 dotnet test ArchLucid.Integrations.AzureExtractor.Tests/ArchLucid.Integrations.AzureExtractor.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~InventoryFloorFnd189'
 
+python3 scripts/tests/test_fnd190_inventory_data_flow_floor_smoke.py
+
+log_section "FND-190 data-flow floor package slice (Application.Tests)"
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~InventoryFloorFnd190PackageSliceTests'
+
 log_section "FND-116 commit conflict gate (Application.Tests)"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~Fnd116CommitConflictGateTests'
