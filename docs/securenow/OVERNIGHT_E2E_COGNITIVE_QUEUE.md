@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 64 | Aspects-dryrun-response | `cursor/test-aspects-dryrun-response-deser-577a` | `PolicyPackDryRunResponse` omitted items + pagination/delta round-trip |
 
 ## Completed (merged / trunk)
 
