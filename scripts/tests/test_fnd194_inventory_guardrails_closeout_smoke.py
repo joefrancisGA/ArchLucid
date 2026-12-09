@@ -20,9 +20,9 @@ class Fnd194InventoryGuardrailsCloseoutSmokeTests(unittest.TestCase):
         self.assertTrue(GET_ORACLE.is_file())
 
     def test_active_backlog_lists_closed_inventory_bullet(self) -> None:
-        lower = BACKLOG.read_text(encoding="utf-8").lower()
-        self.assertIn("closed inventory fnd-194", lower)
-        self.assertIn("fnd194_inventory_guardrails_engineering_closeout.md", lower)
+        backlog_lower = BACKLOG.read_text(encoding="utf-8").lower()
+        self.assertIn("closed inventory fnd-194", backlog_lower)
+        self.assertIn("fnd194_inventory_guardrails_engineering_closeout.md", backlog_lower)
 
 
 if __name__ == "__main__":
