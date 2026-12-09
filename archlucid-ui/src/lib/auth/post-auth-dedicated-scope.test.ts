@@ -38,4 +38,9 @@ describe("applyDedicatedWorkspaceScopeFromAccessToken (LS-005)", () => {
     expect(sessionStorage.getItem(OPERATOR_SAMPLE_WORKSPACE_VISIT_STORAGE_KEY)).toBeNull();
     expect(readOperatorScopeFromStorage()?.workspaceId).not.toBe(DEV_SCOPE_WORKSPACE_ID);
   });
+
+  it("returns false for malformed access tokens", () => {
+    expect(applyDedicatedWorkspaceScopeFromAccessToken("not-a-jwt")).toBe(false);
+    expect(readOperatorScopeFromStorage()).toBeNull();
+  });
 });
