@@ -21,6 +21,9 @@ internal sealed record PortfolioOptionAssessment(string OptionId, RemediationCau
 internal sealed record PortfolioOptionsComparison(IReadOnlyList<PortfolioOptionAssessment> Options,
     PortfolioOptionAssessment? BestReadyOption);
 
+/// <summary>FND-143: prefer verified shared-module layer only on objective ties within modeled bounds.</summary>
+internal sealed record VerifiedSharedModulePreference(string ModuleOptionId);
+
 /// <summary>
 /// Compares explicit action sets against the same authorized planning input. Estimates,
 /// dependency closure, scenario weights and non-duplicated benefit come from the existing
@@ -30,7 +33,8 @@ internal static class RemediationPortfolioOptionComparison
 {
     internal static PortfolioOptionsComparison? Compare(PortfolioOptimizationPin pin, RemediationPortfolioGraph graph,
         PortfolioOptimizationRequest request, IReadOnlyList<PortfolioOption> options, PortfolioPrerequisiteReceipt? receipt,
-        DateTimeOffset now, CancellationToken cancellationToken = default)
+        DateTimeOffset now, VerifiedSharedModulePreference? verifiedSharedModulePreference = null,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (pin != new PortfolioOptimizationPin(graph.Binding, graph.GraphSha256)
@@ -125,7 +129,22 @@ internal static class RemediationPortfolioOptionComparison
             .OrderByDescending(row => row.Plan!.ModeledCoveragePoints)
             .ThenBy(row => row.Plan!.Usage.Disruption)
             .ThenBy(row => row.Plan!.Usage.Cost)
+            .ThenBy(row => PreferenceRank(row, verifiedSharedModulePreference))
             .ThenBy(row => row.OptionId, StringComparer.Ordinal).FirstOrDefault();
         return new(RemediationPortfolioGraph.Freeze(assessments), best);
+    }
+
+    private static int PreferenceRank(
+        PortfolioOptionAssessment row,
+        VerifiedSharedModulePreference? preference)
+    {
+        if (preference is null
+            || !string.Equals(row.OptionId, preference.ModuleOptionId, StringComparison.Ordinal)
+            || row.Layer != RemediationCausalLayer.SharedModule)
+        {
+            return 1;
+        }
+
+        return 0;
     }
 }
