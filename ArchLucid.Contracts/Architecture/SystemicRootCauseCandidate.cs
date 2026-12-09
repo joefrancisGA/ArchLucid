@@ -87,4 +87,22 @@ public sealed class SystemicRootCauseCandidate
         get => attributionGaps;
         set => attributionGaps = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>Architecture or operational finding ids whose graph/resource bindings overlap affected runtime ARM ids.</summary>
+    private List<string> correlatedFindingIds = [];
+
+    public List<string> CorrelatedFindingIds
+    {
+        get => correlatedFindingIds;
+        set => correlatedFindingIds = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    /// <summary>Attack-path ids (inventory snapshot scoped) traversing affected cloud resources.</summary>
+    private List<string> correlatedAttackPathIds = [];
+
+    public List<string> CorrelatedAttackPathIds
+    {
+        get => correlatedAttackPathIds;
+        set => correlatedAttackPathIds = ContractCollectionDefaults.Coalesce(value);
+    }
 }

@@ -17,6 +17,18 @@ public sealed class SystemicRootCauseCandidateResponse
         set;
     }
 
+    public Guid? FindingsSnapshotId
+    {
+        get;
+        set;
+    }
+
+    public Guid? GraphSnapshotId
+    {
+        get;
+        set;
+    }
+
     private List<SystemicRootCauseCandidate> candidates = [];
 
     public List<SystemicRootCauseCandidate> Candidates
