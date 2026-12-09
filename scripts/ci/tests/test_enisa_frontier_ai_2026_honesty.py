@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ImportError:
+except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -29,7 +29,7 @@ _FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
 _FALSE_ENISA_POSSESSIVE = r"(?:['\u2019]s)?"
 FALSE_ENISA_CLAIM_RE = re.compile(
     rf"\bENISA{_FALSE_ENISA_POSSESSIVE}{_FALSE_CLAIM_SEPARATOR}"
-    r"(?:aligned|alignment|certified|certification|compliant|approved|endorsed|validated)\b",
+    r"(?:aligned|alignment|certification|certified|compliance|compliant|approved|endorsed|validated)\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
@@ -100,6 +100,7 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin JSON order matches H2 narrative (risk triage → rank #6 agentic SOC separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_ENISA_ENDORSEMENT, scope.lower())
