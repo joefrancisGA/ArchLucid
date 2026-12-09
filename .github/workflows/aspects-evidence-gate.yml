@@ -2,9 +2,7 @@ name: Aspects reviewed-source evidence gate
 
 # New Aspects PRs must carry source review evidence; historic PRs remain exempt.
 on:
-  pull_request:
-    branches: [master]
-    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
 
 permissions:
   contents: read

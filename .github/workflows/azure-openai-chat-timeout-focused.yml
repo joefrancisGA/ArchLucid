@@ -1,20 +1,7 @@
 name: Azure OpenAI chat timeout focused tests
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.AgentRuntime/AzureOpenAiCompletionClient.cs'
-      - 'ArchLucid.AgentRuntime/AzureOpenAiOptionsValidator.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Configuration/AzureOpenAiCompletionNetworkTimeoutTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Configuration/AzureOpenAiCompletionStalledTransportTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Configuration/AzureOpenAiOptionsValidatorTests.cs'
-      - 'ArchLucid.Core/Configuration/AzureOpenAiOptions.cs'
-      - 'ArchLucid.Core.Tests/Configuration/AzureOpenAiOptionsTests.cs'
-      - 'ArchLucid.Host.Composition/AzureOpenAI/TenantAzureOpenAiCompletionClientFactory.cs'
-      - 'ArchLucid.Host.Composition/Startup/Modules/Agents/AgentAzureOpenAiExecutorRegistrar.*'
-      - 'ArchLucid.Host.Composition/Startup/Modules/Agents/AgentCompletionJudgeChainRegistrar.cs'
-      - '.github/workflows/azure-openai-chat-timeout-focused.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

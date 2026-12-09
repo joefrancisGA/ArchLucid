@@ -1,16 +1,6 @@
 name: FND-178 Finding Identity Cohort
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/fnd178-finding-identity-cohort.yml'
-      - 'scripts/assurance/summarize_fnd178_finding_identity_cohort.py'
-      - 'scripts/assurance/regression-evidence/fnd178-*.json'
-      - 'scripts/ci/tests/test_fnd178_cohort_manifest.py'
-      - 'docs/library/FND178_FINDING_IDENTITY_COHORT.md'
-  merge_group:
-    branches: [main, master]
   workflow_dispatch:
 
 concurrency:

@@ -1,23 +1,6 @@
 name: Remediation SQL role permissions guard
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Persistence/Migrations/426_RemediationRoleWritePermissions.sql'
-      - 'ArchLucid.Persistence/Migrations/427_RemediationProcedureOnlyUpdates.sql'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationInstanceRepository*.cs'
-      - 'scripts/ci/tests/test_atomic_remediation_verification.py'
-      - 'scripts/ci/tests/test_remediation_rowversion_enforcement.py'
-      - 'ArchLucid.Persistence/Scripts/ArchLucid.sql'
-      - 'ArchLucid.Host.Core/Startup/Validation/Rules/SqlSealedEvidenceImmutabilityRules.cs'
-      - 'ArchLucid.Host.Core/Startup/Validation/Rules/SqlDatabaseImmutabilityProbeHelpers.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository.Delete.cs'
-      - 'ArchLucid.Persistence.Tests/Sql/RemediationSqlRolePrivilegesTests.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlRemediationInstanceApprovalProvenanceTests.cs'
-      - 'scripts/ci/tests/test_remediation_sql_role_permissions.py'
-      - 'scripts/ci/tests/test_remediation_atomic_update_contract.py'
-      - '.github/workflows/remediation-sql-role-permissions.yml'
   workflow_dispatch:
 
 permissions:

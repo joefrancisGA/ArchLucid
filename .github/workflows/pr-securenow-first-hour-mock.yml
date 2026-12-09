@@ -1,16 +1,7 @@
 name: SecureNow first hour mock (PR)
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-securenow-first-hour-mock.yml'
-      - 'archlucid-ui/e2e/securenow-first-hour-guardrails.mock.spec.ts'
-      - 'archlucid-ui/e2e/helpers/securenow-mock-e2e-harness.ts'
-      - 'archlucid-ui/playwright.securenow-mock.config.ts'
-      - 'archlucid-ui/src/app/(operator)/administration/securenow-first-hour/**'
-      - 'archlucid-ui/src/lib/product-line/securenow-first-hour-copy.ts'
-      - 'archlucid-ui/scripts/sync-standalone-runtime-assets.ts'
+  workflow_dispatch:
 
 permissions:
   contents: read

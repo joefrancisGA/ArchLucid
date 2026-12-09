@@ -4,6 +4,7 @@ on:
     # Exact two-hour slices stay below the REST request budget at current volume.
     - cron: '20 */2 * * *'
   workflow_dispatch:
+
 permissions:
   actions: read
   contents: read

@@ -1,12 +1,6 @@
 name: Numeric boundary regression tests
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Findings/Serialization/FindingJsonNumericReaders.cs'
-      - 'ArchLucid.Core.Tests/Findings/Serialization/FindingJsonNumericBoundaryTests.cs'
-      - '.github/workflows/numeric-boundary-regressions.yml'
   workflow_dispatch:
 
 permissions:

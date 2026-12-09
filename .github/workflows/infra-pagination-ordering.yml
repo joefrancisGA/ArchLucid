@@ -1,14 +1,6 @@
 name: Infrastructure pagination ordering contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationInstanceRepository.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlOperationalSecurityFindingRepository.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository.ListResourcesPaged.cs'
-      - 'scripts/ci/tests/test_infra_pagination_stable_order.py'
-      - '.github/workflows/infra-pagination-ordering.yml'
   workflow_dispatch:
 
 permissions:

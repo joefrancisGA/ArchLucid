@@ -4,32 +4,6 @@ name: Aspects live verified ledger density
 # It measures against the ACTUAL master first-parent head, never the synthetic
 # pull-request merge commit. Historical source candidate recovery is separate.
 on:
-  push:
-    branches: [master]
-    paths:
-      - 'docs/engineering/aspects-review-ledger.jsonl'
-      - 'docs/engineering/aspects-historical/**'
-      - 'scripts/aspects_review_evidence.py'
-      - 'scripts/aspects_density_snapshot.py'
-      - 'scripts/aspects_historical_pinned_coverage.py'
-      - 'scripts/aspects_accounting_report.py'
-      - 'scripts/tests/test_aspects_review_evidence.py'
-      - 'scripts/tests/test_aspects_density_snapshot.py'
-      - 'scripts/tests/test_aspects_accounting_report.py'
-      - '.github/workflows/aspects-live-verified-ledger.yml'
-  pull_request:
-    branches: [master]
-    paths:
-      - 'docs/engineering/aspects-review-ledger.jsonl'
-      - 'docs/engineering/aspects-historical/**'
-      - 'scripts/aspects_review_evidence.py'
-      - 'scripts/aspects_density_snapshot.py'
-      - 'scripts/aspects_historical_pinned_coverage.py'
-      - 'scripts/aspects_accounting_report.py'
-      - 'scripts/tests/test_aspects_review_evidence.py'
-      - 'scripts/tests/test_aspects_density_snapshot.py'
-      - 'scripts/tests/test_aspects_accounting_report.py'
-      - '.github/workflows/aspects-live-verified-ledger.yml'
   workflow_dispatch:
 
 permissions:

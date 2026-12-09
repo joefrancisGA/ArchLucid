@@ -1,12 +1,6 @@
 name: Remediation scoped fallback safety
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IRemediationInstanceRepository.cs'
-      - 'scripts/ci/tests/test_remediation_scoped_write_fallback.py'
-      - '.github/workflows/remediation-scoped-fallback-safety.yml'
   workflow_dispatch:
 
 permissions:

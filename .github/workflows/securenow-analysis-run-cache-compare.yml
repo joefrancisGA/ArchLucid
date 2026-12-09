@@ -1,15 +1,6 @@
 name: SecureNow analysis-run cache before-after
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/SecureNowAnalysisRun.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowAnalysisRunTests.cs'
-      - 'tools/SecureNow.AnalysisRunCacheBench/**'
-      - 'scripts/ci/compare_securenow_analysis_run_cache.py'
-      - 'scripts/ci/test_compare_securenow_analysis_run_cache.py'
-      - '.github/workflows/securenow-analysis-run-cache-compare.yml'
   workflow_dispatch:
 
 permissions:

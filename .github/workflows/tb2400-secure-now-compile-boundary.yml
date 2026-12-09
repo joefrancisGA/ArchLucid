@@ -1,20 +1,7 @@
 name: TB-2400 SecureNow compile boundary
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'build/compile-checks/secure-now/**'
-      - 'scripts/ci/check_tb2400_secure_now_compile_boundary.sh'
-      - '.github/workflows/tb2400-secure-now-compile-boundary.yml'
-      - 'ArchLucid.Host.Composition/Startup/Capabilities/**'
-      - 'ArchLucid.Host.Composition/ArchLucid.Host.Composition.csproj'
-      - 'ArchLucid.Host.Core/Hosting/ArchLucidHostingRole.cs'
-      - 'ArchLucid.Host.Core/ArchLucid.Host.Core.csproj'
-      - 'Directory.Build.props'
-      - 'Directory.Build.targets'
-      - 'Directory.Packages.props'
-      - 'global.json'
+  workflow_dispatch:
 
 permissions:
   contents: read

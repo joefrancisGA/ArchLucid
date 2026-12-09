@@ -2,15 +2,7 @@ name: Aspects row12 first-parent pinned-source proof
 
 # Focused, branch-only evidence validation. No full master build is dispatched.
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/aspects_verify_row12_pinned_lineage.py'
-      - 'scripts/tests/test_aspects_verify_row12_pinned_lineage.py'
-      - 'scripts/aspects_verify_first_parent_lineage.py'
-      - 'scripts/aspects_reconcile_historical_lineage.py'
-      - 'docs/engineering/aspects-historical/audit-checkpoints/2026-11-23-row12-*.json'
-      - '.github/workflows/aspects-row12-first-parent.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

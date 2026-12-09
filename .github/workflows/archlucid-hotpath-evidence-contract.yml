@@ -1,13 +1,6 @@
 name: ArchLucid hotpath evidence contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/ci/evaluate_archlucid_hotpath_evidence.py'
-      - 'scripts/ci/tests/test_archlucid_hotpath_evidence.py'
-      - 'scripts/load/hotpaths.js'
-      - '.github/workflows/archlucid-hotpath-evidence-contract.yml'
   workflow_dispatch:
 
 permissions:

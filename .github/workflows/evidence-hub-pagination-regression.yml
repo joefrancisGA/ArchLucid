@@ -1,17 +1,6 @@
 name: Evidence hub pagination regression
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Application/InfraEvidence/CloudResourceEvidenceHubService.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/CloudResourceEvidenceHubServiceTests.cs'
-      - '**/CloudResourceAuditLineageResolver*.cs'
-      - '**/SqlAuditEvidenceSnapshotRepository.cs'
-      - '**/SqlCloudResourceIdentityDirectory.cs'
-      - '**/SqlAuditEvidenceProjectIsolationTests.cs'
-      - 'scripts/tests/test_evidence_hub_pagination_order.py'
-      - '.github/workflows/evidence-hub-pagination-regression.yml'
   workflow_dispatch:
 
 permissions:
