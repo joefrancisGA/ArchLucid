@@ -11,14 +11,12 @@ try:
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
-        normalize_honesty_negation_prefix,
     )
 except ModuleNotFoundError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
-        normalize_honesty_negation_prefix,
     )
 PIN = REPO_ROOT / "docs/library/enisa-frontier-ai-2026-theme-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md"
@@ -44,7 +42,12 @@ PIN_SCOPE_NOT_ENISA_ENDORSEMENT = "not enisa endorsement"
 
 
 def _markdown_plain(text: str) -> str:
-    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
+    """Lowercase scope text with markdown decoration removed (not negation-prefix normalization)."""
+    plain = text.replace("\n", " ")
+    plain = plain.replace("*", "").replace("_", "").replace("`", "")
+    plain = plain.replace(">", " ")
+
+    return re.sub(r"\s+", " ", plain).lower()
 
 
 class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
