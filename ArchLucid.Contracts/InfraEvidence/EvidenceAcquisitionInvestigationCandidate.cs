@@ -57,6 +57,27 @@ public sealed class EvidenceAcquisitionInvestigationCandidate
         init;
     }
 
+    /// <summary>Estimated Azure API calls when cost is known. Omit or leave zero when <see cref="CostEstimateUnavailable"/> is true.</summary>
+    public int EstimatedAzureApiCalls
+    {
+        get;
+        init;
+    }
+
+    /// <summary>Estimated worker milliseconds when cost is known.</summary>
+    public long EstimatedWorkerMilliseconds
+    {
+        get;
+        init;
+    }
+
+    /// <summary>When true, admission must use critical-capacity rules (FND-159) and unresolved work may require escalation (FND-160).</summary>
+    public bool MandatoryCriticalInvestigation
+    {
+        get;
+        init;
+    }
+
     public DateTimeOffset? EvidenceCapturedUtc
     {
         get;

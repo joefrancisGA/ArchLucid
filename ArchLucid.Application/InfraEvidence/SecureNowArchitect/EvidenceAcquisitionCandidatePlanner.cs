@@ -53,11 +53,13 @@ public static class EvidenceAcquisitionCandidatePlanner
         }
 
         return DeduplicateRedundant(eligible)
-            .OrderByDescending(c => MarginalValueSortKey(c).tier)
-            .ThenByDescending(c => MarginalValueSortKey(c).score)
-            .ThenByDescending(c => c.MarginalUnresolvedHighSeverityCount)
-            .ThenByDescending(c => c.OpenAssertionCount)
-            .ThenBy(c => c.CandidateId, StringComparer.Ordinal)
+            .Select(c => (candidate: c, key: EvidenceAcquisitionMarginalValueRanking.SortKey(c)))
+            .OrderByDescending(x => x.key.tier)
+            .ThenByDescending(x => x.key.score)
+            .ThenByDescending(x => x.candidate.MarginalUnresolvedHighSeverityCount)
+            .ThenByDescending(x => x.candidate.OpenAssertionCount)
+            .ThenBy(x => x.candidate.CandidateId, StringComparer.Ordinal)
+            .Select(x => x.candidate)
             .ToList();
     }
 
@@ -120,16 +122,4 @@ public static class EvidenceAcquisitionCandidatePlanner
         }
     }
 
-    private static (int tier, decimal score) MarginalValueSortKey(EvidenceAcquisitionInvestigationCandidate candidate)
-    {
-        EvidenceAcquisitionMarginalValue value = candidate.MarginalValue;
-
-        if (value.Kind == EvidenceAcquisitionValueKind.CalibratedDecisionLossReduction
-            && value.CalibratedDecisionLossReduction is decimal calibrated)
-        {
-            return (2, calibrated);
-        }
-
-        return (1, value.OrdinalRank);
-    }
 }
