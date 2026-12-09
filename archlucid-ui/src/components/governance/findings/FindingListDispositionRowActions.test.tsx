@@ -29,6 +29,27 @@ describe("FindingListDispositionRowActions (WA-18)", () => {
     expect(requestDisposition).toHaveBeenCalledWith("finding-1", "Accepted");
   });
 
+  it("requests remediated disposition from the remediate action", () => {
+    const requestDisposition = vi.fn();
+
+    render(
+      <FindingKeyboardTriageProvider
+        value={{
+          requestDisposition,
+          isDispositionBlocked: () => null,
+          mutationsEnabled: true,
+        }}
+      >
+        <FindingListDispositionRowActions findingId="finding-3" />
+      </FindingKeyboardTriageProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId("finding-list-remediate-finding-3"));
+
+    expect(requestDisposition).toHaveBeenCalledOnce();
+    expect(requestDisposition).toHaveBeenCalledWith("finding-3", "Remediated");
+  });
+
   it("disables actions and shows blocked reason for merge conflicts", () => {
     render(
       <FindingKeyboardTriageProvider

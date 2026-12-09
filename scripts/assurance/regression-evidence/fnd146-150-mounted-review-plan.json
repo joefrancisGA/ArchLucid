@@ -5,12 +5,14 @@
     {
       "consumer": "remediation workbench summary second-order planning advisory",
       "check": "ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests.Mounted_workbench_surfaces_blocked_second_order_advisory",
-      "required_level": "mounted"
+      "required_level": "mounted",
+      "status": "verified"
     },
     {
       "consumer": "signed reviewed second-order planning source",
       "check": "ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests.Valid_attestation_deserializes_review",
-      "required_level": "component"
+      "required_level": "component",
+      "status": "verified"
     }
   ]
 }
