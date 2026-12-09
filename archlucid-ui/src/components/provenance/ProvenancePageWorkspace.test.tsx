@@ -112,7 +112,8 @@ describe("ProvenancePageWorkspace", () => {
     expect(screen.queryByTestId("provenance-sources")).toBeNull(); // TB-2092
     expectClaimDisciplineBand(screen, "provenance", "provenance-claim-discipline");
     expect(screen.queryByTestId("provenance-pick-review-before-inspecting-strip")).toBeNull();
-    expect(screen.getByTestId("provenance-run-scope-banner")).toBeInTheDocument();
+    expect(screen.getByTestId("provenance-run-scope-banner")).toHaveTextContent("Inspecting provenance for review");
+    expect(screen.getByLabelText("demo-run")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Review provenance" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Provenance graph" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Search review evidence" })).toHaveAttribute(

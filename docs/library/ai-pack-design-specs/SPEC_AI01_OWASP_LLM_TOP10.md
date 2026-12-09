@@ -9,7 +9,7 @@
 
 ## 1. Objective
 
-Ship a credible, independently recognisable pack that maps **OWASP Top 10 for LLM Applications v1.1** to architecture-evidence posture. OWASP LLM Top 10 is the most cited GenAI security checklist in enterprise RFPs and security questionnaires as of 2026. Buyers can assign this pack alongside `owasp-api-top10` (pack #8) and expect complementary rather than overlapping coverage.
+Ship a credible, independently recognisable pack that maps the **OWASP Top 10 for LLM Applications 2026** edition to architecture-evidence posture. OWASP published the [2026 list](https://genai.owasp.org/resource/owasp-genai-llm-top-10-2026/) in early September 2026 (prompt injection remains first; excessive agency moves up; **hidden context exposure** replaces system-prompt leakage as a named item). Buyers can assign this pack alongside `owasp-api-top10` (pack #8) and expect complementary rather than overlapping coverage. Hold and platform gates: [`../OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md`](../OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md).
 
 **Buyer outcome:** An architecture reviewer working on a GenAI-powered application can see, from a single ArchLucid run, which OWASP LLM risk categories have architecture evidence and which are gaps requiring application-level remediation.
 
@@ -19,8 +19,8 @@ Ship a credible, independently recognisable pack that maps **OWASP Top 10 for LL
 
 | # | Assumption | Rationale |
 |---|------------|-----------|
-| A1 | Authoritative source is **OWASP Top 10 for LLM Applications v1.1** (OWASP GenAI Security Project, 2025). A v2.0 revision is tracked; pack version bumps when it stabilises. | OWASP GenAI Security Project GitHub. |
-| A2 | The 10 risks are: LLM01 Prompt Injection, LLM02 Insecure Output Handling, LLM03 Training Data Poisoning, LLM04 Model Denial of Service, LLM05 Supply-Chain Vulnerabilities, LLM06 Sensitive Information Disclosure, LLM07 Insecure Plugin Design, LLM08 Excessive Agency, LLM09 Overreliance, LLM10 Model Theft. | OWASP LLM Top 10 v1.1. |
+| A1 | Authoritative source for **new authoring** is **OWASP Top 10 for LLM Applications 2026** (OWASP GenAI, September 2026). v1.1 remains cited on shipped **agentic-ai-mcp** rules until this pack lands. | [`OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md`](../OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md). |
+| A2 | Use the **2026** risk ordering and names in rule `frameworkMappings` (prompt injection first; excessive agency and hidden context exposure elevated per OWASP). Do not copy OWASP text verbatim. | 2026 publication; v1.1 numbering in agentic pack is legacy until refresh. |
 | A3 | Architecture evidence covers **design** and **posture** (e.g. "does the manifest document input validation boundaries?") — not runtime attack detection, which belongs in Sentinel / Defender. | ArchLucid scope. |
 | A4 | LLM07 (Insecure Plugin Design) is the primary bridge to `agentic-ai-mcp` (AI-06); cross-reference in `frameworkMappings`, do not duplicate. | Adjacent pack boundary. |
 | A5 | Pack has **3 rules per risk category** at minimum (P0: must-have architecture control, P1: defense-in-depth, P2: mature posture) → target ~30 rules. | Rule sizing principle. |
@@ -43,7 +43,7 @@ Ship a credible, independently recognisable pack that maps **OWASP Top 10 for LL
 ## 4. Architecture Overview
 
 ```
-OWASP LLM Top 10 v1.1
+OWASP LLM Top 10 (2026 edition)
         ↓
 LLM generator (3 rules/risk × 10 risks)
         ↓
@@ -74,7 +74,7 @@ No new platform code. Fits existing curated-rules pipeline.
 | Version | `1.0.0` |
 | Default `priorityFloor` | `P0` |
 | Default `severityFloor` | `warning` |
-| Source citation | "OWASP Top 10 for LLM Applications v1.1 (OWASP GenAI Security Project, 2025)" |
+| Source citation | "OWASP Top 10 for LLM Applications (2026 edition) (OWASP GenAI Security Project)" |
 
 ### 5.2 Sub-corpora
 
@@ -125,7 +125,7 @@ Provisioning → assignment → `PolicyPackResolver` merges `advisoryDefaults` �
 |------|--------|
 | Manifest count | Bump by 1 when added; CI count test updated. |
 | Adjacent packs | `owasp-api-top10` (#8), `agentic-ai-mcp` (AI-06), `ai-governance-responsible-ai` (#1). |
-| Version cadence | OWASP LLM Top 10 v2.0 expected 2026; pack minor-version bump when released. |
+| Version cadence | 2026 edition published September 2026; pack `1.0.0` targets that list. Minor bump when OWASP issues the next numbered refresh. |
 | Procurement answer | "ArchLucid maps architecture evidence to OWASP LLM Top 10 risk categories. Not an OWASP-certified tool or penetration test." |
 | No Critical severity | All rules `High` / `Medium` at V1 per common design decision. |
 
@@ -134,7 +134,7 @@ Provisioning → assignment → `PolicyPackResolver` merges `advisoryDefaults` �
 ## 9. Acceptance criteria
 
 1. ~31 rules covering all 10 OWASP LLM risk categories (≥ 1 P0 rule per category).
-2. Every rule cites "OWASP Top 10 for LLM Applications v1.1" in `frameworkMappings`.
+2. Every rule cites "OWASP Top 10 for LLM Applications (2026 edition)" in `frameworkMappings`.
 3. Disclaimer entry present on every rule.
 4. No rule uses runtime/detection language ("alert", "detect", "block").
 5. `metadata.frameworkMappingDisclaimer` contains "not OWASP certification".
