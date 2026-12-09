@@ -17,4 +17,14 @@ describe("ProvenanceWayfinding", () => {
     );
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
   });
+
+  it("omits contextual help when hideContextualHelp is set", () => {
+    render(<ProvenanceWayfinding reviewPackageHref="/architecture/reviews/demo-run" hideContextualHelp />);
+
+    expect(screen.getByRole("link", { name: "Back to review" })).toHaveAttribute(
+      "href",
+      "/architecture/reviews/demo-run",
+    );
+    expect(screen.queryByTestId("page-contextual-help-button")).not.toBeInTheDocument();
+  });
 });

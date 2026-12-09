@@ -23,5 +23,6 @@ describe("FocusedPilotScopeDisclosureBanner", () => {
     render(<FocusedPilotScopeDisclosureBanner focusedModeEnabled={false} />);
 
     expect(screen.getByText(/Expanded review scope:/)).toBeInTheDocument();
+    expect(screen.getByTestId("focused-pilot-scope-disclosure-banner")).toHaveAttribute("role", "note");
   });
 });
