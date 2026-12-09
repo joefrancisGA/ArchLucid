@@ -622,6 +622,7 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(questionText).toHaveCount(0);
   await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
 
+  await details.click();
   await bar.getByRole("button", { name: "Answered", exact: true }).click();
   await expect(questionText).toHaveText(packQuestion.questionText);
   await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");

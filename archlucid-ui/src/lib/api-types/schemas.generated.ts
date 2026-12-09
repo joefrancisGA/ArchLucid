@@ -3835,6 +3835,20 @@ export interface components {
             /** Format: uuid */
             policyPackCatalogEntryId?: string;
         };
+        DeploymentConfigurationProvenanceGraph: {
+            declarationId: string;
+            edges?: components["schemas"]["ArchitectureLinkageEdge"][];
+            lineageGaps?: string[];
+            nodes?: components["schemas"]["ArchitectureLinkageNode"][];
+            sourceFormat: string;
+        };
+        DeploymentConfigurationProvenanceResponse: {
+            /** Format: uuid */
+            advisoryTerraformInventorySnapshotId?: null | string;
+            /** Format: uuid */
+            contextSnapshotId?: string;
+            graphs?: components["schemas"]["DeploymentConfigurationProvenanceGraph"][];
+        };
         DesignateAzureInventoryBaselineRequest: {
             baselineKind?: components["schemas"]["AzureInventoryBaselineKind"];
             designatedBy?: string;
@@ -11814,11 +11828,82 @@ export interface components {
             runId?: string;
             systemName?: string;
         };
+        SystemicBenefitDedupSummary: {
+            /** Format: int32 */
+            dedupedCutPointCount?: number;
+            /** Format: int32 */
+            dedupedFindingCount?: number;
+            /** Format: int64 */
+            dedupedModeledCoveragePoints?: number;
+            /** Format: int32 */
+            dedupedPathCount?: number;
+            /** Format: int32 */
+            rawCorrelatedCutPointCount?: number;
+            /** Format: int32 */
+            rawCorrelatedFindingCount?: number;
+            /** Format: int32 */
+            rawCorrelatedPathCount?: number;
+            /** Format: int64 */
+            resourceLayerDoubleCountedPoints?: number;
+        };
         SystemicIssueSummary: {
             category?: string;
             /** Format: int32 */
             count?: number;
             severity?: string;
+        };
+        SystemicRootCauseCandidate: {
+            affectedObservedRuntimeNodeIds?: string[];
+            affectedTerraformResourceNodeIds?: string[];
+            attributionGaps?: string[];
+            attributionStatus: string;
+            candidateId: string;
+            causalVerificationMarkers?: components["schemas"]["SystemicRootCauseCausalVerificationMarker"][];
+            correlatedAttackPathIds?: string[];
+            correlatedCutPointIds?: string[];
+            correlatedFindingIds?: string[];
+            evidenceEdgeIds?: string[];
+            sharedCauseKind: string;
+            sharedModuleNodeId: string;
+            sharedModuleReferenceId: string;
+            sourceDeclarationId: string;
+        };
+        SystemicRootCauseCandidateResponse: {
+            /** Format: uuid */
+            advisoryTerraformInventorySnapshotId?: null | string;
+            candidates?: components["schemas"]["SystemicRootCauseCandidate"][];
+            /** Format: uuid */
+            contextSnapshotId?: string;
+            /** Format: uuid */
+            findingsSnapshotId?: null | string;
+            /** Format: uuid */
+            graphSnapshotId?: null | string;
+        };
+        SystemicRootCauseCausalVerificationMarker: {
+            evidenceEdgeIds?: string[];
+            markerId: string;
+            propertyKey: string;
+            rationale: string;
+            status: string;
+        };
+        SystemicRootCauseRemediationAdvisoryResponse: {
+            authorizesExecution?: boolean;
+            benefitDedup?: null | components["schemas"]["SystemicBenefitDedupSummary"];
+            /** Format: uuid */
+            contextSnapshotId?: null | string;
+            layerOptions?: components["schemas"]["SystemicRootCauseRemediationLayerOption"][];
+            recommendedOptionId?: null | string;
+        };
+        SystemicRootCauseRemediationLayerOption: {
+            advisoryGaps?: string[];
+            affectedFindingIds?: string[];
+            candidateId?: null | string;
+            layer: string;
+            /** Format: int64 */
+            modeledCoveragePoints?: number;
+            optionId: string;
+            requiresHumanApproval?: boolean;
+            sharedModuleReferenceId?: null | string;
         };
         TeamExpansionNudgeTelemetryRequest: {
             trigger?: null | string;

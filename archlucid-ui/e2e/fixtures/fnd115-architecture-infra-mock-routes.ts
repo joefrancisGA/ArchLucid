@@ -4,6 +4,8 @@ import {
   fixtureFnd115PathInspectAttackPathReport,
   registerFnd115ContradictionMockRoutes,
 } from "./fnd115-contradiction-review";
+
+export { registerFnd115ContradictionMockRoutes } from "./fnd115-contradiction-review";
 import { registerSecureNowFixturePathInspectFnd115ReportRoute } from "./securenow-fixture-path-inspect";
 
 export const FND115_ARCHITECTURE_SNAPSHOT_ID = "11111111-1111-1111-1111-111111111111" as const;

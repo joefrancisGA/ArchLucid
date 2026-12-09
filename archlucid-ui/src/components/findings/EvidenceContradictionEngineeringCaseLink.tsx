@@ -17,13 +17,9 @@ export function EvidenceContradictionEngineeringCaseLink(
   const runId = props.runId.trim();
   const findingId = props.findingId.trim();
 
-  if (runId.length === 0 || findingId.length === 0) {
-    return null;
-  }
-
   const { href } = useEvidenceContradictionEngineeringCaseLink(runId, findingId);
 
-  if (href === null) {
+  if (runId.length === 0 || findingId.length === 0 || href === null) {
     return null;
   }
 
