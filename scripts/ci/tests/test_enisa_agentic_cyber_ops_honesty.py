@@ -19,6 +19,7 @@ FALSE_ENISA_CLAIM_RE = re.compile(
 )
 EXPECTED_PHASE_IDS = ("01", "02", "03", "04", "05", "06", "07")
 SCOPE_NOT_ENISA_CONFORMITY_ASSESSMENT = "not an enisa conformity assessment"
+PIN_SCOPE_NOT_ENISA_ENDORSEMENT = "not enisa endorsement"
 
 
 class EnisaAgenticCyberOpsHonestyTests(unittest.TestCase):
@@ -29,13 +30,18 @@ class EnisaAgenticCyberOpsHonestyTests(unittest.TestCase):
         self.assertIsInstance(phases, list)
         self.assertEqual(len(phases), 7)
         self.assertEqual(tuple(item["id"] for item in phases), EXPECTED_PHASE_IDS)
+        scope = document.get("scope", "")
+        self.assertIsInstance(scope, str)
+        self.assertIn(PIN_SCOPE_NOT_ENISA_ENDORSEMENT, scope.lower())
 
     def test_response_and_crosswalk_exist_without_false_enisa_certification_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
+        self.assertTrue(PIN.is_file())
         response_text = RESPONSE_PLAN.read_text(encoding="utf-8")
         crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
-        combined = response_text + crosswalk_text
+        pin_text = PIN.read_text(encoding="utf-8")
+        combined = response_text + crosswalk_text + pin_text
         self.assertIsNone(FALSE_ENISA_CLAIM_RE.search(combined))
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY_ASSESSMENT, response_text.lower())
         self.assertIn("FND-185", crosswalk_text)
