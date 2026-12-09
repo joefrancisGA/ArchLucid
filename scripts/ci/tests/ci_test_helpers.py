@@ -48,7 +48,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
-    normalized = re.sub(r"[,;]", " ", normalized)
+    normalized = re.sub(r"[,;.!?]", " ", normalized)
     normalized = re.sub(r"[:]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized)

@@ -58,7 +58,7 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
     def test_false_anthropic_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
             first_non_negated_pattern_match(
-                "This is not an Anthropic partnership or certification claim.",
+                "We are not Anthropic certified for your tenant.",
                 FALSE_ANTHROPIC_CLAIM_RE,
             )
         )
@@ -89,6 +89,7 @@ class AnthropicMisuseSept2026HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
+        # Pin JSON order is stable H2 narrative order (vendor risk → OWASP/MITRE separation).
         self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_VENDOR_NARRATIVE, scope.lower())
