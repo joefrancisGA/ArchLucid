@@ -34,4 +34,20 @@ public sealed class SystemicRootCausePortfolioCompareRequest
         get => failureDomainNodePairs;
         set => failureDomainNodePairs = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>When true, evaluate N-1 concentration contingencies projected from the sealed run dependency graph (FND-148).</summary>
+    public bool IncludeRecordedConcentrationPreview
+    {
+        get;
+        set;
+    }
+
+    private List<SystemicRootCauseConcentrationContingency> concentrationContingencies = [];
+
+    /// <summary>Explicit contingency loss sets (merged with recorded graph contingencies when both are present).</summary>
+    public List<SystemicRootCauseConcentrationContingency> ConcentrationContingencies
+    {
+        get => concentrationContingencies;
+        set => concentrationContingencies = ContractCollectionDefaults.Coalesce(value);
+    }
 }

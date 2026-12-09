@@ -17,7 +17,14 @@
 
 - Optional `requiredClasses` query (comma-separated) with route projection + `FailureDomainIndependence.Compare`.
 
+## Delivered in slice 3
+
+- `FailureDomainSharedDependencyReceipt.provenanceBasis` — `confirmed` when both routes have observed-fact edges to the shared dependency; otherwise `hypothesis`.
+
+## Delivered in slice 4
+
+- `GET /v1/infra-evidence/snapshots/{snapshotId}/failure-domain-independence` over inventory-captured graphs (optional `declarationRunId` / `declarationGraphId` attachment).
+
 ## Next slices (ordered)
 
-1. Hypothesis vs confirmed provenance labeling on shared dependency receipts.
-2. SecureNow snapshot path without sealed architecture run.
+1. Snapshot concentration graph-preview parity with architecture-run routes.

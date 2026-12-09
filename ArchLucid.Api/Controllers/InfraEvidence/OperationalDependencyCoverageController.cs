@@ -116,6 +116,60 @@ public sealed class OperationalDependencyCoverageController(
         }
     }
 
+    /// <summary>FND-148: N-1/N-2 preview from the sealed run dependency graph (explicit completeness gaps).</summary>
+    [HttpGet("runs/{runId:guid}/operational-dependency-concentration/graph-preview")]
+    [ProducesResponseType(typeof(OperationalDependencyConcentrationGraphPreviewResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetOperationalDependencyConcentrationGraphPreviewForRun(
+        Guid runId,
+        [FromQuery] int maxContingencies,
+        CancellationToken cancellationToken)
+    {
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+        IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+        if (denied is not null)
+        {
+            return denied;
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? anchor = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+            if (anchor is null)
+            {
+                return Unavailable();
+            }
+
+            OperationalDependencyGraph? graph =
+                await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            if (graph is null)
+            {
+                return Unavailable();
+            }
+
+            int contingencyBudget = maxContingencies <= 0
+                ? OperationalDependencyConcentrationGraphScenarioBuilder.DefaultMaxContingencies
+                : maxContingencies;
+
+            ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+            OperationalDependencyConcentrationGraphPreviewResponse? response =
+                OperationalDependencyConcentrationAdvisoryService.TryPreviewFromRecordedGraph(
+                    projectScope,
+                    anchor.Value.GraphSnapshotId,
+                    graph,
+                    contingencyBudget);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
     /// <summary>FND-146: compare recorded DNS/identity failure domains for two dependency-graph nodes on a sealed run.</summary>
     [HttpGet("runs/{runId:guid}/failure-domain-independence")]
     [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
@@ -153,6 +207,99 @@ public sealed class OperationalDependencyCoverageController(
 
             OperationalDependencyGraph? graph =
                 await dependencies.ReadForArchitectureRunAsync(scope, anchor.Value, cancellationToken);
+
+            IReadOnlyList<string> required =
+                FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);
+
+            FailureDomainIndependenceAdvisoryResponse? response =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
+                    graph,
+                    primaryNodeId.Trim(),
+                    standbyNodeId.Trim(),
+                    required);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
+    /// <summary>FND-146: failure-domain comparison on a SecureNow inventory capture (no sealed architecture run required).</summary>
+    [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/failure-domain-independence")]
+    [RequiresCommercialTenantTier(TenantTier.Standard)]
+    [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetFailureDomainIndependenceForSnapshot(
+        Guid snapshotId,
+        [FromQuery] string primaryNodeId,
+        [FromQuery] string standbyNodeId,
+        [FromQuery] string? requiredClasses,
+        [FromQuery] Guid? declarationRunId,
+        [FromQuery] Guid? declarationGraphId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        {
+            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+        {
+            return Unavailable();
+        }
+
+        AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+        if (header is null || header.SnapshotId != snapshotId || header.TenantId != scope.TenantId
+            || header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId)
+        {
+            return Unavailable();
+        }
+
+        if (declarationRunId.HasValue != declarationGraphId.HasValue || declarationRunId == Guid.Empty || declarationGraphId == Guid.Empty)
+        {
+            return this.BadRequestProblem("Provide both declarationRunId and declarationGraphId, or omit both.", ProblemTypes.ValidationFailed);
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? declarations = null;
+
+            if (declarationRunId is Guid runId)
+            {
+                IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+                if (denied is not null)
+                {
+                    return denied;
+                }
+
+                declarations = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+                if (declarations is null || declarations.Value.GraphSnapshotId != declarationGraphId)
+                {
+                    return Unavailable();
+                }
+            }
+
+            await InfraEvidenceSnapshotSealedManifestHashGuard.EnsureRunCitedSnapshotSealedOrThrowAsync(
+                scope,
+                snapshotId,
+                reconciliation,
+                authorityQueries,
+                manifestHashes,
+                (citedRunId, ct) => citedRunAccess.CanReadRunAsync(scope, citedRunId, ct),
+                cancellationToken);
+
+            OperationalDependencyGraph? graph = declarations is { } pin
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
 
             IReadOnlyList<string> required =
                 FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);

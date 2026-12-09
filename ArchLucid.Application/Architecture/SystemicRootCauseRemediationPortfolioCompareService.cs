@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.OperationalImpact;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Application.OperationalDependencies;
 using ArchLucid.Contracts.Architecture;
@@ -115,6 +116,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
         List<string> secondOrderGaps = await EvaluateSecondOrderGapsAsync(
                 scope,
+                projectScope,
                 runGuid,
                 graphSnapshotId,
                 request,
@@ -126,19 +128,15 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
     private async Task<List<string>> EvaluateSecondOrderGapsAsync(
         ScopeContext scope,
+        ProjectScopeKey projectScope,
         Guid runId,
         Guid graphSnapshotId,
         SystemicRootCausePortfolioCompareRequest request,
         CancellationToken cancellationToken)
     {
-        if (dependencyGraphQuery is null || request.FailureDomainNodePairs.Count == 0 || graphSnapshotId == Guid.Empty)
+        if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
-            return [];
-        }
-
-        if (request.FailureDomainNodePairs.Count > 8)
-        {
-            return ["failure_domain_pair_budget_exceeded"];
+            return CollectGraphUnavailableGaps(request);
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -147,35 +145,32 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         if (graph is null)
         {
-            return ["operational_dependency_graph_unavailable_for_second_order"];
+            return CollectGraphUnavailableGaps(request);
         }
 
+        ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation = ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
+            graph,
+            graphSnapshotId,
+            projectScope,
+            request.FailureDomainNodePairs,
+            request.IncludeRecordedConcentrationPreview,
+            request.ConcentrationContingencies);
+
+        return evaluation.SecondOrderAdvisoryGaps.ToList();
+    }
+
+    private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
+    {
         List<string> gaps = [];
 
-        foreach (FailureDomainNodePair pair in request.FailureDomainNodePairs)
+        if (request.FailureDomainNodePairs.Count > 0)
         {
-            if (string.IsNullOrWhiteSpace(pair.PrimaryNodeId) || string.IsNullOrWhiteSpace(pair.StandbyNodeId))
-            {
-                gaps.Add("failure_domain_pair_invalid");
-                continue;
-            }
+            gaps.Add("operational_dependency_graph_unavailable_for_second_order");
+        }
 
-            FailureDomainIndependenceAdvisoryResponse? advisory =
-                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
-                    graph,
-                    pair.PrimaryNodeId.Trim(),
-                    pair.StandbyNodeId.Trim());
-
-            if (advisory is null)
-            {
-                gaps.Add("failure_domain_pair_unavailable");
-                continue;
-            }
-
-            if (string.Equals(advisory.Verdict, "shared", StringComparison.Ordinal))
-            {
-                gaps.Add($"shared_failure_domain:{pair.PrimaryNodeId.Trim()}+{pair.StandbyNodeId.Trim()}");
-            }
+        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
+        {
+            gaps.Add("concentration_graph_unavailable");
         }
 
         return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
@@ -293,8 +288,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         VerifiedSharedModulePreference? preference,
         IReadOnlyList<string> secondOrderAdvisoryGaps)
     {
-        bool blocksRecommendation = secondOrderAdvisoryGaps.Any(static gap =>
-            gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal));
+        bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
+        List<string> advisoryGaps = [];
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(secondOrderAdvisoryGaps, advisoryGaps);
 
         return new SystemicRootCausePortfolioCompareResponse
         {
@@ -303,7 +299,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             SecondOrderBlocksRecommendation = blocksRecommendation,
-            AdvisoryGaps = blocksRecommendation ? ["second_order_shared_failure_domain"] : [],
+            AdvisoryGaps = advisoryGaps,
             AuthorizesExecution = false,
         };
     }

@@ -13,4 +13,11 @@ public sealed class FailureDomainSharedDependencyReceipt
         get;
         set;
     } = string.Empty;
+
+    /// <summary><c>confirmed</c> when both routes have observed-fact edges; otherwise <c>hypothesis</c>.</summary>
+    public string ProvenanceBasis
+    {
+        get;
+        set;
+    } = "hypothesis";
 }

@@ -39,7 +39,15 @@
 - `SystemicRemediationSyntheticReceiptEvaluator` — C# test producer from harness **request** JSON only (parity with `test_evaluate_systemic_remediation.project_candidate`).
 - `scripts/assurance/fnd145-systemic-receipt/` stdin producer (`ArchLucidSystemicRemediationReceipt`) for offline `compare` wiring alongside Python producers.
 
+## Delivered in slice 8
+
+- `scripts/ci/tests/test_fnd145_product_receipt.py` — both product receipts via .NET CLI through harness `compare` (`fnd145-systemic-remediation.yml`).
+
+## Delivered in slice 9
+
+- `SystemicRemediationAssuranceSecureNowReceiptBuilder` — scope **`fnd145-securenow-inventory-projection`**, world **`securenow-inventory-evidence`**, attribution from correlated attack-path ids (not `architecture-run` ArchLucid projection).
+
 ## Next slices (ordered)
 
-1. Full SecureNow independent read-model receipt (not ArchLucid projection).
+1. SecureNow receipt hop-level cloud resource instance keys when attack-path bodies are pinned at read time.
 2. ~~Wire .NET producer into harness `compare` CI~~ — `test_fnd145_product_receipt.py` builds ArchLucid/SecureNow receipts via `fnd145-systemic-receipt` and runs harness `compare`.

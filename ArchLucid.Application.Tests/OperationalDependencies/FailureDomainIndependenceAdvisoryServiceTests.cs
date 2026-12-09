@@ -40,6 +40,7 @@ public sealed class FailureDomainIndependenceAdvisoryServiceTests
         response.Should().NotBeNull();
         response!.Verdict.Should().Be("shared");
         response.SharedDependencies.Should().Contain(row => row.Kind == "dns" && row.DependencyId == "resolver");
+        response.SharedDependencies.Should().OnlyContain(row => row.ProvenanceBasis == "confirmed");
         response.AuthorizesExecution.Should().BeFalse();
     }
 }
