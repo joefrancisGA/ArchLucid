@@ -16,6 +16,5 @@ describe("authentication sign-in inbound copy (TB-1618)", () => {
   it("routes inbound guidance to the authentication-sign-in help slug", () => {
     expect(AUTHENTICATION_SIGN_IN_INBOUND_HELP_HREF).toBe("/help/authentication-sign-in");
     expect(AUTHENTICATION_SIGN_IN_INBOUND_HELP_HREF).not.toContain("?");
-    expect(AUTHENTICATION_SIGN_IN_INBOUND_HELP_HREF).toMatch(/^\/help\//);
   });
 });
