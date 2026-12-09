@@ -49,4 +49,4 @@ DDR 2026 is **industry threat narrative**, not a control framework. Buyers on Az
 ## Verification
 
 - `python3 -m unittest scripts.ci.tests.test_ms_ddr_2026_honesty`
-- `python3 scripts/ci/check_doc_links.py` (repo doc link corset)
+- `python3 scripts/ci/check_doc_links.py` (repo doc link check)
