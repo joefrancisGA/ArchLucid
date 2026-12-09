@@ -25,6 +25,8 @@ class Fnd191InventoryCollectorCompanionSmokeTests(unittest.TestCase):
         self.assertIn("peToSubnet", required)
         self.assertIn("appServiceToSubnet", required)
         self.assertTrue(FIREWALL_PARTIAL.is_file())
+        gaps = payload.get("documentedExplicitGaps", [])
+        self.assertTrue(any("logic" in gap.lower() for gap in gaps))
 
 
 if __name__ == "__main__":
