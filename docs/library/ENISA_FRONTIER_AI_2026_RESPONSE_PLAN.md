@@ -4,7 +4,7 @@
 
 **Index:** [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md) · **Pin:** [`enisa-frontier-ai-2026-theme-pin.json`](enisa-frontier-ai-2026-theme-pin.json) · **Crosswalk:** [`ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md`](ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md)
 
-**Related ENISA slice (rank #6):** agentic SOC operations draft — [`ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md`](ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md) when present on `master`.
+**Related ENISA slice (rank #6):** agentic SOC operations draft — [`ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md`](ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md).
 
 ## Decision
 

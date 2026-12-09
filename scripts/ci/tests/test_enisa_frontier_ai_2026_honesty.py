@@ -5,14 +5,21 @@ from __future__ import annotations
 import json
 import re
 import unittest
-from pathlib import Path
 
 try:
-    from .ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
+    from .ci_test_helpers import (
+        REPO_ROOT,
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 except ImportError:
-    from ci_test_helpers import first_non_negated_pattern_match, join_honesty_corpus
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
+    from ci_test_helpers import (
+        REPO_ROOT,
+        first_non_negated_pattern_match,
+        join_honesty_corpus,
+        normalize_honesty_negation_prefix,
+    )
 PIN = REPO_ROOT / "docs/library/enisa-frontier-ai-2026-theme-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md"
@@ -37,7 +44,7 @@ PIN_SCOPE_NOT_ENISA_ENDORSEMENT = "not enisa endorsement"
 
 
 def _markdown_plain(text: str) -> str:
-    return text.replace("*", "").lower()
+    return normalize_honesty_negation_prefix(text.replace("\n", " ")).lower()
 
 
 class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
@@ -45,6 +52,12 @@ class EnisaFrontierAi2026HonestyTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "This is not an ENISA conformity assessment.",
+                FALSE_ENISA_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim: ENISA compliant without assessor evidence.",
                 FALSE_ENISA_CLAIM_RE,
             )
         )
