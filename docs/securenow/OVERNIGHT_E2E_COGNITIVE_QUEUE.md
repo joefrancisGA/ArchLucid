@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 77 | Aspects-policy-pack-content | *(pending push)* | `cursor/test-aspects-policy-pack-content-deser-577a` |
+| 77 | Aspects-policy-pack-content | #10422 | `cursor/test-aspects-policy-pack-content-deser-577a` |
 | 76 | Aspects-effective-resolution | #10419 | `cursor/test-aspects-effective-gov-resolution-deser-577a` |
 | 75 | Aspects-lineage-rationale | #10418 | `cursor/test-aspects-gov-lineage-rationale-deser-577a` |
 | 74 | Aspects-approval-gate | #10417 | `cursor/test-aspects-gov-approval-request-deser-577a` |
