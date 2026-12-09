@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Record Aspects lane systematic reviews from a JSON batch file."""
+"""Record Aspects backend systematic reviews from a JSON batch file.
+
+The default command is `aspects-backend`; use `--command` to override the lane
+(e.g., frontend) when needed.
+"""
 from __future__ import annotations
 
 import argparse
