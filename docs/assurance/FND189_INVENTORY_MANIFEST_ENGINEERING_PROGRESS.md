@@ -1,6 +1,6 @@
 # FND-189 engineering progress — strict inventory manifest (in progress)
 
-**Status:** Engineering **in progress** (2026-12-08). **Not** AI egress FND-189 in [`FND189_ENGINEERING_CLOSEOUT.md`](FND189_ENGINEERING_CLOSEOUT.md).
+**Status:** Engineering **closed** (2026-12-08). See [`FND189_INVENTORY_MANIFEST_ENGINEERING_CLOSEOUT.md`](FND189_INVENTORY_MANIFEST_ENGINEERING_CLOSEOUT.md). **Not** AI egress FND-189 in [`FND189_ENGINEERING_CLOSEOUT.md`](FND189_ENGINEERING_CLOSEOUT.md).
 
 ## Shipped so far
 
@@ -14,12 +14,6 @@
 | **Runtime choke-point** | `AzureInventoryFlattenedKeyManifestEmbeddedPromisedKeyIndex` + forensic auto-flatten skip for unmanifested strict types |
 | **Promised-key index** | `fnd189-promised-key-index.json` (assurance + embedded Core copy; Python rebuild parity check) |
 | **CI** | Optional-slices `InventoryFloorFnd189` dotnet filter + Python smoke |
-
-## Open before engineering close
-
-| Item | Notes |
-| --- | --- |
-| **Owner sign-off** | ACTIVE row remains until closeout marked **closed** |
 
 ## Verification
 
