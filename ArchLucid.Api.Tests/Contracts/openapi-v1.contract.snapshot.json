@@ -31663,6 +31663,16 @@
               }
             ]
           },
+          "secondOrderPlanningAdvisory": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemediationSecondOrderPlanningAdvisory"
+              }
+            ]
+          },
           "waves": {
             "items": {
               "$ref": "#/components/schemas/RemediationWaveProgressSummary"
@@ -32833,6 +32843,31 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "RemediationSecondOrderPlanningAdvisory": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "blocksApproval": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verdict": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blocksApproval",
+          "reasons",
+          "verdict"
+        ],
         "type": "object"
       },
       "RemediationTimingAdvisory": {

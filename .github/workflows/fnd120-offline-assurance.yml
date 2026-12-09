@@ -1,19 +1,7 @@
 name: FND-120 Offline Operational Safety Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd120-offline-assurance.yml'
-      - 'tests/assurance/fnd120/**'
-      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd120PolicyOracleHarnessTests.cs'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalSafetyPolicyRulesTests.cs'
-      - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
-      - 'docs/assurance/FND120_OFFLINE_SLICE.md'
-      - 'docs/assurance/FND120_ENGINEERING_CLOSEOUT.md'
-      - 'docs/architecture/FND120_GOVERNED_OPERATIONAL_SAFETY.md'
-      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

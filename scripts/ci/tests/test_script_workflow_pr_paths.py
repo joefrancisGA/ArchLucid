@@ -45,15 +45,15 @@ class ScriptWorkflowPrPathsTests(unittest.TestCase):
         self.assertEqual(
             pending,
             {},
-            f"Workflows still missing pull_request paths: {sorted(pending.keys())}",
+            "fnd*.yml must not be pull_request workflows, so the path-filter writer stays idle: "
+            + ", ".join(sorted(pending.keys())),
         )
 
     def test_workflow_has_pr_paths_detects_existing_block(self) -> None:
-        text = (_REPO / ".github/workflows/fnd006-finding-identity.yml").read_text(
-            encoding="utf-8"
-        )
+        text = "on:\n  pull_request:\n    paths:\n      - \"schemas/**\"\n"
 
         self.assertTrue(PATHS.workflow_has_pr_paths(text))
+        self.assertFalse(PATHS.workflow_has_pr_paths("on:\n  workflow_dispatch:\n"))
 
     def test_ci_force_prefixes_present(self) -> None:
         workflow = _REPO / ".github/workflows/fnd002-contract-compatibility.yml"

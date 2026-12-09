@@ -1,11 +1,7 @@
 name: SecureNow MSRC advisory import
 
 on:
-  pull_request:
-    paths:
-      - 'scripts/securenow/msrc_advisory_*.py'
-      - 'scripts/tests/test_msrc_advisory_*.py'
-      - '.github/workflows/securenow-msrc-advisory-import.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

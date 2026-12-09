@@ -2,17 +2,6 @@ name: ArchLucid SQL and vector capacity evidence
 
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Retrieval/**'
-      - 'ArchLucid.Retrieval.Tests/**'
-      - 'ArchLucid.Persistence.Tests/SqlCapacityBenchmarkTests.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/**'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/**'
-      - 'scripts/ci/report_archlucid_capacity_trx.py'
-      - 'scripts/ci/test_report_archlucid_capacity_trx.py'
-      - '.github/workflows/archlucid-sql-vector-capacity.yml'
 
 permissions:
   contents: read

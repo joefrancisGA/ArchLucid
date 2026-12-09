@@ -106,9 +106,9 @@ The authenticated download test file only added a separate empty-report coverage
 test. The three named receipt cases were unchanged. OpenAPI and generated client
 snapshots carry the optional provenance field.
 
-**FND-180** tracks remaining producer and output integration for self-checks,
-independent models, and human adjudications. A representable method is not evidence
-that it ran. The [FND-080 review workflow](../assurance/FND080_FINDING_ADJUDICATION.md)
-and [G-ASSURANCE-06](../go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution)
-remain separate from this closeout. This does not attest live Azure or historical
-records without receipts.
+Additional verification producers beyond deterministic inventory receipts were
+engineering-closed under **FND-180** ([engineering closeout](../assurance/FND180_ENGINEERING_CLOSEOUT.md)).
+A representable method is not evidence that it ran. Live human adjudication stays on
+[G-ASSURANCE-06](../go-to-market/GTM_BACKLOG.md); authorized independent-model production
+and public join stay on **G-ASSURANCE-47**; Arc boundary receipts stay on **G-OPS-30**.
+This does not attest live Azure or historical records without receipts.

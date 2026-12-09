@@ -76,5 +76,6 @@ public sealed class TenantUsageStatusControllerTests
         body.CommercialTier.Should().Be("Team");
         body.SeatsUsed.Should().Be(4);
         body.WorkspacesUsed.Should().Be(1);
+        service.Verify(s => s.BuildAsync(scope.TenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

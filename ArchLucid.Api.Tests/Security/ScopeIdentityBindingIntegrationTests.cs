@@ -17,6 +17,9 @@ namespace ArchLucid.Api.Tests.Security;
 [Trait("Category", "Integration")]
 public sealed class ScopeIdentityBindingIntegrationTests
 {
+    private const string SqlExplicitUnavailable =
+        "Scope identity binding API tests require SQL integration env (ARCHLUCID_API_TEST_SQL or ARCHLUCID_SQL_TEST).";
+
     private const string RunsListPath = "/v1/authority/projects/default/reviews?take=1";
 
     private const string ScopeDebugPath = "/v1/scope";
@@ -31,6 +34,8 @@ public sealed class ScopeIdentityBindingIntegrationTests
     [SkippableFact]
     public async Task ApiKey_with_mismatched_tenant_header_returns_forbidden()
     {
+        SkipUnlessSqlReachable();
+
         await using ApiKeyReaderAndAdminArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", ApiKeyReaderAndAdminArchLucidApiFactory.IntegrationTestAdminApiKey);
@@ -39,11 +44,14 @@ public sealed class ScopeIdentityBindingIntegrationTests
         HttpResponseMessage response = await client.GetAsync(RunsListPath);
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        (await response.Content.ReadAsStringAsync()).Should().Contain("scope", because: "forbidden binding should surface scope problem detail");
     }
 
     [SkippableFact]
     public async Task ApiKey_without_tenant_claim_rejects_tenant_header_escalation()
     {
+        SkipUnlessSqlReachable();
+
         await using ApiKeyUnboundTenantScopeArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", ApiKeyReaderAndAdminArchLucidApiFactory.IntegrationTestAdminApiKey);
@@ -57,6 +65,8 @@ public sealed class ScopeIdentityBindingIntegrationTests
     [SkippableFact]
     public async Task ApiKey_with_matching_tenant_header_is_not_rejected_by_scope_binding()
     {
+        SkipUnlessSqlReachable();
+
         await using ApiKeyReaderAndAdminArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", ApiKeyReaderAndAdminArchLucidApiFactory.IntegrationTestAdminApiKey);
@@ -72,6 +82,8 @@ public sealed class ScopeIdentityBindingIntegrationTests
     [SkippableFact]
     public async Task ApiKey_with_mismatched_tenant_header_returns_forbidden_on_artifact_run_export()
     {
+        SkipUnlessSqlReachable();
+
         await using ApiKeyReaderAndAdminArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         client.DefaultRequestHeaders.Add("X-Api-Key", ApiKeyReaderAndAdminArchLucidApiFactory.IntegrationTestAdminApiKey);
@@ -127,6 +139,8 @@ public sealed class ScopeIdentityBindingIntegrationTests
     [SkippableFact]
     public async Task DevBypass_with_mismatched_tenant_header_returns_forbidden_tb300()
     {
+        SkipUnlessSqlReachable();
+
         await using ScopeIdentityBindingDevBypassArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         IntegrationTestBase.WireDefaultSqlIntegrationScopeHeaders(client);
@@ -141,6 +155,8 @@ public sealed class ScopeIdentityBindingIntegrationTests
     [SkippableFact]
     public async Task DevBypass_with_mismatched_workspace_header_returns_forbidden_tb300()
     {
+        SkipUnlessSqlReachable();
+
         await using ScopeIdentityBindingDevBypassArchLucidApiFactory factory = new();
         using HttpClient client = factory.CreateClient();
         IntegrationTestBase.WireDefaultSqlIntegrationScopeHeaders(client);
@@ -200,6 +216,11 @@ public sealed class ScopeIdentityBindingIntegrationTests
         Guid tenantId = document.RootElement.GetProperty("tenantId").GetGuid();
 
         tenantId.Should().Be(ScopeIds.DefaultTenant);
+    }
+
+    private static void SkipUnlessSqlReachable()
+    {
+        Skip.IfNot(AuditTrailCommitIntegrityIntegrationTestsHelpers.IsSqlReachable(), SqlExplicitUnavailable);
     }
 
     private static HttpClient CreateJwtClientWithForgedTenantHeader(JwtLocalSigningWebAppFactory factory)

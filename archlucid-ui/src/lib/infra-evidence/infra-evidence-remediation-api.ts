@@ -9,6 +9,7 @@ import type {
   RemediationInstanceOperationResult,
   RemediationInstanceSummary,
   RemediationPortfolioAdvisory,
+  RemediationSecondOrderPlanningAdvisory,
   RemediationPrioritizedFinding,
   VerifiedRemediationAssociationIdentifier,
 } from "@/lib/infra-evidence/infra-evidence-remediation-types";
@@ -226,6 +227,27 @@ export async function fetchRemediationInstanceDetail(instanceId: string): Promis
   };
 }
 
+function mapSecondOrderPlanningAdvisory(value: unknown): RemediationSecondOrderPlanningAdvisory | null {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+
+  const row = value as Record<string, unknown>;
+  if (row.authorizesExecution !== false || typeof row.verdict !== "string") {
+    return null;
+  }
+
+  const reasons = Array.isArray(row.reasons)
+    ? row.reasons.filter((item): item is string => typeof item === "string" && item.trim().length > 0).slice(0, 8)
+    : [];
+
+  return {
+    verdict: row.verdict,
+    blocksApproval: row.blocksApproval === true,
+    reasons,
+  };
+}
+
 function mapPortfolioAdvisory(value: unknown): RemediationPortfolioAdvisory | null {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return null;
   const row = value as Record<string, unknown>;
@@ -268,6 +290,7 @@ export async function fetchRemediationFactorySummary(): Promise<RemediationFacto
     },
     openInstancesByStatus,
     portfolioAdvisory: mapPortfolioAdvisory(raw.portfolioAdvisory),
+    secondOrderPlanningAdvisory: mapSecondOrderPlanningAdvisory(raw.secondOrderPlanningAdvisory),
     waves: Array.isArray(raw.waves)
       ? raw.waves.map((item) => {
           const row = item as Record<string, unknown>;

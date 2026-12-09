@@ -1,17 +1,7 @@
 name: SecureNow isolated memory cohorts
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'tools/SecureNow.MemoryBench/**'
-      - 'scripts/ci/report_securenow_memory_headroom.py'
-      - 'scripts/ci/test_report_securenow_memory_headroom.py'
-      - 'scripts/ci/report_securenow_memory_forecast_error.py'
-      - 'scripts/ci/test_report_securenow_memory_forecast_error.py'
-      - 'ArchLucid.Application/SecureNow/SecureNowPeakMemoryForecast.cs'
-      - 'ArchLucid.Application/SecureNow/SecureNowGraphWorkloadProfiler.cs'
-      - '.github/workflows/securenow-memory-benchmarks.yml'
+
 permissions:
   contents: read
 jobs:

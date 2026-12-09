@@ -1,24 +1,6 @@
 name: FND-073 provider quality quarantine
 
 on:
-  pull_request:
-    branches: [ master ]
-    paths:
-      - 'ArchLucid.AgentRuntime/**'
-      - 'ArchLucid.Api/Controllers/Admin/AdminAgentModelCatalogController*.cs'
-      - 'ArchLucid.Api.Tests/AdminAgentModelCatalogControllerAuditTests.cs'
-      - 'ArchLucid.Host.Composition/Startup/Modules/Agents/**'
-      - 'ArchLucid.AgentRuntime.Tests/Quality/ProviderQualityMonitorTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Quality/IndependentProviderQualityObserverTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Quality/DurableProviderQualityRolloutSqlTests.cs'
-      - 'ArchLucid.AgentRuntime.Tests/Quality/DurableProviderQualityTelemetryTests.cs'
-      - 'ArchLucid.Core/Diagnostics/ArchLucidInstrumentation.ProviderQuality.cs'
-      - 'ArchLucid.Core/Llm/IIndependentProviderQualityObserver.cs'
-      - 'ArchLucid.Core/Resilience/IProviderQualityStateStore.cs'
-      - 'ArchLucid.Persistence/Resilience/SqlProviderQualityStateStore.cs'
-      - 'ArchLucid.Persistence/Migrations/System/007_ProviderQualityState.sql'
-      - 'ArchLucid.Persistence.Tests/Resilience/SqlProviderQualityStateStoreSqlIntegrationTests.cs'
-      - '.github/workflows/fnd073-provider-quality.yml'
   workflow_dispatch:
 
 permissions:

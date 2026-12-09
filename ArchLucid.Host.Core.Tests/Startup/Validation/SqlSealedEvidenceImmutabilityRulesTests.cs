@@ -43,6 +43,21 @@ public sealed class SqlSealedEvidenceImmutabilityRulesTests
         result.Should().BeTrue();
     }
 
+    [SkippableFact]
+    public void ShouldValidate_when_production_and_in_memory_returns_false()
+    {
+        Dictionary<string, string?> settings = new() { ["ArchLucid:StorageProvider"] = "InMemory" };
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings!).Build();
+        TestHostEnvironment environment = new(Environments.Production);
+
+        bool result = SqlSealedEvidenceImmutabilityRules.ShouldValidate(
+            environment,
+            configuration,
+            new ArchLucidOptions { StorageProvider = "InMemory" });
+
+        result.Should().BeFalse("non-SQL storage must not run sealed-evidence SQL immutability probes");
+    }
+
     private sealed class TestHostEnvironment(string environmentName) : IHostEnvironment
     {
         public string EnvironmentName { get; set; } = environmentName;

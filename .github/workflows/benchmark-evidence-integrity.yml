@@ -1,13 +1,6 @@
 name: Benchmark evidence integrity
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/ci/compare_benchmark_baseline.py'
-      - 'scripts/ci/tests/test_benchmark_evidence_fail_closed.py'
-      - 'scripts/ci/tests/test_benchmark_diagnostic_categories.py'
-      - '.github/workflows/benchmark-evidence-integrity.yml'
   workflow_dispatch:
 
 permissions:

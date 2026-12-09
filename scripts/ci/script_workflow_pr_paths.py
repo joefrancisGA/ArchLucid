@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
-"""Infer pull_request path filters for lightweight script/schema FND workflows.
+"""Infer path filters that used to scope script/schema FND workflows.
 
-Keeps merge_group and workflow_dispatch unfiltered so merge queue still runs full gates.
+Pull-request and merge-queue gates now live only in ``.github/workflows/ci.yml``.
+This helper still describes which paths a retired FND proof covered. It must not
+be used to put ``pull_request`` back on those files.
 """
 
 from __future__ import annotations

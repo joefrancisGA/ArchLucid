@@ -11,6 +11,8 @@ import unittest
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
+from agent.delta_record_backend_batch import remaining_nonblank_span_strings
+
 spec = importlib.util.spec_from_file_location('aspects_systematic_review', SCRIPTS / 'aspects_systematic_review.py')
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
@@ -24,6 +26,7 @@ class SystematicReviewTests(unittest.TestCase):
         self.run_git('init', '-q')
         self.run_git('config', 'user.name', 'Aspects Fixture')
         self.run_git('config', 'user.email', 'aspects@example.test')
+        self.run_git('config', 'core.autocrlf', 'false')
         self.write('Core/old.cs', 'one\n\nthree\nfour\n')
         self.write('node_modules/vendor.ts', 'excluded\n')
         self.commit('2020-01-02T03:04:05+00:00', 'old')
@@ -89,6 +92,78 @@ class SystematicReviewTests(unittest.TestCase):
         self.assertEqual(oldest['path'], 'Core/old.cs')
         self.assertEqual(oldest['first_seen']['utc'], '2020-01-02T03:04:05+00:00')
         self.assertEqual(oldest['last_modified_pre_review']['utc'], '2020-01-02T03:04:05+00:00')
+
+    def test_planner_and_checkpoint_use_the_same_pinned_blob_lines(self):
+        crlf = 'alpha\r\n \r\nomega\r\n'
+        fixtures = {
+            'utf16-le': (b'\xff\xfe' + crlf.encode('utf-16-le'), ['1', '3'], None),
+            'utf16-be': (b'\xfe\xff' + crlf.encode('utf-16-be'), ['1', '3'], None),
+            # Existing verified spans may include a UTF-8 BOM-only first line.
+            # Keep that convention until the ledgers can be migrated together.
+            'utf8-bom': (b'\xef\xbb\xbf \r\nbody\n', ['1-2'], None),
+            'utf8-bom-content': (b'\xef\xbb\xbfhead\nbody', ['1-2'], None),
+            'lf-offsets': ('alpha\rinside\u2028source\r\r\n\u00a0\r\nomega'.encode(),
+                           ['1', '3'], ('2', 'blank')),
+        }
+        root = 'Core/BlobFixtures/'
+        for name, (payload, _, _) in fixtures.items():
+            path = root + name + '.cs'
+            self.write(path, '')
+            (self.repo / path).write_bytes(payload)
+        self.commit('2025-02-03T04:05:06+00:00', 'encoded source fixtures')
+        head = self.head()
+        # Neither denominator nor checkpoint spans may read the dirty worktree.
+        self.write(root + 'utf16-le.cs', 'worktree only\n')
+        scope = {'path_filter': lambda path: path.startswith(root)}
+        plan = module.build_inventory(self.repo, head, [], **scope)
+        by_path = {item['path']: item for item in plan['next_review_candidates']}
+
+        for name, (_, expected_spans, invalid) in fixtures.items():
+            with self.subTest(name=name):
+                path = root + name + '.cs'
+                spans = remaining_nonblank_span_strings(self.repo, head, path,
+                                                        by_path[path]['blob'], [])
+                self.assertEqual(spans, expected_spans)
+                self.assertEqual(by_path[path]['nonblank_loc'], 2)
+                if invalid:
+                    span, error = invalid
+                    with self.assertRaisesRegex(ValueError, error):
+                        module.record_review(self.repo, self.ledger, head, path, [span], name,
+                                             'systematic', 'clean', None, 'not-assessed', None)
+                self.assertTrue(module.record_review(self.repo, self.ledger, head, path, spans, name,
+                                                     'systematic', 'clean', None, 'not-assessed', None))
+
+        verified = module.build_inventory(self.repo, head, module.read_records(self.ledger), **scope)
+        self.assertEqual(verified['summary']['eligible_nonblank_loc'], 10)
+        self.assertEqual(verified['summary']['systematic_reviewed_nonblank_loc'], 10)
+        self.assertEqual(verified['summary']['systematic_coverage_percent'], 100)
+        self.assertEqual(verified['next_review_candidates'], [])
+
+    def test_undecodable_blobs_stay_in_denominator_without_verifying_spans(self):
+        fixtures = {
+            'Core/legacy-encoding.cs': (b'caf\xe9\r\n \t\r\n\xff', ['1', '3'], 2),
+            'Core/truncated-utf16.cs': (b'\xff\xfe\x00', ['1'], 1),
+        }
+        for path, (payload, _, _) in fixtures.items():
+            (self.repo / path).write_bytes(payload)
+        self.commit('2025-02-03T04:05:06+00:00', 'legacy source bytes')
+        head = self.head()
+        plan = module.build_inventory(self.repo, head, [])
+        candidates = {item['path']: item for item in plan['next_review_candidates']}
+        self.assertIn('Core/old.cs', candidates)
+        self.assertEqual(plan['summary']['eligible_nonblank_loc'], 11)
+        self.assertEqual(plan['summary']['systematic_reviewed_nonblank_loc'], 0)
+        for path, (_, attempted_spans, legacy_loc) in fixtures.items():
+            with self.subTest(path=path):
+                item = candidates[path]
+                self.assertEqual(item['nonblank_loc'], legacy_loc)
+                self.assertEqual(item['systematic_status'], 'not-started')
+                with self.assertRaises(UnicodeDecodeError):
+                    remaining_nonblank_span_strings(self.repo, head, path, item['blob'], [])
+                with self.assertRaises(UnicodeDecodeError):
+                    module.record_review(self.repo, self.ledger, head, path, attempted_spans, 'legacy',
+                                         'systematic', 'clean', None, 'not-assessed', None)
+        self.assertFalse(self.ledger.exists())
 
     def test_legacy_verified_source_is_known_but_not_systematic_completion(self):
         old_blob = self.run_git('rev-parse', f'{self.sha}:Core/old.cs')

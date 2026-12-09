@@ -1,9 +1,9 @@
 # Nightly golden cohort: JSON contract (always) + simulator drift when repository variable
 # ARCHLUCID_GOLDEN_COHORT_BASELINE_LOCKED is "true".
 #
-# PR path keeps only the merge-required job: cohort-real-llm-gate (~20s budget probe + fixture check).
+# Schedule and workflow_dispatch only. The PR required check cohort-real-llm-gate runs inside ci.yml.
 # cohort-contract, faithfulness, RAG signal, simulator drift, the Authority contract, and real-mode eval
-# run on schedule / workflow_dispatch, not on pull_request (queue relief; live invoke stays off PRs).
+# stay on this schedule. They still skip a pull_request event so a replay cannot start them.
 #
 # Optional real-LLM **gate** (cohort-real-llm-gate job): budget probe + fixture presence check only —
 # no live OpenAI invoke in CI. **`cohort-real-llm-live`** runs (**a**) **workflow_dispatch** with
@@ -29,8 +29,6 @@ on:
     # Mon–Sat-only so Sunday does not double-fire alongside the Sunday cron below.
     - cron: "0 6 * * 1-6"
     - cron: "0 6 * * 0"
-  pull_request:
-    branches: [main, master]
   workflow_dispatch:
     inputs:
       run_live_invoke:

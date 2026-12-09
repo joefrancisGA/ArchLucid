@@ -1,0 +1,55 @@
+name: SecureNow remediation waves empty mock (PR)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securenow-waves-empty-mock-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sn-cog-05-waves-empty:
+    name: "@sn-cog-05-waves-empty (standalone SecureNow mock)"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Cognitive load ratchet (repo root)
+        working-directory: .
+        run: python3 scripts/ci/check_securenow_cognitive_load.py
+
+      - name: Build SecureNow standalone mock UI and run tagged spec
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_DIST_DIR: .next-security
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.securenow-mock.config.ts \
+            --project=chromium-securenow-cognitive-mock \
+            --grep @sn-cog-05-waves-empty
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report-sn-waves-empty
+          path: archlucid-ui/playwright-report/
+          retention-days: 7

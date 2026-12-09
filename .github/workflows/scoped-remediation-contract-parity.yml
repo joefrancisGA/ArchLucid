@@ -1,16 +1,6 @@
 name: Scoped remediation contract parity
 
 on:
-  pull_request:
-    branches:
-      - master
-      - fix/atomic-remediation-scoped-contract-20261121
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/ProjectScopedRepositoryCapabilities.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/ProjectScopedRepositoryAdapters.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IRemediationInstanceRepository.cs'
-      - 'scripts/ci/tests/test_scoped_remediation_contract_parity.py'
-      - '.github/workflows/scoped-remediation-contract-parity.yml'
   workflow_dispatch:
 
 permissions:
