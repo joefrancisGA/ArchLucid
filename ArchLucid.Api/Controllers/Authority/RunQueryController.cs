@@ -5,6 +5,7 @@ using ArchLucid.Api.Support;
 using ArchLucid.Api.Services.Authority;
 using ArchLucid.Application;
 using ArchLucid.Application.Architecture;
+using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Application.Runs.Query;
 using ArchLucid.Application.Traceability;
@@ -41,6 +42,8 @@ public sealed partial class RunQueryController(
     IDeploymentConfigurationProvenanceQueryService deploymentConfigurationProvenanceQueryService,
     ISystemicRootCauseCandidateQueryService systemicRootCauseCandidateQueryService,
     ISystemicRootCauseRemediationAdvisoryService systemicRootCauseRemediationAdvisoryService,
+    IDurableRemediationCoverageApplicationService durableRemediationCoverageApplicationService,
+    ISystemicRootCauseDurableRemediationQueryService systemicRootCauseDurableRemediationQueryService,
     ITraceabilityBundleExportApplicationService traceabilityBundleExport,
     IAuthorityQueryService authorityQueryService,
     IScopeContextProvider scopeProvider,

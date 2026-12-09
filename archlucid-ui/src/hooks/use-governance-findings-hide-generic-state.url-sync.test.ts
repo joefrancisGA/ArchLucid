@@ -67,4 +67,14 @@ describe("GovernanceFindingsQueueClient hideGeneric URL sync", () => {
 
     expect(result.current.hideGenericLowDensity).toBe(false);
   });
+
+  it("treats hideGeneric=0 in the URL as off", () => {
+    searchParamsHarness.state.query = "hideGeneric=0";
+
+    const { result } = renderHook(() => useGovernanceFindingsHideGenericState(), {
+      wrapper: SearchParamsRerenderHost,
+    });
+
+    expect(result.current.hideGenericLowDensity).toBe(false);
+  });
 });

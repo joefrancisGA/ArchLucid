@@ -53,6 +53,18 @@ describe("GovernanceFindingsBulkActions", () => {
     });
   });
 
+  it("renders nothing when no findings are selected", () => {
+    const { container } = render(
+      <GovernanceFindingsBulkActions
+        selectedFindingIds={[]}
+        onApplied={vi.fn()}
+        onDispositionSucceeded={vi.fn()}
+      />,
+    );
+
+    expect(container.firstChild).toBeNull();
+  });
+
   it("disables bulk disposition buttons until a shared reason is entered (TB-2008)", () => {
     render(
       <GovernanceFindingsBulkActions

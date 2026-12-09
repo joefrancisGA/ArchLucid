@@ -31,6 +31,20 @@ public sealed class DapperTenantRepositorySqlIntegrationTests(SqlServerPersisten
     }
 
     [SkippableFact]
+    public async Task GetBySlug_rejects_empty_string_before_sql()
+    {
+        Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
+
+        TestSqlConnectionFactory factory = new(fixture.ConnectionString);
+        DapperTenantRepository sut = DapperTenantRepositoryTestFactory.CreateForSingleCatalogIntegration(factory);
+
+        Func<Task> act = async () => await sut.GetBySlugAsync(string.Empty, CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentException>()
+            .WithParameterName("slug");
+    }
+
+    [SkippableFact]
     public async Task Insert_duplicate_slug_is_visible_to_control_plane_slug_lookup()
     {
         Skip.IfNot(fixture.IsSqlServerAvailable, SqlServerPersistenceFixture.SqlServerUnavailableSkipReason);
