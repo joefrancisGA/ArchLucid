@@ -38,4 +38,13 @@ public sealed class GovernanceDispositionTransitionTableTests
                 legal.Should().BeFalse();
         }
     }
+
+    [Fact]
+    public void IsLegalTransition_returns_false_when_target_disposition_does_not_match_event()
+    {
+        GovernanceDispositionTransitionTable.IsLegalTransition(
+            GovernanceDisposition.Open,
+            GovernanceDispositionLifecycleEvent.SetAccepted,
+            GovernanceDisposition.Open).Should().BeFalse();
+    }
 }

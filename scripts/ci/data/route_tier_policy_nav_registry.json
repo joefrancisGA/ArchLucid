@@ -1642,6 +1642,16 @@
       "nav_operator_href": null
     },
     {
+      "controller_file": "InfraEvidence/InfraEvidenceAiWorkloadIdentityBindingsController.cs",
+      "class_name": "InfraEvidenceAiWorkloadIdentityBindingsController",
+      "route_template": "v{version:apiVersion}/infra-evidence/snapshots/{snapshotId:guid}/ai-workload-identity-bindings",
+      "normalized_prefix": "/v1/infra-evidence/snapshots/{snapshotId:guid}/ai-workload-identity-bindings",
+      "commercial_tier": "standard",
+      "class_policy": "ReadAuthority",
+      "exemption": null,
+      "nav_operator_href": null
+    },
+    {
       "controller_file": "InfraEvidence/InfraEvidenceAskController.cs",
       "class_name": "InfraEvidenceAskController",
       "route_template": "v{version:apiVersion}/infra-evidence/ask",
@@ -1858,7 +1868,7 @@
       "normalized_prefix": "/v1/integrations/webhooks/teams",
       "commercial_tier": "none",
       "class_policy": "AllowAnonymous",
-      "exemption": null,
+      "exemption": "partner_webhook_ingest",
       "nav_operator_href": null
     },
     {
