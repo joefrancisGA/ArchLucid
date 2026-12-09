@@ -8,7 +8,7 @@ This matrix complements **[PRODUCT_PACKAGING.md](PRODUCT_PACKAGING.md)** four-bo
 
 | Signal | Current value |
 | --- | --- |
-| Registry rows | **267** controller route families (`route-tier-policy-nav-registry-count`) |
+| Registry rows | **268** controller route families (`route-tier-policy-nav-registry-count`) |
 | Executable registry | `scripts/ci/data/route_tier_policy_nav_registry.json` |
 | CI command | `python scripts/ci/assert_route_tier_policy_nav.py` |
 | Regenerate intentionally | `python scripts/ci/assert_route_tier_policy_nav.py --sync` |
@@ -68,7 +68,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 - **Allowlist / exemption reasons:** `scripts/ci/data/route_tier_policy_nav_exemptions.json`.
 - **Nav / exemption overrides:** `scripts/ci/data/route_tier_policy_nav_overrides.json`.
 
-<!-- route-tier-policy-nav-registry-count:267 -->
+<!-- route-tier-policy-nav-registry-count:268 -->
 
 | Controller source | API prefix (normalized) | commercial_tier (class) | class_policy | Operator nav href (parity only) | Exemption code |
 | --- | --- | --- | --- | --- | --- |
@@ -236,6 +236,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `InfraEvidence/AuditEvidencePackageController.cs` | `/v1/infra-evidence/audit-assessments` | standard | ReadAuthority |  |  |
 | `InfraEvidence/BrandAssetController.cs` | `/v1/infra-evidence/branding/assets` | standard | AdminAuthority |  |  |
 | `InfraEvidence/CloudResourceEvidenceHubController.cs` | `/v1/infra-evidence/cloud-resources` | standard | ReadAuthority |  |  |
+| `InfraEvidence/InfraEvidenceAiWorkloadIdentityBindingsController.cs` | `/v1/infra-evidence/snapshots/{snapshotId:guid}/ai-workload-identity-bindings` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceAskController.cs` | `/v1/infra-evidence/ask` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceDiffsController.cs` | `/v1/infra-evidence/diffs` | standard | ReadAuthority |  |  |
 | `InfraEvidence/InfraEvidenceInventoryController.cs` | `/v1/infra-evidence/azure-inventory` | standard | ReadAuthority |  |  |
@@ -257,7 +258,7 @@ Merge-blocking check: `python scripts/ci/assert_route_tier_policy_nav.py` after 
 | `Integrations/ItsmProviderIntegrationPageController.cs` | `/v1/integrations/itsm` | standard | Authorize |  |  |
 | `Integrations/SlackInteractivityController.cs` | `/v1/integrations/webhooks/slack` | none | AllowAnonymous |  | partner_webhook_ingest |
 | `Integrations/TeamsIncomingWebhookConnectionsController.cs` | `/v1/integrations/teams` | standard | Authorize |  |  |
-| `Integrations/TeamsInteractivityController.cs` | `/v1/integrations/webhooks/teams` | none | AllowAnonymous |  |  |
+| `Integrations/TeamsInteractivityController.cs` | `/v1/integrations/webhooks/teams` | none | AllowAnonymous |  | partner_webhook_ingest |
 | `Integrations/TenantItsmConnectorConnectionsController.cs` | `/v1/integrations/itsm/connections` | standard | Authorize | /administration/connection-status |  |
 | `Integrations/TenantItsmOutboundSettingsController.cs` | `/v1/integrations/itsm/settings` | standard | Authorize | /administration/connection-status |  |
 | `Integrations/WebhookConnectionsController.cs` | `/v1/integrations/webhooks` | standard | ReadAuthority |  |  |
