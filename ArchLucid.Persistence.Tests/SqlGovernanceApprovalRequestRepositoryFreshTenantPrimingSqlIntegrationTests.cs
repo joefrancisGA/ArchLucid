@@ -91,6 +91,8 @@ public sealed class SqlGovernanceApprovalRequestRepositoryFreshTenantPrimingSqlI
         loaded.Should().NotBeNull();
         loaded!.ApprovalRequestId.Should().Be(approvalId);
         loaded.TenantId.Should().Be(freshTenantId);
+        loaded.Status.Should().Be(GovernanceApprovalStatus.Submitted);
+        loaded.RunId.Should().Be(runId);
     }
 
     [SkippableFact]
