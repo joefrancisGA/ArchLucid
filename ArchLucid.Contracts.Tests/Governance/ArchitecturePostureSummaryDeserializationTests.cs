@@ -58,6 +58,12 @@ public sealed class ArchitecturePostureSummaryDeserializationTests
         result.Should().NotBeNull();
         result!.Pillars.Should().NotBeNull().And.BeEmpty();
         result.ReviewIntegrity.Should().NotBeNull();
+
+        // When the JSON omits reviewIntegrity, the aggregate should be present with default counts.
+        result.ReviewIntegrity.CriticalCount.Should().Be(0);
+        result.ReviewIntegrity.ErrorCount.Should().Be(0);
+        result.ReviewIntegrity.WarningCount.Should().Be(0);
+        result.ReviewIntegrity.InfoCount.Should().Be(0);
     }
 
     [Fact]
