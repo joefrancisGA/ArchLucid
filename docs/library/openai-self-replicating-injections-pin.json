@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.openai.selfReplicatingPromptInjections.pin.v1",
+  "reportTitle": "Self-replicating prompt injections exist",
+  "pinnedDateUtc": "2026-09-25",
+  "reportUrl": "https://openai.com/safety-alignment/misalignment-reports/self-replicating-prompt-injections-exist/",
+  "h2Rank": 25,
+  "scope": "Themes cited in rank #25 of SECURITY_AI_PUBLICATIONS_2026_H2.md. OpenAI safety research disclosure — not an OpenAI partnership or safety certification; hosted platform guards reduce risk but do not prove customer documents are free of self-replicating injections.",
+  "themes": [
+    {
+      "id": "replication-through-channels",
+      "label": "Replication through connectors, files, and code comments",
+      "summary": "Disclosed injections can copy themselves across integration surfaces — not limited to a single chat turn."
+    },
+    {
+      "id": "document-intake-untrusted",
+      "label": "Document and artifact intake is untrusted data",
+      "summary": "Customer uploads, repo files, and pasted architecture text can carry instructions that survive ingestion — same shape as indirect prompt injection."
+    },
+    {
+      "id": "outbound-connector-propagation",
+      "label": "Outbound connectors can spread payloads",
+      "summary": "Writes to ITSM, boards, or email can propagate malicious instructions if operator workflows treat model output as trusted."
+    },
+    {
+      "id": "research-disclosure-no-incident",
+      "label": "Research disclosure without claimed customer incident",
+      "summary": "OpenAI described laboratory findings; the H2 ranking does not assert a named ArchLucid tenant breach from this report."
+    },
+    {
+      "id": "separate-from-rank-3-owasp-llm",
+      "label": "Separate from OWASP LLM Top 10 2026 slice (rank #3)",
+      "summary": "OWASP pack alignment and eval regressions are a different publication row — do not merge into an OpenAI validation sentence."
+    }
+  ]
+}
