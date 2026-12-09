@@ -226,6 +226,99 @@ public sealed class OperationalDependencyCoverageController(
         }
     }
 
+    /// <summary>FND-146: failure-domain comparison on a SecureNow inventory capture (no sealed architecture run required).</summary>
+    [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/failure-domain-independence")]
+    [RequiresCommercialTenantTier(TenantTier.Standard)]
+    [ProducesResponseType(typeof(FailureDomainIndependenceAdvisoryResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetFailureDomainIndependenceForSnapshot(
+        Guid snapshotId,
+        [FromQuery] string primaryNodeId,
+        [FromQuery] string standbyNodeId,
+        [FromQuery] string? requiredClasses,
+        [FromQuery] Guid? declarationRunId,
+        [FromQuery] Guid? declarationGraphId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(primaryNodeId) || string.IsNullOrWhiteSpace(standbyNodeId))
+        {
+            return this.BadRequestProblem("primaryNodeId and standbyNodeId are required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        if (snapshotId == Guid.Empty || scope.TenantId == Guid.Empty || scope.WorkspaceId == Guid.Empty || scope.ProjectId == Guid.Empty)
+        {
+            return Unavailable();
+        }
+
+        AzureInventorySnapshotRecord? header = await inventory.TryGetBySnapshotIdAsync(scope, snapshotId, cancellationToken);
+
+        if (header is null || header.SnapshotId != snapshotId || header.TenantId != scope.TenantId
+            || header.WorkspaceId != scope.WorkspaceId || header.ProjectId != scope.ProjectId)
+        {
+            return Unavailable();
+        }
+
+        if (declarationRunId.HasValue != declarationGraphId.HasValue || declarationRunId == Guid.Empty || declarationGraphId == Guid.Empty)
+        {
+            return this.BadRequestProblem("Provide both declarationRunId and declarationGraphId, or omit both.", ProblemTypes.ValidationFailed);
+        }
+
+        try
+        {
+            OperationalArchitectureEvidencePin? declarations = null;
+
+            if (declarationRunId is Guid runId)
+            {
+                IActionResult? denied = await shareAccessGate.EnsureRunReadAllowedAsync(this, User, scope, runId, cancellationToken);
+
+                if (denied is not null)
+                {
+                    return denied;
+                }
+
+                declarations = await GetSealedRunPinAsync(scope, runId, cancellationToken);
+
+                if (declarations is null || declarations.Value.GraphSnapshotId != declarationGraphId)
+                {
+                    return Unavailable();
+                }
+            }
+
+            await InfraEvidenceSnapshotSealedManifestHashGuard.EnsureRunCitedSnapshotSealedOrThrowAsync(
+                scope,
+                snapshotId,
+                reconciliation,
+                authorityQueries,
+                manifestHashes,
+                (citedRunId, ct) => citedRunAccess.CanReadRunAsync(scope, citedRunId, ct),
+                cancellationToken);
+
+            OperationalDependencyGraph? graph = declarations is { } pin
+                ? await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, pin, cancellationToken)
+                : await dependencies.ReadForSecureNowInventoryAsync(scope, snapshotId, cancellationToken);
+
+            IReadOnlyList<string> required =
+                FailureDomainIndependenceAdvisoryService.ParseRequiredClasses(requiredClasses);
+
+            FailureDomainIndependenceAdvisoryResponse? response =
+                FailureDomainIndependenceAdvisoryService.TryEvaluateRecordedGraph(
+                    graph,
+                    primaryNodeId.Trim(),
+                    standbyNodeId.Trim(),
+                    required);
+
+            return response is null ? Unavailable() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return this.ConflictProblem(ex.Message, ProblemTypes.Conflict);
+        }
+    }
+
     /// <summary>Assessment and evidence drill-down for an authorized SecureNow inventory capture.</summary>
     [HttpGet("infra-evidence/snapshots/{snapshotId:guid}/operational-dependency-coverage")]
     [RequiresCommercialTenantTier(TenantTier.Standard)]

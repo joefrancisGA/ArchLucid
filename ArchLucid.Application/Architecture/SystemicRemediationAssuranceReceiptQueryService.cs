@@ -74,16 +74,19 @@ public sealed class SystemicRemediationAssuranceReceiptQueryService(
             }
         }
 
-        SystemicRemediationAssuranceReceiptResponse receipt =
-            SystemicRemediationAssuranceReceiptBuilder.Build(runId, candidates, advisory, remediationMilestonesByInstanceKey);
+        SystemicRemediationAssuranceReceiptResponse receipt = string.Equals(product, "SecureNow", StringComparison.Ordinal)
+            ? SystemicRemediationAssuranceSecureNowReceiptBuilder.Build(
+                runId,
+                candidates,
+                advisory,
+                remediationMilestonesByInstanceKey)
+            : SystemicRemediationAssuranceReceiptBuilder.Build(
+                runId,
+                candidates,
+                advisory,
+                remediationMilestonesByInstanceKey);
 
         receipt.Product = product;
-
-        if (string.Equals(product, "SecureNow", StringComparison.Ordinal))
-        {
-            receipt.EvidenceGaps.Add("securenow_projection_stub_same_as_archlucid_read_models");
-            receipt.EvidenceGaps = receipt.EvidenceGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
-        }
 
         return receipt;
     }
