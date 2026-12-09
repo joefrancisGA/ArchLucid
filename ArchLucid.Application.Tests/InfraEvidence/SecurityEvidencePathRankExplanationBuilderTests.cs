@@ -1,4 +1,7 @@
+using System.Text.Json;
+
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Tests.Governance;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -10,15 +13,6 @@ namespace ArchLucid.Application.Tests.InfraEvidence;
 [Trait("Suite", "Application")]
 public sealed class SecurityEvidencePathRankExplanationBuilderTests
 {
-    private static readonly string[] PinnedMitreAttackV20AiTechniqueIds =
-    [
-        "T1698",
-        "T1699",
-        "T1700",
-        "T1608.007",
-        "T1685.007",
-    ];
-
     [Fact]
     public void BuildDimensionProse_includes_defender_posture_band_in_blast_radius_prose()
     {
@@ -121,7 +115,7 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
                 prose.ConfidenceBand,
             ]);
 
-        foreach (string techniqueId in PinnedMitreAttackV20AiTechniqueIds)
+        foreach (string techniqueId in LoadPinnedMitreAttackV20AiTechniqueIds())
         {
             searchable.Should().NotContain(techniqueId, because: "path rank is not ATT&CK labeling");
         }
@@ -129,5 +123,36 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
         searchable.Should().NotContain("MITRE", because: "path rank is not ATT&CK labeling");
         searchable.Should().NotContain("ATT&CK", because: "path rank is not ATT&CK labeling");
         searchable.Should().NotContain("prompt injection", because: "rank dimensions are topology-only");
+    }
+
+    private static IReadOnlyList<string> LoadPinnedMitreAttackV20AiTechniqueIds()
+    {
+        string? repoRoot = DefaultPolicyPackCoverageTestSupport.TryFindRepoRoot();
+        repoRoot.Should().NotBeNull(because: "tests must run from a repo checkout with docs/samples");
+
+        string pinPath = Path.Combine(
+            repoRoot!,
+            "docs",
+            "library",
+            "mitre-attack-v20-ai-technique-pin.json");
+
+        File.Exists(pinPath).Should().BeTrue(because: "MITRE v20 technique pin must exist for rank #5");
+
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(pinPath));
+        JsonElement techniques = document.RootElement.GetProperty("techniques");
+        List<string> ids = new();
+
+        foreach (JsonElement item in techniques.EnumerateArray())
+        {
+            string? id = item.GetProperty("id").GetString();
+            id.Should().NotBeNullOrWhiteSpace();
+
+            ids.Add(id!);
+        }
+
+        ids.Count.Should().Be(5);
+        ids.Distinct(StringComparer.Ordinal).Count().Should().Be(5);
+
+        return ids;
     }
 }
