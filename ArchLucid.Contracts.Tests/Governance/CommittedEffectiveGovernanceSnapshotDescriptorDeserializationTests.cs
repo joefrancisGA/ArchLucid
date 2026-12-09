@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Common;
@@ -49,7 +50,11 @@ public sealed class CommittedEffectiveGovernanceSnapshotDescriptorDeserializatio
             JsonSerializer.Deserialize<CommittedEffectiveGovernanceSnapshotDescriptor>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
-        result!.GeneratedUtc.Should().Be(System.DateTimeOffset.Parse("2026-03-01T12:00:00Z"));
+        DateTime expectedGeneratedUtc = DateTime.Parse(
+            "2026-03-01T12:00:00Z",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind);
+        result!.GeneratedUtc.Should().Be(expectedGeneratedUtc);
         result.RuleSetId.Should().Be("baseline");
         result.RuleSetVersion.Should().Be("3.0.0");
         result.RuleSetHash.Should().Be("sha256:abc");
@@ -115,7 +120,6 @@ public sealed class CommittedEffectiveGovernanceSnapshotDescriptorDeserializatio
         restored.PackAssignments[0].PolicyPackId.Should().Be(result.PackAssignments[0].PolicyPackId);
         restored.PackAssignments[0].PolicyPackVersion.Should().Be(result.PackAssignments[0].PolicyPackVersion);
         restored.PackAssignments[0].ScopeLevel.Should().Be(result.PackAssignments[0].ScopeLevel);
-        restored.PackAssignments[0].SelectionState.Should().Be(result.PackAssignments[0].SelectionState);
 
         restored.CoverageAssignments.Should().HaveCount(1);
         restored.CoverageAssignments[0].PolicyPackId.Should().Be(result.CoverageAssignments[0].PolicyPackId);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Contracts.Common;
@@ -21,10 +22,67 @@ public sealed class CommittedReviewStandardsSnapshotDescriptorDeserializationTes
             """;
 
         CommittedReviewStandardsSnapshotDescriptor? result =
-            JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(json, ContractJson.CamelCaseCompact);
+            JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
         result!.PolicyReferences.Should().NotBeNull().And.BeEmpty();
         result.ReviewedQualityDimensions.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_omitted_lists_preserve_review_bar_metadata()
+    {
+        const string json = """
+            {
+              "generatedUtc": "2026-05-01T09:00:00Z",
+              "focusedPilotModeEnabled": true,
+              "cloudProvider": "Azure"
+            }
+            """;
+
+        CommittedReviewStandardsSnapshotDescriptor? result =
+            JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        DateTime expectedGeneratedUtc = DateTime.Parse(
+            "2026-05-01T09:00:00Z",
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.RoundtripKind);
+        result!.GeneratedUtc.Should().Be(expectedGeneratedUtc);
+        result.FocusedPilotModeEnabled.Should().BeTrue();
+        result.CloudProvider.Should().Be("Azure");
+        result.PolicyReferences.Should().NotBeNull().And.BeEmpty();
+        result.ReviewedQualityDimensions.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_round_trips_policy_references_and_reviewed_dimensions()
+    {
+        const string json = """
+            {
+              "generatedUtc": "2026-06-02T15:30:00Z",
+              "policyReferences": [ "pack:baseline", "focused-pilot" ],
+              "focusedPilotModeEnabled": true,
+              "cloudProvider": "Azure",
+              "reviewedQualityDimensions": [ "Security", "Reliability" ]
+            }
+            """;
+
+        CommittedReviewStandardsSnapshotDescriptor? result =
+            JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.PolicyReferences.Should().Equal("pack:baseline", "focused-pilot");
+        result.ReviewedQualityDimensions.Should().Equal("Security", "Reliability");
+
+        string roundTrip = JsonSerializer.Serialize(result, ContractJson.Default);
+        CommittedReviewStandardsSnapshotDescriptor? restored =
+            JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(roundTrip, ContractJson.Default);
+
+        restored.Should().NotBeNull();
+        restored!.PolicyReferences.Should().Equal(result.PolicyReferences);
+        restored.ReviewedQualityDimensions.Should().Equal(result.ReviewedQualityDimensions);
+        restored.FocusedPilotModeEnabled.Should().BeTrue();
+        restored.CloudProvider.Should().Be("Azure");
     }
 }
