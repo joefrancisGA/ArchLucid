@@ -1,4 +1,4 @@
-# FND-189 engineering progress — strict inventory manifest (in progress)
+# FND-189 engineering progress — strict inventory manifest (closed)
 
 **Status:** Engineering **closed** (2026-12-08). See [`FND189_INVENTORY_MANIFEST_ENGINEERING_CLOSEOUT.md`](FND189_INVENTORY_MANIFEST_ENGINEERING_CLOSEOUT.md). **Not** AI egress FND-189 in [`FND189_ENGINEERING_CLOSEOUT.md`](FND189_ENGINEERING_CLOSEOUT.md).
 
