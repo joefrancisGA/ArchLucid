@@ -15,6 +15,12 @@ variable "multi_root_apply_opt_in" {
   default     = false
 }
 
+variable "hosted_leaf_paths_csv" {
+  type        = string
+  description = "For the hosted preflight only: comma-separated root paths selected by apply-saas.ps1 -MultiRoot. Null leaves the standalone pilot metadata plan unchanged."
+  default     = null
+}
+
 variable "pilot_monthly_budget_usd" {
   type        = number
   description = "Soft cap for FinOps review (not enforced by Terraform alone; set Azure budgets in portal or consumption_budget stacks)."

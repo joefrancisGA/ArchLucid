@@ -283,7 +283,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 20 | 36 |
+| Medium | 14 | 2 | 18 | 34 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -754,16 +754,15 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
 
-#### 2.0 foundations — modular component replacement (4)
+#### 2.0 foundations — modular component replacement (3)
 
-Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. **FND-195** registry is closed ([engineering closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md)). Ship **FND-196** next; **FND-198** and **FND-199** can proceed in parallel after **FND-195**. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** delivered the [replaceable-unit registry](architecture/data/replaceable-units.json) ([engineering closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md)). **FND-198** delivered the adapter seams, reusing the existing embedding and secret ports and removing Azure SDK types from the three binary artifact callers. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. A host built from platform, infra-evidence, and governance, without `AddAuthorityCapability`, starts and passes health. Negative control: a reference to `ArchLucid.Application.Runs` fails the check. TB-2400 compile check stays and is not this proof. No production Container App, Terraform worker, or second migrator. |
+| FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. The opt-in strict probe reproduces remaining boot failures without `AddAuthorityCapability`. Close when the real three-facade graph starts and passes health. TB-2400 still rejects a direct reference to `ArchLucid.Application.Runs`. No production Container App, Terraform worker, or second migrator. |
 | FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
-| FND-198 | Vendor-neutral ports for embeddings, fine-tuning, blobs, and secrets | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. Ports registered only from `ArchLucid.Host.Composition`, with the current Azure adapter as the production implementation. Callers of artifact storage stop depending on `BlobServiceClient`. A test can register a fake adapter without the Azure SDK type. No second-cloud Terraform estate. INV-005 and INV-010 stay. |
-| FND-199 | Hosting mode declares the Terraform leaves it binds | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. `ArchLucidHosted` and `InTenant` each list required and optional leaves. Plan fails when a required leaf is absent. Boot fails when a required binding is missing. Leaf state addresses stay. Hosted image `ignore_changes` stays off the in-tenant declaration. Do not collapse leaves into one state. |
+| FND-199 | Hosting mode declares the Terraform leaves it binds | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. Both profiles have plan guards; API and Worker reject missing in-tenant bindings. Remaining: supply the in-tenant system catalog, tenant connection template, and workload bindings with least-privilege permissions, then prove they boot with pinned images. Leaf state addresses stay. Hosted image `ignore_changes` stays off the in-tenant declaration. Do not collapse leaves into one state. |
 
 ### Low
 
