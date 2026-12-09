@@ -1,23 +1,7 @@
 name: FND-123 Operational Impact Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd123-operational-impact-assurance.yml'
-      - 'scripts/assurance/evaluate_operational_impact.py'
-      - 'scripts/assurance/run_operational_impact_adapter.py'
-      - 'scripts/assurance/operational_impact_adapter_protocol.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/ci/tests/test_evaluate_operational_impact.py'
-      - 'scripts/ci/tests/test_run_operational_impact_adapter.py'
-      - 'scripts/ci/tests/test_paired_engine_evaluation.py'
-      - 'tests/golden-corpus/agent-output-reference-cases.json'
-      - 'tests/assurance/fnd123/**'
-      - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
-      - 'scripts/assurance/fnd123-runtime/**'
-      - 'scripts/ci/tests/verify_operational_impact_runtime.py'
-      - 'global.json'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

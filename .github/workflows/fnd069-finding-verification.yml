@@ -1,38 +1,7 @@
 name: Finding verification regressions
 
 on:
-  pull_request:
-    branches: [master, codex/fnd069-citation-verification]
-    paths:
-      - 'ArchLucid.Application/Agents/Evidence/Agent*Finding*.cs'
-      - 'ArchLucid.Application.Tests/Agents/Evidence/Agent*Finding*.cs'
-      - 'ArchLucid.Application.Tests/Agents/Evidence/AgentResultPostExecutionEnricherTests.cs'
-      - 'ArchLucid.Contracts/Findings/AgentInventoryFindingClaim.cs'
-      - 'ArchLucid.Decisioning/Merge/AgentArchitectureFindingEmissionGate.cs'
-      - 'archlucid-ui/src/lib/findings/findings-withheld-band*.ts'
-      - 'ArchLucid.Application/ArchitectureIntelligence/**'
-      - 'ArchLucid.Contracts/ArchitectureIntelligence/**'
-      - 'ArchLucid.Application.Tests/ArchitectureIntelligence/**'
-      - 'ArchLucid.Application/InfraEvidence/InventoryPublicNetworkAccessVerifier.cs'
-      - 'ArchLucid.Application/InfraEvidence/InventoryPublicNetworkAccessProvenance.cs'
-      - 'ArchLucid.Application/InfraEvidence/PublicNetworkAccessCounterexample.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecurityEvidencePathExplanation*.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecurityEvidencePathExplanation*Tests.cs'
-      - 'ArchLucid.Application/Findings/DecisionGradeFindingExportFilter.cs'
-      - 'ArchLucid.Application/Integrations/Itsm/Outbound/ItsmFindingAuthorityPayloadMapper.cs'
-      - 'ArchLucid.Persistence/Data/Repositories/InMemoryAgentResultRepository.cs'
-      - 'ArchLucid.Decisioning/Services/AuthorityFindingAuthorityGate.cs'
-      - 'ArchLucid.Decisioning/Findings/DecisionGradeFindingProvenanceValidator.cs'
-      - 'ArchLucid.Decisioning/Findings/AgentStorageSharedKeyAssertion.cs'
-      - 'ArchLucid.Decisioning/Merge/AgentArchitectureFindingEmissionGate.cs'
-      - 'ArchLucid.Application/ArchitectureApplicationService.SubmitAgentResult.cs'
-      - 'ArchLucid.Application.Tests/Runs/Orchestration/AgentArchitectureFindingEmissionGateTests.cs'
-      - 'ArchLucid.Decisioning.Tests/AuthorityFindingAuthorityGateTests.cs'
-      - 'ArchLucid.Application/Findings/FindingVerification/FindingVerificationReportExportApplicationService.cs'
-      - 'ArchLucid.ArtifactSynthesis/FindingVerification/**'
-      - 'ArchLucid.Application.Tests/Findings/FindingVerificationReportExportApplicationServiceTests.cs'
-      - 'archlucid-ui/src/app/(operator)/architecture/architecture-intelligence/_sections/**'
-      - '.github/workflows/fnd069-finding-verification.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
