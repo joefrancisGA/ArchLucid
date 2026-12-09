@@ -112,6 +112,13 @@ def validate(root: Path = ROOT) -> list[str]:
     if 'REMEDIATION_WAVES_EMPTY_LABEL = "No remediation waves yet."' not in shared_waves_copy:
         errors.append(f"{SHARED_WAVES_COPY}: shared empty label changed")
 
+    if "NOT VERIFIED — the honest outcome when a later capture, analysis, or postcondition is missing." not in first_hour_copy:
+        errors.append(f"{FIRST_HOUR_COPY}: missing NOT VERIFIED state definition in first-hour terms")
+    if "not a clean bill of health" not in first_hour_copy:
+        errors.append(f"{FIRST_HOUR_COPY}: missing stale/missing capture boundary in first-hour steps")
+    if "This page does not promise a timed SLA" not in first_hour_copy:
+        errors.append(f"{FIRST_HOUR_COPY}: missing first-hour honesty guardrail")
+
     return errors
 
 

@@ -115,12 +115,26 @@ def git(repo, *args):
                           capture_output=True).stdout.decode("utf-8")
 
 
+def decode_git_blob_payload(payload: bytes) -> str:
+    """Decode supported source without hiding invalid bytes from evidence validation."""
+    if payload.startswith(b"\xff\xfe") or payload.startswith(b"\xfe\xff"):
+        return payload.decode("utf-16")
+    # Retain UTF-8 BOMs: existing verified spans can include a BOM-only first line.
+    return payload.decode("utf-8")
+
+
+def split_source_lines(text: str) -> list[str]:
+    """Use LF coordinates for decoded Git source, without a phantom trailing line."""
+    source = text.split("\n")
+    if not source[-1]:
+        source.pop()
+    return source
+
+
 def git_blob_text(repo, objectish: str) -> str:
     payload = subprocess.run(["git", "-C", str(repo), "show", objectish], check=True,
                              capture_output=True).stdout
-    if payload.startswith(b"\xff\xfe") or payload.startswith(b"\xfe\xff"):
-        return payload.decode("utf-16")
-    return payload.decode("utf-8")
+    return decode_git_blob_payload(payload)
 
 
 def verified_observation(repo, baseline, path, spans, defect_id=None):
@@ -132,11 +146,7 @@ def verified_observation(repo, baseline, path, spans, defect_id=None):
     blob = git(repo, "rev-parse", f"{baseline}:{path}").strip()
     if not SHA.fullmatch(blob):
         raise ValueError("Git did not resolve a source blob")
-    # Git line numbers advance at LF. Universal newline handling would count
-    # an extra physical line in a blob with repeated CR before an LF.
-    source = git_blob_text(repo, f"{baseline}:{path}").split("\n")
-    if not source[-1]:
-        source.pop()
+    source = split_source_lines(git_blob_text(repo, f"{baseline}:{path}"))
     for start, end in parsed:
         if end > len(source):
             raise ValueError(f"Reviewed span exceeds source length: {start}-{end}")
