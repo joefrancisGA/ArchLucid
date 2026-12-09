@@ -8,11 +8,25 @@ from pathlib import Path
 from re import Match
 
 PYTHON: str = sys.executable
-REPO_ROOT: Path = Path(__file__).resolve().parents[3]
 
-# Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
+
+def find_repo_root(*, start: Path | None = None) -> Path:
+    """Walk upward from `start` (or this file) until the ArchLucid repo root is found."""
+
+    current = (start or Path(__file__)).resolve()
+    if current.is_file():
+        current = current.parent
+
+    for parent in [current, *current.parents]:
+        if (parent / "global.json").is_file() and (parent / "docs" / "library").is_dir():
+            return parent
+
+    raise RuntimeError("ArchLucid repo root not found (expected global.json and docs/library)")
+
+
+REPO_ROOT: Path = find_repo_root()
+
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
-# Max tokens after "do not/don't …" before the false-claim phrase ends the prefix (long disclaimers).
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
@@ -20,10 +34,14 @@ NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
     rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
     rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
-    r"|(?:\bno\b|\bdoes\s+not\b|\bunmapped\b)\s*"
+    r"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){0,6}\s*|\bno\b\s*)"
     r")$",
     re.IGNORECASE,
 )
+
+
+def join_honesty_corpus(*parts: str) -> str:
+    return "\n\n".join(parts)
 
 
 def normalize_honesty_negation_prefix(prefix: str) -> str:
@@ -36,10 +54,6 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     normalized = re.sub(r"\s+", " ", normalized)
 
     return normalized.rstrip()
-
-
-def join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:

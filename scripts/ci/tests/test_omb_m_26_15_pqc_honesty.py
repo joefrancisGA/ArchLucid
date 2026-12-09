@@ -5,22 +5,21 @@ from __future__ import annotations
 import json
 import re
 import unittest
-from pathlib import Path
 
 try:
     from .ci_test_helpers import (
+        REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
 except ImportError:
     from ci_test_helpers import (
+        REPO_ROOT,
         first_non_negated_pattern_match,
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-
-REPO_ROOT = Path(__file__).resolve().parents[3]
 PIN = REPO_ROOT / "docs/library/omb-m-26-15-pqc-migration-pin.json"
 RESPONSE_PLAN = REPO_ROOT / "docs/library/OMB_M_26_15_PQC_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md"
