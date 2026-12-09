@@ -17,6 +17,7 @@ public sealed class SystemicRootCauseCandidateQueryService(
     IGraphSnapshotRepository graphSnapshotRepository,
     IAzureInventorySnapshotRepository inventorySnapshotRepository,
     ISecurityEvidencePathRepository securityEvidencePathRepository,
+    ISecurityEvidenceCutPointRepository securityEvidenceCutPointRepository,
     IScopeContextProvider scopeContextProvider) : ISystemicRootCauseCandidateQueryService
 {
     private readonly IDeploymentConfigurationProvenanceQueryService _deploymentProvenanceQueryService =
@@ -37,6 +38,9 @@ public sealed class SystemicRootCauseCandidateQueryService(
 
     private readonly ISecurityEvidencePathRepository _securityEvidencePathRepository =
         securityEvidencePathRepository ?? throw new ArgumentNullException(nameof(securityEvidencePathRepository));
+
+    private readonly ISecurityEvidenceCutPointRepository _securityEvidenceCutPointRepository =
+        securityEvidenceCutPointRepository ?? throw new ArgumentNullException(nameof(securityEvidenceCutPointRepository));
 
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));
@@ -79,11 +83,12 @@ public sealed class SystemicRootCauseCandidateQueryService(
 
         IReadOnlyList<AzureInventoryResourceRecord> inventoryResources = [];
         IReadOnlyList<SecurityEvidencePathWithHops> attackPaths = [];
+        IReadOnlyList<SecurityEvidenceCutPointRecord> cutPoints = [];
 
         if (provenance.AdvisoryTerraformInventorySnapshotId is Guid inventorySnapshotId
             && inventorySnapshotId != Guid.Empty)
         {
-            (inventoryResources, attackPaths) = await LoadInventoryAttackPathContextAsync(
+            (inventoryResources, attackPaths, cutPoints) = await LoadInventoryAttackPathContextAsync(
                     scope,
                     inventorySnapshotId,
                     cancellationToken)
@@ -103,6 +108,18 @@ public sealed class SystemicRootCauseCandidateQueryService(
             mutableCandidates,
             provenance.Graphs,
             correlationContext);
+
+        SystemicRootCauseCausalVerifier.VerificationContext verificationContext = new()
+        {
+            GraphSnapshot = graphSnapshot,
+            Findings = findingsSnapshot?.Findings ?? [],
+            CutPoints = cutPoints,
+        };
+
+        SystemicRootCauseCausalVerifier.ApplyVerification(
+            mutableCandidates,
+            provenance.Graphs,
+            verificationContext);
 
         return new SystemicRootCauseCandidateResponse
         {
@@ -152,7 +169,10 @@ public sealed class SystemicRootCauseCandidateQueryService(
             .ConfigureAwait(false);
     }
 
-    private async Task<(IReadOnlyList<AzureInventoryResourceRecord> Resources, IReadOnlyList<SecurityEvidencePathWithHops> Paths)>
+    private async Task<(
+            IReadOnlyList<AzureInventoryResourceRecord> Resources,
+            IReadOnlyList<SecurityEvidencePathWithHops> Paths,
+            IReadOnlyList<SecurityEvidenceCutPointRecord> CutPoints)>
         LoadInventoryAttackPathContextAsync(
             ScopeContext scope,
             Guid inventorySnapshotId,
@@ -162,18 +182,21 @@ public sealed class SystemicRootCauseCandidateQueryService(
             .TryGetSnapshotDetailAsync(scope, inventorySnapshotId, cancellationToken)
             .ConfigureAwait(false);
 
-        if (inventoryDetail is null || inventoryDetail.Resources.Count == 0)
-        {
-            return ([], []);
-        }
-
         ProjectScopeKey projectScope = ProjectScopeKey.Create(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
         ProjectSnapshotScopeKey pathScope = ProjectSnapshotScopeKey.Create(projectScope, inventorySnapshotId);
         IReadOnlyList<SecurityEvidencePathWithHops> paths = await _securityEvidencePathRepository
             .ListWithHopsBySnapshotAsync(pathScope, cancellationToken)
             .ConfigureAwait(false);
+        IReadOnlyList<SecurityEvidenceCutPointRecord> cutPoints = await _securityEvidenceCutPointRepository
+            .ListBySnapshotAsync(pathScope, cancellationToken)
+            .ConfigureAwait(false);
 
-        return (inventoryDetail.Resources, paths);
+        if (inventoryDetail is null || inventoryDetail.Resources.Count == 0)
+        {
+            return ([], paths, cutPoints);
+        }
+
+        return (inventoryDetail.Resources, paths, cutPoints);
     }
 
     private static SystemicRootCauseCandidate CloneCandidate(SystemicRootCauseCandidate candidate) =>
@@ -189,5 +212,9 @@ public sealed class SystemicRootCauseCandidateQueryService(
             AffectedObservedRuntimeNodeIds = candidate.AffectedObservedRuntimeNodeIds.ToList(),
             EvidenceEdgeIds = candidate.EvidenceEdgeIds.ToList(),
             AttributionGaps = candidate.AttributionGaps.ToList(),
+            CorrelatedFindingIds = candidate.CorrelatedFindingIds.ToList(),
+            CorrelatedAttackPathIds = candidate.CorrelatedAttackPathIds.ToList(),
+            CorrelatedCutPointIds = candidate.CorrelatedCutPointIds.ToList(),
+            CausalVerificationMarkers = candidate.CausalVerificationMarkers.ToList(),
         };
 }

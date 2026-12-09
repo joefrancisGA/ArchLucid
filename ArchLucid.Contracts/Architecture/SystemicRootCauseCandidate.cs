@@ -105,4 +105,21 @@ public sealed class SystemicRootCauseCandidate
         get => correlatedAttackPathIds;
         set => correlatedAttackPathIds = ContractCollectionDefaults.Coalesce(value);
     }
+
+    /// <summary>Cut-point ids whose collapsed path sets overlap <see cref="CorrelatedAttackPathIds" />.</summary>
+    private List<string> correlatedCutPointIds = [];
+
+    public List<string> CorrelatedCutPointIds
+    {
+        get => correlatedCutPointIds;
+        set => correlatedCutPointIds = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<SystemicRootCauseCausalVerificationMarker> causalVerificationMarkers = [];
+
+    public List<SystemicRootCauseCausalVerificationMarker> CausalVerificationMarkers
+    {
+        get => causalVerificationMarkers;
+        set => causalVerificationMarkers = ContractCollectionDefaults.Coalesce(value);
+    }
 }
