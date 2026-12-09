@@ -1,4 +1,4 @@
-namespace ArchLucid.Persistence.BlobStore;
+namespace ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 
 /// <summary>Reads and writes binary artifacts within the active tenant's storage namespace.</summary>
 public interface ITenantArtifactBytesStore
