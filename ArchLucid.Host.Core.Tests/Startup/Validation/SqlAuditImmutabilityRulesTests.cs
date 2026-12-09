@@ -38,6 +38,21 @@ public sealed class SqlAuditImmutabilityRulesTests
     }
 
     [SkippableFact]
+    public void ShouldValidate_when_production_and_not_sql_returns_false()
+    {
+        Dictionary<string, string?> settings = new() { ["ArchLucid:StorageProvider"] = "InMemory" };
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings!).Build();
+        TestHostEnvironment environment = new(Environments.Production);
+
+        bool result = SqlAuditImmutabilityRules.ShouldValidate(
+            environment,
+            configuration,
+            new ArchLucidOptions { StorageProvider = "InMemory" });
+
+        result.Should().BeFalse();
+    }
+
+    [SkippableFact]
     public void ResolveAuditCatalogConnectionString_single_catalog_uses_archlucid_connection()
     {
         Dictionary<string, string?> settings = new()
