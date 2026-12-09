@@ -270,7 +270,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 30 | 0 | 0 | 30 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 20 | 36 |
+| Medium | 14 | 2 | 19 | 35 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -766,13 +766,12 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
 
-#### 2.0 foundations — modular component replacement (5)
+#### 2.0 foundations — modular component replacement (4)
 
-Proposed 2026-12-09. Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). These rows record follow-on work so a component can be replaced on purpose. They do not authorize implementation. Ship **FND-195** first. **FND-196**, **FND-198**, and **FND-199** can proceed after it. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** delivered the [replaceable-unit registry](architecture/data/replaceable-units.json), with no production changes. **FND-196**, **FND-198**, and **FND-199** build on that registry. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-195 | Replaceable-unit registry for five named units | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. Name chat completion, secrets, object store, catalog engine, and product-line host, each with the port or config key that already exists. Machine-readable list beside the capability map. Production DI, Terraform, and SQL stay unchanged. INV-006 stays the only registration door. No plugin loader (**FND-003** stays separate). |
 | FND-196 | Capability omission boot proof | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. A host built from platform, infra-evidence, and governance, without `AddAuthorityCapability`, starts and passes health. Negative control: a reference to `ArchLucid.Application.Runs` fails the check. TB-2400 compile check stays and is not this proof. No production Container App, Terraform worker, or second migrator. |
 | FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
 | FND-198 | Vendor-neutral ports for embeddings, fine-tuning, blobs, and secrets | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195**. Ports registered only from `ArchLucid.Host.Composition`, with the current Azure adapter as the production implementation. Callers of artifact storage stop depending on `BlobServiceClient`. A test can register a fake adapter without the Azure SDK type. No second-cloud Terraform estate. INV-005 and INV-010 stay. |

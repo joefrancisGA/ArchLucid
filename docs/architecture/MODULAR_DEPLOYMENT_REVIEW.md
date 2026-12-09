@@ -7,7 +7,7 @@
 # Modular deployment — replaceable units
 
 **Created:** 2026-12-09  
-**Status:** Assessment recorded. **FND-195**–**FND-199** are proposed. They are not a 1.0 release blocker.
+**Status:** Assessment and [FND-195 registry](data/replaceable-units.json) recorded. The follow-on items are not 1.0 release blockers.
 
 ArchLucid and SecureNow can replace a process, an image digest, a Terraform leaf, or one tenant’s database, and those swaps fail closed. They cannot yet omit authority, governance, the SQL catalog, or most Azure service clients and still boot a host.
 
@@ -86,6 +86,8 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 | 3 | **FND-197** | One DDL file and one journal per surviving database, after the owner sets the TB-2401 flag | **FND-195**, TB-2401 flag |
 
 ### FND-195 — Replaceable-unit registry
+
+**Delivered:** [`data/replaceable-units.json`](data/replaceable-units.json) inventories the existing seams, their limitations, and the excluded units. It is an engineering reference, not runtime configuration.
 
 **Question:** Which five units is the platform allowed to replace, and which port or config key already names each one?
 
