@@ -41,7 +41,9 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
         query.Setup(service => service.TryGetByRunIdAsync("run", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SystemicRootCauseCandidateResponse { Candidates = [shared, sibling] });
 
-        SystemicRootCauseRemediationAdvisoryService service = new(query.Object);
+        SystemicRootCauseRemediationAdvisoryService service = new(
+            query.Object,
+            new NullSystemicRootCauseRemediationPortfolioBindingSource());
         SystemicRootCauseRemediationAdvisoryResponse? advisory =
             await service.TryGetByRunIdAsync("run");
 
@@ -80,7 +82,9 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
         query.Setup(service => service.TryGetByRunIdAsync("run", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new SystemicRootCauseCandidateResponse { Candidates = [candidate] });
 
-        SystemicRootCauseRemediationAdvisoryService service = new(query.Object);
+        SystemicRootCauseRemediationAdvisoryService service = new(
+            query.Object,
+            new NullSystemicRootCauseRemediationPortfolioBindingSource());
         SystemicRootCauseRemediationAdvisoryResponse? advisory =
             await service.TryGetByRunIdAsync("run");
 

@@ -68,6 +68,21 @@ Tenants may persist custom weights in `SecurityEvidencePathRankWeights` (JSON ma
 
 IE-15 remediation prioritization remains **finding-level** and is not replaced. Path ranks are independent persisted rows for SecureNow architect workflows (SA-10 cut points, SA-11 metrics).
 
+### CISA BOD 26-04 correspondence (June 2026)
+
+Rank **#2** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. BOD 26-04 orders **security updates** by exposure, known exploitation, exploit automation, and technical impact. **`SA09-rank-v1` does not do that.** It sorts **architecture evidence paths** on a snapshot using the five dimensions in the table above. There is no vulnerability CVE row, no KEV membership, and no “exploit automation” signal in the path rank calculator.
+
+| BOD 26-04 factor | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Exposure | **Technical exposure** (public exposure, unrestricted egress, path-kind signals) | Path topology on the snapshot — not the same as BOD internet exposure on a CVE |
+| Known exploitation | — | **Unmapped** at path rank |
+| Exploit automation | — | **Unmapped** |
+| Technical impact | Partial analogy only: **privilege depth**, **blast radius**, **business consequence** | Independent dimensions with neutral handling for unknown consequence — **not** BOD technical impact |
+
+Finding-level prioritization that can consume a **supplied** known-exploitation flag lives in IE-15 — see **[`REMEDIATION_PRIORITIZATION_AND_WAVES.md`](REMEDIATION_PRIORITIZATION_AND_WAVES.md)**. Federal buyers may mention BOD 26-04 in procurement; Safe wording: path rank explains **dangerous reach and privilege on the inventory you captured**; remediation priority uses **your finding fields and metadata**; neither is a BOD compliance engine.
+
+**Verify on a later snapshot:** BOD implementation guidance (same publication day, rank **#9** in the H2 list) says triage and monitoring matter because a patch alone does not prove evicted access. SecureNow already treats **verify** as a **later snapshot** comparison, not proof from the remediation action itself — **[`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md)**.
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)

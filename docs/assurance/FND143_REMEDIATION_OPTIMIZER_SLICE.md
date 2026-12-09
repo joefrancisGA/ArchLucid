@@ -1,6 +1,6 @@
 # FND-143 — causal-layer remediation advisory (engineering slice 1)
 
-**Status:** In progress (2026-12-08). **Backlog:** `ACTIVE_TECHNICAL_BACKLOG.md` **FND-143**.
+**Status:** Engineering **closed** (2026-12-09). **Backlog:** row removed; see [FND142–FND145 closeout](FND142_145_ENGINEERING_CLOSEOUT.md).
 
 ## Delivered in slice 1
 
@@ -10,12 +10,12 @@
 - Portfolio optimizer tie-break: `VerifiedSharedModulePreference` on objective ties in `RemediationPortfolioOptionComparison`.
 - Regressions: `SystemicRootCauseRemediationAdvisoryServiceTests`.
 
-## Explicitly not claimed
+## Delivered in slice 2
 
-- Full reviewed workbench capture binding, staged rollout execution, or Terraform/workbench mutation.
-- Durable verification milestones (**FND-144**) or independent assurance worlds (**FND-145**).
+- `SystemicRootCauseRemediationPortfolioBinder` + `ISystemicRootCauseRemediationPortfolioBindingSource` (default null).
+- Layer-option fields `LinkedPortfolioCauseKeys`, `LinkedPortfolioActionKeys`, `PortfolioEvidenceSha256`; response `ReviewedPortfolioProposalSha256`.
 
-## Next slices (ordered)
+## Out of scope (long-form)
 
-1. Bind advisory layer options to reviewed `RemediationPortfolioProposal` actions/causes with evidence references.
-2. Pareto frontier integration with operational prerequisite receipts and human approval gates.
+- Automatic proposal discovery without reviewed workbench attestation.
+- Staged rollout execution or Terraform mutation.
