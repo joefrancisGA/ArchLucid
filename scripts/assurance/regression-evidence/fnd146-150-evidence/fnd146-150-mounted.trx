@@ -1,26 +1,26 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TestRun id="c9bd4a7f-b6da-45c2-95b4-608738d030bd" name="@cursor 2026-12-09 15:07:45" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
-  <Times creation="2026-12-09T15:07:45.9426695+00:00" queuing="2026-12-09T15:07:45.9426695+00:00" start="2026-12-09T15:07:11.8210675+00:00" finish="2026-12-09T15:07:48.7980745+00:00" />
-  <TestSettings name="default" id="34901831-72e9-4d3d-bf86-aab50f59e76d">
-    <Deployment runDeploymentRoot="_cursor_2026-12-09_15_07_45" />
+<TestRun id="b12ccc7e-6fb6-4297-bd74-6104cd5a6a2e" name="@cursor 2026-12-09 15:14:28" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-09T15:14:28.8472649+00:00" queuing="2026-12-09T15:14:28.8472650+00:00" start="2026-12-09T15:13:53.4531174+00:00" finish="2026-12-09T15:14:31.6445990+00:00" />
+  <TestSettings name="default" id="35881207-c47a-48e8-8af7-8a4cb56847bd">
+    <Deployment runDeploymentRoot="_cursor_2026-12-09_15_14_28" />
   </TestSettings>
   <Results>
-    <UnitTestResult executionId="03665fc3-4464-4af0-8911-3249dc2c8cbd" testId="7d836167-06ee-b40c-4370-7745e7e61862" testName="ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests.Mounted_workbench_surfaces_blocked_second_order_advisory" computerName="cursor" duration="00:00:01.4583983" startTime="2026-12-09T15:07:46.9130613+00:00" endTime="2026-12-09T15:07:46.9130614+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="03665fc3-4464-4af0-8911-3249dc2c8cbd" />
-    <UnitTestResult executionId="7ea3cbf3-ec04-4318-bd54-7fea668f0788" testId="c1c5069f-c6b2-3590-c6cf-f52d7a817def" testName="ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests.Valid_attestation_deserializes_review" computerName="cursor" duration="00:00:00.0509234" startTime="2026-12-09T15:07:45.3278835+00:00" endTime="2026-12-09T15:07:45.3278946+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7ea3cbf3-ec04-4318-bd54-7fea668f0788" />
+    <UnitTestResult executionId="e25b6bcf-c7aa-43dc-9d9c-734d596d5bbc" testId="7d836167-06ee-b40c-4370-7745e7e61862" testName="ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests.Mounted_workbench_surfaces_blocked_second_order_advisory" computerName="cursor" duration="00:00:02.1929175" startTime="2026-12-09T15:14:29.7388939+00:00" endTime="2026-12-09T15:14:29.7388939+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="e25b6bcf-c7aa-43dc-9d9c-734d596d5bbc" />
+    <UnitTestResult executionId="32ee503a-e378-4df7-8c5a-29d97e110473" testId="c1c5069f-c6b2-3590-c6cf-f52d7a817def" testName="ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests.Valid_attestation_deserializes_review" computerName="cursor" duration="00:00:00.0892148" startTime="2026-12-09T15:14:27.4227785+00:00" endTime="2026-12-09T15:14:27.4227902+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="32ee503a-e378-4df7-8c5a-29d97e110473" />
   </Results>
   <TestDefinitions>
     <UnitTest name="ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests.Mounted_workbench_surfaces_blocked_second_order_advisory" storage="/agent/repos/archlucid/archlucid.api.tests/bin/release/net10.0/archlucid.api.tests.dll" id="7d836167-06ee-b40c-4370-7745e7e61862">
-      <Execution id="03665fc3-4464-4af0-8911-3249dc2c8cbd" />
+      <Execution id="e25b6bcf-c7aa-43dc-9d9c-734d596d5bbc" />
       <TestMethod codeBase="/agent/repos/ArchLucid/ArchLucid.Api.Tests/bin/Release/net10.0/ArchLucid.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests" name="Mounted_workbench_surfaces_blocked_second_order_advisory" />
     </UnitTest>
     <UnitTest name="ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests.Valid_attestation_deserializes_review" storage="/agent/repos/archlucid/archlucid.api.tests/bin/release/net10.0/archlucid.api.tests.dll" id="c1c5069f-c6b2-3590-c6cf-f52d7a817def">
-      <Execution id="7ea3cbf3-ec04-4318-bd54-7fea668f0788" />
+      <Execution id="32ee503a-e378-4df7-8c5a-29d97e110473" />
       <TestMethod codeBase="/agent/repos/ArchLucid/ArchLucid.Api.Tests/bin/Release/net10.0/ArchLucid.Api.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests" name="Valid_attestation_deserializes_review" />
     </UnitTest>
   </TestDefinitions>
   <TestEntries>
-    <TestEntry testId="7d836167-06ee-b40c-4370-7745e7e61862" executionId="03665fc3-4464-4af0-8911-3249dc2c8cbd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
-    <TestEntry testId="c1c5069f-c6b2-3590-c6cf-f52d7a817def" executionId="7ea3cbf3-ec04-4318-bd54-7fea668f0788" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="7d836167-06ee-b40c-4370-7745e7e61862" executionId="e25b6bcf-c7aa-43dc-9d9c-734d596d5bbc" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c1c5069f-c6b2-3590-c6cf-f52d7a817def" executionId="32ee503a-e378-4df7-8c5a-29d97e110473" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
   </TestEntries>
   <TestLists>
     <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
@@ -31,52 +31,52 @@
     <Output>
       <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.0)
 [xUnit.net 00:00:00.19]   Discovering: ArchLucid.Api.Tests
-[xUnit.net 00:00:00.78]   Discovered:  ArchLucid.Api.Tests
-[xUnit.net 00:00:00.79]   Starting:    ArchLucid.Api.Tests
-2026-12-09 15:07:46.008 +00:00 [WRN] [] ArchLucidAuth:JwtSigningPublicKeyPemPath is set: JWTs are validated with a local RSA public key (CI / local E2E). Use Entra authority + metadata in real environments.
-2026-12-09 15:07:46.019 +00:00 [WRN] [] ArchLucid:StorageProvider is InMemory in Development — reviews and other persisted state are lost when the API process exits. Use Sql with ConnectionStrings:ArchLucid for durable local dev (see docker-compose.yml or dotnet run --project ArchLucid.Cli -- dev up --sql-only).
-2026-12-09 15:07:46.422 +00:00 [WRN] [] LLM tenant budget metrics tenant-list refresh failed; using last-known tenant id cache when non-empty.
+[xUnit.net 00:00:01.61]   Discovered:  ArchLucid.Api.Tests
+[xUnit.net 00:00:01.62]   Starting:    ArchLucid.Api.Tests
+2026-12-09 15:14:28.433 +00:00 [WRN] [] ArchLucidAuth:JwtSigningPublicKeyPemPath is set: JWTs are validated with a local RSA public key (CI / local E2E). Use Entra authority + metadata in real environments.
+2026-12-09 15:14:28.450 +00:00 [WRN] [] ArchLucid:StorageProvider is InMemory in Development — reviews and other persisted state are lost when the API process exits. Use Sql with ConnectionStrings:ArchLucid for durable local dev (see docker-compose.yml or dotnet run --project ArchLucid.Cli -- dev up --sql-only).
+2026-12-09 15:14:29.061 +00:00 [WRN] [] LLM tenant budget metrics tenant-list refresh failed; using last-known tenant id cache when non-empty.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Host.Core.Hosted.LlmTenantBudgetUtilizationMetricsHostedService.ExtractTenantGuids(IReadOnlyList`1 tenants) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/LlmTenantBudgetUtilizationMetricsHostedService.cs:line 200
    at ArchLucid.Host.Core.Hosted.LlmTenantBudgetUtilizationMetricsHostedService.RefreshTenantIdsIfStaleAsync(ITenantRepository tenantsRepo, CancellationToken ct) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/LlmTenantBudgetUtilizationMetricsHostedService.cs:line 182
-2026-12-09 15:07:46.504 +00:00 [ERR] [] Trial lifecycle email scan iteration failed.
+2026-12-09 15:14:29.228 +00:00 [ERR] [] Trial lifecycle email scan iteration failed.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Application.Notifications.Email.TrialScheduledLifecycleEmailScanner.PublishDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Application/Notifications/Email/TrialScheduledLifecycleEmailScanner.cs:line 50
    at ArchLucid.Host.Core.Hosted.TrialLifecycleEmailScanHostedService.PollLoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/TrialLifecycleEmailScanHostedService.cs:line 36
-2026-12-09 15:07:46.508 +00:00 [ERR] [] Trial lifecycle scheduler iteration failed.
+2026-12-09 15:14:29.229 +00:00 [ERR] [] Trial lifecycle scheduler iteration failed.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Host.Core.Hosted.TrialLifecycleSchedulerHostedService.PollLoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/TrialLifecycleSchedulerHostedService.cs:line 48
-2026-12-09 15:07:46.538 +00:00 [ERR] [] Trial architecture pre-seed iteration failed.
+2026-12-09 15:14:29.267 +00:00 [ERR] [] Trial architecture pre-seed iteration failed.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Host.Core.Hosted.TrialArchitecturePreseedHostedService.PollLoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/TrialArchitecturePreseedHostedService.cs:line 54
-2026-12-09 15:07:46.568 +00:00 [WRN] [] Sponsor ROI cache warmup pass failed; continuing fail-open.
+2026-12-09 15:14:29.321 +00:00 [WRN] [] Sponsor ROI cache warmup pass failed; continuing fail-open.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Application.Roi.SponsorRoiBackgroundTenantRollup.ForEachActiveTenantAsync(ITenantRepository tenantRepository, Func`3 perTenantAsync, ILogger logger, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Application/Roi/SponsorRoiBackgroundTenantRollup.cs:line 27
    at ArchLucid.Host.Core.Hosted.SponsorRoiCacheWarmupHostedService.WarmActiveTenantsAsync(CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/SponsorRoiCacheWarmupHostedService.cs:line 86
    at ArchLucid.Host.Core.Hosted.SponsorRoiCacheWarmupHostedService.LoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/SponsorRoiCacheWarmupHostedService.cs:line 54
-2026-12-09 15:07:46.568 +00:00 [WRN] [] Sponsor ROI savings gauge refresh failed; retaining last-known gauge values.
+2026-12-09 15:14:29.321 +00:00 [WRN] [] Sponsor ROI savings gauge refresh failed; retaining last-known gauge values.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Application.Roi.SponsorRoiBackgroundTenantRollup.ForEachActiveTenantAsync(ITenantRepository tenantRepository, Func`3 perTenantAsync, ILogger logger, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Application/Roi/SponsorRoiBackgroundTenantRollup.cs:line 27
    at ArchLucid.Host.Core.Hosted.SponsorRoiSavingsGaugeHostedService.RefreshGaugeAsync(SponsorRoiSavingsGaugeOptions opts, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/SponsorRoiSavingsGaugeHostedService.cs:line 100
    at ArchLucid.Host.Core.Hosted.SponsorRoiSavingsGaugeHostedService.LoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/SponsorRoiSavingsGaugeHostedService.cs:line 61
-2026-12-09 15:07:46.575 +00:00 [ERR] [] Compliance drift escalation scan iteration failed.
+2026-12-09 15:14:29.333 +00:00 [ERR] [] Compliance drift escalation scan iteration failed.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Application.Governance.ComplianceDriftEscalationScanner.ScanDueAsync(DateTimeOffset utcNow, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Application/Governance/ComplianceDriftEscalationScanner.cs:line 80
    at ArchLucid.Host.Core.Hosted.ComplianceDriftEscalationHostedService.PollLoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/ComplianceDriftEscalationHostedService.cs:line 38
-2026-12-09 15:07:46.577 +00:00 [ERR] [] Waiver expiry notification iteration failed.
+2026-12-09 15:14:29.336 +00:00 [WRN] [] Controller read-path warm-up: no usable Kestrel address; defaulting to http://127.0.0.1:5128.
+2026-12-09 15:14:29.336 +00:00 [WRN] [] Trial funnel health probe: no usable Kestrel address; defaulting to http://127.0.0.1:5000.
+2026-12-09 15:14:29.336 +00:00 [WRN] [] Trial funnel health probe: no usable Kestrel address; defaulting to http://127.0.0.1:5000.
+2026-12-09 15:14:29.342 +00:00 [ERR] [] Waiver expiry notification iteration failed.
 System.NullReferenceException: Object reference not set to an instance of an object.
    at ArchLucid.Host.Core.Hosted.WaiverExpiryNotificationBackgroundWork.RunSinglePassAsync(IServiceScopeFactory scopeFactory, IOptionsMonitor`1 optionsMonitor, ILogger logger, CancellationToken cancellationToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/WaiverExpiryNotificationBackgroundWork.cs:line 35
    at ArchLucid.Host.Core.Hosted.WaiverExpiryNotificationHostedService.LoopAsync(CancellationToken leaderToken) in /agent/repos/ArchLucid/ArchLucid.Host.Core/Hosted/WaiverExpiryNotificationHostedService.cs:line 51
-2026-12-09 15:07:46.578 +00:00 [WRN] [] Controller read-path warm-up: no usable Kestrel address; defaulting to http://127.0.0.1:5128.
-2026-12-09 15:07:46.579 +00:00 [WRN] [] Trial funnel health probe: no usable Kestrel address; defaulting to http://127.0.0.1:5000.
-2026-12-09 15:07:46.579 +00:00 [WRN] [] Trial funnel health probe: no usable Kestrel address; defaulting to http://127.0.0.1:5000.
-Activity.TraceId:            2ac16f5e0626bfcdb66e4db41d5e893f
-Activity.SpanId:             68d6d9f74ed7f8f3
+Activity.TraceId:            fc22f2c68bdcbca1ec54b948f7de0ba8
+Activity.SpanId:             e8dd450cf4066041
 Activity.TraceFlags:         Recorded, RandomTraceId
 Activity.DisplayName:        GET
 Activity.Kind:               Client
-Activity.StartTime:          2026-12-09T15:07:46.5927584Z
-Activity.Duration:           00:00:00.0269583
+Activity.StartTime:          2026-12-09T15:14:29.3558393Z
+Activity.Duration:           00:00:00.0377640
 Activity.Tags:
     http.request.method: GET
     server.address: 127.0.0.1
@@ -85,7 +85,7 @@ Activity.Tags:
     error.type: connection_error
 StatusCode: Error
 Activity.Events:
-    exception [12/9/2026 3:07:46 PM +00:00]
+    exception [12/9/2026 3:14:29 PM +00:00]
         exception.message: Connection refused (127.0.0.1:5000)
         exception.stacktrace: System.Net.Http.HttpRequestException: Connection refused (127.0.0.1:5000)
  ---&gt; System.Net.Sockets.SocketException (111): Connection refused
@@ -107,18 +107,18 @@ Instrumentation scope (ActivitySource):
     Name: System.Net.Http
 Resource associated with Activity:
     service.name: ArchLucid.Api
-    service.version: 1.0.0+8a1fc667dba7b818c62f389e4e4addfbd21c15b8
+    service.version: 1.0.0+8343182dba17ca31702118f2c62422e5355c4aa2
     service.instance.id: cursor
     telemetry.sdk.name: opentelemetry
     telemetry.sdk.language: dotnet
     telemetry.sdk.version: 1.21.0
-Activity.TraceId:            f386be146a695b7c3b05fbe6341ea9c7
-Activity.SpanId:             e2422e3a4ab3c5da
+Activity.TraceId:            e7e00c82da4a40221ce5e2e54edc5f73
+Activity.SpanId:             e1432fa101fd3a27
 Activity.TraceFlags:         Recorded, RandomTraceId
 Activity.DisplayName:        GET
 Activity.Kind:               Client
-Activity.StartTime:          2026-12-09T15:07:46.5927547Z
-Activity.Duration:           00:00:00.0291013
+Activity.StartTime:          2026-12-09T15:14:29.3558421Z
+Activity.Duration:           00:00:00.0427073
 Activity.Tags:
     http.request.method: GET
     server.address: 127.0.0.1
@@ -130,18 +130,18 @@ Instrumentation scope (ActivitySource):
     Name: System.Net.Http
 Resource associated with Activity:
     service.name: ArchLucid.Api
-    service.version: 1.0.0+8a1fc667dba7b818c62f389e4e4addfbd21c15b8
+    service.version: 1.0.0+8343182dba17ca31702118f2c62422e5355c4aa2
     service.instance.id: cursor
     telemetry.sdk.name: opentelemetry
     telemetry.sdk.language: dotnet
     telemetry.sdk.version: 1.21.0
-Activity.TraceId:            dd54e093fdc9aed8b37a953224ab591a
-Activity.SpanId:             acb2d6ba1862772f
+Activity.TraceId:            3477343d9e58daa3d59640acbd9f9958
+Activity.SpanId:             c1fdd30728a97937
 Activity.TraceFlags:         Recorded, RandomTraceId
 Activity.DisplayName:        GET
 Activity.Kind:               Client
-Activity.StartTime:          2026-12-09T15:07:46.6347225Z
-Activity.Duration:           00:00:00.0024598
+Activity.StartTime:          2026-12-09T15:14:29.4195908Z
+Activity.Duration:           00:00:00.0025680
 Activity.Tags:
     http.request.method: GET
     server.address: 127.0.0.1
@@ -153,18 +153,18 @@ Instrumentation scope (ActivitySource):
     Name: System.Net.Http
 Resource associated with Activity:
     service.name: ArchLucid.Api
-    service.version: 1.0.0+8a1fc667dba7b818c62f389e4e4addfbd21c15b8
+    service.version: 1.0.0+8343182dba17ca31702118f2c62422e5355c4aa2
     service.instance.id: cursor
     telemetry.sdk.name: opentelemetry
     telemetry.sdk.language: dotnet
     telemetry.sdk.version: 1.21.0
-Activity.TraceId:            01394776fca7109085b655ba2da03399
-Activity.SpanId:             6a6d41047f26ae46
+Activity.TraceId:            34fe8dcdc039bdf9c040c9bdae663b2b
+Activity.SpanId:             f61122ee84c6d17b
 Activity.TraceFlags:         Recorded, RandomTraceId
 Activity.DisplayName:        GET
 Activity.Kind:               Client
-Activity.StartTime:          2026-12-09T15:07:46.6375274Z
-Activity.Duration:           00:00:00.0018013
+Activity.StartTime:          2026-12-09T15:14:29.4223828Z
+Activity.Duration:           00:00:00.0016567
 Activity.Tags:
     http.request.method: GET
     server.address: 127.0.0.1
@@ -178,26 +178,26 @@ Instrumentation scope (ActivitySource):
     Name: System.Net.Http
 Resource associated with Activity:
     service.name: ArchLucid.Api
-    service.version: 1.0.0+8a1fc667dba7b818c62f389e4e4addfbd21c15b8
+    service.version: 1.0.0+8343182dba17ca31702118f2c62422e5355c4aa2
     service.instance.id: cursor
     telemetry.sdk.name: opentelemetry
     telemetry.sdk.language: dotnet
     telemetry.sdk.version: 1.21.0
-Activity.TraceId:            af33fd3de50029076b1856c64ab78771
-Activity.SpanId:             d9dc28ee63b2b9ef
+Activity.TraceId:            6ddf0f6e0e29eaa4d738113a96ac9756
+Activity.SpanId:             6aaabb1c888ef345
 Activity.TraceFlags:         Recorded, RandomTraceId
 Activity.DisplayName:        GET v{version:apiVersion}/infra-evidence/remediation-factory/summary
 Activity.Kind:               Server
-Activity.StartTime:          2026-12-09T15:07:46.6173805Z
-Activity.Duration:           00:00:00.2636497
+Activity.StartTime:          2026-12-09T15:14:29.3887083Z
+Activity.Duration:           00:00:00.3148771
 Activity.Tags:
     server.address: localhost
     http.request.method: GET
     url.scheme: http
     url.path: /v1/infra-evidence/remediation-factory/summary
     network.protocol.version: 1.1
-    correlation.id: 0HNQM0ONE2978
-    http.request_id: 0HNQM0ONE2978
+    correlation.id: 0HNQM0SFF6IC7
+    http.request_id: 0HNQM0SFF6IC7
     archlucid.tenant_id: 11111111-1111-1111-1111-111111111111
     archlucid.workspace_id: 22222222-2222-2222-2222-222222222222
     http.route: v{version:apiVersion}/infra-evidence/remediation-factory/summary
@@ -206,16 +206,16 @@ Instrumentation scope (ActivitySource):
     Name: Microsoft.AspNetCore
 Resource associated with Activity:
     service.name: ArchLucid.Api
-    service.version: 1.0.0+8a1fc667dba7b818c62f389e4e4addfbd21c15b8
+    service.version: 1.0.0+8343182dba17ca31702118f2c62422e5355c4aa2
     service.instance.id: cursor
     telemetry.sdk.name: opentelemetry
     telemetry.sdk.language: dotnet
     telemetry.sdk.version: 1.21.0
-[xUnit.net 00:00:02.46]   Finished:    ArchLucid.Api.Tests
+[xUnit.net 00:00:04.09]   Finished:    ArchLucid.Api.Tests
 </StdOut>
     </Output>
     <RunInfos>
-      <RunInfo computerName="cursor" outcome="Warning" timestamp="2026-12-09T15:07:48.7655047+00:00">
+      <RunInfo computerName="cursor" outcome="Warning" timestamp="2026-12-09T15:14:31.6089070+00:00">
         <Text>Data collector 'XPlat code coverage' message: [coverlet]Coverlet.Collector.Utilities.CoverletDataCollectorException: CoverletCoverageDataCollector: Failed to get coverage result
  ---&gt; System.IO.EndOfStreamException: Unable to read beyond the end of the stream.
    at System.IO.BinaryReader.ReadInt32()
