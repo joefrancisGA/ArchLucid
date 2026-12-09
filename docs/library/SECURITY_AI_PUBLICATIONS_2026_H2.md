@@ -16,6 +16,8 @@
 
 **Rank 7 (Microsoft Digital Defense Report 2026):** [`MS_DDR_2026_RESPONSE_PLAN.md`](MS_DDR_2026_RESPONSE_PLAN.md) · theme pin [`ms-ddr-2026-threat-theme-pin.json`](ms-ddr-2026-threat-theme-pin.json) · architecture evidence crosswalk [`MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md`](MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md).
 
+**Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
+
 **Rank 23 (NIST IR 8547 PQC transition):** [`NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md`](NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md) · transition pin [`nist-ir-8547-pqc-transition-pin.json`](nist-ir-8547-pqc-transition-pin.json) · architecture crosswalk [`NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md`](NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
