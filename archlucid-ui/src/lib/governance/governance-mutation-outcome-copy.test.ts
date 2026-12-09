@@ -15,5 +15,6 @@ describe("governance-mutation-outcome-copy", () => {
   it("formats policy pack publish success", () => {
     expect(policyPackPublishSuccessMessage("1.2.0")).toBe("Policy pack version 1.2.0 published.");
     expect(policyPackPublishSuccessMessage("  ")).toBe("Policy pack version published.");
+    expect(governanceBulkDispositionSuccessMessage(0, "Accepted")).toBe("Marked 0 finding(s) as accepted.");
   });
 });
