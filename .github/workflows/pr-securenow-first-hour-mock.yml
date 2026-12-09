@@ -1,0 +1,60 @@
+name: SecureNow first hour mock (PR)
+
+on:
+  pull_request:
+    branches: [main, master]
+    paths:
+      - '.github/workflows/pr-securenow-first-hour-mock.yml'
+      - 'archlucid-ui/e2e/securenow-first-hour-guardrails.mock.spec.ts'
+      - 'archlucid-ui/e2e/helpers/securenow-mock-e2e-harness.ts'
+      - 'archlucid-ui/playwright.securenow-mock.config.ts'
+      - 'archlucid-ui/src/app/(operator)/administration/securenow-first-hour/**'
+      - 'archlucid-ui/src/lib/product-line/securenow-first-hour-copy.ts'
+      - 'archlucid-ui/scripts/sync-standalone-runtime-assets.ts'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: securenow-first-hour-mock-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  sn-first-hour-guardrails:
+    name: "@sn-first-hour-guardrails (standalone SecureNow mock)"
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: archlucid-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+
+      - name: Build SecureNow standalone mock UI and run tagged spec
+        env:
+          CI: true
+          NODE_OPTIONS: --max-old-space-size=6144
+          NEXT_PUBLIC_ARCHLUCID_PRODUCT: security
+          NEXT_DIST_DIR: .next-security
+        run: |
+          npm ci
+          npm run build
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright install --with-deps chromium
+          MOCK_E2E_SKIP_NEXT_BUILD=1 npx playwright test \
+            -c playwright.securenow-mock.config.ts \
+            --project=chromium-securenow-cognitive-mock \
+            --grep @sn-first-hour-guardrails
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: playwright-report-sn-first-hour
+          path: archlucid-ui/playwright-report/
+          retention-days: 7
