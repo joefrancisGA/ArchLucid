@@ -32,15 +32,21 @@ namespace ArchLucid.Host.Composition.Configuration;
 
 internal sealed partial class InMemoryStorageProviderRegistrar
 {
-    private static void RegisterAuthorityRuns(IServiceCollection services, IConfiguration configuration)
+    internal static void RegisterAuthorityOmissionInMemoryQueryPorts(IServiceCollection services)
     {
         services.AddSingleton<IAuthorityQueryService, InMemoryAuthorityQueryService>();
         services.AddSingleton<IArtifactQueryService, InMemoryArtifactQueryService>();
-        services.AddScoped<IAuthorityCompareService, AuthorityCompareService>();
-        services.AddScoped<IAuthorityReplayService, AuthorityReplayService>();
         services.AddSingleton<IAuthorityPipelineWorkRepository, InMemoryAuthorityPipelineWorkRepository>();
         services.AddSingleton<IAsyncAuthorityPipelineModeResolver, DisabledAsyncAuthorityPipelineModeResolver>();
         services.AddSingleton<IRunStageOutcomesRepository, InMemoryRunStageOutcomesRepository>();
+        services.AddScoped<IAuthorityCompareService, AuthorityCompareService>();
+        services.AddScoped<IAuthorityReplayService, AuthorityReplayService>();
+        HistoricalRevalidationServiceRegistrar.RegisterInMemory(services);
+    }
+
+    private static void RegisterAuthorityRuns(IServiceCollection services, IConfiguration configuration)
+    {
+        RegisterAuthorityOmissionInMemoryQueryPorts(services);
         services.AddScoped<IAuthorityPipelineStagesExecutor, AuthorityPipelineStagesExecutor>();
         services.AddScoped<IAnalysisRecoveryRepository, InMemoryAnalysisRecoveryRepository>();
         services.AddScoped<AuthorityTopologyRuntimeShadow>();
