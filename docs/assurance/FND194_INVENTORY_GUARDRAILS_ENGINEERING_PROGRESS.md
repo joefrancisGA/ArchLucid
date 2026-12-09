@@ -1,4 +1,4 @@
-# FND-194 engineering progress — forensic reader GET budget and package guardrails (in progress)
+# FND-194 engineering progress — forensic reader GET budget and package guardrails
 
 **Status:** Engineering **closed** (2026-12-08). See [`FND194_INVENTORY_GUARDRAILS_ENGINEERING_CLOSEOUT.md`](FND194_INVENTORY_GUARDRAILS_ENGINEERING_CLOSEOUT.md). Distinct from unrelated backlog IDs that reuse **194**.
 
