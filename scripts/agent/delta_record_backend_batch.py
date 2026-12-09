@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record Aspects backend systematic reviews from a JSON batch file."""
+"""Record Aspects lane systematic reviews from a JSON batch file."""
 from __future__ import annotations
 
 import argparse
@@ -99,6 +99,11 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--baseline", required=True)
     parser.add_argument("--batch", type=Path, required=True)
+    parser.add_argument(
+        "--command",
+        default="aspects-backend",
+        choices=("aspects-backend", "aspects-front-end", "aspects-frontend"),
+    )
     args = parser.parse_args()
 
     batch = json.loads(args.batch.read_text(encoding="utf-8"))
@@ -131,7 +136,7 @@ def main() -> None:
 
         ok = record_lane_review(
             REPO,
-            "aspects-backend",
+            args.command,
             args.baseline,
             path,
             spans,
