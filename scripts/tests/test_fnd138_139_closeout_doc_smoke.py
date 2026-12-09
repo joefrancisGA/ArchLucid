@@ -38,7 +38,7 @@ class Fnd138139CloseoutDocSmokeTests(unittest.TestCase):
         text = ACTIVE.read_text(encoding="utf-8")
         self.assertIn("Reconciled stale Critical table rows for FND-138 and FND-139", text)
         for fid in ("FND-138", "FND-139"):
-            row = re.search(rf"^\|\s*{re.escape(fid)}\s*\|", text, re.MULTILINE)
+            row = re.search(rf"^\s*\|+\s*{re.escape(fid)}\s*\|", text, re.MULTILINE)
             self.assertIsNone(row, msg=f"{fid} must not remain in the ACTIVE table")
 
 
