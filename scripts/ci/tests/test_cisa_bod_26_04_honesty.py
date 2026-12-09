@@ -51,6 +51,7 @@ class CisaBod2604HonestyTests(unittest.TestCase):
         self.assertIn(SCOPE_NOT_BOD_CONFORMITY, document.get("scope", "").lower())
 
     def test_new_docs_avoid_false_bod_compliance_wording(self) -> None:
+        self.assertTrue(PIN.is_file())
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
         combined = (
@@ -66,14 +67,17 @@ class CisaBod2604HonestyTests(unittest.TestCase):
         self.assertIn("verify on next snapshot", CROSSWALK.read_text(encoding="utf-8").lower())
 
     def test_h2_index_links_cisa_bod_implementation_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md", h2_text)
         self.assertIn("cisa-bod-26-04-verify-triage-pin.json", h2_text)
 
     def test_existing_securenow_bod_sections_still_disclaim_compliance_engine(self) -> None:
-        path_text = PATH_RANKING.read_text(encoding="utf-8")
+        self.assertTrue(PATH_RANKING.is_file(), "SECURENOW_PATH_RANKING.md missing")
+        self.assertTrue(REMEDIATION.is_file(), "REMEDIATION_PRIORITIZATION_AND_WAVES.md missing")
+        path_plain = _markdown_plain(PATH_RANKING.read_text(encoding="utf-8"))
         remediation_plain = _markdown_plain(REMEDIATION.read_text(encoding="utf-8"))
-        self.assertIn("neither is a BOD compliance engine", path_text)
+        self.assertIn("neither is a bod compliance engine", path_plain)
         self.assertIn("does not implement that directive", remediation_plain)
 
 
