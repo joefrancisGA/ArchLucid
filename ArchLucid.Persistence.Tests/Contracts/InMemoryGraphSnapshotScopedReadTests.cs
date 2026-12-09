@@ -48,4 +48,30 @@ public sealed class InMemoryGraphSnapshotScopedReadTests
 
         crossTenant.Should().BeNull();
     }
+
+    [Fact]
+    public async Task GetByIdAsync_same_tenant_returns_saved_snapshot()
+    {
+        InMemoryGraphSnapshotRepository repository =
+            new(new FixedPersistenceScopeContextProvider(TenantAScope));
+
+        GraphSnapshot snapshot = new()
+        {
+            GraphSnapshotId = Guid.Parse("12345678-1234-1234-1234-123456789abc"),
+            ContextSnapshotId = Guid.NewGuid(),
+            RunId = Guid.NewGuid(),
+            CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+            Nodes = [],
+            Edges = [],
+            Warnings = [],
+        };
+
+        await repository.SaveAsync(snapshot, CancellationToken.None);
+
+        GraphSnapshot? loaded =
+            await repository.GetByIdAsync(TenantAScope, snapshot.GraphSnapshotId, CancellationToken.None);
+
+        loaded.Should().NotBeNull();
+        loaded.GraphSnapshotId.Should().Be(snapshot.GraphSnapshotId);
+    }
 }
