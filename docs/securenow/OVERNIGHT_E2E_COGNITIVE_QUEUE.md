@@ -15,7 +15,7 @@
 
 | # | ID | Branch | Notes |
 | --- | --- | --- | --- |
-| — | — | — | — |
+| 65 | Aspects-gov-preview | `cursor/test-aspects-governance-preview-deser-577a` | `GovernancePreviewResult` omitted lists + promotion preview round-trip |
 
 ## Completed (merged / trunk)
 
