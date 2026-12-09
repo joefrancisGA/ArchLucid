@@ -52,4 +52,10 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         get => suggestedPortfolioCompareBindings;
         set => suggestedPortfolioCompareBindings = ContractCollectionDefaults.Coalesce(value);
     }
+
+    public SystemicRemediationReviewedCaptureAttachment? ReviewedCaptureAttachment
+    {
+        get;
+        set;
+    }
 }

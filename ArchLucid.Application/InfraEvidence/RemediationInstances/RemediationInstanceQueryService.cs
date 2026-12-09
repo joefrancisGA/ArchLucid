@@ -159,6 +159,9 @@ public sealed class RemediationInstanceDetail
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DurableRemediationInstanceMilestone? DurableMilestoneAdvisory { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public RemediationInstanceTerraformDeploymentTraceAdvisory? TerraformDeploymentTraceAdvisory { get; init; }
+
     public IReadOnlyList<VerifiedRemediationAssociationIdentifier> VerifiedRemediationAssociations
     {
         get;
@@ -331,12 +334,41 @@ public sealed class RemediationInstanceQueryService(
         RemediationDeploymentProofReadback? deploymentProof = inventory is null ? null :
             await RemediationDeploymentProofReader.ReadAsync(inventory, scope, instance, cancellationToken);
 
+        AdvisoryRemediationEvidence? advisoryEvidence = null;
+
+        if (finding is not null)
+        {
+            IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata =
+                await findingRepository.ListMetadataByFindingInScopeAsync(
+                    scope.ToProjectScopeKey(),
+                    instance.FindingId,
+                    cancellationToken);
+
+            OperationalSecurityFindingMetadataRecord? advisoryRow = metadata?.FirstOrDefault(
+                row => AdvisoryRemediationEvidence.IsMetadataKey(row.MetadataKey));
+
+            if (advisoryRow is not null)
+            {
+                advisoryEvidence = AdvisoryRemediationEvidence.Parse(advisoryRow.MetadataValue);
+            }
+        }
+
+        DateTimeOffset traceAsOfUtc = instance.VerifiedUtc.HasValue
+            ? new(DateTime.SpecifyKind(instance.VerifiedUtc.Value, DateTimeKind.Utc), TimeSpan.Zero)
+            : new(DateTime.SpecifyKind(instance.UpdatedUtc, DateTimeKind.Utc), TimeSpan.Zero);
+
         return new RemediationInstanceDetail
         {
             Instance = summary,
             TimingAdvisory = timing,
             DeploymentProof = deploymentProof,
             DurableMilestoneAdvisory = RemediationInstanceDurableMilestoneReader.TryRead(instance, deploymentProof),
+            TerraformDeploymentTraceAdvisory = RemediationInstanceTerraformDeploymentTraceReader.TryRead(
+                scope.ToProjectScopeKey(),
+                instance,
+                deploymentProof,
+                advisoryEvidence,
+                traceAsOfUtc),
             Finding = finding,
             ActiveMatch = activeMatch,
             Evidence = evidence

@@ -62,6 +62,13 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
         (response.PortfolioProposalBinding, response.SuggestedPortfolioCompareBindings) =
             await TryBuildPortfolioBindingAsync(runId, candidates, response, cancellationToken).ConfigureAwait(false);
 
+        response.ReviewedCaptureAttachment = SystemicRemediationReviewedCaptureAttachmentBuilder.Build(runId, response);
+
+        if (response.PortfolioProposalBinding is not null)
+        {
+            response.PortfolioProposalBinding.ReviewedCaptureAttachment = response.ReviewedCaptureAttachment;
+        }
+
         return response;
     }
 

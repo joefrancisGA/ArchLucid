@@ -31,6 +31,10 @@
 - `SystemicRootCausePortfolioActionIdResolver` — stable portfolio graph action ids from active pattern matches.
 - `resolvedPortfolioActionIds` on action drafts; `suggestedPortfolioCompareBindings` on advisory response.
 
+## Delivered in slice 5
+
+- `SystemicRemediationReviewedCaptureAttachment` + digest on advisory / `portfolioProposalBinding` for custodian merge into signed reviewed capture.
+
 ## Next slices (ordered)
 
-1. Signed reviewed capture attachment for custodian submission.
+1. API ingest of signed capture extended with systemic attachment (host policy).

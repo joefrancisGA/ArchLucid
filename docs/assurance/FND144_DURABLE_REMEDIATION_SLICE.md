@@ -23,7 +23,11 @@
 - Verify flow enriches `verificationResultJson` with `durableMilestone` evaluation (`RemediationInstanceVerifyDurableMilestoneEnricher`).
 - Instance detail reader prefers persisted milestone block when present.
 
+## Delivered in slice 4
+
+- `terraformDeploymentTraceAdvisory` on remediation instance detail via `RemediationInstanceTerraformDeploymentTraceReader` + internal `TerraformDeploymentPropertyTrace`.
+
 ## Next slices (ordered)
 
-1. Terraform deployment trace binding (`TerraformDeploymentPropertyTrace`).
-2. Recurrence-prevention and stale-generation rejection in stored instance timelines.
+1. Recurrence-prevention and stale-generation rejection in stored multi-instance timelines.
+2. Live inventory property observation for trace `Observed` values.

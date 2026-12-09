@@ -61,7 +61,14 @@ public static class SystemicRemediationAssuranceReceiptBuilder
             Benefit = plan.Benefit,
         };
 
-        List<string> gaps = ["durable_checkpoints_not_projected", "securenow_world_parity_not_claimed"];
+        List<SystemicRemediationAssuranceCheckpointReceipt> checkpoints =
+            SystemicRemediationAssuranceCheckpointBuilder.Build(attribution, advisory);
+
+        List<string> gaps =
+        [
+            checkpoints.Count < 2 ? "durable_timeline_partial" : "durable_timeline_synthetic_only",
+            "securenow_world_parity_not_claimed",
+        ];
 
         if (candidates.Candidates.Any(static c =>
                 !string.Equals(c.AttributionStatus, SystemicRootCauseAttributionStatus.Confirmed, StringComparison.Ordinal)))
@@ -81,7 +88,7 @@ public static class SystemicRemediationAssuranceReceiptBuilder
                     WorldId = "architecture-run",
                     Attribution = attribution,
                     Plan = harnessPlan,
-                    Checkpoints = [],
+                    Checkpoints = checkpoints,
                 },
             ],
             EvidenceGaps = gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),

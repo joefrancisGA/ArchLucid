@@ -17,7 +17,11 @@
 - Harness-shaped `worlds[]` payload (`architecture-run` world, `selected` / `coveredInstances` / `benefit` plan).
 - `selected` prefers resolved portfolio action ids when pattern matches exist.
 
+## Delivered in slice 3
+
+- Synthetic baseline + optional `plan-approved` checkpoint (`SystemicRemediationAssuranceCheckpointBuilder`).
+
 ## Next slices (ordered)
 
-1. Populate `checkpoints` after durable timeline persistence (FND-144 remainder).
+1. Runtime/deployment milestone checkpoints from persisted verify timelines (FND-144 remainder).
 2. SecureNow symmetric receipt producer.

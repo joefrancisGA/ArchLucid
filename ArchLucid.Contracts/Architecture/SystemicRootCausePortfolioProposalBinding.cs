@@ -34,4 +34,10 @@ public sealed class SystemicRootCausePortfolioProposalBinding
         get => bindingGaps;
         set => bindingGaps = ContractCollectionDefaults.Coalesce(value);
     }
+
+    public SystemicRemediationReviewedCaptureAttachment? ReviewedCaptureAttachment
+    {
+        get;
+        set;
+    }
 }
