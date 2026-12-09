@@ -26,7 +26,11 @@
 - `at=2` runtime projection checkpoint from linked remediation instance `durableMilestone` data (`SystemicRemediationAssuranceReceiptQueryService`).
 - `?product=SecureNow` receipt projection stub (explicit gap).
 
+## Delivered in slice 5
+
+- `SystemicRemediationAssuranceHarnessShapeValidator` + `GET …?harnessShapeValidation=true` wrapper response.
+
 ## Next slices (ordered)
 
 1. Full SecureNow independent read-model receipt (not ArchLucid projection).
-2. Harness `compare` against synthetic worlds after checkpoint parity.
+2. Python `compare` integration against `tests/assurance/fnd145/systemic-worlds.json` expected worlds (promotion still blocked).

@@ -44,11 +44,13 @@ public sealed partial class RunQueryController
     /// <summary>FND-145 product receipt projection from FND-141–143 read models (checkpoints incomplete).</summary>
     [HttpGet("reviews/{runId}/systemic-remediation-assurance-receipt")]
     [ProducesResponseType(typeof(SystemicRemediationAssuranceReceiptResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SystemicRemediationAssuranceReceiptWithHarnessShapeValidationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
     public async Task<IActionResult> GetSystemicRemediationAssuranceReceipt(
         [FromRoute] string runId,
         [FromQuery] string product = "ArchLucid",
+        [FromQuery] bool harnessShapeValidation = false,
         CancellationToken cancellationToken = default)
     {
         try
@@ -65,7 +67,21 @@ public sealed partial class RunQueryController
                     .TryBuildAsync(runId, product, cancellationToken)
                     .ConfigureAwait(false);
 
-            return receipt is null ? NotFound() : Ok(receipt);
+            if (receipt is null)
+            {
+                return NotFound();
+            }
+
+            if (!harnessShapeValidation)
+            {
+                return Ok(receipt);
+            }
+
+            return Ok(new SystemicRemediationAssuranceReceiptWithHarnessShapeValidationResponse
+            {
+                Receipt = receipt,
+                HarnessShapeValidation = SystemicRemediationAssuranceHarnessShapeValidator.Validate(receipt),
+            });
         }
         catch (ConflictException ex)
         {

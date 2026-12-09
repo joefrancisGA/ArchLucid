@@ -32,7 +32,11 @@
 - Multi-instance timeline advisory gaps on evaluate API (`recurrence_superseding_deployment`, ambiguous deployment/observation).
 - `inventoryObservedAllowBlobPublicAccess` on Terraform trace advisory from verification snapshot `resources.json`.
 
+## Delivered in slice 6
+
+- Verify JSON `durableMilestone.timelineAdvisoryGaps` + evaluation instance rows; detail reader restores gaps.
+
 ## Next slices (ordered)
 
-1. Persist multi-instance timeline gaps on verify JSON alongside `durableMilestone`.
+1. Multi-instance deployment bundles on verify (not single-instance projection only).
 2. Broader inventory security properties beyond `allowBlobPublicAccess`.

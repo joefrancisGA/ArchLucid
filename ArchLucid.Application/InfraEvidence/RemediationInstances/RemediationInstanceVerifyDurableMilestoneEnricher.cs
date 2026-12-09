@@ -77,6 +77,7 @@ internal static class RemediationInstanceVerifyDurableMilestoneEnricher
             obj["durableMilestone"] = JsonSerializer.SerializeToNode(new
             {
                 milestoneStatus = milestone.MilestoneStatus,
+                timelineAdvisoryGaps = milestone.TimelineAdvisoryGaps,
                 evaluatedUtc = nowUtc,
                 evaluation,
                 authorizesExecution = false,

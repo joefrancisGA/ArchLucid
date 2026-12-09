@@ -98,11 +98,14 @@ public static class RemediationInstanceDurableMilestoneReader
                     milestone = statusElement.GetString() ?? milestone;
                 }
 
+                List<string> timelineGaps = TryReadTimelineGaps(durable, row);
+
                 return new DurableRemediationInstanceMilestone
                 {
                     InstanceId = instanceId,
                     ResourceId = resourceId,
                     MilestoneStatus = milestone,
+                    TimelineAdvisoryGaps = timelineGaps,
                 };
             }
         }
@@ -114,4 +117,30 @@ public static class RemediationInstanceDurableMilestoneReader
         return null;
     }
 
+    private static List<string> TryReadTimelineGaps(JsonElement durable, JsonElement instanceRow)
+    {
+        if (durable.TryGetProperty("timelineAdvisoryGaps", out JsonElement durableGaps)
+            && durableGaps.ValueKind == JsonValueKind.Array)
+        {
+            return ReadStringArray(durableGaps);
+        }
+
+        if (instanceRow.TryGetProperty("timelineAdvisoryGaps", out JsonElement rowGaps)
+            && rowGaps.ValueKind == JsonValueKind.Array)
+        {
+            return ReadStringArray(rowGaps);
+        }
+
+        return [];
+    }
+
+    private static List<string> ReadStringArray(JsonElement array) =>
+        array.EnumerateArray()
+            .Where(element => element.ValueKind == JsonValueKind.String)
+            .Select(element => element.GetString())
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Select(static value => value!)
+            .Distinct(StringComparer.Ordinal)
+            .Order(StringComparer.Ordinal)
+            .ToList();
 }
