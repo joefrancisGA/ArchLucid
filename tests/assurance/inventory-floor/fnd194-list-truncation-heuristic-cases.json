@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd194-list-truncation-heuristics",
+  "resourceTypes": [
+    "Microsoft.Network/routeTables",
+    "Microsoft.Network/virtualNetworks",
+    "Microsoft.Network/privateEndpoints",
+    "Microsoft.Sql/servers"
+  ],
+  "signals": {
+    "routeTables": "routes[].properties.nextHopType",
+    "virtualNetworks": "subnets[].properties.addressPrefix|addressPrefixes|delegations|serviceEndpoints",
+    "privateEndpoints": "subnet.id|privateLinkServiceConnections[].properties.privateLinkServiceId",
+    "sqlServers": "virtualNetworkRules[].properties.virtualNetworkSubnetId"
+  }
+}

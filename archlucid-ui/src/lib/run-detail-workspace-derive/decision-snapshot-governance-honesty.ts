@@ -1,3 +1,5 @@
+import type { RunDetailWorkspaceStatus } from "./types";
+
 export const DECISION_SNAPSHOT_GOVERNANCE_UNAVAILABLE_LINE =
   "Unavailable — sponsor proof gate did not load" as const;
 
@@ -38,6 +40,33 @@ export function decisionSnapshotGovernanceOutcomeImpliesPassGate(outcomeLine: st
   }
 
   return false;
+}
+
+export const STATIC_DEMO_WORKSPACE_STATUS_LABEL =
+  "Sample review · live record unverified" as const;
+
+/** Header status tag must not read as production Approved when the shell is static-only. */
+export function reconcileWorkspaceStatusForStaticDemoShell(
+  status: RunDetailWorkspaceStatus,
+  usedStaticDemoRun: boolean,
+): RunDetailWorkspaceStatus {
+  if (!usedStaticDemoRun) {
+    return status;
+  }
+
+  const optimisticProductionSeal =
+    status.kind === "approved"
+    || (status.kind === "finalized" && status.statusTagKind === "ready");
+
+  if (!optimisticProductionSeal) {
+    return status;
+  }
+
+  return {
+    label: STATIC_DEMO_WORKSPACE_STATUS_LABEL,
+    kind: status.kind,
+    statusTagKind: "needs-attention",
+  };
 }
 
 export function reconcileDecisionSnapshotGovernanceOutcome(input: {
