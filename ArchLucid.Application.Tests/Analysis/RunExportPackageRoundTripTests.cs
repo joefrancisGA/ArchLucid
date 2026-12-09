@@ -51,8 +51,11 @@ public sealed class RunExportPackageRoundTripTests
         artifacts.Setup(s => s.GetArtifactsByManifestIdAsync(scope, manifest.ManifestId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(Array.Empty<ArchLucid.Contracts.Persistence.Artifacts.SynthesizedArtifact>());
 
-        RunExportPackageBuilder writer = new(new RunExportAuthorityMaterialLoader(authority.Object, hashes),
-            artifacts.Object, new ArtifactPackagingService(new ArtifactContentTypeResolver()));
+        RunExportPackageBuilder writer = new(
+            new RunExportAuthorityMaterialLoader(authority.Object, hashes),
+            artifacts.Object,
+            new ArtifactPackagingService(new ArtifactContentTypeResolver()),
+            Moq.Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>());
         RunExportPackageResult export = await writer.BuildAsync(scope, runId, renderedDiagramPng: null, CancellationToken.None);
         export.Found.Should().BeTrue(export.NotFoundReason);
         export.ZipContent.Should().NotBeNull();
