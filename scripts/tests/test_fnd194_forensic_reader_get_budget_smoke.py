@@ -2,12 +2,14 @@
 """Smoke: FND-194 forensic Reader GET budget policy constants are present in Core."""
 from __future__ import annotations
 
+import json
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 POLICY = ROOT / "ArchLucid.Core/AzureExtractor/HostedAzureForensicArmReaderGetBudgetPolicy.cs"
 WARNINGS = ROOT / "ArchLucid.Core/AzureExtractor/AzureInventoryForensicCompletenessWarningCodes.cs"
+ORACLE = ROOT / "tests" / "assurance" / "inventory-floor" / "fnd194-forensic-get-budget-oracle-case.json"
 
 
 class Fnd194ForensicReaderGetBudgetSmokeTests(unittest.TestCase):
@@ -20,6 +22,18 @@ class Fnd194ForensicReaderGetBudgetSmokeTests(unittest.TestCase):
 
         warnings_text = WARNINGS.read_text(encoding="utf-8")
         self.assertIn("ReaderGetSubscriptionBudgetExhaustedPrefix", warnings_text)
+
+    def test_budget_oracle_case_matches_policy_and_warning_codes(self) -> None:
+        self.assertTrue(ORACLE.is_file())
+        case = json.loads(ORACLE.read_text(encoding="utf-8"))
+        self.assertEqual(case.get("schemaVersion"), 1)
+        self.assertEqual(case.get("maxReaderGetAttemptsPerCollection"), 2000)
+        self.assertEqual(case.get("maxReaderGetAttemptsPerSubscription"), 500)
+
+        codes = case.get("warningCodes", {})
+        warnings_text = WARNINGS.read_text(encoding="utf-8")
+        self.assertIn(codes.get("collectionBudgetExhausted", ""), warnings_text)
+        self.assertIn(codes.get("subscriptionBudgetExhaustedPrefix", ""), warnings_text)
 
 
 if __name__ == "__main__":

@@ -20,7 +20,8 @@ public static class PreCommitGateEvaluator
         IReadOnlyList<Finding> findings,
         PolicyPackAssignment enforcing,
         PreCommitGovernanceGateOptions options,
-        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null)
+        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentNullException.ThrowIfNull(enforcing);
@@ -32,7 +33,8 @@ public static class PreCommitGateEvaluator
             enforcing.BlockCommitMinimumSeverity,
             enforcing.PolicyPackId.ToString("N"),
             options.WarnOnlySeverities,
-            latestDispositionsByFindingId);
+            latestDispositionsByFindingId,
+            conditionalLifecycleSuppressedFindingIds);
     }
 
     /// <summary>Evaluates every enabled enforcing assignment; any blocking policy wins.</summary>
@@ -40,7 +42,8 @@ public static class PreCommitGateEvaluator
         IReadOnlyList<Finding> findings,
         IReadOnlyList<PolicyPackAssignment> assignments,
         PreCommitGovernanceGateOptions options,
-        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null)
+        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentNullException.ThrowIfNull(assignments);
@@ -53,7 +56,7 @@ public static class PreCommitGateEvaluator
                      .OrderByDescending(static a => a.AssignedUtc))
         {
             PreCommitGateResult result = EvaluateForAssignment(
-                findings, assignment, options, latestDispositionsByFindingId);
+                findings, assignment, options, latestDispositionsByFindingId, conditionalLifecycleSuppressedFindingIds);
 
             if (result.Blocked)
                 return result;
@@ -74,7 +77,8 @@ public static class PreCommitGateEvaluator
         int? blockCommitMinimumSeverity,
         string policyPackIdLabel,
         string[]? warnOnlySeverities,
-        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null)
+        IReadOnlyDictionary<string, Disposition>? latestDispositionsByFindingId = null,
+        IReadOnlySet<string>? conditionalLifecycleSuppressedFindingIds = null)
     {
         ArgumentNullException.ThrowIfNull(findings);
         ArgumentException.ThrowIfNullOrWhiteSpace(policyPackIdLabel);
@@ -100,6 +104,9 @@ public static class PreCommitGateEvaluator
         List<string> blockingIds = latestDispositionsByFindingId is null
             ? findings
                 .Where(static f => !f.IsMuted && f.EnforcementTier != FindingEnforcementTier.Advisory)
+                .Where(f => !PreFinalizeActiveFindingCounter.IsConditionalLifecycleSuppressed(
+                    f,
+                    conditionalLifecycleSuppressedFindingIds))
                 .Where(f => (int)f.Severity >= effectiveMinSeverity)
                 .Select(static f => f.FindingId)
                 .ToList()
@@ -107,7 +114,8 @@ public static class PreCommitGateEvaluator
                 .Where(f => PreFinalizeActiveFindingCounter.IsBlockingForPreCommitGate(
                     f,
                     effectiveMinSeverity,
-                    latestDispositionsByFindingId))
+                    latestDispositionsByFindingId,
+                    conditionalLifecycleSuppressedFindingIds))
                 .Select(static f => f.FindingId)
                 .ToList();
 

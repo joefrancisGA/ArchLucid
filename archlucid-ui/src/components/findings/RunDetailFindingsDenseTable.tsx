@@ -22,6 +22,7 @@ import {
   OPERATOR_LIST_VIRTUALIZE_MIN_ROWS,
   shouldVirtualizeOperatorList,
 } from "@/lib/operator/operator-list-virtualization";
+import { formatFindingsDenseTableEmptyCopy } from "@/lib/findings/findings-dense-table-empty-copy";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import type { StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export type RunDetailFindingsDenseTableProps = {
   readonly runId: string;
   readonly architectureId?: string | null;
   readonly findings: readonly QuickDecisionFinding[];
+  readonly storedFindingsCount?: number;
   readonly showDensityScore?: boolean;
   readonly structuralExecutionMode?: StructuralExecutionModeInput;
 };
@@ -104,7 +106,10 @@ export function RunDetailFindingsDenseTable(props: RunDetailFindingsDenseTablePr
           className={cn("mb-3 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
           data-testid="run-detail-findings-dense-table-empty"
         >
-          No findings were stored on this review record.
+          {formatFindingsDenseTableEmptyCopy({
+            visibleCount: findings.length,
+            storedFindingsCount: props.storedFindingsCount ?? findings.length,
+          })}
         </p>
       ) : null}
       <p className={cn("mb-2 text-neutral-500", DESIGN_TOKENS.table.cellSecondary)} aria-hidden="true">

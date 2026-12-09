@@ -14,7 +14,12 @@
 
 - Live customer notice send (**G-ASSURANCE-31** / owner)
 - Staging promotion receipts (**G-ASSURANCE-46**)
-- Finding disposition suppression wiring from lifecycle (follow-on if required for production waiver UX)
+
+## Disposition suppression (delivered)
+
+- Inspect enricher + `FindingInspectResponse` suppression fields
+- `FindingDispositionService` guard (remediated / rejected-as-NA allowed)
+- Pre-finalize severity counts and pre-commit gate exclude lifecycle-suppressed findings
 
 ## Verification
 

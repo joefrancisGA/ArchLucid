@@ -41,6 +41,7 @@ import {
   EMPTY_FINDING_INSPECT_DISPOSITION_BASELINE,
   type FindingInspectDispositionBaseline,
 } from "@/lib/findings/finding-inspect-disposition-unsaved";
+import { conditionalSuppressionDispositionBlockedReason } from "@/lib/findings/conditional-risk-acceptance-disposition-suppression";
 import {
   APPROVED_DECISION_OVERRIDE_MESSAGE,
   dispositionRequiresRationale,
@@ -73,6 +74,7 @@ export type UseFindingInspectGovernanceStickinessDispositionsInput = {
   readonly setBusyAction: (action: GovernanceBusyAction | "remediation" | "waiver" | "revoke-waiver" | null) => void;
   readonly resolveMutationError: (error: unknown) => string;
   readonly latestDispositionRowVersionBase64?: string | null;
+  readonly conditionalRiskAcceptanceFindingSuppressed?: boolean;
 };
 
 function latestDispositionLabel(
@@ -116,6 +118,7 @@ export function useFindingInspectGovernanceStickinessDispositions({
   setBusyAction,
   resolveMutationError,
   latestDispositionRowVersionBase64 = null,
+  conditionalRiskAcceptanceFindingSuppressed = false,
 }: UseFindingInspectGovernanceStickinessDispositionsInput) {
   const buyerPolishedShell = useProductionEvalChrome();
   const isWorkingDesk = useProductionDeskChrome();
@@ -472,6 +475,14 @@ export function useFindingInspectGovernanceStickinessDispositions({
   );
 
   function dispositionConfirmBlockedReason(kind: FindingDispositionKind): string | null {
+    const suppressionReason = conditionalSuppressionDispositionBlockedReason(
+      conditionalRiskAcceptanceFindingSuppressed,
+      kind,
+    );
+
+    if (suppressionReason !== null)
+      return suppressionReason;
+
     if (dispositionRequiresRationale(kind) && !isDispositionRationaleSatisfied(rationale)) {
       return DISPOSITION_RATIONALE_REQUIRED_MESSAGE;
     }

@@ -60,13 +60,13 @@ bash scripts/assurance/generate_fnd140_product_receipts.sh
 
 Incremental receipts route checkpoint deltas through **FND-137** `ConditionalRiskAcceptanceRevalidationSelector` (synthetic bindings derived from each world) before **FND-138/139** evaluation.
 
-Committed evidence (receipt digests + oracle `compare` report) lives under `docs/assurance/evidence/fnd140/<releaseSha>/`. Refresh with:
+Committed evidence (receipt digests + oracle `compare` report) lives under `docs/assurance/evidence/fnd140/<releaseSha>/`; authoritative folder name is in `LATEST`. Refresh with:
 
 ```sh
 python3 scripts/assurance/record_fnd140_evidence.py
 ```
 
-Owner promotion is **G-ASSURANCE-46** (`FND140_STAGING_RECEIPT_CHECKLIST.md`); engineering row **FND-140** is closed. **Honesty:** Product receipts still exercise offline FND-138/139 boundaries. Disposable SQL evidence for **FND-136 writer → FND-137 index** is documented in `docs/assurance/FND140_SQL_PIPELINE_SLICE.md` (`SqlFnd140WriterIndexHandoffTests`). Live disposition suppression/dispatcher wiring is not claimed. SecureNow receipts route through `SecureNowFnd140ReceiptBoundary` (shared evaluators; `test_fnd140_securenow_parity.py` pins byte parity with ArchLucid except the `product` label). Production coverage, migration and customer delivery remain unverified until owner-authorized staging receipts and FND-138/139 durable lifecycle wiring land.
+Owner staging promotion steps: `FND140_STAGING_RECEIPT_CHECKLIST.md`. **Honesty:** Product receipts still exercise offline FND-138/139 boundaries. Disposable SQL evidence for **FND-136 writer → FND-137 index** is documented in `docs/assurance/FND140_SQL_PIPELINE_SLICE.md` (`SqlFnd140WriterIndexHandoffTests`). Live **disposition suppression routing** (inspect enricher, disposition guard, pre-commit/pre-finalize counts) is engineering-delivered; authorized customer notice **delivery** is not claimed (**G-ASSURANCE-31**). SecureNow receipts route through `SecureNowFnd140ReceiptBoundary` (shared evaluators; `test_fnd140_securenow_parity.py` pins byte parity with ArchLucid except the `product` label). Production promotion and staging receipts remain unverified until owner-authorized execution per **G-ASSURANCE-46**.
 
 ## First product verification slice
 
