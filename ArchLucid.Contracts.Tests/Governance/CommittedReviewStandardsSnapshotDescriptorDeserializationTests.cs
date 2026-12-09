@@ -44,10 +44,11 @@ public sealed class CommittedReviewStandardsSnapshotDescriptorDeserializationTes
             JsonSerializer.Deserialize<CommittedReviewStandardsSnapshotDescriptor>(json, ContractJson.Default);
 
         result.Should().NotBeNull();
-        DateTime expectedGeneratedUtc = DateTime.Parse(
+        DateTime expectedGeneratedUtc = DateTime.ParseExact(
             "2026-05-01T09:00:00Z",
+            "yyyy-MM-dd'T'HH:mm:ss'Z'",
             CultureInfo.InvariantCulture,
-            DateTimeStyles.RoundtripKind);
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
         result!.GeneratedUtc.Should().Be(expectedGeneratedUtc);
         result.FocusedPilotModeEnabled.Should().BeTrue();
         result.CloudProvider.Should().Be("Azure");
