@@ -45,4 +45,11 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         get;
         set;
     }
+
+    /// <summary>True when material second-order shared-failure-domain gaps block recommending a ready option.</summary>
+    public bool SecondOrderBlocksRecommendation
+    {
+        get;
+        set;
+    }
 }

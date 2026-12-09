@@ -199,6 +199,7 @@
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 1 (2026-12-09):** Explicit-scenario **`operational-dependency-concentration/preview`**. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-149 portfolio safety slice 1 (2026-12-09):** Compare **`secondOrderBlocksRecommendation`** withholds best ready option on shared failure domains. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-145 product receipt slices 1–6 (2026-12-09):** Through harness shape validation; **harness-wire export** for offline compare tooling. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md). Product receipt producer + independent SecureNow remain open.
 - **FND-146 failure-domain slices 1–2 (2026-12-09):** Independence advisory + **`requiredClasses`**. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 
