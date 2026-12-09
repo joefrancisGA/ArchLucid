@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference engineering closeout for **FND-180** verification-provenance boundaries on `master`. Not buyer copy. Live human adjudication and any new independent-model producer stay on GTM.
+> **Scope:** Contributor-reference engineering closeout for **FND-180** verification-provenance boundaries on `main`. Not buyer copy. Live human adjudication and any new independent-model producer stay on GTM.
 
 # FND-180 — engineering closeout (2026-12-09)
 
