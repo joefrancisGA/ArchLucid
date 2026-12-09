@@ -169,7 +169,7 @@ class CsaAicmPackCrosswalkTests(unittest.TestCase):
         self.assertIsNone(FALSE_CLAIM_RE.search(rollup_text))
 
         pack = json.loads(AI_GOV_RULES.read_text(encoding="utf-8"))
-        pack_blob = json.dumps(pack)
+        pack_blob = json.dumps(pack, ensure_ascii=False)
         self.assertIsNone(FALSE_CLAIM_RE.search(pack_blob))
         self.assertNotIn("247 control", pack_blob.lower())
 
