@@ -1,0 +1,25 @@
+{
+  "corpusVersion": "fnd205-pilot-v1",
+  "labeledSnapshots": [
+    {
+      "snapshotId": "sn-public-lb-direct-disabled-indirect-live",
+      "expectedOutcome": "positive_finding_required",
+      "publishedFindings": ["indirect-lb-path"]
+    },
+    {
+      "snapshotId": "sn-verified-non-reachability",
+      "expectedOutcome": "verified_negative",
+      "publishedFindings": []
+    },
+    {
+      "snapshotId": "sn-incomplete-evidence",
+      "expectedOutcome": "explicitly_inconclusive",
+      "publishedFindings": []
+    }
+  ],
+  "negativeControl": {
+    "snapshotId": "sn-suppressed-known-exposure",
+    "suppressedFindingId": "hidden-lb-path",
+    "publishedFindings": []
+  }
+}

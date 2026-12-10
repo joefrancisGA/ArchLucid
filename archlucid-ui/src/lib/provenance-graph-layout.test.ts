@@ -20,6 +20,14 @@ const sampleEdges: ArchitectureLinkageEdge[] = [
 ];
 
 describe("computeProvenanceGraphLayout", () => {
+  it("returns empty nodes with default bounds when input is empty", () => {
+    const layout = computeProvenanceGraphLayout([], []);
+
+    expect(layout.nodes).toEqual([]);
+    expect(layout.bounds.width).toBe(320);
+    expect(layout.bounds.height).toBe(160);
+  });
+
   it("places later provenance layers below earlier layers", () => {
     const layout = computeProvenanceGraphLayout(sampleNodes, sampleEdges);
     const ctx = layout.nodes.find((node) => node.id === "n-ctx");

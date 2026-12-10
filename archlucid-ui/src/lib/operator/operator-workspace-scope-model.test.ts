@@ -32,6 +32,18 @@ describe("operator-workspace-scope-model", () => {
     ).toBe(true);
   });
 
+  it("isSampleWorkspaceScope_returns_false_for_dedicated_scope_ids", () => {
+    expect(
+      isSampleWorkspaceScope({
+        tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        workspaceId: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        projectId: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        workspaceLabel: "Acme",
+        projectLabel: "Primary",
+      }),
+    ).toBe(false);
+  });
+
   it("resolveDedicatedWorkspaceCandidate_reads_registration_session", () => {
     writeLastRegistrationPayloadForTests({
       tenantId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",

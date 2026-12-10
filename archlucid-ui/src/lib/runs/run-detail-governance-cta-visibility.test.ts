@@ -85,6 +85,8 @@ describe("shouldShowRunDetailGovernanceCta", () => {
 describe("runDetailGovernanceWorkflowHref", () => {
   it("links approval workflow with run id query param", () => {
     expect(runDetailGovernanceWorkflowHref("run-abc")).toBe("/governance/approval-queue?runId=run-abc");
+    expect(runDetailGovernanceWorkflowHref("run/with/slashes")).toContain("runId=");
+    expect(runDetailGovernanceWorkflowHref("run/with/slashes")).toContain(encodeURIComponent("run/with/slashes"));
   });
 });
 

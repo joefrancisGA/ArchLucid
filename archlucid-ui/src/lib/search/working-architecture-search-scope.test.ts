@@ -39,6 +39,13 @@ describe("working architecture search scope (AO-32)", () => {
       architectureId: null,
       explicit: true,
     });
+
+    expect(
+      resolveWorkingSearchArchitectureScopeFromUrl("  architecture-other  ", "architecture-identity-001"),
+    ).toEqual({
+      architectureId: "architecture-other",
+      explicit: true,
+    });
   });
 
   it("AO-32: builds a sibling run id set for scoped filtering", () => {

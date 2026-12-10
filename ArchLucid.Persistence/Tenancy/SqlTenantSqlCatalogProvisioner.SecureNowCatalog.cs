@@ -32,6 +32,9 @@ public sealed partial class SqlTenantSqlCatalogProvisioner
         string secureNowLogicalName = architectureLogicalDatabaseName.Trim() + suffix;
         string secureNowConnectionString = SqlTenantCatalogConnectionStringFactory.FromTemplate(template, secureNowLogicalName);
 
+        await SqlTenantCatalogAdminCommands.EnsureCatalogExistsAsync(secureNowConnectionString, cancellationToken)
+            .ConfigureAwait(false);
+
         string scriptPath = PersistenceScriptPaths.ResolveSecureNowProductLineScriptPath();
         SqlSchemaBootstrapper bootstrapper = new(
             new SqlConnectionFactory(secureNowConnectionString),

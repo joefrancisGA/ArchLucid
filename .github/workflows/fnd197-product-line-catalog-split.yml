@@ -3,13 +3,61 @@ name: FND-197 product-line catalog split
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: fnd197-product-line-catalog-split
+  cancel-in-progress: true
+
 jobs:
-  fnd197:
+  static-gates:
+    name: FND-197 static and unit gates
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
       - name: FND-197 checks
         run: bash scripts/ci/check_fnd197_product_line_catalog_split.sh
+
+  disposable-two-catalog-sql:
+    name: FND-197 disposable two-catalog SQL
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
+      - name: Generate ephemeral SQL password
+        run: |
+          password="Fnd197!$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "FND197_SQL_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Provision isolated SQL Server
+        run: |
+          docker run -d --name fnd197-sql -e ACCEPT_EULA=Y \
+            -e MSSQL_SA_PASSWORD="$FND197_SQL_PASSWORD" \
+            -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest
+      - name: Verify disposable two-catalog proof
+        env:
+          SA_PASSWORD: ${{ env.FND197_SQL_PASSWORD }}
+        run: bash scripts/ci/run_fnd197_disposable_two_catalog_verify.sh

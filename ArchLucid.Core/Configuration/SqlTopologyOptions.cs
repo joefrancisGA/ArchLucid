@@ -33,8 +33,28 @@ public sealed class SqlTopologyOptions
     public string? DevelopmentTenantBootstrapConnectionString { get; set; }
 
     /// <summary>
+    ///     Optional SecureNow product-line SQL catalog for dev/integration (TB-2401 phase 3). Unset means product
+    ///     tables remain on the unified tenant <c>ArchLucid.sql</c> catalog only.
+    /// </summary>
+    public string? DevelopmentSecureNowConnectionString { get; set; }
+
+    /// <summary>
+    ///     When true, SecureNow operator tables are expected on a second per-tenant catalog resolved from
+    ///     <see cref="SecureNowCatalogConnectionStringTemplate" />. Default false: unified <c>ArchLucid.sql</c> only.
+    /// </summary>
+    public bool SecureNowPerTenantCatalogCutoverEnabled { get; set; }
+
+    /// <summary>
+    ///     Connection string template for SecureNow product-line catalogs. Required when
+    ///     <see cref="SecureNowPerTenantCatalogCutoverEnabled" /> is true. Same auth surface as
+    ///     <see cref="TenantCatalogConnectionStringTemplate" />; initial catalog is switched per tenant via
+    ///     <see cref="TenantDatabaseNaming.SecureNowSqlLogicalNameForTenant" />.
+    /// </summary>
+    public string? SecureNowCatalogConnectionStringTemplate { get; set; }
+
+    /// <summary>
     ///     Connection string template for SecureNow product-line catalogs when
-    ///     <see cref="ProductLineCatalogSplitOptions.PhysicalProductLineCatalogSplitEnabled" /> is true.
+    ///     <see cref="PhysicalProductLineCatalogSplitEnabled" /> is true.
     /// </summary>
     public string SecureNowTenantCatalogConnectionStringTemplate { get; set; } = string.Empty;
 

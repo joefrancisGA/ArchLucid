@@ -12,7 +12,7 @@ dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj \
   -c Release --nologo --tl:off
 
 dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj \
-  --filter "FullyQualifiedName~SqlMigrationPlanesTests" \
+  --filter "FullyQualifiedName~SqlMigrationPlanesTests|FullyQualifiedName~Fnd197DisposableTwoCatalogSqlIntegrationTests" \
   -c Release --nologo --tl:off
 
 python3 scripts/tests/test_fnd197_engineering_closeout_smoke.py

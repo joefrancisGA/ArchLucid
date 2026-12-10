@@ -89,6 +89,7 @@ python3 scripts/tests/test_fnd185_fnd186_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd193_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd199_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd197_engineering_closeout_smoke.py
+python3 -m unittest scripts.tests.test_fnd197_disposable_catalog_contract -q
 python3 scripts/tests/test_fnd169_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd196_engineering_closeout_smoke.py
 python3 scripts/tests/test_fnd198_engineering_closeout_smoke.py

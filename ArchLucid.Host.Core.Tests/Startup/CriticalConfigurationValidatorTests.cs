@@ -1,5 +1,6 @@
 using ArchLucid.Host.Core.Hosted;
 using ArchLucid.Host.Core.Startup.Validation;
+using ArchLucid.Host.Core.Startup.Validation.Rules;
 
 using FluentAssertions;
 
@@ -42,6 +43,30 @@ public sealed class CriticalConfigurationValidatorTests
         IReadOnlyList<string> errors = CriticalConfigurationValidator.CollectErrors(configuration);
 
         errors.Should().ContainSingle(error => error.Contains("ConnectionStrings:ArchLucid", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void CollectErrors_requires_securenow_template_when_per_tenant_cutover_enabled()
+    {
+        IConfiguration configuration = BuildConfiguration(
+            new Dictionary<string, string?>
+            {
+                ["ConnectionStrings:ArchLucid"] =
+                    "Server=.;Database=CriticalConfigurationValidatorTests;Trusted_Connection=True;TrustServerCertificate=True",
+                ["ConnectionStrings:ArchLucidSystem"] =
+                    "Server=.;Database=CriticalConfigurationValidatorTests;Trusted_Connection=True;TrustServerCertificate=True",
+                ["ArchLucid:SqlTopology:Mode"] = "SystemWithPerTenantCatalogs",
+                ["ArchLucid:SqlTopology:TenantCatalogConnectionStringTemplate"] =
+                    "Server=.;Database=placeholder;Trusted_Connection=True;TrustServerCertificate=True",
+                ["ArchLucid:SqlTopology:SecureNowPerTenantCatalogCutoverEnabled"] = "true",
+                ["AgentExecution:Mode"] = "Simulator",
+            });
+
+        List<string> errors = [];
+        SqlTopologySecureNowCutoverRules.Collect(configuration, errors);
+
+        errors.Should().Contain(error =>
+            error.Contains("SecureNowCatalogConnectionStringTemplate", StringComparison.Ordinal));
     }
 
     [Fact]

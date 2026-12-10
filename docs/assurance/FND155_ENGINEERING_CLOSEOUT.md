@@ -1,8 +1,8 @@
-> **Scope:** Contributor — engineering closeout for FND-155 reporting authority slices 1–4 on branch `cursor/fnd155-rank-authority-gate-6436` ([PR #10546](https://github.com/joefrancisGA/ArchLucid/pull/10546)).
+> **Scope:** Contributor — engineering closeout for FND-155 reporting authority slices 1–5 on `master`.
 
 # FND-155 engineering closeout — path authority and materialization
 
-**Status:** Engineering **delivered** for slices 1–4 (API + operator UI + attack-path JSON export).
+**Status:** Engineering **delivered** for slices 1–5 (API + operator UI + attack-path JSON export + snapshot search-coverage on authority paths).
 
 ## Shipped
 
@@ -12,15 +12,20 @@
 | **2** | Rank list/detail; attack-path report vulnerable rows enriched post-assembly |
 | **3** | Finding detail; remediation prioritization ranked rows + score explanation |
 | **4** | UI withhold copy on path rank, inspect, remediation priority queue; path detail authority fallback |
+| **5** | Shared `AttackerSecurityStateTraceAssembly` + `AttackerSecurityStateTraceCoverageGapEnricher`; resolver, rank/report/inspector/remediation paths load snapshot search-coverage before authority mapping |
 
-Shared resolver: `AttackerSecurityStatePathAuthorityResolver`. All surfaces pin **`AuthorizesExecution: false`**.
+Shared resolver: `AttackerSecurityStatePathAuthorityResolver`. Trace assembly and coverage enricher from FND-153 slice 5 are shared by the trace query service, gate evaluator, and resolver entry points. All surfaces pin **`AuthorizesExecution: false`**.
 
-Slice docs: `FND155_SLICE1_PATH_AUTHORITY_GATE.md` through `FND155_SLICE4_UI_AUTHORITY_HONESTY.md`.
+Slice docs: `FND155_SLICE1_PATH_AUTHORITY_GATE.md` through `FND155_SLICE5_SEARCH_COVERAGE_AUTHORITY.md`.
+
+Upstream trace gap (FND-153): [`FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md`](FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
 
 ## Verification (representative)
 
 - `AttackerSecurityStatePathAuthorityGateEvaluatorTests`
-- `SecurityEvidencePathRankQueryServiceTests`
+- `AttackerSecurityStateTraceQueryServiceTests` (search-coverage → `incomplete_local_view` on authority assembly)
+- `SecurityEvidencePathRankQueryServiceTests` (list + detail authority; search-coverage withholding)
+- `SecurityEvidencePathInspectorQueryServiceTests` (detail authority; compile + existing authority expectations)
 - `OperationalSecurityFindingDetailAuthorityTests`
 - `RemediationPrioritizationRankBatchTests`
 - `SecurityEvidencePathRankSummaryAuthorityEnricherTests`
