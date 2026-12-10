@@ -30,4 +30,4 @@ CI: `.github/workflows/fnd008-015-schema-closeout.yml` (`workflow_dispatch` only
 
 ## Left open on purpose
 
-**FND-016** through **FND-060** and **FND-200** through **FND-204** are still active proposals. They do not have this schema-only closeout shape.
+**FND-016** closed separately at ontology schema scope ([FND016 topology ontology closeout](FND016_TOPOLOGY_ONTOLOGY_ENGINEERING_CLOSEOUT.md)). **FND-017** through **FND-060** and **FND-200** through **FND-204** remain active proposals without this schema-only closeout shape.
