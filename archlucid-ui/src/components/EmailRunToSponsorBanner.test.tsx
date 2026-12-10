@@ -27,6 +27,7 @@ vi.mock("@/hooks/use-effective-working-career-rehearsal-door", () => ({
 
 import { downloadFirstValueReportPdf, markSponsorPackSent } from "@/lib/api";
 import { recordSponsorBannerFirstCommitBadge } from "@/lib/sponsor-banner-telemetry";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 import { EmailRunToSponsorBanner } from "./EmailRunToSponsorBanner";
 
@@ -700,10 +701,7 @@ describe("EmailRunToSponsorBanner", () => {
     });
 
     const locationAssign = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, href: "", assign: locationAssign },
-    });
+    stubWindowLocation({ ...window.location, href: "", assign: locationAssign });
 
     render(
       <EmailRunToSponsorBanner

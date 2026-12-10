@@ -43,12 +43,11 @@ public sealed class SystemicRootCauseRemediationPortfolioBinderTests
             AffectedFindingIds = [finding.ToString("D")],
         };
 
-        SystemicRootCauseRemediationPortfolioBinder.AttachPortfolioBindings(
-            [option],
-            proposal,
-            new string('c', 64));
+        var response = new SystemicRootCauseRemediationAdvisoryResponse { LayerOptions = [option] };
 
-        option.PortfolioLinkedCauseKeys.Should().ContainSingle().Which.Should().Be("11111111-1111-1111-1111-111111111111");
-        option.PortfolioEvidenceSha256Pins.Should().ContainSingle();
+        SystemicRootCauseRemediationPortfolioBinder.Apply(response, proposal, new string('c', 64));
+
+        option.LinkedPortfolioCauseKeys.Should().ContainSingle().Which.Should().Be("11111111-1111-1111-1111-111111111111");
+        option.PortfolioEvidenceSha256.Should().ContainSingle();
     }
 }

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.mandiantAiRiskResilience.themePin.v1",
+  "reportTitle": "AI risk and resilience in 2026",
+  "publisher": "Mandiant / Google Cloud",
+  "publishedDate": "2026-09-01",
+  "sourceLandingPage": "https://cloud.google.com/security/resources/ai-risk-and-resilience-2026",
+  "h2Rank": 14,
+  "scope": "Five interpretative themes from Mandiant / Google Cloud AI risk and resilience 2026 (rank #14, SECURITY_AI_PUBLICATIONS_2026_H2.md). Mapping to ArchLucid intake and SecureNow evidence only — not Mandiant endorsement and not a Mandiant or Google Cloud conformity assessment.",
+  "themes": [
+    {
+      "id": "indirect-prompt-injection",
+      "mandiantTheme": "Indirect prompt injection via web, email, and documents in retrieval pipelines",
+      "archlucidPosture": "Architecture and policy-pack review treats customer-submitted text, uploads, and connector payloads as untrusted data that can steer models — not as passive configuration.",
+      "secureNowPosture": "Path and exposure evidence stays on cited Azure inventory; Mandiant narratives do not become findings without cited paths."
+    },
+    {
+      "id": "architecture-intake-attack-surface",
+      "mandiantTheme": "RAG and enterprise intake expand the attack surface beyond the chat box",
+      "archlucidPosture": "Wizard and sealed review packages document intake sources, data flows, and model touchpoints on the committed manifest.",
+      "secureNowPosture": "Architect plane explains reach to model endpoints and supporting storage — not runtime content sanitization proof."
+    },
+    {
+      "id": "resilience-through-evidence",
+      "mandiantTheme": "Resilience requires design-time visibility and response discipline, not model optimism alone",
+      "archlucidPosture": "Repeat-review compare and policy-pack gates give buyers a durable record of architecture decisions across snapshots.",
+      "secureNowPosture": "Deterministic ranking and verify-on-later-snapshot language align with resilience storytelling without claiming Mandiant detection services."
+    },
+    {
+      "id": "separate-from-owasp-llm-rank-3",
+      "mandiantTheme": "Application-layer LLM risks overlap OWASP but Mandiant report is threat-intel framing",
+      "archlucidPosture": "Rank #3 OWASP LLM 2026 response plan owns pack and platform gate alignment — rank #14 does not duplicate OWASP IDs.",
+      "secureNowPosture": "Prompt-injection families on ingress are platform scope per OWASP plan; indirect injection in customer RAG remains customer-app boundary."
+    },
+    {
+      "id": "no-mandiant-feed-ingest",
+      "mandiantTheme": "Industry report — not a live Mandiant product integration contract",
+      "archlucidPosture": "No Mandiant threat feed, no Google Cloud Security AI SKU claims, no implied incident-response retainer.",
+      "secureNowPosture": "Buyer copy cites captured inventory only; hours-to-compromise stories from the report are not product SLAs."
+    }
+  ]
+}
