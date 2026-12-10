@@ -4,8 +4,9 @@ import { useState } from "react";
 
 import { EnterpriseTableCell } from "@/components/ui/enterprise-table";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
+import { SecurityEvidencePathAuthorityNotice } from "@/components/security/SecurityEvidencePathAuthorityNotice";
 import { formatSecurityEvidencePathRankRuleLine } from "@/lib/security-evidence-path-rank-display";
-import { formatSecurityEvidencePathRankReaderSentence } from "@/lib/security-evidence-path-rank-reader-sentence";
+import { formatSecurityEvidencePathRankReaderSurfaceSentence } from "@/lib/security-evidence-path-rank-reader-surface";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 
@@ -18,14 +19,19 @@ export function SecurityEvidencePathRankReasonCell(props: {
     | "privilegeDepthScore"
     | "blastRadiusScore"
     | "businessConsequenceScore"
+    | "stateAwarePathAuthority"
   >;
 }) {
   const ruleLine = formatSecurityEvidencePathRankRuleLine(props.rank.explanationSummary);
   const [open, setOpen] = useState(false);
-  const sentence = formatSecurityEvidencePathRankReaderSentence(props.rank);
+  const sentence = formatSecurityEvidencePathRankReaderSurfaceSentence(
+    props.rank,
+    props.rank.stateAwarePathAuthority,
+  );
 
   return (
     <EnterpriseTableCell>
+      <SecurityEvidencePathAuthorityNotice authority={props.rank.stateAwarePathAuthority} />
       <p
         className={cn("m-0", OPERATOR_TYPOGRAPHY.body)}
         data-testid={`security-evidence-path-rank-reader-${props.rank.pathId}`}
