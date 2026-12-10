@@ -53,6 +53,11 @@
 - Full **`EvaluateConcentrationGaps`** FND-148 preview on each scoped subgraph when bindings diverge; compare exposes **`perOptionConcentrationGraphPreviews`** with per-option `concentrationAdvisoryGaps`.
 - Advisory gap **`second_order_per_option_concentration_preview_rerun`** when distinct scoped previews attach.
 
+## Delivered in slice 10
+
+- `POST …/portfolio-compare/offline-export?releaseSha=` returns canonical **`fnd149-portfolio-compare-per-option-export`** JSON (per-option contingency simulations and graph previews, advisory gaps).
+- `scripts/assurance/fnd149-portfolio-compare-offline-export/` stdin CLI maps saved compare responses to the same envelope (`test_fnd149_portfolio_compare_offline_export.py`).
+
 ## Next slices (ordered)
 
-1. (none listed — continue parent backlog / FND-143 spool envelope automation).
+1. (none listed — run ZIP annex / harness validate-export optional follow-ups).
