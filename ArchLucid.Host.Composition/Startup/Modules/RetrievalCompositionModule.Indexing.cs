@@ -30,6 +30,7 @@ using ArchLucid.AgentRuntime.FineTuning;
 
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -155,6 +156,9 @@ partial class RetrievalCompositionModule
             services.AddSingleton<IFineTuningJobOrchestrator, DisabledFineTuningJobOrchestrator>();
         }
 
+        services.AddSingleton<IFineTuningJobSubmissionClient>(static sp =>
+            sp.GetRequiredService<IFineTuningJobOrchestrator>());
+
         services.AddSingleton<InMemoryFineTunedModelRegistry>();
         services.AddSingleton<IFineTunedModelRegistry>(static sp =>
         {
@@ -165,5 +169,11 @@ partial class RetrievalCompositionModule
             return new CacheInvalidatingFineTunedModelRegistry(inner, completionClientCache);
         });
         services.AddScoped<IAgentCompletionDeploymentResolver, FineTunedAgentCompletionDeploymentResolver>();
+    }
+
+    internal static void RegisterAuthorityOmissionBootProofChunking(IServiceCollection services)
+    {
+        services.TryAddSingleton<SimpleTextChunker>();
+        services.TryAddSingleton<ITextChunker>(static sp => sp.GetRequiredService<SimpleTextChunker>());
     }
 }

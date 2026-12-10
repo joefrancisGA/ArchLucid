@@ -41,9 +41,26 @@ public sealed class AuthorityPipelineContextIngestionStage(
         context.PriorCommittedContext ??= await _contextSnapshotRepository.GetLatestAsync(context.Request.ProjectId, cancellationToken);
 
         ContextSnapshot contextSnapshot = await _contextIngestionService.IngestAsync(context.Request, cancellationToken);
-        await _deploymentProvenanceAdvisoryEnricher
-            .EnrichAsync(contextSnapshot, context.Request, run, context.Scope, cancellationToken)
-            .ConfigureAwait(false);
+
+        try
+        {
+            await _deploymentProvenanceAdvisoryEnricher
+                .EnrichAsync(contextSnapshot, context.Request, run, context.Scope, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(
+                ex,
+                "Optional context enrichment failed; proceeding without enrichment. RunId={RunId}, ProjectId={ProjectId}",
+                run.RunId,
+                context.Request.ProjectId);
+        }
+
         await _stagePersistence.SaveContextAsync(contextSnapshot, context.UnitOfWork, cancellationToken);
         context.ContextSnapshot = contextSnapshot;
 

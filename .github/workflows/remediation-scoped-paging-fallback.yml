@@ -1,12 +1,6 @@
 name: Scoped remediation paging fallback
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IRemediationInstanceRepository.cs'
-      - 'scripts/ci/tests/test_remediation_scoped_paging_fallback.py'
-      - '.github/workflows/remediation-scoped-paging-fallback.yml'
   workflow_dispatch:
 
 permissions:

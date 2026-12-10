@@ -49,5 +49,6 @@ describe("InfrastructureOverviewClient working mode", () => {
     expect(screen.getByRole("heading", { name: GOVERNANCE_INFRASTRUCTURE_OVERVIEW_WORKBENCHES_HEADING })).toBeVisible();
     expect(screen.queryByTestId("governance-infrastructure-start-here-panel")).not.toBeInTheDocument();
     expect(screen.queryByTestId("governance-infrastructure-overview-sources")).not.toBeInTheDocument();
+    expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
   });
 });

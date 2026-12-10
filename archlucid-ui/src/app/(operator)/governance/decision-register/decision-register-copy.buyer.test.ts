@@ -11,6 +11,7 @@ describe("decision-register-copy buyer page chrome", () => {
   it("uses buyer subtitle only in polished shell", () => {
     expect(decisionRegisterPageSubtitle(true)).toBe(DECISION_REGISTER_PAGE_SUBTITLE_BUYER);
     expect(decisionRegisterPageSubtitle(false)).toBe(DECISION_REGISTER_PAGE_SUBTITLE);
+    expect(DECISION_REGISTER_PAGE_SUBTITLE_BUYER).not.toBe(DECISION_REGISTER_PAGE_SUBTITLE);
   });
 
   it("keeps claim heading register-first", () => {

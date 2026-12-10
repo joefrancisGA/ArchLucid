@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "caseId": "fnd194-golden-forensic-zip-roundtrip",
+  "description": "Minimal hosted extractor ZIP with one forensic ARM document row must round-trip through AzureExtractorPackageInventoryReader with companion file present.",
+  "zipBuilder": "HostedAzureExtractorZipBuilder",
+  "expectZipEntries": [
+    "resources.json",
+    "manifest.json",
+    "arm-resource-documents.json"
+  ],
+  "expectForensicDocumentsFilePresent": true
+}

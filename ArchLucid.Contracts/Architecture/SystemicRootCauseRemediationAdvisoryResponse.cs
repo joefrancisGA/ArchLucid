@@ -39,6 +39,13 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         set;
     }
 
+    /// <summary>Present when a reviewed portfolio proposal was bound to layer options (FND-143 slice 2).</summary>
+    public string? ReviewedPortfolioProposalSha256
+    {
+        get;
+        set;
+    }
+
     public SystemicRootCausePortfolioProposalBinding? PortfolioProposalBinding
     {
         get;
@@ -59,7 +66,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         set;
     }
 
-  /// <summary>True when <see cref="ReviewedCaptureAttachment" /> came from a validated administrator spool sidecar.</summary>
+    /// <summary>True when <see cref="ReviewedCaptureAttachment" /> came from a validated administrator spool sidecar.</summary>
     public bool ReviewedCaptureAttachmentFromSpool
     {
         get;

@@ -2,12 +2,12 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence.OperationalImpact;
 
-/// <summary>Availability-only comparison of two equal-benefit advisory plans, not a safety approval.</summary>
-internal static class EqualBenefitRolloutComparison
+/// <summary>FND-149 availability-only comparison of equal-benefit rollout alternatives; not a safety approval.</summary>
+public static class EqualBenefitRolloutComparison
 {
-    internal enum Comparison { Inconclusive, Equivalent, PreferLeft, PreferRight }
+    public enum Comparison { Inconclusive, Equivalent, PreferLeft, PreferRight }
 
-    internal static Comparison Compare(ProjectSnapshotScopeKey scope,
+    public static Comparison Compare(ProjectSnapshotScopeKey scope,
         OperationalConcentrationReview left, int leftBenefit,
         OperationalConcentrationReview right, int rightBenefit)
     {

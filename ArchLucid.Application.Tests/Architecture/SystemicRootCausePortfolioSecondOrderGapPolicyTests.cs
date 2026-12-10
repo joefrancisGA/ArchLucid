@@ -77,4 +77,20 @@ public sealed class SystemicRootCausePortfolioSecondOrderGapPolicyTests
 
         advisoryGaps.Should().Contain("second_order_fnd148_contingency_delta_bound");
     }
+
+    [Fact]
+    public void AppendAdvisoryGapCodes_maps_privilege_concentration_tokens()
+    {
+        List<string> advisoryGaps = [];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(
+            [
+                "privilege_concentration_hypothesis:path:aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "privilege_concentration:resource:cccccccc-cccc-cccc-cccc-cccccccccccc",
+            ],
+            advisoryGaps);
+
+        advisoryGaps.Should().Contain("second_order_privilege_concentration_hypothesis");
+        advisoryGaps.Should().Contain("second_order_privilege_concentration");
+    }
 }

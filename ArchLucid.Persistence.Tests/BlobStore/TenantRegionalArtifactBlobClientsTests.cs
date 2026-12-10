@@ -45,11 +45,12 @@ public sealed class TenantRegionalArtifactBlobClientsTests
 
         RegionalArtifactBlobClientFactory factory =
             new(new StubArtifactLargePayloadOptionsMonitor(options), new StaticBearerTokenCredential());
-        TenantRegionalArtifactBlobClients sut = new(factory, repo.Object);
+        TenantRegionalArtifactBlobClients sut = new(factory, repo.Object, new StaticBearerTokenCredential());
 
-        BlobServiceClient client = await sut.GetArtifactsBlobServiceClientAsync(tenantId, CancellationToken.None);
+        AzureTenantRegionalArtifactBlobClient client =
+            (AzureTenantRegionalArtifactBlobClient)await sut.GetArtifactsBlobClientAsync(tenantId, CancellationToken.None);
 
-        client.Uri.Host.Should().Be(eastStore.Host);
+        client.ServiceClient.Uri.Host.Should().Be(eastStore.Host);
 
         repo.Verify(r => r.GetByIdAsync(tenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -70,11 +71,14 @@ public sealed class TenantRegionalArtifactBlobClientsTests
 
         RegionalArtifactBlobClientFactory factory =
             new(new StubArtifactLargePayloadOptionsMonitor(snapshot), new StaticBearerTokenCredential());
-        TenantRegionalArtifactBlobClients sut = new(factory, repo.Object);
+        TenantRegionalArtifactBlobClients sut = new(factory, repo.Object, new StaticBearerTokenCredential());
 
-        BlobServiceClient client = await sut.GetArtifactsBlobServiceClientAsync(tenantId, CancellationToken.None);
+        AzureTenantRegionalArtifactBlobClient client =
+            (AzureTenantRegionalArtifactBlobClient)await sut.GetArtifactsBlobClientAsync(tenantId, CancellationToken.None);
 
         Uri expected = new Uri(primary.Trim());
-        client.Uri.GetLeftPart(UriPartial.Authority).Should().Be(expected.GetLeftPart(UriPartial.Authority));
+        client.ServiceClient.Uri.GetLeftPart(UriPartial.Authority).Should().Be(expected.GetLeftPart(UriPartial.Authority));
+
+        repo.Verify(r => r.GetByIdAsync(tenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

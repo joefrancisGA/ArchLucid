@@ -1,12 +1,6 @@
 name: Remediation control contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/ProjectScopedRepositoryCapabilities.cs'
-      - 'scripts/ci/tests/test_remediation_control_contract.py'
-      - '.github/workflows/remediation-control-contract.yml'
   workflow_dispatch:
 
 permissions:

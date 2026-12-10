@@ -7,6 +7,7 @@ using ArchLucid.Core.Audit;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
+using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.InfraEvidence;
@@ -27,6 +28,7 @@ namespace ArchLucid.Api.Controllers.OperationalSecurity;
 [RequiresCommercialTenantTier(TenantTier.Standard)]
 public sealed class OperationalSecurityPathsController(
     ISecurityEvidencePathInspectorQueryService pathInspectorQueryService,
+    IAttackerSecurityStateTraceQueryService attackerSecurityStateTraceQueryService,
     ISecurityEvidencePathRankQueryService pathRankQueryService,
     ISecurityEvidencePathReportQueryService pathReportQueryService,
     ISecurityEvidencePathExplanationService pathExplanationService,
@@ -190,6 +192,163 @@ public sealed class OperationalSecurityPathsController(
         }
 
         return Ok(detail);
+    }
+
+    [HttpGet("{pathId:guid}/attacker-state-trace")]
+    [ProducesResponseType(typeof(AttackerSecurityStateTraceResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStateTrace(
+        Guid pathId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStateTraceResponse? trace = await attackerSecurityStateTraceQueryService.TryGetTraceAsync(
+            scope,
+            pathId,
+            cancellationToken);
+
+        if (trace is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(trace);
+    }
+
+    [HttpGet("{pathId:guid}/attacker-state-transition-evaluation")]
+    [ProducesResponseType(typeof(AttackerSecurityStateTraceEvaluationResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStateTransitionEvaluation(
+        Guid pathId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStateTraceEvaluationResponse? evaluation =
+            await attackerSecurityStateTraceQueryService.TryGetTraceEvaluationAsync(
+                scope,
+                pathId,
+                cancellationToken);
+
+        if (evaluation is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(evaluation);
+    }
+
+    [HttpGet("{pathId:guid}/attacker-state-path-feasibility")]
+    [ProducesResponseType(typeof(AttackerSecurityStatePathFeasibilityResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStatePathFeasibility(
+        Guid pathId,
+        [FromQuery] string? goalNodeId,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStatePathFeasibilityResponse? feasibility =
+            await attackerSecurityStateTraceQueryService.TryGetPathFeasibilityAsync(
+                scope,
+                pathId,
+                goalNodeId,
+                cancellationToken);
+
+        if (feasibility is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(feasibility);
+    }
+
+    [HttpGet("{pathId:guid}/attacker-state-bounded-reachability")]
+    [ProducesResponseType(typeof(AttackerSecurityStateBoundedReachabilityResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStateBoundedReachability(
+        Guid pathId,
+        [FromQuery] string? goalNodeId,
+        [FromQuery] int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStateBoundedReachabilityResponse? reachability =
+            await attackerSecurityStateTraceQueryService.TryGetBoundedReachabilityAsync(
+                scope,
+                pathId,
+                goalNodeId,
+                maxExpansions,
+                cancellationToken);
+
+        if (reachability is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(reachability);
+    }
+
+    [HttpGet("{pathId:guid}/attacker-state-path-authority")]
+    [ProducesResponseType(typeof(AttackerSecurityStatePathAuthorityResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetAttackerStatePathAuthority(
+        Guid pathId,
+        [FromQuery] int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        if (pathId == Guid.Empty)
+        {
+            return this.BadRequestProblem("PathId is required.", ProblemTypes.ValidationFailed);
+        }
+
+        ScopeContext scope = scopeProvider.GetCurrentScope();
+
+        AttackerSecurityStatePathAuthorityResponse? authority =
+            await attackerSecurityStateTraceQueryService.TryGetPathAuthorityGateAsync(
+                scope,
+                pathId,
+                maxExpansions,
+                cancellationToken);
+
+        if (authority is null)
+        {
+            return this.NotFoundProblem(
+                "Security evidence path was not found.",
+                ProblemTypes.ResourceNotFound);
+        }
+
+        return Ok(authority);
     }
 
     // idempotency-posture: operator-documented-safe-retry

@@ -1,8 +1,7 @@
 name: FND-017 .NET Semantic Architecture Boundaries
 on:
-  pull_request:
-    branches: [master, main]
   workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

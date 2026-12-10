@@ -13,8 +13,12 @@ using Microsoft.Extensions.Options;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class GoldenTargetTopologyDraftStageTests
 {
     [Theory]
@@ -75,6 +79,64 @@ public sealed class GoldenTargetTopologyDraftStageTests
         });
     }
 
+    [Fact]
+    public async Task Declared_golden_capabilities_project_without_calling_the_model()
+    {
+        var (stage, context, client) = Arrange(enabled: false, framed: false);
+        context.Model.Elements.Clear();
+        context.Model.Elements.Add(Requirement("App Service or Container Apps"));
+        context.Model.Elements.Add(Requirement("Azure SQL"));
+
+        await stage.ExecuteAsync(context, CancellationToken.None);
+
+        client.VerifyNoOtherCalls();
+        Assert.Equal(
+            ["App Service or Container Apps", "Azure SQL", "Azure App Service", "Azure SQL"],
+            context.Model.Elements.Select(element => element.Name).ToArray());
+        Assert.All(context.Model.Elements.Skip(2), element =>
+        {
+            Assert.Equal(ArchitectureLifecycleScope.TargetState, element.LifecycleScope);
+            Assert.Equal(SupportStatus.NotYetEvaluated, element.Provenance.SupportStatus);
+            Assert.Contains("Not observed inventory", element.Provenance.Notes, StringComparison.Ordinal);
+        });
+    }
+
+    [Theory]
+    [InlineData("OrdinaryReview", CloudProvider.Azure)]
+    [InlineData("GoldenCohort_gc-001", CloudProvider.Aws)]
+    public async Task Declared_capabilities_do_not_project_outside_an_azure_golden_review(
+        string project, CloudProvider cloud)
+    {
+        var (stage, context, client) = Arrange(enabled: false, framed: false, project: project, cloud: cloud);
+        context.Model.Elements.Clear();
+        context.Model.Elements.Add(Requirement("App Service or Container Apps"));
+        context.Model.Elements.Add(Requirement("Azure SQL"));
+
+        await stage.ExecuteAsync(context, CancellationToken.None);
+
+        client.VerifyNoOtherCalls();
+        Assert.Equal(2, context.Model.Elements.Count);
+    }
+
+    [Fact]
+    public async Task Existing_target_topology_blocks_the_declared_capability_projection()
+    {
+        var (stage, context, client) = Arrange(enabled: false, framed: false, authored: true);
+        context.Model.Elements.Insert(0, Requirement("App Service or Container Apps"));
+        context.Model.Elements.Insert(1, Requirement("Azure SQL"));
+
+        await stage.ExecuteAsync(context, CancellationToken.None);
+
+        client.VerifyNoOtherCalls();
+        Assert.DoesNotContain(context.Model.Elements, element => element.Name == "Azure App Service");
+    }
+
+    private static ArchitectureModelElement Requirement(string name) => new()
+    {
+        Kind = ArchitectureElementKind.FunctionalRequirement,
+        Name = name,
+    };
+
     private static void StubResponse(Mock<IAgentCompletionClient> client, string response) =>
         client.Setup(item => item.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), 180, null,
                 It.IsAny<CancellationToken>()))
@@ -112,6 +174,7 @@ public sealed class GoldenTargetTopologyDraftStageTests
                 }],
             },
         };
+
         if (authored)
             context.Model.Elements.Add(new ArchitectureModelElement
             {

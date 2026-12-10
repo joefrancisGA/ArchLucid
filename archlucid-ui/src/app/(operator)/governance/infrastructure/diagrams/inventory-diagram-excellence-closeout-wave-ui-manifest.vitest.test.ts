@@ -20,10 +20,13 @@ describe("InventoryDiagramExcellence closeout wave UI manifest", () => {
   it("InventoryDiagramExcellence_closeout_wave_ui_manifest_lists_closeout_vitest_files", () => {
     const directory = dirname(fileURLToPath(import.meta.url));
 
+    expect(requiredCloseoutVitestFileNames.length).toBeGreaterThanOrEqual(9);
+
     for (const fileName of requiredCloseoutVitestFileNames) {
       const filePath = join(directory, fileName);
 
       expect(existsSync(filePath)).toBe(true);
+      expect(fileName).toMatch(/closeout\.vitest\.test\.ts$/);
     }
   });
 });

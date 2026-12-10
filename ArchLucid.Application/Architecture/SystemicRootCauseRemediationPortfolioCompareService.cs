@@ -120,6 +120,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 runGuid,
                 graphSnapshotId,
                 request,
+                preference,
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -135,11 +136,14 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         Guid runId,
         Guid graphSnapshotId,
         SystemicRootCausePortfolioCompareRequest request,
+        VerifiedSharedModulePreference? sharedModulePreference,
         CancellationToken cancellationToken)
     {
         if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
-            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
+            return new PortfolioSecondOrderEvaluation(
+                CollectGraphUnavailableGaps(request, sharedModulePreference),
+                null);
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -148,11 +152,15 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         if (graph is null)
         {
-            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
+            return new PortfolioSecondOrderEvaluation(
+                CollectGraphUnavailableGaps(request, sharedModulePreference),
+                null);
         }
 
         ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
-            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+            sharedModulePreference is not null
+                ? ConcentrationGraphPreviewBindingResolver.ResolveSharedModuleRollout(request)
+                : ConcentrationGraphPreviewBindingResolver.Resolve(request);
 
         ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation = ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
             graph,
@@ -171,7 +179,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             evaluation.ConcentrationGraphPreview);
     }
 
-    private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
+    private static List<string> CollectGraphUnavailableGaps(
+        SystemicRootCausePortfolioCompareRequest request,
+        VerifiedSharedModulePreference? sharedModulePreference)
     {
         List<string> gaps = [];
 
@@ -181,7 +191,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         }
 
         ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
-            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+            sharedModulePreference is not null
+                ? ConcentrationGraphPreviewBindingResolver.ResolveSharedModuleRollout(request)
+                : ConcentrationGraphPreviewBindingResolver.Resolve(request);
 
         if (concentrationBinding.WantsConcentration)
         {
@@ -316,6 +328,10 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 secondOrderAdvisoryGaps);
 
         SystemicRootCausePortfolioSecondOrderGapPolicy.AppendConcentrationDeltaAdvisoryGap(concentrationDeltas, advisoryGaps);
+        SystemicRootCausePortfolioSharedModuleRolloutPolicy.AppendRolloutAdvisoryGaps(
+            preference is not null,
+            secondOrderAdvisoryGaps,
+            advisoryGaps);
         List<string> lowerConcentrationReadyOptionIds =
             SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(
                 comparison.Options,

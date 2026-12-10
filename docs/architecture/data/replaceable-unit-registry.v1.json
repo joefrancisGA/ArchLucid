@@ -1,0 +1,83 @@
+{
+  "schemaVersion": 1,
+  "modularDeploymentReview": "docs/architecture/MODULAR_DEPLOYMENT_REVIEW.md",
+  "productCapabilityMap": "docs/architecture/data/product-capability-map.json",
+  "compositionCapabilityRegistrars": "docs/architecture/data/composition-capability-registrars.md",
+  "registrationDoor": {
+    "invariantId": "INV-006",
+    "entryType": "ArchLucid.Host.Composition.Startup.ServiceCollectionExtensions",
+    "orchestratorMethod": "AddArchLucidApplicationServices"
+  },
+  "units": [
+    {
+      "id": "chat-completion-provider",
+      "displayName": "Chat completion provider",
+      "portTypes": [
+        "ArchLucid.AgentRuntime.ILlmProvider",
+        "ArchLucid.Core.Llm.ILlmProviderFactory"
+      ],
+      "compositionNotes": "New chat vendors register implementations from ArchLucid.Host.Composition only.",
+      "azureCouplingNote": "Embeddings and fine-tuning remain Azure OpenAI–typed adapters (FND-198)."
+    },
+    {
+      "id": "secret-provider",
+      "displayName": "Secret provider",
+      "configurationKeys": [
+        "ArchLucid:Secrets:Provider"
+      ],
+      "portTypes": [
+        "ArchLucid.Core.Secrets.ISecretProvider"
+      ],
+      "enumType": "ArchLucid.Core.Secrets.SecretProviderKind",
+      "allowedValues": [
+        "EnvironmentVariable",
+        "KeyVault"
+      ],
+      "optionsType": "ArchLucid.Core.Secrets.ArchLucidSecretOptions",
+      "startupValidation": "INV-005 fail-closes invalid production secret provider choices."
+    },
+    {
+      "id": "object-store",
+      "displayName": "Object store (artifact blobs)",
+      "portTypes": [
+        "ArchLucid.Persistence.BlobStore.IArtifactBlobStore"
+      ],
+      "azureClientLeakType": "Azure.Storage.Blobs.BlobServiceClient",
+      "azureClientResolverType": "ArchLucid.Persistence.BlobStore.ITenantRegionalArtifactBlobClients",
+      "compositionRegistrarNotes": "ArchLucid.Host.Composition/Configuration/ArchLucidArtifactBlobStoreRegistrar.cs"
+    },
+    {
+      "id": "catalog-engine",
+      "displayName": "Catalog engine (persistence registrar pair)",
+      "configurationKeys": [
+        "ArchLucid:StorageProvider"
+      ],
+      "allowedValues": [
+        "Sql",
+        "InMemory"
+      ],
+      "sqlRegistrarType": "ArchLucid.Host.Composition.Configuration.SqlStorageProviderRegistrar",
+      "inMemoryRegistrarType": "ArchLucid.Host.Composition.Configuration.InMemoryStorageProviderRegistrar",
+      "ddlContract": "ArchLucid.sql (+ ArchLucid.SecureNow.sql when PhysicalProductLineCatalogSplitEnabled; FND-197 delivered)"
+    },
+    {
+      "id": "product-line-host",
+      "displayName": "Product-line host (OP-05 capability facades)",
+      "compositionFacadeMethods": [
+        "AddPlatformCapability",
+        "AddAuthorityCapability",
+        "AddInfraEvidenceCapability",
+        "AddGovernanceCapability"
+      ],
+      "productionBehavior": "AddArchLucidApplicationServices invokes all four facades; route gate uses product-capability-map.json.",
+      "tb2400Note": "TB-2400 compile-check host omits authority at compile time only; boot omission proof is FND-196."
+    }
+  ],
+  "explicitlyOutOfScope": [
+    "Plugin loader or dynamic capability discovery (FND-003)",
+    "Second production Container App or product-line API host",
+    "Second DDL runtime use without PhysicalProductLineCatalogSplitEnabled (FND-197 configuration gate)",
+    "Terraform leaf changes (FND-199)",
+    "New vendor adapters without an owner-directed implementation session"
+  ]
+}

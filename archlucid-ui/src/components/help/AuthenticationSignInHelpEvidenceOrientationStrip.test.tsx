@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   expectWhereToGoNextFollowUpLinks,
   followUpLinkAccessibleName,
+  whereToGoNextFollowUpLinksForTests,
 } from "@/lib/claim-discipline-test-helpers";
 
 import { AuthenticationSignInHelpEvidenceOrientationStrip } from "@/components/help/AuthenticationSignInHelpEvidenceOrientationStrip";
@@ -23,6 +24,15 @@ describe("AuthenticationSignInHelpEvidenceOrientationStrip", () => {
     expectWhereToGoNextFollowUpLinks(screen, AUTHENTICATION_SIGN_IN_HELP_SOURCES);
 
     expect(AUTHENTICATION_SIGN_IN_HELP_SOURCES).toHaveLength(2);
+    const renderedFollowUps = whereToGoNextFollowUpLinksForTests(AUTHENTICATION_SIGN_IN_HELP_SOURCES);
+    const usersAndRoles = renderedFollowUps.find((link) => link.label === "Users and roles");
+
+    expect(usersAndRoles).toBeDefined();
+    expect(
+      screen.getByRole("link", {
+        name: followUpLinkAccessibleName(usersAndRoles!.href, usersAndRoles!.label),
+      }),
+    ).toHaveAttribute("href", usersAndRoles!.href);
     expect(screen.queryByRole("link", { name: /enterprise onboarding/i })).toBeNull();
     expect(
       screen.queryByRole("link", {

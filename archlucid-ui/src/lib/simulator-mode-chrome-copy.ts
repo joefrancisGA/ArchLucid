@@ -50,3 +50,9 @@ export const SIMULATOR_MODE_AI_OPERATION_NOTICE_TITLE = "Rule-based analysis —
 
 export const SIMULATOR_MODE_AI_OPERATION_NOTICE_BODY =
   "This result was produced by rule-based analysis. Treat findings and rewrites as rehearsal only until you switch to live AI mode.";
+
+/** Mixed within-run execution — some agent steps used deterministic substitution (TB-971). */
+export const MIXED_MODE_AI_OPERATION_NOTICE_TITLE = "Mixed execution — not uniformly live AI";
+
+export const MIXED_MODE_AI_OPERATION_NOTICE_BODY =
+  "Some agent steps on this review used deterministic substitution while others used the configured model path. Treat highlights, counts, and exports conservatively until you confirm provenance on the Activity tab.";

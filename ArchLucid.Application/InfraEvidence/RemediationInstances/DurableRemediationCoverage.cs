@@ -2,20 +2,20 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
-/// <summary>Read-only projection of independently established milestones, not a remediation state transition.</summary>
-internal static class DurableRemediationCoverage
+/// <summary>Read-only projection of independently established milestones, not a remediation state transition (FND-144).</summary>
+public static class DurableRemediationCoverage
 {
-    internal enum Status { Unknown, SourceCorrected, Deployed, Verified }
-    internal sealed record Target(Guid InstanceId, Guid ResourceId);
-    internal sealed record SourceReceipt(ProjectScopeKey Scope, string SourceRevision, Guid EvidenceId);
-    internal sealed record DeploymentReceipt(ProjectScopeKey Scope, Target Target, string SourceRevision,
+    public enum Status { Unknown, SourceCorrected, Deployed, Verified }
+    public sealed record Target(Guid InstanceId, Guid ResourceId);
+    public sealed record SourceReceipt(ProjectScopeKey Scope, string SourceRevision, Guid EvidenceId);
+    public sealed record DeploymentReceipt(ProjectScopeKey Scope, Target Target, string SourceRevision,
         Guid DeploymentId, DateTimeOffset DeployedUtc);
-    internal sealed record ObservationReceipt(ProjectScopeKey Scope, Target Target, Guid DeploymentId,
+    public sealed record ObservationReceipt(ProjectScopeKey Scope, Target Target, Guid DeploymentId,
         DateTimeOffset ObservedUtc, DateTimeOffset ExpiresUtc, Guid EvidenceId, bool ControlEffective);
-    internal sealed record InstanceProgress(Target Target, Status Stage, IReadOnlyList<string> TimelineAdvisoryGaps);
-    internal sealed record Report(IReadOnlyList<InstanceProgress> Instances, bool AllVerified);
+    public sealed record InstanceProgress(Target Target, Status Stage, IReadOnlyList<string> TimelineAdvisoryGaps);
+    public sealed record Report(IReadOnlyList<InstanceProgress> Instances, bool AllVerified);
 
-    internal static Report Evaluate(ProjectScopeKey scope, SourceReceipt? correction, IReadOnlyList<Target> affected,
+    public static Report Evaluate(ProjectScopeKey scope, SourceReceipt? correction, IReadOnlyList<Target> affected,
         IReadOnlyList<DeploymentReceipt> deployments, IReadOnlyList<ObservationReceipt> observations, DateTimeOffset nowUtc)
     {
         if (affected.Count is < 1 or > 128 || deployments.Count > 128 || observations.Count > 128

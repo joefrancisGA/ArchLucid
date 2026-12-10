@@ -3,6 +3,25 @@ import { describe, expect, it } from "vitest";
 import { getDecisionGradeFindingProvenanceViolations } from "./decision-grade-finding-provenance-validator";
 
 describe("getDecisionGradeFindingProvenanceViolations (FC-38)", () => {
+  it("returns no violations for an empty snapshot", () => {
+    expect(getDecisionGradeFindingProvenanceViolations({ findings: [] })).toEqual([]);
+    expect(getDecisionGradeFindingProvenanceViolations(null)).toEqual([]);
+  });
+
+  it("skips malformed finding rows without a finding id", () => {
+    const violations = getDecisionGradeFindingProvenanceViolations({
+      findings: [
+        {
+          findingType: "PolicyViolation",
+          classification: "DecisionGradeFinding",
+        },
+        null,
+      ],
+    });
+
+    expect(violations).toHaveLength(0);
+  });
+
   it("exempts checklist coverage findings", () => {
     const violations = getDecisionGradeFindingProvenanceViolations({
       findings: [
@@ -10,6 +29,21 @@ describe("getDecisionGradeFindingProvenanceViolations (FC-38)", () => {
           findingId: "check-1",
           findingType: "Hygiene",
           classification: "ChecklistCoverage",
+        },
+      ],
+    });
+
+    expect(violations).toHaveLength(0);
+  });
+
+  it("accepts agent findings with non-empty citation provenance", () => {
+    const violations = getDecisionGradeFindingProvenanceViolations({
+      findings: [
+        {
+          findingId: "agent-ok",
+          findingType: "AgentArchitectureFinding-Compliance",
+          classification: "DecisionGradeFinding",
+          trace: { citations: ["doc://policy-pack/section-4"] },
         },
       ],
     });

@@ -13,6 +13,8 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
     {
         public required int AddedKeyCount { get; init; }
 
+        public required int SkippedUnmanifestedKeyCount { get; init; }
+
         public required bool PayloadCapped { get; init; }
     }
 
@@ -26,7 +28,12 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
 
         if (string.IsNullOrWhiteSpace(forensicArmDocumentJson))
         {
-            return new MergeResult { AddedKeyCount = 0, PayloadCapped = false };
+            return new MergeResult
+            {
+                AddedKeyCount = 0,
+                SkippedUnmanifestedKeyCount = 0,
+                PayloadCapped = false,
+            };
         }
 
         try
@@ -36,7 +43,12 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
             if (!document.RootElement.TryGetProperty("properties", out JsonElement propertiesElement)
                 || propertiesElement.ValueKind is not JsonValueKind.Object)
             {
-                return new MergeResult { AddedKeyCount = 0, PayloadCapped = false };
+                return new MergeResult
+                {
+                    AddedKeyCount = 0,
+                    SkippedUnmanifestedKeyCount = 0,
+                    PayloadCapped = false,
+                };
             }
 
             Dictionary<string, string> flattened = new(StringComparer.OrdinalIgnoreCase);
@@ -44,6 +56,7 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
 
             int addedBytes = 0;
             int addedKeys = 0;
+            int skippedUnmanifestedKeys = 0;
             bool capped = false;
 
             foreach (KeyValuePair<string, string> entry in flattened.OrderBy(static pair => pair.Key, StringComparer.Ordinal))
@@ -55,6 +68,14 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
 
                 if (!AzureInventoryImportedSnapshotPropertyGate.IsAllowedPropertyKey(resourceType, entry.Key))
                 {
+                    continue;
+                }
+
+                if (!AzureInventoryFlattenedKeyManifestEmbeddedPromisedKeyIndex.IsPromisedFlattenedKey(
+                        resourceType,
+                        entry.Key))
+                {
+                    skippedUnmanifestedKeys++;
                     continue;
                 }
 
@@ -78,11 +99,21 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
                     AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments;
             }
 
-            return new MergeResult { AddedKeyCount = addedKeys, PayloadCapped = capped };
+            return new MergeResult
+            {
+                AddedKeyCount = addedKeys,
+                SkippedUnmanifestedKeyCount = skippedUnmanifestedKeys,
+                PayloadCapped = capped,
+            };
         }
         catch (JsonException)
         {
-            return new MergeResult { AddedKeyCount = 0, PayloadCapped = false };
+            return new MergeResult
+            {
+                AddedKeyCount = 0,
+                SkippedUnmanifestedKeyCount = 0,
+                PayloadCapped = false,
+            };
         }
     }
 
@@ -160,12 +191,17 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
 
     private static bool TryFormatScalar(JsonElement element, out string? value)
     {
+        if (AzureInventoryArmTolerantScalarReader.TryReadBooleanLiteral(element, out bool booleanLiteral))
+        {
+            value = booleanLiteral ? bool.TrueString : bool.FalseString;
+
+            return true;
+        }
+
         value = element.ValueKind switch
         {
             JsonValueKind.String => TruncateScalar(element.GetString() ?? string.Empty),
             JsonValueKind.Number => element.GetRawText(),
-            JsonValueKind.True => bool.TrueString,
-            JsonValueKind.False => bool.FalseString,
             JsonValueKind.Null => string.Empty,
             _ => null,
         };

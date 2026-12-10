@@ -42,7 +42,6 @@ public sealed class AzureOpenAiFineTuningJobOrchestrator(
             throw new ArgumentException("Training JSONL is required.", nameof(trainingJsonl));
 
         _ = tenantId;
-        _ = trainingJsonl;
         _ = baseModelDeploymentName;
         _ = cancellationToken;
 

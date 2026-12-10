@@ -3,6 +3,7 @@ using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Models;
 
 namespace ArchLucid.Application.Architecture;
@@ -28,7 +29,9 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
     IRunRepository runRepository,
     IScopeContextProvider scopeContextProvider,
     OperationalDependencyGraphQuery? dependencyGraphQuery,
-    ISystemicRootCauseRemediationAdvisoryService remediationAdvisoryService) : ISecondOrderRiskAssuranceReceiptQueryService
+    ISystemicRootCauseRemediationAdvisoryService remediationAdvisoryService,
+    ISystemicRootCauseCandidateQueryService candidateQueryService,
+    ISecurityEvidencePathRepository securityEvidencePathRepository) : ISecondOrderRiskAssuranceReceiptQueryService
 {
     private static readonly HashSet<string> AllowedProducts = new(StringComparer.Ordinal)
     {
@@ -151,6 +154,43 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
             && !resolved.SecureNowInventoryPath)
         {
             receipt.EvidenceGaps.Add("securenow_inventory_graph_not_used");
+        }
+
+        SystemicRootCauseCandidateResponse? candidates =
+            await candidateQueryService.TryGetByRunIdAsync(runId, cancellationToken).ConfigureAwait(false);
+
+        if (candidates is { Candidates.Count: > 0 })
+        {
+            IReadOnlyList<SecurityEvidencePathWithHops> attackPathsWithHops = [];
+
+            if (string.Equals(product, "SecureNow", StringComparison.Ordinal)
+                && advisory?.PortfolioProposalBinding?.InventorySnapshotId is Guid inventorySnapshotId
+                && inventorySnapshotId != Guid.Empty)
+            {
+                ProjectSnapshotScopeKey snapshotScope = ProjectSnapshotScopeKey.Create(projectScope, inventorySnapshotId);
+                attackPathsWithHops = await securityEvidencePathRepository
+                    .ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            SecondOrderRiskAttackPathPrivilegeCouplingEvaluator.Result privilegeCoupling =
+                SecondOrderRiskAttackPathPrivilegeCouplingEvaluator.Evaluate(candidates.Candidates, attackPathsWithHops);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(privilegeCoupling.SecondOrderAdvisoryGaps);
+            receipt.EvidenceGaps.AddRange(privilegeCoupling.EvidenceGaps);
+
+            List<string> pathCounterfactualGaps = SecondOrderRiskAttackPathCounterfactualEvaluator.Evaluate(
+                candidates.Candidates,
+                advisory?.RecommendedOptionId);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(pathCounterfactualGaps);
+
+            List<string> incrementalPathGaps = SecondOrderRiskAttackPathIncrementalInvalidationEvaluator.Evaluate(
+                candidates.Candidates,
+                advisory?.RecommendedOptionId,
+                attackPathsWithHops);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(incrementalPathGaps);
         }
 
         receipt.SecondOrderBlocksRecommendation =

@@ -1,0 +1,47 @@
+{
+  "scope": "FND-146-FND-149-component-regression",
+  "status": "verified",
+  "checks": [
+    {
+      "fnd": "FND-146",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.ScopedOperationalEvidenceDecisionsTests"
+    },
+    {
+      "fnd": "FND-147",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.CounterfactualOperationalDeltaTests"
+    },
+    {
+      "fnd": "FND-148",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.SecondOrderRemediationSafetyGateTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.RemediationPortfolioImpactTests.Second_order_operational_block_marks_otherwise_modeled_plan_infeasible"
+    },
+    {
+      "fnd": "FND-147",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.ProposedStateWhatIfPlannerTests.CompareOperational_surfaces_counterfactual_unsafe_transition"
+    },
+    {
+      "fnd": "FND-147",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.CounterfactualPrivilegeConcentrationDeltaTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Application.Tests.InfraEvidence.RemediationSecondOrderWorkbenchAdvisoryTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Api.Tests.Security.SignedReviewedSecondOrderPlanningSourceTests"
+    },
+    {
+      "fnd": "FND-149",
+      "test": "ArchLucid.Api.Tests.InfraEvidence.RemediationSecondOrderWorkbenchHttpTests"
+    }
+  ],
+  "note": "Component-level regression pins for FND-150 promotion review; mounted product consumers are TRX-reconciled in fnd146-150-mounted-review-receipt.json."
+}

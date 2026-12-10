@@ -45,4 +45,40 @@ public sealed class PolicyPacksPageBundleResponseDeserializationTests
         response.Effective.Packs.Should().BeEmpty();
         response.EffectiveContent.ComplianceRuleKeys.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_null_packs_with_default_serializer_yields_empty_list()
+    {
+        const string json = """
+            {
+              "packs": null
+            }
+            """;
+
+        PolicyPacksPageBundleResponse? response =
+            JsonSerializer.Deserialize<PolicyPacksPageBundleResponse>(json, ContractJson.Default);
+
+        response.Should().NotBeNull();
+        response!.Packs.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_null_effective_and_content_with_default_serializer_yields_nested_defaults()
+    {
+        const string json = """
+            {
+              "effective": null,
+              "effectiveContent": null,
+              "packs": []
+            }
+            """;
+
+        PolicyPacksPageBundleResponse? response =
+            JsonSerializer.Deserialize<PolicyPacksPageBundleResponse>(json, ContractJson.Default);
+
+        response.Should().NotBeNull();
+        response!.Effective.Should().NotBeNull();
+        response.EffectiveContent.Should().NotBeNull();
+        response.Packs.Should().BeEmpty();
+    }
 }

@@ -11,6 +11,7 @@ using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.AzureExtractor;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Integrations.AzureExtractor;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -31,31 +32,175 @@ public sealed class InventoryFloorFnd190PackageSliceTests
     [Fact]
     public void Package_slice_adf_companions_materialize_to_graph_and_emit_data_flow_floor_gap_captions()
     {
-        ScopeContext scope = new()
-        {
-            TenantId = Guid.NewGuid(),
-            WorkspaceId = Guid.NewGuid(),
-            ProjectId = Guid.NewGuid(),
-        };
-
-        Guid snapshotId = Guid.NewGuid();
-
         const string factoryId =
             "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1";
         const string storageId =
             "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
 
-        byte[] zipBytes = BuildAdfFloorPackageZip(factoryId, storageId);
+        byte[] zipBytes = BuildAdfFloorManualPackageZip(factoryId, storageId);
+
+        RunAdfFloorPackageThroughDataFlowOracle(zipBytes, factoryId, storageId);
+    }
+
+    [Fact]
+    public void Hosted_golden_zip_adf_companions_match_collector_layout_and_data_flow_floor_gaps()
+    {
+        const string factoryId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.DataFactory/factories/adf1";
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+
+        BuildAdfFloorCompanionRows(
+            factoryId,
+            storageId,
+            out IReadOnlyList<AzureInventoryAdfLinkedServiceRow> linkedServices,
+            out IReadOnlyList<AzureInventoryAdfDatasetRow> datasets,
+            out IReadOnlyList<AzureInventoryAdfPipelineFlowRow> pipelineFlows);
+
+        IReadOnlyList<HostedAzureArmResourceRecord> resources =
+        [
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.DataFactory/factories",
+                ResourceId: factoryId,
+                Name: "adf1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "sa1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+        ];
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "sub",
+            resources,
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-12-08T18:00:00Z"),
+            adfLinkedServices: linkedServices.ToList(),
+            adfDatasets: datasets.ToList(),
+            adfPipelineFlows: pipelineFlows.ToList());
+
+        using MemoryStream verifyStream = new(zipBytes);
+
+        using (ZipArchive archive = new(verifyStream, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Should().NotBeNull();
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.AdfLinkedServices)!.Should().NotBeNull();
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.AdfPipelineFlows)!.Should().NotBeNull();
+        }
+
+        RunAdfFloorPackageThroughDataFlowOracle(zipBytes, factoryId, storageId);
+    }
+
+    [Fact]
+    public void Hosted_golden_zip_pe_storage_network_companions_materialize_private_endpoint_target()
+    {
+        const string storageId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        const string peId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/privateEndpoints/pe1";
+        const string subnetId =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/virtualNetworks/vnet1/subnets/default";
+
+        IReadOnlyList<HostedAzureArmResourceRecord> resources =
+        [
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.Storage/storageAccounts",
+                ResourceId: storageId,
+                Name: "sa1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>()),
+            new HostedAzureArmResourceRecord(
+                ResourceType: "Microsoft.Network/privateEndpoints",
+                ResourceId: peId,
+                Name: "pe1",
+                Location: "eastus",
+                Sku: null,
+                Tags: null,
+                Properties: new Dictionary<string, object?>
+                {
+                    ["subnet.id"] = subnetId,
+                    ["privateLinkServiceId[0]"] = storageId,
+                }),
+        ];
+
+        IReadOnlyList<HostedAzureArmNetworkAssociationRecord> networkAssociations =
+        [
+            new HostedAzureArmNetworkAssociationRecord(
+                peId,
+                subnetId,
+                AzureInventoryRelationshipAssociationTypes.PeToSubnet),
+            new HostedAzureArmNetworkAssociationRecord(
+                peId,
+                storageId,
+                AzureInventoryRelationshipAssociationTypes.PrivateEndpointTarget),
+        ];
+
+        byte[] zipBytes = HostedAzureExtractorZipBuilder.BuildZip(
+            "sub",
+            resources,
+            includeCostRequested: false,
+            DateTimeOffset.Parse("2026-12-08T21:00:00Z"),
+            networkAssociations: networkAssociations.ToList());
+
+        using MemoryStream verifyStream = new(zipBytes);
+
+        using (ZipArchive archive = new(verifyStream, ZipArchiveMode.Read, leaveOpen: true))
+        {
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.NetworkAssociations)!.Should().NotBeNull();
+            archive.GetEntry(AzureExtractorPackageZipEntryNames.Manifest)!.Should().NotBeNull();
+        }
+
         using MemoryStream zipStream = new(zipBytes);
 
         AzureExtractorPackageInventoryReadResult inventory =
             AzureExtractorPackageInventoryReader.TryReadFromZip(zipStream);
 
         inventory.Succeeded.Should().BeTrue(inventory.Error ?? "package inventory read should succeed");
-        inventory.AdfLinkedServicesFilePresent.Should().BeTrue();
-        inventory.AdfPipelineFlowsFilePresent.Should().BeTrue();
+        inventory.NetworkAssociations.Should().NotBeEmpty();
 
-        AzureInventorySecurityEdgeMaterializeResult securityEdges = AzureInventorySecurityEdgeMaterializer.Materialize(
+        AzureInventorySecurityEdgeMaterializeResult securityEdges = MaterializeInventorySecurityEdges(inventory);
+
+        string expectedToId = ArmResourceIdNormalizer.Normalize(storageId);
+        string expectedFromId = ArmResourceIdNormalizer.Normalize(peId);
+
+        securityEdges.Relationships.Should().Contain(relationship =>
+            relationship.InferenceSource == GraphEdgeInferenceSources.InventoryPrivateEndpoint
+            && relationship.FromAzureResourceId == expectedFromId
+            && relationship.ToAzureResourceId == expectedToId);
+
+        IReadOnlyList<AzureInventoryDataFlowFloorGap> storeHopGaps = AzureInventoryDataFlowFloorOracle.FindGaps(
+            resources: [],
+            relationships:
+            [
+                new AzureInventoryDataFlowFloorRelationship
+                {
+                    FromResourceId = peId,
+                    ToResourceId = storageId,
+                    AssociationType = AzureInventoryRelationshipAssociationTypes.PeReachableTarget,
+                    FromArmType = "Microsoft.Network/privateEndpoints",
+                    ToArmType = "Microsoft.Storage/storageAccounts",
+                },
+            ],
+            canvasNodeIds: new HashSet<string>(StringComparer.OrdinalIgnoreCase),
+            paintedEdgeKeys: new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+        storeHopGaps.Should().ContainSingle(gap =>
+            gap.Kind == AzureInventoryDataFlowFloorGapKind.StoreReachHop);
+    }
+
+    private static AzureInventorySecurityEdgeMaterializeResult MaterializeInventorySecurityEdges(
+        AzureExtractorPackageInventoryReadResult inventory)
+    {
+        return AzureInventorySecurityEdgeMaterializer.Materialize(
             inventory.Resources,
             inventory.RoleAssignments,
             inventory.NetworkAssociations,
@@ -104,6 +249,32 @@ public sealed class InventoryFloorFnd190PackageSliceTests
             inventory.EntraApplicationRegistrations,
             inventory.GraphAppRoleAssignments,
             inventory.GraphAppRoleAssignmentsFilePresent);
+    }
+
+    private static void RunAdfFloorPackageThroughDataFlowOracle(
+        byte[] zipBytes,
+        string factoryId,
+        string storageId)
+    {
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid(),
+        };
+
+        Guid snapshotId = Guid.NewGuid();
+
+        using MemoryStream zipStream = new(zipBytes);
+
+        AzureExtractorPackageInventoryReadResult inventory =
+            AzureExtractorPackageInventoryReader.TryReadFromZip(zipStream);
+
+        inventory.Succeeded.Should().BeTrue(inventory.Error ?? "package inventory read should succeed");
+        inventory.AdfLinkedServicesFilePresent.Should().BeTrue();
+        inventory.AdfPipelineFlowsFilePresent.Should().BeTrue();
+
+        AzureInventorySecurityEdgeMaterializeResult securityEdges = MaterializeInventorySecurityEdges(inventory);
 
         securityEdges.AdfExternalSources.Should().NotBeEmpty();
         securityEdges.Relationships.Should().Contain(relationship =>
@@ -245,7 +416,7 @@ public sealed class InventoryFloorFnd190PackageSliceTests
         };
     }
 
-    private static byte[] BuildAdfFloorPackageZip(string factoryId, string storageId)
+    private static byte[] BuildAdfFloorManualPackageZip(string factoryId, string storageId)
     {
         string resourcesJson = $$"""
             [
@@ -266,80 +437,21 @@ public sealed class InventoryFloorFnd190PackageSliceTests
             ]
             """;
 
+        BuildAdfFloorCompanionRows(
+            factoryId,
+            storageId,
+            out IReadOnlyList<AzureInventoryAdfLinkedServiceRow> linkedServices,
+            out IReadOnlyList<AzureInventoryAdfDatasetRow> datasets,
+            out IReadOnlyList<AzureInventoryAdfPipelineFlowRow> pipelineFlows);
+
         JsonSerializerOptions jsonOptions = new()
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         };
 
-        string linkedServicesJson = JsonSerializer.Serialize(
-            new[]
-            {
-                new AzureInventoryAdfLinkedServiceRow
-                {
-                    FactoryResourceId = factoryId,
-                    LinkedServiceResourceId = $"{factoryId}/linkedservices/SqlLS",
-                    LinkedServiceName = "SqlLS",
-                    LinkedServiceType = "SqlServer",
-                    TargetHost = "sql.partner.example",
-                    CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.TargetUnresolved,
-                },
-                new AzureInventoryAdfLinkedServiceRow
-                {
-                    FactoryResourceId = factoryId,
-                    LinkedServiceResourceId = $"{factoryId}/linkedservices/BlobLS",
-                    LinkedServiceName = "BlobLS",
-                    LinkedServiceType = "AzureBlobStorage",
-                    TargetResourceId = storageId,
-                    CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
-                },
-            },
-            jsonOptions);
-
-        string datasetsJson = JsonSerializer.Serialize(
-            new[]
-            {
-                new AzureInventoryAdfDatasetRow
-                {
-                    FactoryResourceId = factoryId,
-                    DatasetResourceId = $"{factoryId}/datasets/SourceDs",
-                    DatasetName = "SourceDs",
-                    LinkedServiceName = "SqlLS",
-                },
-                new AzureInventoryAdfDatasetRow
-                {
-                    FactoryResourceId = factoryId,
-                    DatasetResourceId = $"{factoryId}/datasets/SinkDs",
-                    DatasetName = "SinkDs",
-                    LinkedServiceName = "BlobLS",
-                },
-            },
-            jsonOptions);
-
-        string pipelineFlowsJson = JsonSerializer.Serialize(
-            new[]
-            {
-                new AzureInventoryAdfPipelineFlowRow
-                {
-                    FactoryResourceId = factoryId,
-                    PipelineResourceId = $"{factoryId}/pipelines/p1",
-                    PipelineName = "p1",
-                    ActivityName = "CopySqlToBlob",
-                    ActivityType = "Copy",
-                    FlowDirection = AzureInventoryAdfPipelineFlowDirection.Read,
-                    DatasetName = "SourceDs",
-                },
-                new AzureInventoryAdfPipelineFlowRow
-                {
-                    FactoryResourceId = factoryId,
-                    PipelineResourceId = $"{factoryId}/pipelines/p1",
-                    PipelineName = "p1",
-                    ActivityName = "CopySqlToBlob",
-                    ActivityType = "Copy",
-                    FlowDirection = AzureInventoryAdfPipelineFlowDirection.Write,
-                    DatasetName = "SinkDs",
-                },
-            },
-            jsonOptions);
+        string linkedServicesJson = JsonSerializer.Serialize(linkedServices, jsonOptions);
+        string datasetsJson = JsonSerializer.Serialize(datasets, jsonOptions);
+        string pipelineFlowsJson = JsonSerializer.Serialize(pipelineFlows, jsonOptions);
 
         using MemoryStream stream = new();
 
@@ -357,6 +469,78 @@ public sealed class InventoryFloorFnd190PackageSliceTests
         }
 
         return stream.ToArray();
+    }
+
+    private static void BuildAdfFloorCompanionRows(
+        string factoryId,
+        string storageId,
+        out IReadOnlyList<AzureInventoryAdfLinkedServiceRow> linkedServices,
+        out IReadOnlyList<AzureInventoryAdfDatasetRow> datasets,
+        out IReadOnlyList<AzureInventoryAdfPipelineFlowRow> pipelineFlows)
+    {
+        linkedServices =
+        [
+            new AzureInventoryAdfLinkedServiceRow
+            {
+                FactoryResourceId = factoryId,
+                LinkedServiceResourceId = $"{factoryId}/linkedservices/SqlLS",
+                LinkedServiceName = "SqlLS",
+                LinkedServiceType = "SqlServer",
+                TargetHost = "sql.partner.example",
+                CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.TargetUnresolved,
+            },
+            new AzureInventoryAdfLinkedServiceRow
+            {
+                FactoryResourceId = factoryId,
+                LinkedServiceResourceId = $"{factoryId}/linkedservices/BlobLS",
+                LinkedServiceName = "BlobLS",
+                LinkedServiceType = "AzureBlobStorage",
+                TargetResourceId = storageId,
+                CollectionStatus = AzureInventoryAdfLinkedServiceCollectionStatus.Succeeded,
+            },
+        ];
+
+        datasets =
+        [
+            new AzureInventoryAdfDatasetRow
+            {
+                FactoryResourceId = factoryId,
+                DatasetResourceId = $"{factoryId}/datasets/SourceDs",
+                DatasetName = "SourceDs",
+                LinkedServiceName = "SqlLS",
+            },
+            new AzureInventoryAdfDatasetRow
+            {
+                FactoryResourceId = factoryId,
+                DatasetResourceId = $"{factoryId}/datasets/SinkDs",
+                DatasetName = "SinkDs",
+                LinkedServiceName = "BlobLS",
+            },
+        ];
+
+        pipelineFlows =
+        [
+            new AzureInventoryAdfPipelineFlowRow
+            {
+                FactoryResourceId = factoryId,
+                PipelineResourceId = $"{factoryId}/pipelines/p1",
+                PipelineName = "p1",
+                ActivityName = "CopySqlToBlob",
+                ActivityType = "Copy",
+                FlowDirection = AzureInventoryAdfPipelineFlowDirection.Read,
+                DatasetName = "SourceDs",
+            },
+            new AzureInventoryAdfPipelineFlowRow
+            {
+                FactoryResourceId = factoryId,
+                PipelineResourceId = $"{factoryId}/pipelines/p1",
+                PipelineName = "p1",
+                ActivityName = "CopySqlToBlob",
+                ActivityType = "Copy",
+                FlowDirection = AzureInventoryAdfPipelineFlowDirection.Write,
+                DatasetName = "SinkDs",
+            },
+        ];
     }
 
     private static void WriteZipEntry(ZipArchive archive, string entryName, string contents)

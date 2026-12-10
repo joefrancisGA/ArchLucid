@@ -6,6 +6,7 @@ using ArchLucid.Core.Authority;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Concurrency;
 using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Host.Core.DataConsistency;
 using ArchLucid.Host.Core.Hosted;
@@ -31,19 +32,27 @@ namespace ArchLucid.Host.Composition.Configuration;
 
 internal sealed partial class InMemoryStorageProviderRegistrar
 {
-    private static void RegisterAuthorityRuns(IServiceCollection services, IConfiguration configuration)
+    internal static void RegisterAuthorityOmissionInMemoryQueryPorts(IServiceCollection services)
     {
         services.AddSingleton<IAuthorityQueryService, InMemoryAuthorityQueryService>();
         services.AddSingleton<IArtifactQueryService, InMemoryArtifactQueryService>();
-        services.AddScoped<IAuthorityCompareService, AuthorityCompareService>();
-        services.AddScoped<IAuthorityReplayService, AuthorityReplayService>();
         services.AddSingleton<IAuthorityPipelineWorkRepository, InMemoryAuthorityPipelineWorkRepository>();
         services.AddSingleton<IAsyncAuthorityPipelineModeResolver, DisabledAsyncAuthorityPipelineModeResolver>();
         services.AddSingleton<IRunStageOutcomesRepository, InMemoryRunStageOutcomesRepository>();
+        services.AddScoped<IAuthorityCompareService, AuthorityCompareService>();
+        services.AddScoped<IAuthorityReplayService, AuthorityReplayService>();
+        HistoricalRevalidationServiceRegistrar.RegisterInMemory(services);
+    }
+
+    private static void RegisterAuthorityRuns(IServiceCollection services, IConfiguration configuration)
+    {
+        RegisterAuthorityOmissionInMemoryQueryPorts(services);
         services.AddScoped<IAuthorityPipelineStagesExecutor, AuthorityPipelineStagesExecutor>();
         services.AddScoped<IAnalysisRecoveryRepository, InMemoryAnalysisRecoveryRepository>();
         services.AddScoped<AuthorityTopologyRuntimeShadow>();
-        services.AddScoped<IPostureObservationLedger, InMemoryPostureObservationLedger>();
+        services.AddScoped<InMemoryPostureObservationLedger>();
+        services.AddScoped<IPostureObservationLedger>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
+        services.AddScoped<IPostureBaselineAdoption>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<ISecureNowAnalysisRecoveryJobs, InMemorySecureNowAnalysisRecoveryJobs>();

@@ -94,6 +94,7 @@ public sealed class SystemicRootCauseRemediationAdvisoryServiceTests
 
         return new SystemicRootCauseRemediationAdvisoryService(
             query.Object,
+            new NullSystemicRootCauseRemediationPortfolioBindingSource(),
             Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
             Mock.Of<ArchLucid.Persistence.InfraEvidence.IOperationalSecurityFindingRepository>(),
             Mock.Of<ArchLucid.Persistence.InfraEvidence.IRemediationPatternMatchRepository>(),

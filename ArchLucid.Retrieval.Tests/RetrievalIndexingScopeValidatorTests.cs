@@ -43,6 +43,23 @@ public sealed class RetrievalIndexingScopeValidatorTests
     }
 
     [Fact]
+    public void ValidateDocument_mismatched_workspace_throws()
+    {
+        RetrievalDocument document = CreateTenantDocument(TenantA, WorkspaceA, ProjectA);
+        ScopeContext scope = new()
+        {
+            TenantId = TenantA,
+            WorkspaceId = Guid.Parse("55555555-5555-5555-5555-555555555555"),
+            ProjectId = ProjectA,
+        };
+
+        Action act = () => RetrievalIndexingScopeValidator.ValidateDocument(document, scope);
+
+        act.Should().Throw<InvalidOperationException>()
+            .WithMessage("*WorkspaceId*");
+    }
+
+    [Fact]
     public void ValidateDocument_platform_policy_pack_bypasses_tenant_scope()
     {
         RetrievalDocument document = new()

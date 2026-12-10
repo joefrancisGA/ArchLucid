@@ -49,6 +49,22 @@ public sealed class AgentArchitectureFindingProvenanceValidatorTests
     }
 
     [Fact]
+    public void HasKindBProvenance_rejects_decision_grade_medium_confidence_without_citation()
+    {
+        ArchitectureFinding finding = new()
+        {
+            Classification = FindingClassification.DecisionGradeFinding,
+            ConfidenceLevel = FindingConfidenceLevel.Medium,
+            Message = "Medium-confidence concern without refs",
+        };
+
+        AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding).Should().BeFalse();
+        AgentArchitectureFindingProvenanceValidator.GetEmissionViolation(finding)
+            .Should()
+            .Be($"Finding '{finding.FindingId}' lacks agent citation provenance.");
+    }
+
+    [Fact]
     public void HasKindBProvenance_rejects_empty_evidence_refs()
     {
         ArchitectureFinding finding = new()

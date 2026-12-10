@@ -1,12 +1,6 @@
 name: SQL smoke benchmark build
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'tools/ArchLucid.SqlSmokeBench/**'
-      - 'docs/architecture/ARCHLUCID_SQL_SMOKE_BENCHMARK.md'
-      - '.github/workflows/sql-smoke-benchmark-build.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,7 +1,9 @@
+using System.Text;
 using System.Text.Json.Nodes;
 
 using ArchLucid.Application;
 using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Assurance.Fnd150;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Audit;
 
@@ -115,6 +117,57 @@ public sealed partial class RunQueryController
         {
             return MapProductRunQuerySealedManifestConflict(ex);
         }
+    }
+
+    /// <summary>FND-147: canonical architecture-run export for offline <c>validate-export</c> (not synthetic worlds).</summary>
+    [HttpGet("reviews/{runId}/second-order-risk-assurance-receipt/offline-export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> GetSecondOrderRiskAssuranceReceiptOfflineExport(
+        [FromRoute] string runId,
+        [FromQuery] string releaseSha,
+        [FromQuery] string product = "ArchLucid",
+        [FromQuery] string? primaryNodeId = null,
+        [FromQuery] string? standbyNodeId = null,
+        [FromQuery] bool includeConcentrationPreview = true,
+        CancellationToken cancellationToken = default)
+    {
+        return await BuildSecondOrderOfflineExportResponseAsync(
+            runId,
+            releaseSha,
+            async () => await secondOrderRiskAssuranceReceiptQueryService
+                .TryBuildAsync(runId, product, primaryNodeId, standbyNodeId, includeConcentrationPreview, cancellationToken)
+                .ConfigureAwait(false),
+            cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    /// <summary>FND-147: offline export using POST receipt binding options.</summary>
+    [MutatingAuditExcluded("Advisory offline export; no tenant state mutation.")]
+    [HttpPost("reviews/{runId}/second-order-risk-assurance-receipt/offline-export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> PostSecondOrderRiskAssuranceReceiptOfflineExport(
+        [FromRoute] string runId,
+        [FromQuery] string releaseSha,
+        [FromBody] SecondOrderRiskAssuranceReceiptRequest request,
+        [FromQuery] string product = "ArchLucid",
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        return await BuildSecondOrderOfflineExportResponseAsync(
+            runId,
+            releaseSha,
+            async () => await secondOrderRiskAssuranceReceiptQueryService
+                .TryBuildAsync(runId, product, request, cancellationToken)
+                .ConfigureAwait(false),
+            cancellationToken)
+            .ConfigureAwait(false);
     }
 
     /// <summary>FND-145 product receipt projection from FND-141–143 read models (checkpoints incomplete).</summary>
@@ -236,5 +289,51 @@ public sealed partial class RunQueryController
             FailureReasons = valid || failure is null ? [] : [failure],
             AuthorizesExecution = false,
         });
+    }
+
+    private async Task<IActionResult> BuildSecondOrderOfflineExportResponseAsync(
+        string runId,
+        string releaseSha,
+        Func<Task<SecondOrderRiskAssuranceReceiptResponse?>> buildReceipt,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(releaseSha)
+            || releaseSha.Length != 40
+            || !releaseSha.All(Uri.IsHexDigit))
+        {
+            return BadRequest(new { error = "releaseSha query parameter must be a 40-character git revision." });
+        }
+
+        try
+        {
+            IActionResult? sealedGuardResult = await EnsureRunReadBoundaryAsync(runId, cancellationToken).ConfigureAwait(false);
+
+            if (sealedGuardResult is not null)
+            {
+                return sealedGuardResult;
+            }
+
+            SecondOrderRiskAssuranceReceiptResponse? receipt = await buildReceipt().ConfigureAwait(false);
+
+            if (receipt is null)
+            {
+                return NotFound();
+            }
+
+            SecondOrderRiskArchitectureRunReceiptExportDocument export =
+                SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, releaseSha);
+
+            byte[] canonical = SecondOrderRiskArchitectureRunReceiptExportMapper.CanonicalExportBytes(export);
+
+            return Content(Encoding.UTF8.GetString(canonical), "application/json");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
+        }
+        catch (ConflictException ex)
+        {
+            return MapProductRunQuerySealedManifestConflict(ex);
+        }
     }
 }

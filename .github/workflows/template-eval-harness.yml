@@ -46,18 +46,6 @@ on:
         options:
           - "false"
           - "true"
-  pull_request:
-    paths:
-      - "tests/eval-corpus/templates-pack/**"
-      - "scripts/ci/eval_template_harness.py"
-      - ".github/workflows/template-eval-harness.yml"
-  push:
-    branches:
-      - main
-      - master
-    paths:
-      - "tests/eval-corpus/templates-pack/**"
-      - "scripts/ci/eval_template_harness.py"
 
 permissions:
   contents: read

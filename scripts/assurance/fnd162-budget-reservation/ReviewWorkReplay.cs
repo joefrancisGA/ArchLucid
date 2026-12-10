@@ -14,8 +14,11 @@ internal static class ReviewWorkReplay
     {
         var scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var request = JsonSerializer.Deserialize<Request>(Console.ReadLine()!)!;
+        ReviewCriticalPlanPin? criticalPlan = request.ReserveCalls > 0 || request.ReserveTime > 0
+            ? new(scope, Guid.NewGuid(), "oracle-world-v1", "review-work-replay-v1")
+            : null;
         var store = new FixtureStore(scope, new(0, new(request.Calls, request.Time),
-            new(request.ReserveCalls, request.ReserveTime), new Dictionary<Guid, ReviewWorkReservation>()));
+            new(request.ReserveCalls, request.ReserveTime), new Dictionary<Guid, ReviewWorkReservation>(), criticalPlan));
         var admission = new ReviewWorkAdmission(store);
         var reads = request.Candidates.Select(row => new ReviewEvidenceRead(row.Id, scope.ProjectId,
             row.Weight, 1, new(row.Calls, row.Time), row.Question, row.Critical)).ToArray();
@@ -39,8 +42,24 @@ internal static class ReviewWorkReplay
             var afterHold = store.Budget.Remaining;
             Console.WriteLine(JsonSerializer.Serialize(new { selected = selected.EvidenceId, afterHold.AzureCalls, afterHold.WorkerMilliseconds }));
             var reply = JsonSerializer.Deserialize<Reply>(Console.ReadLine()!)!;
-            if (!await admission.TrySettleAsync(scope, lease, new(reply.Calls, reply.Time)))
+            ReviewWorkUnits measured = new(reply.Calls, reply.Time);
+            if (!await admission.TrySettleAsync(scope, lease, measured))
                 throw new InvalidOperationException("Fixture settlement did not commit.");
+
+            if (reply.Verified && selected.Required && store.Budget.CriticalPlan is { } pin)
+            {
+                ReviewWorkReceipt completion = new(
+                    pin.InputRevision,
+                    pin.RulesRevision,
+                    ReviewWorkMode.Exact,
+                    selected.Cost,
+                    measured,
+                    ReviewWorkStop.Completed,
+                    allRequiredEvidenceVerified: true,
+                    pin);
+                await admission.TryReleaseCriticalFloorAsync(scope, completion, CancellationToken.None);
+            }
+
             done.Add(selected.EvidenceId);
             remaining = (reply.Verified
                     ? ReviewEvidenceWorkPlanner.RankAfterVerifiedRead(scope.ProjectId,

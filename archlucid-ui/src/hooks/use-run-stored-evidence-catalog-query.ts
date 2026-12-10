@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { shouldDisableLiveRunScopedOperatorQuery } from "@/lib/operator-static-demo/run-scoped-live-operator-query";
 import { listRunStoredEvidenceFiles } from "@/lib/runs/run-stored-evidence-file-api";
 import type { RunStoredEvidenceCatalogEntry } from "@/lib/runs/run-detail-evidence-inventory";
 
@@ -14,10 +15,12 @@ export function useRunStoredEvidenceCatalogQuery(runId: string): {
   readonly isLoading: boolean;
   readonly isError: boolean;
 } {
+  const trimmedRunId = runId.trim();
+  const skipLiveRunScopedApi = shouldDisableLiveRunScopedOperatorQuery(trimmedRunId);
   const query = useQuery({
-    queryKey: runStoredEvidenceCatalogQueryKey(runId),
-    queryFn: () => listRunStoredEvidenceFiles(runId),
-    enabled: runId.trim().length > 0,
+    queryKey: runStoredEvidenceCatalogQueryKey(trimmedRunId),
+    queryFn: () => listRunStoredEvidenceFiles(trimmedRunId),
+    enabled: trimmedRunId.length > 0 && !skipLiveRunScopedApi,
     staleTime: 30_000,
   });
 

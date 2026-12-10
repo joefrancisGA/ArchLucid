@@ -65,7 +65,8 @@ internal static class ReviewEvidenceWorkPlanner
             .Select(group => group[0])
             .Where(read => read.DecisionRelevance > 0 && read.UncertaintyResolved > 0
                 && read.Cost.IsValid && read.Cost.Fits(budget))
-            .OrderByDescending(read => read.DecisionRelevance)
+            .OrderByDescending(read => read.Required)
+            .ThenByDescending(read => read.DecisionRelevance)
             .ThenByDescending(read => read.UncertaintyResolved)
             .ThenBy(read => read.Cost.AzureCalls)
             .ThenBy(read => read.Cost.WorkerMilliseconds)

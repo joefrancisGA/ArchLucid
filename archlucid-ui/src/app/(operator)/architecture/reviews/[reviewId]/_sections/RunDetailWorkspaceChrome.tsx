@@ -457,6 +457,8 @@ export type RunDetailWorkspaceSummaryStripProps = {
   readonly hasFindingsSnapshot?: boolean;
   /** When set, metrics are hidden because the pipeline has not produced assessable outcomes yet. */
   readonly suppressedReason?: string | null;
+  /** Highlights governance outcome when optimistic pass labels were withheld pending proof. */
+  readonly governanceOutcomeEmphasizeAttention?: boolean;
 };
 
 /** Compact first-viewport review status summary near the title. */
@@ -494,7 +496,17 @@ export function RunDetailWorkspaceSummaryStrip(
         <dl className={cn("m-0 grid gap-2 sm:grid-cols-2 lg:grid-cols-3", OPERATOR_TYPOGRAPHY.body)}>
         <div>
           <dt className="text-neutral-500 dark:text-neutral-400">{props.outcomeHeading}</dt>
-          <dd className="m-0 mt-0.5 font-semibold text-neutral-900 dark:text-neutral-100">{props.reviewOutcome}</dd>
+          <dd
+            className={cn(
+              "m-0 mt-0.5 font-semibold",
+              props.governanceOutcomeEmphasizeAttention === true
+                ? "text-amber-900 dark:text-amber-100"
+                : "text-neutral-900 dark:text-neutral-100",
+            )}
+            data-testid="run-detail-workspace-summary-governance-outcome"
+          >
+            {props.reviewOutcome}
+          </dd>
         </div>
         <div>
           <dt className="text-neutral-500 dark:text-neutral-400">Highest unresolved severity</dt>

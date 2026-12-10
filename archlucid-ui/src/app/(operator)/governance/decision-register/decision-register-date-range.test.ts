@@ -19,4 +19,12 @@ describe("decision-register-date-range", () => {
     expect(resolveDecisionRegisterDateRange("all").recordedAfter).toBe("");
     expect(resolveDecisionRegisterDateRange("all").recordedBefore).toBe("");
   });
+
+  it("uses a 30-day window when preset is 30", () => {
+    const today = new Date("2026-07-09T12:00:00.000Z");
+    const range = resolveDecisionRegisterDateRange("30", today);
+
+    expect(range.recordedBefore).toBe(toDateInputValue(today));
+    expect(range.recordedAfter).toBe("2026-06-09");
+  });
 });

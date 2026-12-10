@@ -45,6 +45,17 @@ describe("deriveDecisionRegisterSummary", () => {
     expect(summary.highConfidenceDecisions).toBe(1);
     expect(summary.decisionsNeedingReview).toBe(1);
     expect(summary.lastRecordedDecisionLabel).not.toBe(" — ");
+    expect(summary.lastRecordedDecisionLabel).toBe(
+      new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(new Date("2026-07-01T12:00:00.000Z")),
+    );
+  });
+
+  it("returns zeroed summary for an empty decision list", () => {
+    const summary = deriveDecisionRegisterSummary([]);
+
+    expect(summary.recordedDecisions).toBe(0);
+    expect(summary.highConfidenceDecisions).toBe(0);
+    expect(summary.decisionsNeedingReview).toBe(0);
   });
 
   it("does not count a decision as high confidence when it also needs review", () => {

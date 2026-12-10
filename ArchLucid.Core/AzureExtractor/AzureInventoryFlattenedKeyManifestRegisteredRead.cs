@@ -21,7 +21,7 @@ public sealed class AzureInventoryFlattenedKeyManifestRegisteredRead
         JsonElement root = document.RootElement;
 
         if (!root.TryGetProperty("schemaVersion", out JsonElement versionElement)
-            || !versionElement.TryGetInt32(out int schemaVersion)
+            || !AzureInventoryArmTolerantScalarReader.TryReadInt32(versionElement, out int schemaVersion)
             || schemaVersion != 1)
         {
             throw new JsonException("Registered-read registry requires schemaVersion 1.");

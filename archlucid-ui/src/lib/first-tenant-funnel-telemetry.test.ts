@@ -20,6 +20,18 @@ describe("first-tenant-funnel-telemetry", () => {
     vi.useRealTimers();
   });
 
+  it("posts JSON event bodies to the diagnostics proxy", () => {
+    recordFirstTenantFunnelEvent("signup");
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/proxy/v1/diagnostics/first-tenant-funnel",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ event: "signup" }),
+      }),
+    );
+  });
+
   it("never sends a tenant id in the request body (server infers from scope)", () => {
     recordFirstTenantFunnelEvent("signup");
 
@@ -36,6 +48,11 @@ describe("first-tenant-funnel-telemetry", () => {
     expect(body).not.toContain("tenantId");
     expect(body).not.toContain("tenant_id");
     expect(body).not.toContain("userId");
+
+    const headers = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.headers);
+
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.keepalive).toBe(true);
   });
 
   it("posts every supported event name", () => {

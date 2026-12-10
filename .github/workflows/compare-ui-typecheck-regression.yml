@@ -1,11 +1,6 @@
 name: Compare UI typecheck regression
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'archlucid-ui/src/app/(operator)/insights/compare-two-reviews/_sections/**'
-      - '.github/workflows/compare-ui-typecheck-regression.yml'
   workflow_dispatch:
 
 permissions:

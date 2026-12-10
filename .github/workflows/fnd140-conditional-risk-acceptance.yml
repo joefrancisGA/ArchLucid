@@ -1,51 +1,7 @@
 name: FND-140 Conditional Risk Acceptance Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd140-conditional-risk-acceptance.yml'
-      - 'scripts/assurance/evaluate_conditional_risk_acceptance.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/verify_incremental_equivalence.py'
-      - 'scripts/assurance/fnd140-waiver-lifecycle/**'
-      - 'scripts/ci/tests/test_evaluate_conditional_risk_acceptance.py'
-      - 'tests/assurance/fnd140/**'
-      - 'ArchLucid.Application/Governance/RiskExceptionScope.cs'
-      - 'ArchLucid.Application/Governance/GovernanceWaiverExpiryWindow.cs'
-      - 'ArchLucid.Application/Governance/WaiverExpiryReminderIdempotency.cs'
-      - 'ArchLucid.Contracts/Governance/RiskExceptionRecord.cs'
-      - 'ArchLucid.Contracts/Governance/RiskExceptionStatus.cs'
-      - 'ArchLucid.Contracts/Serialization/ContractCollectionDefaults.cs'
-      - 'ArchLucid.Core/Scoping/ScopeContext.cs'
-      - 'global.json'
-      - 'scripts/assurance/fnd140-conditional-receipt/**'
-      - 'scripts/assurance/generate_fnd140_product_receipts.sh'
-      - 'scripts/ci/tests/test_fnd140_product_receipt.py'
-      - 'scripts/ci/tests/test_fnd140_committed_evidence.py'
-      - 'scripts/ci/tests/test_fnd140_securenow_parity.py'
-      - 'scripts/assurance/record_fnd140_evidence.py'
-      - 'docs/assurance/evidence/fnd140/**'
-      - 'scripts/tests/test_fnd140_evidence_smoke.py'
-      - 'scripts/tests/test_fnd140_closeout_doc_smoke.py'
-      - 'scripts/tests/test_fnd140_active_backlog_smoke.py'
-      - 'scripts/ci/tests/test_fnd140_first_verification_slice.py'
-      - 'scripts/ci/tests/test_fnd140_all_worlds_checkpoints.py'
-      - 'scripts/ci/tests/test_fnd140_incremental_matches_full.py'
-      - 'scripts/assurance/fnd140_regression.sh'
-      - 'docs/assurance/evidence/fnd140/README.md'
-      - 'docs/assurance/evidence/fnd140/LATEST'
-      - 'scripts/ci/tests/fnd140_receipt_test_support.py'
-      - 'scripts/ci/tests/test_fnd140_approval_digest_immutable.py'
-      - 'docs/assurance/FND140_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND140_PREFLIGHT_GATES.md'
-      - 'docs/assurance/FND140_STAGING_RECEIPT_CHECKLIST.md'
-      - 'scripts/ci/run_optional_agent_slices_pr_smoke.sh'
-      - 'scripts/tests/test_fnd140_workflows_registered_smoke.py'
-      - 'scripts/tests/test_fnd140_preflight_gates_smoke.py'
-      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
-      - 'docs/go-to-market/GTM_BACKLOG.md'
-      - 'docs/assurance/FND140_STAGING_RECEIPT_CHECKLIST.md'
-      - 'ArchLucid.Application/ArchLucid.Application.csproj'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

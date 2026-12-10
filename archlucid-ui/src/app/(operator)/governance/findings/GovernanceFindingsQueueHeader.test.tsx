@@ -52,4 +52,11 @@ describe("GovernanceFindingsQueueHeader", () => {
     expect(shortcutRow).toHaveTextContent("alt+3");
     expect(shortcutRow).toHaveTextContent("when triage keys are enabled");
   });
+
+  it("renders the queue page title and subtitle from props", () => {
+    render(<GovernanceFindingsQueueHeader {...defaultHeaderProps} />);
+
+    expect(screen.getByTestId("architecture-risk-register-page-title")).toHaveTextContent("Findings");
+    expect(screen.getByText("Architecture findings queue")).toBeInTheDocument();
+  });
 });

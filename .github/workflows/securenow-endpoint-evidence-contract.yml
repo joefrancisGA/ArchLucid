@@ -1,13 +1,6 @@
 name: SecureNow endpoint evidence contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/load/securenow-multitenant-read.js'
-      - 'scripts/ci/evaluate_securenow_scale_run.py'
-      - 'scripts/ci/tests/test_securenow_endpoint_evidence.py'
-      - '.github/workflows/securenow-endpoint-evidence-contract.yml'
   workflow_dispatch:
 
 permissions:

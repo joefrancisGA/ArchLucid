@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.anthropic.misuseReport.themePin.v1",
+  "reportTitle": "Detecting and countering misuse of AI: September 2026",
+  "pinnedDateUtc": "2026-09-01",
+  "reportUrl": "https://www.anthropic.com/threat-intelligence-report-september-2026",
+  "h2Rank": 20,
+  "scope": "Themes cited in rank #20 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Vendor-reported disruption narrative only — not Anthropic partnership, not customer misuse detection, not hosted-model safety certification.",
+  "themes": [
+    {
+      "id": "vendor-disruption-not-customer-detection",
+      "label": "Vendor-reported disruption vs. customer-runtime detection",
+      "summary": "Anthropic describes abuse campaigns disrupted on their platform; customers still need architecture evidence on workloads that call hosted models."
+    },
+    {
+      "id": "residual-hosted-model-risk",
+      "label": "Honest residual-risk language for hosted models",
+      "summary": "Disruption stories support procurement honesty: residual misuse risk remains on APIs, agents, and integrations the customer deploys."
+    },
+    {
+      "id": "cyber-operations-misuse-cases",
+      "label": "Cyber operations cited in misuse reporting",
+      "summary": "Report includes cyber-operation style misuse; ArchLucid documents reach to AI endpoints and secrets — it does not attribute nation-state activity."
+    },
+    {
+      "id": "committed-evidence-not-ti-feed",
+      "label": "Committed inventory evidence, not a threat-intel feed",
+      "summary": "Sealed review packages and deterministic path ranking answer architecture questions; they are not a substitute for Anthropic or ISAC feeds."
+    },
+    {
+      "id": "separate-from-owasp-mitre-slices",
+      "label": "Separate from OWASP LLM and ATT&CK v20 slices",
+      "summary": "Prompt-injection and ATT&CK technique pins are orthogonal procurement artifacts — do not merge into false Anthropic validation claims."
+    }
+  ]
+}

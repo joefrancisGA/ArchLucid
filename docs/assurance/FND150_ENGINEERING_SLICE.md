@@ -40,6 +40,15 @@
 
 - `SecondOrderRiskAssuranceReceiptRequest.ConcentrationGraphPreviewOptions` feeds FND-148 budgets (max contingencies, auto N-2, explicit rows) through `ArchitectureRunSecondOrderAssuranceEvaluator.ConcentrationGraphPreviewBinding`.
 
+## Delivered in slice 9
+
+- Second-order receipts fold **attack-path privilege concentration** into **`secondOrderAdvisoryGaps`** (`privilege_concentration_hypothesis:path:*`, hop-backed `privilege_concentration:resource:*` on SecureNow inventory paths).
+- Portfolio gap policy maps **`second_order_privilege_concentration`** / **`second_order_privilege_concentration_hypothesis`** and human-approval materiality.
+
+## Delivered in slice 10
+
+- Second-order receipts emit bounded **`attack_path_counterfactual:removed|introduced:*`** tokens from recommended option vs correlated candidate paths (**FND-147** coupling).
+
 ## Next slices (ordered)
 
-1. Privilege concentration coupling on second-order receipts (doc-only gap until FND-147 paths land).
+1. Incremental invalidation parity with offline `evaluate_second_order_risk.py` worlds.

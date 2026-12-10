@@ -41,6 +41,25 @@ internal static class ConcentrationGraphPreviewBindingResolver
             request.ConcentrationGraphPreviewOptions);
     }
 
+    /// <summary>Forces recorded-graph concentration when a verified shared-module preference is on the compare request path.</summary>
+    public static Resolution ResolveSharedModuleRollout(SystemicRootCausePortfolioCompareRequest request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        Resolution baseline = Resolve(request);
+
+        if (baseline.WantsConcentration)
+        {
+            return baseline;
+        }
+
+        return ResolveCore(
+            concentrationRequested: true,
+            includeRecordedConcentrationPreview: true,
+            request.ConcentrationContingencies,
+            request.ConcentrationGraphPreviewOptions);
+    }
+
     private static Resolution ResolveCore(
         bool concentrationRequested,
         bool includeRecordedConcentrationPreview,
