@@ -176,6 +176,12 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
 
             receipt.SecondOrderAdvisoryGaps.AddRange(privilegeCoupling.SecondOrderAdvisoryGaps);
             receipt.EvidenceGaps.AddRange(privilegeCoupling.EvidenceGaps);
+
+            List<string> pathCounterfactualGaps = SecondOrderRiskAttackPathCounterfactualEvaluator.Evaluate(
+                candidates.Candidates,
+                advisory?.RecommendedOptionId);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(pathCounterfactualGaps);
         }
 
         receipt.SecondOrderBlocksRecommendation =

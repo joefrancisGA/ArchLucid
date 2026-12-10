@@ -11,7 +11,12 @@
 - Full attack-path delta, privilege concentration, or incremental invalidation pipeline.
 - Live customer mutation or rollout authorization.
 
+## Delivered in slice 2
+
+- Verified **shared-module** portfolio compare preferences auto-enable **recorded-graph concentration preview** when callers omit FND-148 flags.
+- Compare **`advisoryGaps`** include **`shared_module_rollout_concentration_risk`** / **`shared_module_rollout_concentration_unavailable`** when concentration tokens apply.
+
 ## Next slices (ordered)
 
-1. Tie concentration preview results into portfolio compare for shared-module rollouts.
-2. Offline `evaluate_second_order_risk.py` receipt export parity.
+1. Offline `evaluate_second_order_risk.py` receipt export parity.
+2. Incremental invalidation path deltas (**FND-147** remainder).

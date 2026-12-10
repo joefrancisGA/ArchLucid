@@ -45,6 +45,10 @@
 - Second-order receipts fold **attack-path privilege concentration** into **`secondOrderAdvisoryGaps`** (`privilege_concentration_hypothesis:path:*`, hop-backed `privilege_concentration:resource:*` on SecureNow inventory paths).
 - Portfolio gap policy maps **`second_order_privilege_concentration`** / **`second_order_privilege_concentration_hypothesis`** and human-approval materiality.
 
+## Delivered in slice 10
+
+- Second-order receipts emit bounded **`attack_path_counterfactual:removed|introduced:*`** tokens from recommended option vs correlated candidate paths (**FND-147** coupling).
+
 ## Next slices (ordered)
 
-1. Full FND-147 counterfactual path deltas into receipts (beyond correlated-path commonality).
+1. Incremental invalidation parity with offline `evaluate_second_order_risk.py` worlds.

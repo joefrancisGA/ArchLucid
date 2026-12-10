@@ -30,4 +30,16 @@ public sealed class ConcentrationGraphPreviewBindingResolverTests
             .Which.UnavailableDependencyIds.Should().Equal("dns-a");
         resolution.GraphBinding!.MaxContingencies.Should().Be(8);
     }
+
+    [Fact]
+    public void ResolveSharedModuleRollout_forces_recorded_concentration_when_compare_omits_flags()
+    {
+        SystemicRootCausePortfolioCompareRequest request = new();
+
+        ConcentrationGraphPreviewBindingResolver.Resolution resolution =
+            ConcentrationGraphPreviewBindingResolver.ResolveSharedModuleRollout(request);
+
+        resolution.WantsConcentration.Should().BeTrue();
+        resolution.IncludeRecordedConcentrationPreview.Should().BeTrue();
+    }
 }

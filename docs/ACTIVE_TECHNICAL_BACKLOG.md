@@ -198,10 +198,12 @@
 - **FND-143 remediation optimizer slice 9 (2026-12-09):** Portfolio-compare `ConcentrationGraphPreviewOptions` binding. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-143 remediation optimizer slices 1–8 (2026-12-08–09):** Through spool read; **[custodian runbook](engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md)**. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
+- **FND-147 second-order slice 2 (2026-12-09):** Shared-module rollout concentration coupling on portfolio compare. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
 - **FND-145 product receipt slice 11 (2026-12-09):** No path-id fallback when hop bodies lack cloud resource ids. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
 - **FND-145 product receipt slice 10 (2026-12-09):** SecureNow hop cloud-resource instance keys on assurance receipt. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-150 second-order slice 10 (2026-12-09):** Attack-path counterfactual delta tokens on second-order receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 9 (2026-12-09):** Attack-path privilege concentration on second-order receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 8 (2026-12-09):** Graph-preview options on POST second-order receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 7 (2026-12-09):** SecureNow inventory graphs on second-order assurance receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
