@@ -23,6 +23,7 @@ public static class ArchLucidConfigurationRules
         ArchLucidOptions archLucidOptions = ArchLucidConfigurationBridge.ResolveArchLucidOptions(configuration);
 
         StorageRules.Collect(configuration, archLucidOptions, errors);
+        SecureNowHostingBindingRules.Collect(configuration, archLucidOptions, errors);
 
         ProductionSafetyRules.CollectEphemeralStorageDisallowedInProductionLike(
             configuration,

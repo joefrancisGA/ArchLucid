@@ -10,6 +10,14 @@
 
 **Rank 4 (CSA AICM v1.1):** [`CSA_AICM_V1_1_RESPONSE_PLAN.md`](CSA_AICM_V1_1_RESPONSE_PLAN.md) · pack rollup [`CSA_AICM_PACK_CROSSWALK_ROLLUP.md`](CSA_AICM_PACK_CROSSWALK_ROLLUP.md).
 
+**Rank 5 (MITRE ATT&CK v20):** [`MITRE_ATTACK_V20_RESPONSE_PLAN.md`](MITRE_ATTACK_V20_RESPONSE_PLAN.md) · technique pin [`mitre-attack-v20-ai-technique-pin.json`](mitre-attack-v20-ai-technique-pin.json) · SecureNow crosswalk [`MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md`](MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md).
+
+**Rank 6 (ENISA agentic AI in cyber ops, draft):** [`ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md`](ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md) · phase pin [`enisa-agentic-cyber-ops-seven-phase-pin.json`](enisa-agentic-cyber-ops-seven-phase-pin.json) · SecureNow crosswalk [`ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md`](ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md).
+
+**Rank 7 (Microsoft Digital Defense Report 2026):** [`MS_DDR_2026_RESPONSE_PLAN.md`](MS_DDR_2026_RESPONSE_PLAN.md) · theme pin [`ms-ddr-2026-threat-theme-pin.json`](ms-ddr-2026-threat-theme-pin.json) · architecture evidence crosswalk [`MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md`](MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md).
+
+**Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
+
 **Rank 17 (UK NCSC agentic AI risk):** [`NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md`](NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md) · product crosswalk [`NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md`](NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md) · pin [`ncsc-agentic-ai-risk-2026-pin.json`](ncsc-agentic-ai-risk-2026-pin.json).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
