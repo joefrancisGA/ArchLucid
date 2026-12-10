@@ -73,7 +73,7 @@ public static class PortfolioExplanationView
     }
 
     /// <summary>Renders only an already authorized FND-121 result; does not admit or rank actions.</summary>
-    public static string RenderUncertaintyHtml(PortfolioUncertainty.Result report)
+    public static string RenderUncertaintyHtml(PortfolioUncertainty.Result report, PortfolioExplanation.Plan? reviewedPlan = null)
     {
         ArgumentNullException.ThrowIfNull(report);
         var html = new StringBuilder("""
@@ -124,6 +124,18 @@ public static class PortfolioExplanationView
         }
         if (report.Issues.Count > 0)
             Text(html, "Planning issues", Items(report.Issues.Select(issue => $"{issue.SubjectId} ({issue.Reason})")));
+
+        if (reviewedPlan is not null)
+        {
+            html.Append("""
+                <section id="reviewed-plan"><h2>Reviewed plan (modeled coverage)</h2>
+                <p>Open a selected or excluded action to inspect modeled scenario overlap.
+                Modeled counts are not observed effectiveness or authorization to execute.</p>
+                """);
+            Plan(html, reviewedPlan);
+            html.Append("</section>");
+        }
+
         return html.Append("</main></body></html>").ToString();
 
         void FindingsTable(IReadOnlyList<PortfolioUncertainty.Finding> findings, string caption)
@@ -149,7 +161,7 @@ public static class PortfolioExplanationView
     private static void Plan(StringBuilder html, PortfolioExplanation.Plan explained)
     {
         Summary(html, explained.Alternative);
-        html.Append("<details><summary>Selected actions</summary>");
+        html.Append("<details open><summary>Selected actions</summary>");
         StartTable(html, "Selected actions and modeled removal effects", "Action", "Reason and dependencies", "Evidence and estimates",
             "Removal bundle", "Modeled points lost");
 
@@ -162,8 +174,17 @@ public static class PortfolioExplanationView
                 action.ModeledPointsLostOnRemoval);
         }
         EndTable(html);
-        html.Append("<p>Removal effects can overlap and must not be added together.</p></details><details>");
-        html.Append("<summary>Excluded actions</summary>");
+        html.Append("<p>Removal effects can overlap and must not be added together.</p>");
+
+        foreach (var action in explained.Selected)
+        {
+            html.Append("<details id=\"selected-action-").Append(E(action.Id)).Append("\"><summary>Inspect selected action ")
+                .Append(E(action.Id)).Append("</summary>");
+            Text(html, "Modeled points lost on removal with dependents", action.ModeledPointsLostOnRemoval);
+            html.Append("</details>");
+        }
+
+        html.Append("</details><details open><summary>Excluded actions</summary>");
         StartTable(html, "Effects of adding an action to this portfolio", "Action", "Assessment", "Prerequisites and evidence", "Estimate");
 
         foreach (var action in explained.Excluded)
@@ -172,11 +193,12 @@ public static class PortfolioExplanationView
             string conflicts = Items(action.Conflicts.Select(edge => $"{edge.FirstActionId} / {edge.SecondActionId}"));
             string blockers = Items(action.Blockers.Select(Blocker));
             string evidenceIssues = Items(action.EvidenceIssues.Select(e => $"{e.SubjectId} ({e.Reason})"));
+            string overlap = ScenarioOverlap(action);
             string assessment = action.Finding switch
             {
                 PortfolioExplanation.AddFinding.Blocked => $"Blocked for this addition. {blockers}. Limits exceeded {limits}. Conflicts {conflicts}.",
-                PortfolioExplanation.AddFinding.NoAdditionalModeledPoints => "Feasible addition with no additional modeled points.",
-                _ => $"Feasible addition not selected. Additional modeled points {Number(action.AdditionalModeledPoints)}.",
+                PortfolioExplanation.AddFinding.NoAdditionalModeledPoints => "Feasible addition with no additional modeled points." + overlap,
+                _ => $"Feasible addition not selected. Additional modeled points {Number(action.AdditionalModeledPoints)}." + overlap,
             };
             Row(html, $"{action.Id} ({action.Kind})", assessment,
                 $"Findings {Findings(action.Findings)}. Prerequisites {Items(action.PrerequisiteActionIds)}. " +
@@ -184,7 +206,17 @@ public static class PortfolioExplanationView
                 Estimate(action.Estimate));
         }
         EndTable(html);
-        html.Append("<p>These reasons describe addition to this proposal. They do not rule out substitutions or other portfolios.</p></details>");
+        html.Append("<p>These reasons describe addition to this proposal. They do not rule out substitutions or other portfolios.</p>");
+
+        foreach (var action in explained.Excluded)
+        {
+            html.Append("<details id=\"excluded-action-").Append(E(action.Id)).Append("\"><summary>Inspect excluded action ")
+                .Append(E(action.Id)).Append("</summary>");
+            ExcludedScenarioContribution(html, action);
+            html.Append("</details>");
+        }
+
+        html.Append("</details>");
         html.Append("<details open><summary>Modeled coverage, residual exposure and unknowns</summary>");
         StartTable(html, "Scenario score breakdown", "Scenario", "Cause", "Coverage state", "Weight", "Points", "Evidence");
 
@@ -259,6 +291,30 @@ public static class PortfolioExplanationView
             html.Append("<p>Only a subset of retained alternatives is shown.</p>");
 
         Text(html, "Planning issues", Items(search.Issues.Select(row => $"{row.SubjectId} ({row.Reason})")));
+    }
+
+    private static string ScenarioOverlap(PortfolioExplanation.ExcludedAction action)
+    {
+        if (action.ModeledScenariosAlreadyCoveredByPlan.Count == 0 && action.ModeledScenariosAddedToPlan.Count == 0)
+            return string.Empty;
+
+        return $" Modeled scenarios already covered by the current plan: {Items(action.ModeledScenariosAlreadyCoveredByPlan)}."
+            + $" Modeled scenarios this action adds to the current plan: {Items(action.ModeledScenariosAddedToPlan)}.";
+    }
+
+    private static void ExcludedScenarioContribution(StringBuilder html, PortfolioExplanation.ExcludedAction action)
+    {
+        if (action.ModeledScenariosAlreadyCoveredByPlan.Count == 0 && action.ModeledScenariosAddedToPlan.Count == 0)
+        {
+            html.Append("<p>No modeled scenario overlap breakdown is available for this addition.</p>");
+            return;
+        }
+
+        Text(html, "Modeled scenarios already covered by the current plan", Items(action.ModeledScenariosAlreadyCoveredByPlan));
+        Text(html, "Modeled scenarios this action adds to the current plan", Items(action.ModeledScenariosAddedToPlan));
+
+        if (action.AdditionalModeledPoints is long points)
+            Text(html, "Additional modeled points if added", points);
     }
 
     private static string Blocker(PortfolioExplanation.AddBlocker blocker) => blocker switch

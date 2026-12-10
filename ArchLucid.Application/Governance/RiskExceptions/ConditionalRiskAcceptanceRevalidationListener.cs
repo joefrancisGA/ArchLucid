@@ -28,7 +28,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
 
-        inventoryContext.InventoryGraph = null;
+        inventoryContext.ClearInventoryMaterializeState();
 
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
 
@@ -47,15 +47,37 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
 
-        inventoryContext.InventoryGraph = inventorySnapshotId == Guid.Empty
-            ? null
-            : await dependencyGraphQuery.ReadForSecureNowInventoryAsync(scope, inventorySnapshotId, cancellationToken);
-
+        ConditionalRiskAcceptanceRevalidationSelector.ChangeSet inventoryChanges;
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
+
+        if (inventorySnapshotId == Guid.Empty)
+        {
+            inventoryContext.ClearInventoryMaterializeState();
+            inventoryChanges = ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(
+                diff,
+                atTick,
+                currentPolicyRevision: null);
+        }
+        else
+        {
+            inventoryContext.InventoryGraph =
+                await dependencyGraphQuery.ReadForSecureNowInventoryAsync(scope, inventorySnapshotId, cancellationToken);
+
+            inventoryChanges = ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(
+                diff,
+                atTick,
+                currentPolicyRevision: null);
+
+            IReadOnlyList<string> confirmedReplacements = inventoryChanges.ConfirmedResourceReplacements ?? [];
+
+            inventoryContext.ConfirmedResourceReplacements = confirmedReplacements.Count == 0
+                ? new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+                : confirmedReplacements.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        }
 
         await RunSelectionAsync(
             scope,
-            ConditionalRiskAcceptanceInventoryChangeAdapter.FromInventoryDiff(diff, atTick, currentPolicyRevision: null),
+            inventoryChanges,
             "inventory materialize",
             cancellationToken);
     }
@@ -69,7 +91,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         ArgumentNullException.ThrowIfNull(touchedControlIds);
         cancellationToken.ThrowIfCancellationRequested();
 
-        inventoryContext.InventoryGraph = null;
+        inventoryContext.ClearInventoryMaterializeState();
 
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
 
@@ -92,7 +114,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         ArgumentNullException.ThrowIfNull(touchedFindingIds);
         cancellationToken.ThrowIfCancellationRequested();
 
-        inventoryContext.InventoryGraph = null;
+        inventoryContext.ClearInventoryMaterializeState();
 
         int atTick = ConditionalRiskAcceptanceRevalidationBindingMapper.ToUtcTick(timeProvider.GetUtcNow());
 
@@ -111,7 +133,7 @@ public sealed class ConditionalRiskAcceptanceRevalidationListener(
         ArgumentNullException.ThrowIfNull(scope);
         cancellationToken.ThrowIfCancellationRequested();
 
-        inventoryContext.InventoryGraph = null;
+        inventoryContext.ClearInventoryMaterializeState();
 
         string? currentPolicyRevision = await policyRevisionResolver.ResolveAsync(scope, cancellationToken);
 
