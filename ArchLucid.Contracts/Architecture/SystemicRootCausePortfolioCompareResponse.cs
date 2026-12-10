@@ -52,4 +52,13 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         get;
         set;
     }
+
+    private List<string> lowerConcentrationReadyOptionIds = [];
+
+    /// <summary>Ready resource/guardrail options to review when <see cref="SecondOrderBlocksRecommendation"/> is true.</summary>
+    public List<string> LowerConcentrationReadyOptionIds
+    {
+        get => lowerConcentrationReadyOptionIds;
+        set => lowerConcentrationReadyOptionIds = ContractCollectionDefaults.Coalesce(value);
+    }
 }

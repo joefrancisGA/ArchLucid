@@ -307,6 +307,10 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
         List<string> advisoryGaps = [];
         SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(secondOrderAdvisoryGaps, advisoryGaps);
+        List<string> lowerConcentrationReadyOptionIds =
+            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(
+                comparison.Options,
+                secondOrderAdvisoryGaps);
 
         return new SystemicRootCausePortfolioCompareResponse
         {
@@ -317,6 +321,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             SecondOrderBlocksRecommendation = blocksRecommendation,
+            LowerConcentrationReadyOptionIds = lowerConcentrationReadyOptionIds,
             AdvisoryGaps = advisoryGaps,
             AuthorizesExecution = false,
         };

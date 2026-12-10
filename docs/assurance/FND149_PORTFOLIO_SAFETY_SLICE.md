@@ -29,6 +29,11 @@
 - Ready portfolio options set **`requiresHumanApprovalForSecondOrderRisk`** when material second-order gaps are present (hypothesis shared failure domain, concentration completeness/definite, confirmed shared failure).
 - Compare **`advisoryGaps`** include **`second_order_human_approval_required`** when applicable.
 
+## Delivered in slice 6
+
+- When **`secondOrderBlocksRecommendation`** is true, **`lowerConcentrationReadyOptionIds`** lists up to four ready **resource/guardrail** options (by modeled coverage) for human review.
+- Advisory gap **`second_order_lower_concentration_alternatives_considered`** when blocking gaps trigger alternative surfacing.
+
 ## Next slices (ordered)
 
-1. Surface lower-concentration alternatives when second-order blocks recommendation (FND-148 coupling).
+1. Tie lower-concentration suggestions to explicit FND-148 contingency deltas (not only layer heuristics).

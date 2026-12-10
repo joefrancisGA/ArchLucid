@@ -61,5 +61,10 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
         {
             advisoryGaps.Add("second_order_human_approval_required");
         }
+
+        if (BlocksRecommendation(secondOrderGaps))
+        {
+            advisoryGaps.Add("second_order_lower_concentration_alternatives_considered");
+        }
     }
 }
