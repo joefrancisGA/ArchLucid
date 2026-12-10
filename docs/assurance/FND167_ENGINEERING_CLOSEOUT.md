@@ -28,7 +28,7 @@ python3 scripts/tests/test_fnd167_engineering_closeout_smoke.py
 
 - Repo-wide automatic ingestion of every CI runner TRX into a central database.
 - Blanket minimum test-count gates on full master CI.
-- Full-repository Test Aspects audit breadth (**FND-171**).
+- Exhaustive whole-repository Test Aspects LOC breadth (registered-oracle traceability **FND-171** closed 2026-12-10).
 - Diff-aware PR blocking for all test weakening (**FND-165** narrative).
 
 Operator extension: add scopes to `test_runner_scopes.v1.json` and time-bounded rows to `test_scope_quarantines.v1.json`; call `reconcile-trx` from focused workflows the same way FND-124 rejects zero-test TRX inline.
