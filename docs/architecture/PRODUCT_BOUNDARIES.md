@@ -27,3 +27,19 @@ its owning capability when sharing it would misrepresent its semantics.
 
 This is an incremental dependency guard, not a second host or database split.
 `TECH_BACKLOG_TB2400_INDEX.md` tracks those larger extraction decisions.
+
+## FND-001 logical contexts (2.0 planning)
+
+[FND-001](FND-001_CAPABILITY_BOUNDARIES.md) names five **logical** ownership contexts for long-horizon design (architecture intelligence, SecureNow defense, shared evidence, governance, future remediation/verification). They are **not** a fifth registry beside this file.
+
+Accepted crosswalk: [ADR 0107](adrs/0107-fnd-001-capability-ownership-bounded-contexts.md). Summary:
+
+| FND-001 context | Maps to capability |
+| --- | --- |
+| ArchLucid architecture intelligence | `authority` |
+| SecureNow defense | `infra-evidence` |
+| Shared evidence | Cross-cutting rules across capabilities |
+| Governance | `governance` |
+| Remediation/verification (future) | `infra-evidence` surfaces today; governance for approvals; no autonomous executor authorized |
+
+New controllers and Application namespaces must still land on exactly one OP-01 capability in `product-capability-map.json`. FND-001 contexts guide **what** a change may decide, not **where** to register it without map updates.

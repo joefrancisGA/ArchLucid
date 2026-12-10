@@ -65,6 +65,8 @@ public sealed class SecurityEvidencePathReportQueryServiceTests
         paths.Setup(r => r.ListBySnapshotAsync(key, CancellationToken.None))
             .ReturnsAsync([CreatePath(pathId), CreatePath(legacyPathId), CreatePath(unrankedPathId)]);
         paths.Setup(r => r.ListHopEdgeTypesBySnapshotAsync(key, CancellationToken.None)).ReturnsAsync([]);
+        paths.Setup(r => r.ListHopsByPathInScopeAsync(scope.ToProjectScopeKey(), It.IsAny<Guid>(), CancellationToken.None))
+            .ReturnsAsync([]);
         ranks.Setup(r => r.ListBySnapshotAsync(key, CancellationToken.None))
             .ReturnsAsync([CreateRank(pathId, 1), CreateRank(legacyPathId, 2)]);
         coverage.Setup(r => r.ListBySnapshotAsync(scope, snapshotId, CancellationToken.None)).ReturnsAsync([]);

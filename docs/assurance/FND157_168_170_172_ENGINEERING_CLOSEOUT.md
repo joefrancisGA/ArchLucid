@@ -1,6 +1,6 @@
 # FND-157, FND-168, FND-170, FND-172 engineering closeout — test governance and evidence acquisition
 
-**Status:** Engineering **closed** for the bounded slices below (2026-12-09). **FND-168**, **FND-170**, and **FND-172** rows were removed from the [active High table](../ACTIVE_TECHNICAL_BACKLOG.md). Full Critical/High backlog narratives for adaptive scheduling (FND-158–161), exhaustive Test Aspects audit coverage (**FND-171**), and mounted FND-148 product consumers remain on historical intent.
+**Status:** Engineering **closed** for the bounded slices below (2026-12-09). **FND-168**, **FND-170**, and **FND-172** rows were removed from the [active High table](../ACTIVE_TECHNICAL_BACKLOG.md). Full Critical/High backlog narratives for adaptive scheduling (FND-158–161) and mounted FND-148 product consumers remain on historical intent. Registered-oracle Test Aspects traceability (**FND-171**) closed 2026-12-10.
 
 ## Shipped surfaces
 
@@ -28,5 +28,5 @@ python3 -m unittest discover -s scripts/tests -p test_fnd157_168_170_172_governa
 ## Out of scope (unchanged long-form intent)
 
 - FND-158–161 adaptive scheduling, budget admission, and FND-162 live product receipt producers beyond existing fixtures.
-- Full-repository Test Aspects independent-oracle audit (FND-171 breadth).
+- Exhaustive Test Aspects LOC breadth outside the registered oracle manifest (FND-171 traceability slice closed 2026-12-10).
 - FND-170 mounted-product consumer for operational dependency concentration (no HTTP-mounted consumer pinned yet).

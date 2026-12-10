@@ -40,6 +40,7 @@ describe("operator-resource-scope", () => {
 
   it("projectIdFromScopeHeaders reads x-project-id", () => {
     expect(projectIdFromScopeHeaders({ "x-project-id": "  tenant-proj  " })).toBe("tenant-proj");
+    expect(projectIdFromScopeHeaders({ "x-project-id": "   " })).toBeUndefined();
     expect(projectIdFromScopeHeaders({})).toBeUndefined();
   });
 });

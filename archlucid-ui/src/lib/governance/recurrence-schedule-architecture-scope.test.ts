@@ -36,6 +36,40 @@ describe("recurrence schedule architecture scope (CA-45)", () => {
     expect(normalizeRecurrenceScopeGuid("abcdef1234567890abcdef1234567890")).toBe(
       "abcdef12-3456-7890-abcd-ef1234567890",
     );
+    expect(normalizeRecurrenceScopeGuid("not-a-guid")).toBeNull();
+    expect(normalizeRecurrenceScopeGuid("   ")).toBeNull();
+  });
+
+  it("returns no schedules when source review id cannot be normalized", () => {
+    expect(
+      filterRecurrenceSchedulesForReviewScope({
+        schedules: [
+          schedule({
+            scheduleId: "11111111-1111-1111-1111-111111111111",
+            sourceRunId: sourceRunOne,
+          }),
+        ],
+        sourceRunId: "bad-source",
+      }),
+    ).toEqual([]);
+  });
+
+  it("prefers explicit architecture id over schedule-derived identity", () => {
+    const schedules = [
+      schedule({
+        scheduleId: "11111111-1111-1111-1111-111111111111",
+        sourceRunId: sourceRunOne,
+        architectureId: architectureTwo,
+      }),
+    ];
+
+    const filtered = filterRecurrenceSchedulesForReviewScope({
+      schedules,
+      sourceRunId: sourceRunOne,
+      architectureId: architectureTwo,
+    });
+
+    expect(filtered.map((row) => row.scheduleId)).toEqual(["11111111-1111-1111-1111-111111111111"]);
   });
 
   it("filters schedules by architecture identity when known", () => {

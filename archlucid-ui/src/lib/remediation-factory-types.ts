@@ -1,3 +1,5 @@
+import type { AttackerSecurityStatePathAuthority } from "@/lib/security-evidence-path-types";
+
 export type RemediationPrioritizedFinding = {
   findingId: string;
   /** Deterministic server rank when provided; otherwise position in ranked response. */
@@ -12,6 +14,7 @@ export type RemediationPrioritizedFinding = {
   aiRetrievalStoreWriteExposure?: boolean;
   aiEgressExposure?: boolean;
   aiDeclaredInfluenceExposure?: boolean;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export type RemediationFactoryMetrics = {
@@ -41,4 +44,5 @@ export type RemediationPrioritizationExplanation = {
   breakdownJson: string;
   ruleVersion: string;
   weights: Record<string, number>;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
