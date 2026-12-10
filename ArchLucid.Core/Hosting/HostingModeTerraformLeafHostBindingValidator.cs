@@ -53,6 +53,11 @@ public static class HostingModeTerraformLeafHostBindingValidator
                 }
             }
         }
+        else if (string.Equals(normalizedHostingMode, SecureNowHostingModes.InTenant, StringComparison.Ordinal))
+        {
+            errors.Add(
+                "ArchLucid:Composition:BoundTerraformLeaves must be specified and non-empty when SecureNow:Hosting is InTenant.");
+        }
 
         foreach (string requiredLeaf in modeEntry.RequiredLeaves)
         {
