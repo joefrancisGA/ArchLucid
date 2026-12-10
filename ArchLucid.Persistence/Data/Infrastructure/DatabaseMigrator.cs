@@ -93,6 +93,24 @@ public static class DatabaseMigrator
             static connection => RunTenant(connection),
             cancellationToken);
 
+    /// <summary>Applies only <c>Migrations/SecureNow/*.sql</c> scripts (SecureNow product-line catalog).</summary>
+    public static void RunSecureNowProductLineCatalog(string connectionString)
+    {
+        string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
+        using (MigrationCatalogMutexScope.Acquire(secured, MigrationRunMutexWait))
+        {
+            RunWithScriptFilter(secured, SqlMigrationPlanes.IsSecureNowPlaneScript);
+            TryEnableReadCommittedSnapshotIfNeeded(secured);
+        }
+    }
+
+    /// <inheritdoc cref="RunSecureNowProductLineCatalog(string)" />
+    public static Task RunSecureNowProductLineCatalog(string connectionString, CancellationToken cancellationToken) =>
+        RunWithCancellationAsync(
+            connectionString,
+            static connection => RunSecureNowProductLineCatalog(connection),
+            cancellationToken);
+
     private static Task RunWithCancellationAsync(
         string connectionString,
         Action<string> migrateSynchronously,
@@ -269,6 +287,7 @@ public static class DatabaseMigrator
         // An unjournaled 449 would fail before reaching 452. Prepare the corrected tables inside
         // 449's normal per-script transaction, then run its unchanged, guarded resource. DbUp still
         // sees the original resource name. Already-journaled catalogs apply the same repair as 452.
+
         if (string.Equals(resourceName, PostureLedger449, StringComparison.Ordinal))
             body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + System.Environment.NewLine + body;
 
@@ -315,17 +334,8 @@ public static class DatabaseMigrator
             object? scalar = checkCommand.ExecuteScalar();
 
             if (scalar is bool isOn && isOn)
-            {
-                Console.WriteLine(
-                    $"Startup: READ_COMMITTED_SNAPSHOT already enabled on database [{catalogName}].");
-
                 return;
-            }
         }
-
-        Console.WriteLine(
-            $"Startup: enabling READ_COMMITTED_SNAPSHOT on database [{catalogName}] "
-            + "(exclusive access; other connections to this catalog may delay startup).");
 
         const string alterSql = """
                                 DECLARE @quoted sysname = QUOTENAME(@catalogName);
@@ -338,13 +348,12 @@ public static class DatabaseMigrator
         alterCommand.CommandTimeout = SqlCommandTimeouts.ExtendedSeconds;
         alterCommand.Parameters.AddWithValue("@catalogName", catalogName);
         alterCommand.ExecuteNonQuery();
-
-        Console.WriteLine($"Startup: READ_COMMITTED_SNAPSHOT enabled on database [{catalogName}].");
     }
 
     private static string ReadEmbeddedScript(Assembly assembly, string name)
     {
         using Stream? stream = assembly.GetManifestResourceStream(name);
+
         if (stream is null)
             throw new InvalidOperationException($"Missing embedded migration script '{name}'.");
 
