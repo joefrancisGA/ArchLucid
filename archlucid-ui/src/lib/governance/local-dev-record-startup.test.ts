@@ -54,6 +54,25 @@ describe("local-dev-record-startup", () => {
     expect(resolveLocalDevRecordStartupDoor()).toBe("career");
   });
 
+  it("accepts practice/record aliases when reading session storage", () => {
+    window.sessionStorage.setItem(LOCAL_DEV_PRACTICE_SESSION_STORAGE_KEY, "practice");
+
+    expect(readLocalDevPracticeSessionDoor()).toBe("rehearsal");
+    expect(resolveLocalDevRecordStartupDoor()).toBe("rehearsal");
+
+    window.sessionStorage.setItem(LOCAL_DEV_PRACTICE_SESSION_STORAGE_KEY, "record");
+
+    expect(readLocalDevPracticeSessionDoor()).toBe("career");
+    expect(resolveLocalDevRecordStartupDoor()).toBe("career");
+  });
+
+  it("ignores corrupt session values and falls back to Record", () => {
+    window.sessionStorage.setItem(LOCAL_DEV_PRACTICE_SESSION_STORAGE_KEY, "not-a-door");
+
+    expect(readLocalDevPracticeSessionDoor()).toBeNull();
+    expect(resolveLocalDevRecordStartupDoor()).toBe("career");
+  });
+
   it("does not read or write session storage when local dev startup is disabled", () => {
     devOverridesMock.enabled = false;
     writeLocalDevPracticeSessionDoor("rehearsal");

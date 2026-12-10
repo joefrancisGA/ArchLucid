@@ -1,9 +1,6 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.BlobStore;
-
-using Azure;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 
 using Moq;
 
@@ -21,19 +18,17 @@ public sealed class AzureTenantArtifactBytesStoreTests
         Mock<IScopeContextProvider> scope = new();
         scope.Setup(provider => provider.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
         Mock<ITenantRegionalArtifactBlobClients> regional = new(MockBehavior.Strict);
-        Mock<BlobServiceClient> service = new(MockBehavior.Strict);
-        Mock<BlobContainerClient> container = new(MockBehavior.Strict);
-        Mock<BlobClient> blob = new(MockBehavior.Strict);
-        regional.Setup(clients => clients.GetArtifactsBlobServiceClientAsync(tenantId, cancellation.Token))
-            .ReturnsAsync(service.Object);
-        service.Setup(client => client.GetBlobContainerClient("branding")).Returns(container.Object);
-        container.Setup(client => client.GetBlobClient($"{tenantId:D}/assets/logo.png")).Returns(blob.Object);
-        blob.Setup(client => client.ExistsAsync(cancellation.Token))
-            .ReturnsAsync(Response.FromValue(false, Mock.Of<Response>()));
+        Mock<ITenantRegionalArtifactBlobClient> blobClient = new(MockBehavior.Strict);
+        regional.Setup(clients => clients.GetArtifactsBlobClientAsync(tenantId, cancellation.Token))
+            .ReturnsAsync(blobClient.Object);
+        blobClient.Setup(client => client.TryDownloadAsync("branding", $"{tenantId:D}/assets/logo.png", cancellation.Token))
+            .ReturnsAsync((byte[]?)null);
         AzureTenantArtifactBytesStore store = new(regional.Object, scope.Object);
 
         Assert.Null(await store.TryReadAsync("Branding", "assets/logo.png", cancellation.Token));
-        blob.Verify(client => client.ExistsAsync(cancellation.Token), Times.Once);
+        blobClient.Verify(
+            client => client.TryDownloadAsync("branding", $"{tenantId:D}/assets/logo.png", cancellation.Token),
+            Times.Once);
     }
 
     [Fact]
@@ -41,36 +36,39 @@ public sealed class AzureTenantArtifactBytesStoreTests
     {
         Guid tenantId = Guid.NewGuid();
         byte[] content = [1, 2, 3];
-        Uri uri = new($"https://blob.example/branding/{tenantId:D}/assets/logo.png");
+        string uri = $"https://blob.example/branding/{tenantId:D}/assets/logo.png";
         using CancellationTokenSource cancellation = new();
         Mock<IScopeContextProvider> scope = new();
         scope.Setup(provider => provider.GetCurrentScope()).Returns(new ScopeContext { TenantId = tenantId });
         Mock<ITenantRegionalArtifactBlobClients> regional = new(MockBehavior.Strict);
-        Mock<BlobServiceClient> service = new(MockBehavior.Strict);
-        Mock<BlobContainerClient> container = new(MockBehavior.Strict);
-        Mock<BlobClient> blob = new(MockBehavior.Strict);
-        regional.Setup(clients => clients.GetArtifactsBlobServiceClientAsync(tenantId, cancellation.Token))
-            .ReturnsAsync(service.Object);
-        service.Setup(client => client.GetBlobContainerClient("branding")).Returns(container.Object);
-        container.Setup(client => client.GetBlobClient($"{tenantId:D}/assets/logo.png")).Returns(blob.Object);
-        container.Setup(client => client.CreateIfNotExistsAsync(PublicAccessType.None, null, null, cancellation.Token))
-            .ReturnsAsync(Mock.Of<Response<BlobContainerInfo>>());
-        blob.SetupGet(client => client.Uri).Returns(uri);
-        blob.Setup(client => client.UploadAsync(
+        Mock<ITenantRegionalArtifactBlobClient> blobClient = new(MockBehavior.Strict);
+        regional.Setup(clients => clients.GetArtifactsBlobClientAsync(tenantId, cancellation.Token))
+            .ReturnsAsync(blobClient.Object);
+        blobClient.Setup(client => client.EnsureContainerExistsAsync("branding", cancellation.Token))
+            .Returns(Task.CompletedTask);
+        blobClient.Setup(client => client.UploadAsync(
+                "branding",
+                $"{tenantId:D}/assets/logo.png",
                 It.Is<BinaryData>(data => data.ToArray().SequenceEqual(content)),
-                It.Is<BlobUploadOptions>(options => options.HttpHeaders.ContentType == "image/png"),
+                "image/png",
                 cancellation.Token))
-            .ReturnsAsync(Mock.Of<Response<BlobContentInfo>>());
-        blob.Setup(client => client.ExistsAsync(cancellation.Token))
-            .ReturnsAsync(Response.FromValue(true, Mock.Of<Response>()));
-        blob.Setup(client => client.DownloadContentAsync(cancellation.Token))
-            .ReturnsAsync(Response.FromValue(
-                BlobsModelFactory.BlobDownloadResult(new BinaryData(content), null), Mock.Of<Response>()));
+            .Returns(Task.CompletedTask);
+        blobClient.Setup(client => client.TryGetBlobAbsoluteUriAsync("branding", $"{tenantId:D}/assets/logo.png", cancellation.Token))
+            .ReturnsAsync(uri);
+        blobClient.Setup(client => client.TryDownloadAsync("branding", $"{tenantId:D}/assets/logo.png", cancellation.Token))
+            .ReturnsAsync(content);
         AzureTenantArtifactBytesStore store = new(regional.Object, scope.Object);
 
-        Assert.Equal(uri.AbsoluteUri, await store.WriteAsync("Branding", "assets/logo.png", content, "image/png", cancellation.Token));
+        Assert.Equal(uri, await store.WriteAsync("Branding", "assets/logo.png", content, "image/png", cancellation.Token));
         Assert.Equal(content, await store.TryReadAsync("Branding", "assets/logo.png", cancellation.Token));
-        blob.Verify(client => client.UploadAsync(It.IsAny<BinaryData>(), It.IsAny<BlobUploadOptions>(), cancellation.Token), Times.Once);
+        blobClient.Verify(
+            client => client.UploadAsync(
+                "branding",
+                $"{tenantId:D}/assets/logo.png",
+                It.IsAny<BinaryData>(),
+                "image/png",
+                cancellation.Token),
+            Times.Once);
     }
 
     [Theory]

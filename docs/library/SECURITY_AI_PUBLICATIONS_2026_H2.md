@@ -14,11 +14,43 @@
 
 **Rank 6 (ENISA agentic AI in cyber ops, draft):** [`ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md`](ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md) · phase pin [`enisa-agentic-cyber-ops-seven-phase-pin.json`](enisa-agentic-cyber-ops-seven-phase-pin.json) · SecureNow crosswalk [`ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md`](ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md).
 
-<<<<<<< HEAD
-**Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
-=======
 **Rank 7 (Microsoft Digital Defense Report 2026):** [`MS_DDR_2026_RESPONSE_PLAN.md`](MS_DDR_2026_RESPONSE_PLAN.md) · theme pin [`ms-ddr-2026-threat-theme-pin.json`](ms-ddr-2026-threat-theme-pin.json) · architecture evidence crosswalk [`MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md`](MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md).
->>>>>>> origin/master
+
+**Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
+
+**Rank 9 (CISA BOD 26-04 implementation guidance):** [`CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md`](CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md) · verify/triage pin [`cisa-bod-26-04-verify-triage-pin.json`](cisa-bod-26-04-verify-triage-pin.json) · SecureNow crosswalk [`CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md`](CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md).
+
+**Rank 10 (ENISA frontier AI era view):** [`ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md`](ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md) · theme pin [`enisa-frontier-ai-2026-theme-pin.json`](enisa-frontier-ai-2026-theme-pin.json) · product crosswalk [`ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md`](ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md).
+
+**Rank 11 (GTIG AI Threat Tracker):** [`GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md`](GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md) · theme pin [`gtig-ai-threat-tracker-2026-theme-pin.json`](gtig-ai-threat-tracker-2026-theme-pin.json) · SecureNow crosswalk [`GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md`](GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md).
+
+**Rank 12 (OMB M-26-15 PQC migration):** [`OMB_M_26_15_PQC_RESPONSE_PLAN.md`](OMB_M_26_15_PQC_RESPONSE_PLAN.md) · migration pin [`omb-m-26-15-pqc-migration-pin.json`](omb-m-26-15-pqc-migration-pin.json) · architecture review crosswalk [`OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md`](OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
+**Rank 13 (ENISA Threat Landscape 2026):** [`ENISA_THREAT_LANDSCAPE_2026_RESPONSE_PLAN.md`](ENISA_THREAT_LANDSCAPE_2026_RESPONSE_PLAN.md) · theme pin [`enisa-threat-landscape-2026-pin.json`](enisa-threat-landscape-2026-pin.json) · crosswalk [`ENISA_THREAT_LANDSCAPE_2026_CROSSWALK.md`](ENISA_THREAT_LANDSCAPE_2026_CROSSWALK.md).
+
+**Rank 14 (Mandiant AI risk and resilience 2026):** [`MANDIANT_AI_RISK_RESILIENCE_2026_RESPONSE_PLAN.md`](MANDIANT_AI_RISK_RESILIENCE_2026_RESPONSE_PLAN.md) · theme pin [`mandiant-ai-risk-resilience-2026-pin.json`](mandiant-ai-risk-resilience-2026-pin.json) · crosswalk [`MANDIANT_AI_RISK_RESILIENCE_2026_CROSSWALK.md`](MANDIANT_AI_RISK_RESILIENCE_2026_CROSSWALK.md).
+
+**Rank 15 (OWASP Agent Control Standard):** [`OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md`](OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md) · theme pin [`owasp-agent-control-standard-2026-pin.json`](owasp-agent-control-standard-2026-pin.json) · platform crosswalk [`OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md`](OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md).
+
+**Rank 16 (NIST Privacy Framework 1.1):** [`NIST_PRIVACY_FRAMEWORK_1_1_RESPONSE_PLAN.md`](NIST_PRIVACY_FRAMEWORK_1_1_RESPONSE_PLAN.md) · pack crosswalk [`NIST_PRIVACY_FRAMEWORK_1_1_PACK_CROSSWALK.md`](NIST_PRIVACY_FRAMEWORK_1_1_PACK_CROSSWALK.md) · pin [`nist-privacy-framework-1-1-pin.json`](nist-privacy-framework-1-1-pin.json).
+
+**Rank 17 (UK NCSC agentic AI risk):** [`NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md`](NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md) · product crosswalk [`NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md`](NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md) · pin [`ncsc-agentic-ai-risk-2026-pin.json`](ncsc-agentic-ai-risk-2026-pin.json).
+
+**Rank 18 (NIST SP 800-18 Rev. 2):** [`NIST_SP_800_18_REV2_RESPONSE_PLAN.md`](NIST_SP_800_18_REV2_RESPONSE_PLAN.md) · review-package crosswalk [`NIST_SP_800_18_REV2_REVIEW_PACKAGE_CROSSWALK.md`](NIST_SP_800_18_REV2_REVIEW_PACKAGE_CROSSWALK.md) · pin [`nist-sp-800-18-rev2-pin.json`](nist-sp-800-18-rev2-pin.json).
+
+**Rank 19 (CISA agentic offensive frameworks alert):** [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md) · pin [`cisa-agentic-offensive-frameworks-alert-pin.json`](cisa-agentic-offensive-frameworks-alert-pin.json) · SecureNow crosswalk [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md).
+
+**Rank 20 (Anthropic misuse report, September 2026):** [`ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md`](ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md) · theme pin [`anthropic-misuse-sept2026-theme-pin.json`](anthropic-misuse-sept2026-theme-pin.json) · product crosswalk [`ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md`](ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md).
+
+**Rank 21 (EU AI cyber action plan, COM 2026/577):** [`EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md`](EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md) · theme pin [`eu-ai-cyber-action-plan-2026-theme-pin.json`](eu-ai-cyber-action-plan-2026-theme-pin.json) · product crosswalk [`EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md`](EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md).
+
+**Rank 22 (EU AI Act Article 50 transparency):** [`EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md`](EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md) · transparency pin [`eu-ai-act-article-50-transparency-pin.json`](eu-ai-act-article-50-transparency-pin.json) · architecture crosswalk [`EU_AI_ACT_ARTICLE_50_ARCHITECTURE_CROSSWALK.md`](EU_AI_ACT_ARTICLE_50_ARCHITECTURE_CROSSWALK.md).
+
+**Rank 23 (NIST IR 8547 PQC transition):** [`NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md`](NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md) · transition pin [`nist-ir-8547-pqc-transition-pin.json`](nist-ir-8547-pqc-transition-pin.json) · architecture crosswalk [`NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md`](NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
+**Rank 24 (Executive Order 14434 — Super Intelligence):** [`EO_14434_SUPER_INTELLIGENCE_RESPONSE_PLAN.md`](EO_14434_SUPER_INTELLIGENCE_RESPONSE_PLAN.md) · terminology pin [`eo-14434-super-intelligence-theme-pin.json`](eo-14434-super-intelligence-theme-pin.json) · architecture crosswalk [`EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_CROSSWALK.md`](EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_CROSSWALK.md).
+
+**Rank 25 (OpenAI self-replicating prompt injections):** [`OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md`](OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md) · theme pin [`openai-self-replicating-injections-pin.json`](openai-self-replicating-injections-pin.json) · platform crosswalk [`OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md`](OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 

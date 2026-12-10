@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const evalChromeFixtureOn = vi.hoisted(() => ({ enabled: true }));
 import { WIZARD_STICKY_PROGRESS_TEST_ID } from "@/lib/wizard-sticky-progress";
@@ -43,9 +44,7 @@ const socraticIntakeUrlHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.query = "";

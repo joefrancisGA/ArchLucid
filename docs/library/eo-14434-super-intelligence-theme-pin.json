@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.eo14434.superIntelligencePin.v1",
+  "publication": "Executive Order 14434: Inaugurating the Era of Super Intelligence",
+  "publishedDate": "2026-09-29",
+  "source": "https://www.whitehouse.gov/presidential-actions/2026/09/inaugurating-the-era-of-super-intelligence/",
+  "h2Rank": 24,
+  "scope": "Contributor pin for H2 rank #24 when federal buyers cite EO 14434 terminology. Not an executive-order conformity assessment and not a directive to retitle shipped policy-pack framework strings.",
+  "themes": [
+    {
+      "id": "executive-branch-non-statutory-wording",
+      "eoTheme": "New executive-branch non-statutory documents should say Super Intelligence",
+      "archLucidPosture": "ArchLucid is not an executive agency; buyer-facing product copy follows shipped pack strings and written holds, not automatic EO renaming."
+    },
+    {
+      "id": "statutory-definition-15-usc-9401",
+      "eoTheme": "Statutory AI definition remains 15 U.S.C. 9401(3) as cited",
+      "archLucidPosture": "Architecture reviews cite customer-declared requirements; the product does not adjudicate statutory definitions for the buyer."
+    },
+    {
+      "id": "prior-documents-unchanged",
+      "eoTheme": "Previously issued documents stay as written",
+      "archLucidPosture": "Sealed review packages and committed policy-pack rows keep the framework string that was true at commit time."
+    },
+    {
+      "id": "vendor-not-bound-by-eo",
+      "eoTheme": "Order governs executive-branch document style",
+      "archLucidPosture": "Do not claim EO 14434 compliance, certification, or mandated rebranding of ArchLucid SKUs or trust-center copy."
+    },
+    {
+      "id": "separate-from-si-rmf-draft-hold",
+      "eoTheme": "Super Intelligence framing aligns with NIST SI RMF 2.0 draft narrative",
+      "archLucidPosture": "Rank #1 SI RMF 2.0 IPD hold stays authoritative for pack mapping; EO slice does not authorize an SI RMF 2.0 retitle."
+    }
+  ]
+}

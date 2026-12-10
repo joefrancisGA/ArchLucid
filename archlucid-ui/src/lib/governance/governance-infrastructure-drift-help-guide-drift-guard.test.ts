@@ -74,5 +74,6 @@ describe("governance infrastructure drift help drift guard", () => {
 
   it("links the primary action to the drift workbench", () => {
     expect(GOVERNANCE_INFRASTRUCTURE_DRIFT_HELP_PRIMARY_ACTION.href).toBe(GOVERNANCE_INFRASTRUCTURE_DRIFT_PATH);
+    expect(GOVERNANCE_INFRASTRUCTURE_DRIFT_HELP_PRIMARY_ACTION.label.trim().length).toBeGreaterThan(0);
   });
 });

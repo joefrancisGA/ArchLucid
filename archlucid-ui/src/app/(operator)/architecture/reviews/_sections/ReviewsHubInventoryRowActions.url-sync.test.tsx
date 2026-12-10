@@ -1,44 +1,16 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunSummary } from "@/types/authority";
 
 import type { ReviewsHubReviewRowDisplay } from "./reviews-hub-package-display";
 import { ReviewsHubInventoryRowActions } from "./ReviewsHubInventoryRowActions";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "", windowQuery: null as string | null };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    setWindowLocationSearch(query: string): void {
-      state.windowQuery = query;
-    },
-    readWindowLocationSearch(): string {
-      return state.windowQuery ?? state.query;
-    },
-    reset(): void {
-      state.query = "";
-      state.windowQuery = null;
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 const committedHrefs = vi.hoisted(() => [] as string[]);
 
@@ -100,13 +72,7 @@ vi.mock("@/lib/review-archive-eligibility", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 const sampleRun = {
