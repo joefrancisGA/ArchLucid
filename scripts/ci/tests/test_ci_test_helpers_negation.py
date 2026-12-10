@@ -60,6 +60,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim OMB M-26-15 compliant\n\nOMB M-26-15 compliant without assessor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_normalize_strips_markdown_before_negation_regex(self) -> None:
         text = "**Do not** claim OMB M-26-15 compliant in procurement copy."
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)

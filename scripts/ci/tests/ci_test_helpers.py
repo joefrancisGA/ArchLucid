@@ -45,10 +45,14 @@ def join_honesty_corpus(*parts: str) -> str:
 
 
 def sentence_scoped_honesty_prefix(prefix: str) -> str:
-    """Keep only the claim sentence so prior-sentence disclaimers do not suppress matches."""
+    """Keep only the claim sentence/paragraph so prior disclaimers do not suppress matches."""
     cursor = 0
 
-    for match in re.finditer(r"[.!?]+\s+", prefix):
+    for match in re.finditer(r"\n\s*\n|[.!?]+\s+", prefix):
+        if match.group().startswith("\n"):
+            cursor = match.end()
+            continue
+
         period_index = match.start()
 
         if period_index >= 2 and prefix[period_index - 2 : period_index + 1].lower() == "no.":
@@ -75,7 +79,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip(" \t\f\v")
 
     if not prefix:
         return False
