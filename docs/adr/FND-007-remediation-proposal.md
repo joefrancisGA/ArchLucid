@@ -1,6 +1,8 @@
 # ADR FND-007 — Typed remediation proposals
 
-Status: Proposed schema-only foundation (2026-11-22). No execution path is added.
+**Superseded for acceptance status by** [ADR 0113](../architecture/adrs/0113-fnd-007-remediation-proposal.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0113 for the accepted proposal-only schema scope. No execution path is added.
 
 ## Existing source mapping
 - `docs/library/REMEDIATION_PATTERN_MATCHING.md` (IE-11) restricts AI to PossibleMatch/ProbableMatch and forbids AI-generated ExactMatch.
