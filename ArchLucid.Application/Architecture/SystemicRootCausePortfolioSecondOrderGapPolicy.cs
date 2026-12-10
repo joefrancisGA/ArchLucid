@@ -41,7 +41,8 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
             || gap.StartsWith("privilege_concentration:", StringComparison.Ordinal)
             || gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal)
             || gap.StartsWith("attack_path_counterfactual:", StringComparison.Ordinal)
-            || gap.StartsWith("attack_path_incremental:unresolved:", StringComparison.Ordinal));
+            || gap.StartsWith("attack_path_incremental:unresolved:", StringComparison.Ordinal)
+            || gap.StartsWith("attack_path_hop_invalidation:", StringComparison.Ordinal));
 
     internal static void AppendAdvisoryGapCodes(IReadOnlyList<string> secondOrderGaps, List<string> advisoryGaps)
     {
@@ -91,6 +92,11 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
         if (secondOrderGaps.Any(static gap => gap.StartsWith("attack_path_incremental:", StringComparison.Ordinal)))
         {
             advisoryGaps.Add("second_order_attack_path_incremental_invalidation");
+        }
+
+        if (secondOrderGaps.Any(static gap => gap.StartsWith("attack_path_hop_invalidation:", StringComparison.Ordinal)))
+        {
+            advisoryGaps.Add("second_order_portfolio_action_hop_invalidation");
         }
     }
 

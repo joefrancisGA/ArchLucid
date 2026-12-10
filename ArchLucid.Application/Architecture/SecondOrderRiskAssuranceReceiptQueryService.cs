@@ -189,6 +189,15 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
                 attackPathsWithHops);
 
             receipt.SecondOrderAdvisoryGaps.AddRange(incrementalPathGaps);
+
+            SecondOrderRiskPortfolioActionHopInvalidationEvaluator.Result hopInvalidation =
+                SecondOrderRiskPortfolioActionHopInvalidationEvaluator.Evaluate(
+                    advisory,
+                    candidates.Candidates,
+                    attackPathsWithHops);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(hopInvalidation.AdvisoryGaps);
+            receipt.EvidenceGaps.AddRange(hopInvalidation.EvidenceGaps);
         }
 
         receipt.SecondOrderBlocksRecommendation =

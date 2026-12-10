@@ -2,8 +2,13 @@ using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Findings;
 using ArchLucid.Contracts.Persistence.Graph;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Interfaces;
 
 using FluentAssertions;
+
+using Moq;
 
 namespace ArchLucid.Application.Tests.Architecture;
 
@@ -53,7 +58,12 @@ public sealed class Fnd145SystemicPipelineProductReceiptTests
 
         SystemicRootCauseRemediationAdvisoryService advisoryService = new(
             new StubCandidateQuery(candidates),
-            new NullSystemicRootCauseRemediationPortfolioBindingSource());
+            new NullSystemicRootCauseRemediationPortfolioBindingSource(),
+            Mock.Of<IRunRepository>(),
+            Mock.Of<IOperationalSecurityFindingRepository>(),
+            Mock.Of<IRemediationPatternMatchRepository>(),
+            Mock.Of<IScopeContextProvider>(),
+            new NullSystemicRemediationReviewedCaptureSpoolSource());
 
         SystemicRootCauseRemediationAdvisoryResponse? advisory =
             await advisoryService.TryGetByRunIdAsync("receipt-run");

@@ -150,6 +150,13 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             return;
         }
 
+        if (gap.StartsWith("attack_path_hop_invalidation:", StringComparison.Ordinal))
+        {
+            string remainder = gap["attack_path_hop_invalidation:".Length..];
+            introduced.Add($"hop_invalidation/{remainder}");
+            return;
+        }
+
         if (gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
             && !gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal))
         {
