@@ -86,9 +86,10 @@ public sealed class FindingVerificationReportDocxRendererTests
         TableRow[] rows = table.Elements<TableRow>().ToArray();
         rows.Should().HaveCount(2);
         rows[0].Elements<TableCell>().Select(cell => cell.InnerText).Should().Equal(
-            "Finding ID", "Title", "Severity", "Status", "Trace");
+            "Finding ID", "Title", "Severity", "Status", "Trace", "Evidence beside finding");
         rows[1].Elements<TableCell>().Select(cell => cell.InnerText).Should().Equal(
-            "finding-a", "Public storage", "Critical", "Materialized", "RV-003 matched");
+            "finding-a", "Public storage", "Critical", "Materialized", "RV-003 matched",
+            "Evidence beside finding was not stored.");
     }
 
     [Fact]

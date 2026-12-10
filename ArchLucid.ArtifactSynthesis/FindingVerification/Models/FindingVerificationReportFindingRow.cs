@@ -36,6 +36,9 @@ public sealed class FindingVerificationReportFindingRow
     /// <summary>Bound scoped producer records copied into machine-readable export sections.</summary>
     public IReadOnlyList<FindingVerificationProvenance>? VerificationProvenance { get; init; }
 
+    /// <summary>Human-readable deterministic evidence beside the finding for standalone Word review.</summary>
+    public string? StandaloneEvidenceSentence { get; init; }
+
     public required string TraceText
     {
         get;

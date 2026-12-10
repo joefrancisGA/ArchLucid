@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 using ArchLucid.Application.ArchitectureIntelligence;
@@ -186,6 +187,34 @@ internal static class FindingVerificationReportProvenance
         };
     }
 
+    internal static string? FormatStandaloneEvidenceSentence(FindingVerificationProvenance? proof, Finding? finding)
+    {
+        if (proof is null || proof.SchemaVersion != FindingVerificationProvenance.CurrentSchemaVersion ||
+            proof.Method != VerificationMethodKind.DeterministicEvidence ||
+            proof.Independence != VerificationIndependenceKind.Independent ||
+            proof.Outcome != VerificationEvidenceOutcome.Supported ||
+            proof.CapturedUtc is not DateTime captured || captured.Kind != DateTimeKind.Utc ||
+            proof.CloudResourceId is not Guid resourceId || resourceId == Guid.Empty ||
+            proof.PropertyKey is not { Length: > 0 } property || proof.ObservedValue is not { Length: > 0 } observed)
+        {
+            return null;
+        }
+
+        string asset = ResolveStandaloneAssetLabel(finding, resourceId);
+        string capturedAt = FormatStandaloneCaptureTime(captured);
+
+        return property switch
+        {
+            "publicNetworkAccess" when string.Equals(observed, "Disabled", StringComparison.OrdinalIgnoreCase) =>
+                $"Azure inventory recorded public network access as disabled on {asset} at {capturedAt}. Live connectivity was not tested.",
+            "minimumTlsVersion" when string.Equals(observed, "1.2", StringComparison.OrdinalIgnoreCase) =>
+                $"Azure inventory recorded minimum TLS 1.2 for Azure Storage {asset} at {capturedAt}. Live protocol enforcement was not tested.",
+            "allowSharedKeyAccess" when string.Equals(observed, "false", StringComparison.OrdinalIgnoreCase) =>
+                $"Azure inventory recorded shared key access as disabled for Azure Storage {asset} at {capturedAt}. Live authentication was not tested.",
+            _ => null,
+        };
+    }
+
     internal static string? Format(FindingVerificationProvenance? proof)
     {
         if (proof is null || proof.SchemaVersion != FindingVerificationProvenance.CurrentSchemaVersion)
@@ -260,6 +289,27 @@ internal static class FindingVerificationReportProvenance
             return null;
         }
     }
+
+    private static string ResolveStandaloneAssetLabel(Finding? finding, Guid cloudResourceId)
+    {
+        if (finding?.Properties is { } properties &&
+            properties.TryGetValue(SealedInventoryResourceDisplayNamePropertyKey, out string? displayName))
+        {
+            string trimmed = displayName.Trim();
+            if (trimmed.Length > 0 && trimmed.Length <= 128)
+                return trimmed;
+        }
+
+        return cloudResourceId.ToString("D");
+    }
+
+    private static string FormatStandaloneCaptureTime(DateTime capturedUtc) =>
+        $"{capturedUtc.ToString("HH:mm", CultureInfo.InvariantCulture)} UTC on "
+        + $"{capturedUtc.ToString("MMM", CultureInfo.InvariantCulture)}. {capturedUtc.Day}";
+
+    /// <summary>Optional display name copied onto the sealed finding before export; never resolved from live inventory.</summary>
+    internal const string SealedInventoryResourceDisplayNamePropertyKey =
+        "architectureIntelligence.sealedInventoryResourceDisplayName";
 
     private static bool ProvenanceEquals(FindingVerificationProvenance left, FindingVerificationProvenance right) =>
         left == right;
