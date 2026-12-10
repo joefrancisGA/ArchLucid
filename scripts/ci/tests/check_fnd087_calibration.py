@@ -220,6 +220,85 @@ class CalibrationCliTests(unittest.TestCase):
         self.assertEqual(["unknown_weight_factor"], result["blockers"])
         self.assertNotIn("displaced", result)
 
+    def with_historical_cutoff(self):
+        profile = self.with_review_cutoff()
+        profile["rankedAt"] = "2026-12-07T12:00:00Z"
+        for finding in profile["findings"]:
+            finding.update(scoringSnapshotAvailableAt="2026-12-07T11:30:00Z",
+                           exposureAvailableAt="2026-12-07T12:00:00Z")
+        return profile, profile["findings"][1]
+
+    def test_backfilled_thursday_evidence_does_not_change_monday_scores_or_membership(self):
+        _, observed = self.with_historical_cutoff()
+        observed.update(reachabilityObservedAt="2026-12-07T10:00:00Z",
+                        reachabilityAvailableAt="2026-12-10T14:00:00Z",
+                        exposureAvailableAt="2026-12-10T14:00:00Z")
+        replay = self.report()["profiles"][0]
+        self.assertEqual([{"id": "observed", "reachability": "verified_reachable"}],
+                         replay["historicalEvidence"]["laterReachabilityOutcomes"])
+        self.assertEqual([{"id": "observed", "field": "exposure", "reason": "after_cutoff"},
+                          {"id": "observed", "field": "reachability", "reason": "after_cutoff"}],
+                         replay["historicalEvidence"]["withheldInputs"])
+        old_row = next(row for row in replay["findings"] if row["id"] == "observed")
+        self.assertIn({"factor": "InternetExposure", "evidence": "Missing", "weighted": True},
+                      old_row["urgency"]["unresolved"])
+
+        for key in ("exposure", "exposureAvailableAt", "reachability", "reachabilityEvidenceRef",
+                    "reachabilityObservedAt", "reachabilityAvailableAt"):
+            del observed[key]
+        without_future = self.report()["profiles"][0]
+        for field in ("legacyTiers", "urgencyTiers", "findings", "reviewCutoff"):
+            self.assertEqual(without_future[field], replay[field])
+        self.assertEqual([], without_future["historicalEvidence"]["laterReachabilityOutcomes"])
+
+        observed["exposure"] = "high"
+        without_timestamp = self.report()["profiles"][0]
+        self.assertEqual([{"id": "observed", "field": "exposure", "reason": "availability_unknown"}],
+                         without_timestamp["historicalEvidence"]["withheldInputs"])
+        self.assertEqual(without_future["findings"], without_timestamp["findings"])
+        self.assertEqual(without_future["reviewCutoff"], without_timestamp["reviewCutoff"])
+
+    def test_on_time_exposure_is_usable_but_reachability_needs_on_time_availability(self):
+        _, observed = self.with_historical_cutoff()
+        observed["reachabilityObservedAt"] = "2026-12-07T10:00:00Z"
+        unknown = self.report()["profiles"][0]
+        self.assertEqual([{"id": "observed", "reachability": "unknown"}], unknown["reviewCutoff"]["displaced"])
+        self.assertEqual([{"id": "observed", "field": "reachability", "reason": "availability_unknown"}],
+                         unknown["historicalEvidence"]["withheldInputs"])
+        observed["reachabilityAvailableAt"] = "2026-12-07T12:00:00.0000000Z"
+        known = self.report()["profiles"][0]
+        self.assertEqual([{"id": "observed", "reachability": "verified_reachable"}], known["reviewCutoff"]["displaced"])
+        self.assertEqual(known["legacyTiers"], unknown["legacyTiers"])
+        self.assertEqual([], known["historicalEvidence"]["withheldInputs"])
+
+    def test_historical_replay_withholds_comparison_when_base_snapshot_cannot_be_proven(self):
+        profile, observed = self.with_historical_cutoff()
+        del observed["scoringSnapshotAvailableAt"]
+        del observed["reachability"]
+        profile["findings"][2]["scoringSnapshotAvailableAt"] = "2026-12-10T12:00:00Z"
+        result = self.report()["profiles"][0]
+        self.assertEqual("historical_snapshot_unavailable", result["status"])
+        self.assertEqual(3, result["findingCount"])
+        self.assertEqual([{"id": "entrant", "field": "scoring_snapshot", "reason": "after_cutoff"},
+                          {"id": "observed", "field": "scoring_snapshot", "reason": "availability_unknown"}],
+                         result["historicalEvidence"]["withheldInputs"])
+        self.assertNotIn("reviewCutoff", result)
+        self.assertNotIn("findings", result)
+
+    def test_historical_replay_rejects_ambiguous_or_inconsistent_timestamps(self):
+        profile, observed = self.with_historical_cutoff()
+        profile["rankedAt"] = "2026-12-07T12:00:00"
+        proc, _ = self.run_cli()
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+        del profile["rankedAt"]
+        proc, _ = self.run_cli()
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+        profile["rankedAt"] = "2026-12-07T12:00:00Z"
+        observed.update(reachabilityObservedAt="2026-12-10T14:00:00Z",
+                        reachabilityAvailableAt="2026-12-07T12:00:00Z")
+        proc, _ = self.run_cli()
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+
     def test_wrong_pin_fails_before_any_scoring(self):
         proc, _ = self.run_cli(pin="0" * 64)
         self.assertEqual(2, proc.returncode)

@@ -71,13 +71,15 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 
 internal sealed record Cohort(int SchemaVersion, string CohortId, string EvidenceClass, Profile[] Profiles);
 internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings,
-    ReviewCutoff? ReviewCutoff = null);
+    ReviewCutoff? ReviewCutoff = null, string? RankedAt = null);
 internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides);
 internal sealed record Finding(string Id, bool HasActiveException, bool LegacyCompensatingControlsPresent,
     string? Severity = null, string? Exposure = null, string? Exploitability = null, string? BusinessCriticality = null,
     string? BlastRadius = null, string? Automation = null, bool? RollbackDefined = null,
     bool? VerifiedCompensatingControls = null, Metadata[]? Metadata = null, string? Reachability = null,
-    string? ReachabilityEvidenceRef = null, bool? ReviewPriority = null);
+    string? ReachabilityEvidenceRef = null, bool? ReviewPriority = null,
+    string? ScoringSnapshotAvailableAt = null, string? ExposureAvailableAt = null,
+    string? ReachabilityObservedAt = null, string? ReachabilityAvailableAt = null);
 internal sealed record Metadata(string Key, string? Value);
 
 internal static class Calibration
@@ -109,6 +111,7 @@ internal static class Calibration
                 (cutoff.Capacity < 1 || cutoff.Capacity > profile.Findings.Length || cutoff.CandidateWeightOverrides.Count > 32))
                 throw new InvalidDataException("Invalid review cutoff capacity or candidate profile size.");
 
+            HistoricalCalibration.ParseTimestamp(profile.RankedAt);
             HashSet<string> ids = new(StringComparer.Ordinal);
             foreach (Finding finding in profile.Findings)
             {
@@ -120,6 +123,7 @@ internal static class Calibration
                     !IsBounded(finding.BusinessCriticality) || !IsBounded(finding.BlastRadius) || !IsBounded(finding.Automation))
                     throw new InvalidDataException("Invalid or duplicate finding within a profile.");
 
+                HistoricalCalibration.ValidateTiming(finding, profile.RankedAt is not null);
                 HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
                 foreach (Metadata entry in finding.Metadata ?? [])
                 {
@@ -136,10 +140,15 @@ internal static class Calibration
         if (blockers.Count > 0)
             return new { profile.Id, status = "unsupported_weight_profile", findingCount = profile.Findings.Length, blockers };
 
+        var historical = HistoricalCalibration.Assemble(profile);
+        if (historical is { Findings: null })
+            return new { profile.Id, status = "historical_snapshot_unavailable", findingCount = profile.Findings.Length,
+                historicalEvidence = historical.Report };
+
         var cutoff = profile.ReviewCutoff;
         SortedSet<string>? candidateBlockers = null;
         var candidateWeights = cutoff is null ? weights : ResolveWeights(cutoff.CandidateWeightOverrides, out candidateBlockers);
-        var rows = profile.Findings.OrderBy(finding => finding.Id, StringComparer.Ordinal)
+        var rows = (historical?.Findings ?? profile.Findings).OrderBy(finding => finding.Id, StringComparer.Ordinal)
             .Select(finding => Score(finding, weights, candidateBlockers?.Count == 0 ? candidateWeights : null)).ToArray();
         var legacy = Tiers(rows, row => row.Legacy);
         var urgency = Tiers(rows, row => row.Advisory.Urgency.Score);
@@ -172,6 +181,7 @@ internal static class Calibration
             legacyTiers = legacy.Groups, comparableLegacyTiers = comparableLegacy.Groups,
             urgencyTiers = urgency.Groups, executionRiskTiers = risk.Groups,
             comparison = new { comparableFindings = comparable.Length, strictReversals = reversals, legacyTiesResolved, urgencyTiesIntroduced },
+            historicalEvidence = historical?.Report,
             reviewCutoff = cutoff is null ? null : DescribeCutoff(rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!),
             findings = rows.Select(row =>
             {
