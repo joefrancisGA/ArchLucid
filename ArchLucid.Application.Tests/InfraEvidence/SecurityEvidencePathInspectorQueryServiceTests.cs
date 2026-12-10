@@ -35,7 +35,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             pathRepository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             new InMemoryCutPointRepository(),
-            new InMemoryRoutingRepository());
+            new InMemoryRoutingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathDetailResponse? detail = await sut.TryGetPathDetailAsync(scope, PathId, CancellationToken.None);
 
@@ -88,7 +89,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             pathRepository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             new InMemoryCutPointRepository(),
-            routingRepository);
+            routingRepository,
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathDetailResponse? detail = await sut.TryGetPathDetailAsync(scope, PathId, CancellationToken.None);
 
@@ -114,7 +116,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             CreateSamplePathRepository(),
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(new InMemoryFindingRepository()),
             new InMemoryCutPointRepository(),
-            new InMemoryRoutingRepository());
+            new InMemoryRoutingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathDetailResponse? detail = await sut.TryGetPathDetailAsync(
             foreignScope,
@@ -136,7 +139,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             pathRepository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             new InMemoryCutPointRepository(),
-            new InMemoryRoutingRepository());
+            new InMemoryRoutingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         PagedResponse<SecurityEvidencePathSummaryResponse> filtered = await sut.ListPathsAsync(
             scope,
@@ -176,7 +180,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             pathRepository,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             new InMemoryCutPointRepository(),
-            new InMemoryRoutingRepository());
+            new InMemoryRoutingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathDetailResponse? detail = await sut.TryGetPathDetailAsync(scope, PathId, CancellationToken.None);
 
@@ -212,7 +217,8 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             paths,
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findings),
             new InMemoryCutPointRepository(),
-            new InMemoryRoutingRepository());
+            new InMemoryRoutingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathDetailResponse? detail =
             await sut.TryGetPathDetailAsync(CreateScope(), PathId);

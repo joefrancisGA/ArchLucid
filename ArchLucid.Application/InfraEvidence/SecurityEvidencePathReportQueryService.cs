@@ -78,6 +78,7 @@ public sealed class SecurityEvidencePathReportQueryService(
                 pathsById,
                 assembled.VulnerableAttackPaths,
                 pathRepository,
+                searchCoverage,
                 cancellationToken);
 
         SecurityEvidencePathReportResponse report = new()

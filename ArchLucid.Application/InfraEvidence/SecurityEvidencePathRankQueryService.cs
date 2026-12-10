@@ -12,7 +12,8 @@ public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidencePathRepository pathRepository,
     ISecurityEvidencePathRankRepository rankRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
-    IProjectScopedOperationalSecurityFindingRepository findingRepository) : ISecurityEvidencePathRankQueryService
+    IProjectScopedOperationalSecurityFindingRepository findingRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : ISecurityEvidencePathRankQueryService
 {
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
         ScopeContext scope,
@@ -144,6 +145,15 @@ public sealed class SecurityEvidencePathRankQueryService(
                 findingRepository,
                 cancellationToken);
 
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows = [];
+
+        if (snapshotId is not null && snapshotId != Guid.Empty)
+        {
+            searchCoverageRows = await searchCoverageRepository
+                .ListBySnapshotAsync(scope, snapshotId.Value, cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
         foreach (SecurityEvidencePathRankRecord rank in ranks)
@@ -159,7 +169,11 @@ public sealed class SecurityEvidencePathRankQueryService(
                 await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
 
             AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
-                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(path, hops, projectScope);
+                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
+                    path,
+                    hops,
+                    projectScope,
+                    searchCoverageRows);
 
             summaries.Add(MapSummary(
                 rank,
@@ -226,8 +240,16 @@ public sealed class SecurityEvidencePathRankQueryService(
         IReadOnlyList<SecurityEvidencePathHopRecord> hops =
             await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
 
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows =
+            await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                .ConfigureAwait(false);
+
         AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
-            AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(path, hops, projectScope);
+            AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
+                path,
+                hops,
+                projectScope,
+                searchCoverageRows);
 
         return new SecurityEvidencePathRankDetailResponse
         {
