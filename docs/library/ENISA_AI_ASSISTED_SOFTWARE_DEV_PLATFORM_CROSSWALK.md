@@ -1,4 +1,4 @@
-> **Scope:** How **hosted ArchLucid** agent and review surfaces relate to ENISA’s **draft** AI-assisted software development advisory. Not customer IDE policy, not SecureNow path engines.
+> **Scope:** Contributor-reference platform crosswalk for how **hosted ArchLucid** agent and review surfaces relate to ENISA’s **draft** AI-assisted software development advisory. Not customer IDE policy, not SecureNow path engines.
 
 # ENISA AI-assisted software development — platform crosswalk (rank #27)
 
