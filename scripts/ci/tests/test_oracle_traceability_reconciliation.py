@@ -10,9 +10,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+CI = ROOT / "scripts" / "ci"
 SCRIPTS = ROOT / "scripts"
-if str(SCRIPTS) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS))
+for entry in (str(CI), str(SCRIPTS)):
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
 
 import reconcile_oracle_traceability as sut  # noqa: E402
 
