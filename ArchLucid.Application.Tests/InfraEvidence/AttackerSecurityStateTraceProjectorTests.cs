@@ -84,6 +84,27 @@ public sealed class AttackerSecurityStateTraceProjectorTests
     }
 
     [Fact]
+    public void Project_unknown_role_actions_hop_maps_unknown_condition_despite_confirmed_band()
+    {
+        Guid pathId = Guid.Parse("66666666-6666-6666-6666-666666666666");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "a", to: "b", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:CustomRole", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "b", to: "c", edgeType: "unknown-role-actions",
+                evidenceReference: "inventory:role:unmapped", band: PathConfidenceBand.Confirmed,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacAssignment),
+        ];
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        response.Transitions[1].ConditionKind.Should().Be(AttackerSecurityStateConditionKind.Unknown);
+    }
+
+    [Fact]
     public void Project_insufficient_evidence_maps_unknown_condition_and_missing_evidence()
     {
         Guid pathId = Guid.Parse("33333333-3333-3333-3333-333333333333");
@@ -103,6 +124,35 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         transition.EvidenceKind.Should().Be(AttackerSecurityStateEvidenceKind.Missing);
         transition.ConditionKind.Should().Be(AttackerSecurityStateConditionKind.Unknown);
         transition.IndividualHopConfidence.Should().Be(PathConfidenceBand.InsufficientEvidence.ToString());
+    }
+
+    [Fact]
+    public void Evaluate_after_project_inventory_rbac_hop_chain_is_supported_without_authorizing()
+    {
+        Guid pathId = Guid.Parse("77777777-7777-7777-7777-777777777777");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "start", to: "station", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:Storage%20Blob%20Data%20Reader", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "station", to: "resource:sa", edgeType: GraphEdgeTypes.CanRead,
+                evidenceReference: "arm:role-definition:Storage%20Blob%20Data%20Reader", band: PathConfidenceBand.Confirmed,
+                provenance: ProvenanceKind.ObservedFact,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacDataPlaneMap),
+        ];
+
+        AttackerSecurityStateTraceResponse trace =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        AttackerSecurityStateTraceEvaluationResponse evaluation =
+            AttackerSecurityStateTransitionEvaluator.Evaluate(trace);
+
+        evaluation.AuthorizesExecution.Should().BeFalse();
+        evaluation.ChainOutcomeKind.Should().Be(AttackerSecurityStateTransitionOutcomeKind.Supported);
+        evaluation.TransitionEvaluations.Should().AllSatisfy(step =>
+            step.OutcomeKind.Should().Be(AttackerSecurityStateTransitionOutcomeKind.Supported));
+        evaluation.TransitionEvaluations[1].StateBefore!.PrincipalId.Should().Be("Storage Blob Data Reader");
     }
 
     private static SecurityEvidencePathRecord BuildPath(Guid pathId) =>
