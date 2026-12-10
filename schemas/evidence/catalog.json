@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid evidence schema catalog (FND-005)",
+  "description": "Canonical security evidence records. Schema validates shape only; trust is enforced by future adapters.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "evidence.canonical-record",
+      "schemaVersion": "1.0.0",
+      "directory": "canonical-record",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Cross-product evidence exchange record with provenance and verification status."
+    }
+  ]
+}
