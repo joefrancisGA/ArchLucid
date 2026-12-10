@@ -136,9 +136,9 @@ public sealed class ReportRowFidelityTests
 
         string[] expectedFindingRows =
         [
-            "finding-a | Inventory check | High | Materialized | trace-a",
-            "finding-b | Inventory check | Low | Mitigated | trace-b",
-            "finding-c | Dependency check | Medium | Not observed | trace-c",
+            "finding-a | Inventory check | High | Materialized | trace-a | Evidence beside finding was not stored.",
+            "finding-b | Inventory check | Low | Mitigated | trace-b | Evidence beside finding was not stored.",
+            "finding-c | Dependency check | Medium | Not observed | trace-c | Evidence beside finding was not stored.",
         ];
         const string independentEvidence = "Verification provenance from the source findings";
         AssertSameRows(ListUnder(markdown, "## Per-finding results", "|").Skip(2).Select(ToMarkdownCells),
