@@ -12,7 +12,7 @@
 | Quarantine registry | `scripts/ci/test_scope_quarantines.v1.json` — owner, reason, expiry, replacement verification |
 | Reconciliation CLI | `scripts/ci/reconcile_test_scope.py` — `verify-inventories`, `reconcile-trx`, `reconcile-trx-policy` |
 | Scope catalog | `scripts/ci/test_runner_scopes.v1.json` — registered inventories + FND-011 four-group TRX policy |
-| CI workflow | `.github/workflows/fnd167-test-governance-reconciliation.yml` |
+| CI workflow | `ci.yml` job **CI: FND-167 test scope reconciliation (path lane)**; manual **`workflow_dispatch`** on `.github/workflows/fnd167-test-governance-reconciliation.yml` |
 | Contract tests | `scripts/ci/tests/test_test_runner_reconciliation.py` — zero-test, scoped pass, quarantine expiry/replacement negative controls |
 
 ## Verification

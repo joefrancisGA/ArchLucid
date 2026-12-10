@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.cisaSbom2026.minElementsPin.v1",
+  "reportTitle": "2026 minimum elements for a software bill of materials",
+  "publishedDate": "2026-07-29",
+  "sourceUrl": "https://www.cisa.gov/resources-tools/resources/2026-minimum-elements-software-bill-materials-sbom",
+  "h2Rank": 31,
+  "scope": "CISA 2026 SBOM minimum-element themes for rank #31 (SECURITY_AI_PUBLICATIONS_2026_H2.md). Declared-ingredient evidence packaging only — not a CISA SBOM conformity assessment and not automated SPDX or CycloneDX generation for customer applications.",
+  "themes": [
+    {
+      "id": "minimum-elements-refresh-2026",
+      "label": "2026 minimum elements refresh",
+      "summary": "Publication updates general SBOM minimum elements after public comment; ArchLucid pins dates and URLs for procurement, not element validation."
+    },
+    {
+      "id": "ingredient-rows-in-sealed-package",
+      "label": "Ingredient evidence in sealed packages",
+      "summary": "Review manifests hold customer-declared components and dependencies buyers can cite when asked for ingredient traceability."
+    },
+    {
+      "id": "customer-declared-not-scanner-sbom",
+      "label": "Customer-declared — not scanner SBOM",
+      "summary": "Architecture review records declarations and drift; it does not replace build-pipeline SBOM tools."
+    },
+    {
+      "id": "securenow-inventory-as-ingredient-context",
+      "label": "SecureNow inventory as infrastructure ingredient context",
+      "summary": "Captured Azure estate supports dependency and exposure discussions; it is not an application package SBOM."
+    },
+    {
+      "id": "not-cisa-sbom-conformity-assessment",
+      "label": "Not CISA SBOM conformity assessment",
+      "summary": "Buyer copy must not imply ArchLucid or SecureNow alone satisfies federal SBOM minimum-element documentation duties."
+    }
+  ]
+}

@@ -19,6 +19,7 @@ public static class OperationalSecurityFindingIngestTestFactory
 {
     public static OperationalSecurityFindingIngestService Create(
         IOperationalSecurityFindingRepository repository,
+        ISecurityEvidencePathRepository? pathRepository = null,
         IAuditService? auditService = null,
         IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
         ILogger<OperationalSecurityFindingIngestService>? logger = null,
@@ -30,11 +31,14 @@ public static class OperationalSecurityFindingIngestTestFactory
 
         return new OperationalSecurityFindingIngestService(
             repository,
+            pathRepository ?? EmptyPathRepository(),
             resolvedAudit,
             unitOfWorkFactory ?? ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory(),
             logger ?? NullLogger<OperationalSecurityFindingIngestService>.Instance,
             crosswalk);
     }
+
+    public static ISecurityEvidencePathRepository EmptyPathRepository() => new Mock<ISecurityEvidencePathRepository>().Object;
 
     private static IAuditService CreateCompletingAuditService()
     {

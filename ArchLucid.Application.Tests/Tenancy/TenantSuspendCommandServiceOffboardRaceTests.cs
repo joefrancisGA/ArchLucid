@@ -16,6 +16,24 @@ public sealed class TenantSuspendCommandServiceOffboardRaceTests
     private static readonly Guid TenantId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
     [Fact]
+    public async Task TrySuspendAsync_returns_not_found_when_tenant_record_missing()
+    {
+        FakeTimeProvider clock = new(new DateTimeOffset(2026, 10, 13, 0, 0, 0, TimeSpan.Zero));
+        Mock<ITenantRepository> tenants = new(MockBehavior.Strict);
+        tenants
+            .Setup(t => t.GetByIdAsync(TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((TenantRecord?)null);
+
+        Mock<IPlatformAuditRepository> audit = new(MockBehavior.Strict);
+        TenantSuspendCommandService sut = new(tenants.Object, audit.Object, clock);
+
+        TenantSuspendOutcome outcome = await sut.TrySuspendAsync(TenantId, "u1", "admin", null, CancellationToken.None);
+
+        outcome.Should().Be(TenantSuspendOutcome.NotFound);
+        audit.VerifyNoOtherCalls();
+    }
+
+    [Fact]
     public async Task TrySuspendAsync_returns_quarantine_when_offboard_completes_before_atomic_suspend()
     {
         FakeTimeProvider clock = new(new DateTimeOffset(2026, 10, 13, 0, 0, 0, TimeSpan.Zero));

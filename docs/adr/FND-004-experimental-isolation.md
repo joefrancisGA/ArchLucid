@@ -1,6 +1,8 @@
 # ADR FND-004 — Experimental isolation
 
-Status: Proposed foundation; not wired to a production call site.
+**Superseded for acceptance status by** [ADR 0110](../architecture/adrs/0110-fnd-004-experimental-capability-isolation.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0110 for accepted inert gate scope.
 
 ## Current-state inventory
 - `ArchLucid.Core/Configuration/IFeatureFlags.cs` defines the existing async flag evaluation abstraction.

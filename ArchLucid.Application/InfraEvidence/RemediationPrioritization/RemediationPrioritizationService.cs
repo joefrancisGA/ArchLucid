@@ -2,154 +2,23 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 
-public sealed class RemediationPrioritizedFinding
-{
-    public Guid FindingId
-    {
-        get;
-        init;
-    }
-
-    public decimal TotalScore
-    {
-        get;
-        init;
-    }
-
-    public string ExplanationSummary
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public string BreakdownJson
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public Guid? CloudResourceId
-    {
-        get;
-        init;
-    }
-
-    public string? ControlId
-    {
-        get;
-        init;
-    }
-
-    public string? PatternKey
-    {
-        get;
-        init;
-    }
-
-    /// <summary>True when finding metadata or title marks an AI agent exposure path (FND-187).</summary>
-    public bool AiAgentExposure
-    {
-        get;
-        init;
-    }
-
-    /// <summary>True when finding metadata or title marks retrieval store write exposure (FND-188).</summary>
-    public bool AiRetrievalStoreWriteExposure
-    {
-        get;
-        init;
-    }
-
-    /// <summary>True when finding metadata or title marks AI egress capability-to-flow (FND-189).</summary>
-    public bool AiEgressExposure
-    {
-        get;
-        init;
-    }
-
-    /// <summary>True when finding metadata or title marks declared untrusted influence exposure (FND-190).</summary>
-    public bool AiDeclaredInfluenceExposure
-    {
-        get;
-        init;
-    }
-}
-
-public sealed class RemediationPrioritizationExplanation
-{
-    public Guid FindingId
-    {
-        get;
-        init;
-    }
-
-    public decimal TotalScore
-    {
-        get;
-        init;
-    }
-
-    public string ExplanationSummary
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public string BreakdownJson
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public string RuleVersion
-    {
-        get;
-        init;
-    } = string.Empty;
-
-    public IReadOnlyDictionary<RemediationRiskFactor, decimal> Weights
-    {
-        get;
-        init;
-    } = new Dictionary<RemediationRiskFactor, decimal>();
-}
-
-public interface IRemediationPrioritizationService
-{
-    Task<IReadOnlyList<RemediationPrioritizedFinding>> RankOpenFindingsAsync(
-        ScopeContext scope,
-        string actorKey,
-        CancellationToken cancellationToken = default);
-
-    Task<RemediationPrioritizationExplanation?> GetExplanationAsync(
-        ScopeContext scope,
-        Guid findingId,
-        CancellationToken cancellationToken = default);
-
-    Task<IReadOnlyDictionary<RemediationRiskFactor, decimal>> GetWeightsAsync(
-        ScopeContext scope,
-        CancellationToken cancellationToken = default);
-
-    Task UpdateWeightsAsync(
-        ScopeContext scope,
-        IReadOnlyDictionary<RemediationRiskFactor, decimal> weights,
-        string actorKey,
-        CancellationToken cancellationToken = default);
-}
-
 public sealed class RemediationPrioritizationService(
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
+    ISecurityEvidencePathRepository pathRepository,
     IOperationalSecurityExceptionRepository exceptionRepository,
     IRemediationPatternMatchRepository matchRepository,
     IRemediationPatternRepository patternRepository,
     IRemediationPrioritizationRepository prioritizationRepository) : IRemediationPrioritizationService
 {
+    private readonly ISecurityEvidencePathRepository _pathRepository =
+        pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
     public async Task<IReadOnlyList<RemediationPrioritizedFinding>> RankOpenFindingsAsync(
         ScopeContext scope,
         string actorKey,
@@ -220,6 +89,9 @@ public sealed class RemediationPrioritizationService(
             IReadOnlyList<OperationalSecurityFindingMetadataRecord> findingMetadata =
                 metadataByFindingId[finding.FindingId].ToList();
 
+            AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+                await ResolveStateAwarePathAuthorityAsync(scope, finding.PathId, cancellationToken);
+
             ranked.Add(new RemediationPrioritizedFinding
             {
                 FindingId = finding.FindingId,
@@ -237,6 +109,7 @@ public sealed class RemediationPrioritizationService(
                 AiDeclaredInfluenceExposure = OperationalFindingAiDeclaredInfluenceExposureDetector.IsTagged(
                     finding,
                     findingMetadata),
+                StateAwarePathAuthority = stateAwarePathAuthority,
             });
         }
 
@@ -271,6 +144,9 @@ public sealed class RemediationPrioritizationService(
             runContext: null,
             cancellationToken);
 
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+            await ResolveStateAwarePathAuthorityAsync(scope, finding.PathId, cancellationToken);
+
         return new RemediationPrioritizationExplanation
         {
             FindingId = findingId,
@@ -279,7 +155,25 @@ public sealed class RemediationPrioritizationService(
             BreakdownJson = score.BreakdownJson,
             RuleVersion = RemediationPrioritizationConstants.RuleVersion,
             Weights = weights,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
+    }
+
+    private async Task<AttackerSecurityStatePathAuthorityResponse?> ResolveStateAwarePathAuthorityAsync(
+        ScopeContext scope,
+        Guid? pathId,
+        CancellationToken cancellationToken)
+    {
+        if (pathId is not { } resolvedPathId || resolvedPathId == Guid.Empty)
+        {
+            return null;
+        }
+
+        return await AttackerSecurityStatePathAuthorityResolver.TryResolveForPathAsync(
+            _pathRepository,
+            scope.ToProjectScopeKey(),
+            resolvedPathId,
+            cancellationToken);
     }
 
     public async Task<IReadOnlyDictionary<RemediationRiskFactor, decimal>> GetWeightsAsync(

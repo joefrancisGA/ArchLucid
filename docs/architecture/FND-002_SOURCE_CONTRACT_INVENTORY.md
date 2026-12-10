@@ -1,6 +1,6 @@
-# FND-002 — Source-level contract inventory (initial)
+# FND-002 — Source-level contract inventory
 
-Checked against repository default-branch source on 2026-11-22. This is an initial mapping, not an exhaustive endpoint inventory.
+Checked against repository default-branch source on 2026-11-22; catalog and six v1.0.0 envelopes accepted 2026-12-10 via [ADR 0108](adrs/0108-fnd-002-versioned-cross-product-contracts.md). This is an initial mapping, not an exhaustive endpoint inventory.
 
 | Concern | Existing source | Mapping / migration |
 | --- | --- | --- |
@@ -8,7 +8,7 @@ Checked against repository default-branch source on 2026-11-22. This is an initi
 | Findings | `ArchLucid.Contracts/Findings/Finding.cs` | `FindingId`, `FindingSchemaVersion`, `EvidenceRefs`, `HumanReviewStatus` inform later SecurityFindingRecorded; do not convert confidence into verified evidence |
 | Existing integration events | `schemas/integration-events/README.md`, `schemas/integration-events/catalog.json` | Existing JSON Schema Draft 2020-12, AsyncAPI and event catalog stay authoritative for existing messages |
 | Strict version reader | `ArchLucid.Core/Json/StrictSchemaVersionReader.cs` | Accepts whole-number legacy schema versions; do not route semantic versions through it |
-| Proposed boundary | `schemas/cross-product/architecture-snapshot-published/1.0.0.schema.json` | New isolated, versioned contract; not wired into transport |
+| Proposed boundary | `schemas/cross-product/catalog.json` and per-contract `*/1.0.0.schema.json` | Six isolated envelopes; not wired into transport |
 
 ## Open implementation questions
 - Identify actual graph publishing endpoint/transport and SecureNow consumer; no binding is asserted yet.

@@ -78,6 +78,20 @@ Stale `node_modules` can hide duplicate nested resolutions (for example two `@ta
 
 Scoped compile check for agents: `.\scripts\ci\agent-compile-check.ps1` (see `.cursor/rules/shell-hygiene.mdc`).
 
+Before pushing any trunk-targeting branch (docs, scripts, or product code), run the same early guards CI uses on every PR and push corset:
+
+```bash
+bash scripts/ci/run_beta_readiness_wiring_guards.sh
+```
+
+That bundle catches merge conflict markers, workflow trigger policy drift, and other wiring failures that cascade across unrelated PR checks. After a heavy `master` merge window, refresh stale open PR branches with:
+
+```bash
+bash scripts/ci/refresh_open_pr_heads_with_master.sh
+```
+
+Trend notes for FND-061 / compile cascades: **`docs/engineering/FND061_PR_CHECK_DIGEST.md`**.
+
 ## Cursor Cloud specific instructions
 
 Cursor Cloud Agent VMs are **Linux**. **`python3` is preinstalled**. The base image does not include the .NET SDK, Node.js, or PowerShell. **`.cursor/environment.json`** runs **`scripts/cloud-agent-install.sh`** on environment build / install: pinned **.NET SDK** (`global.json`), **Node.js 22** under **`$HOME/.local/node`** (symlinked in **`$HOME/.local/bin`**), **PowerShell 7 + Pester 5** under **`$HOME/.local/pwsh`**, **`npm ci`** in **`archlucid-ui`**, and (when disk allows) a Debug build of **`ArchLucid.Api`**. **`scripts/cloud-agent-start.sh`** launches the API on port **5128** with **`ArchLucid__StorageProvider=InMemory`** (no SQL), **`Demo__Enabled=true`**, and **`Demo__SeedOnStartup=true`**, and the Next.js dev server on port **3000**. The install-time Debug build and `dotnet run` pass `-p:WarningsNotAsErrors=ARCH006%3BARCH006a%3BARCH006b` (`scripts/cloud-agent-dev-build.sh`) so current trunk Persistence analyzer warnings do not block the in-memory dev host. The push corset does not set that property. Open the UI at **`http://localhost:3000`**. Next.js blocks dev assets when the browser host is **`127.0.0.1`**. Cloud Agent start runs `next dev` with Turbopack. `npm run dev` forces webpack, which has been OOM-killed on a 16 GB VM. Repo scripts and Pester suites expect PowerShell 7 + Pester 5 (same band as CI `azure-extractor-pester` in `.github/workflows/ci.yml`). Root **`/`** is small (~9 GB); the install script prunes temp/caches and skips the API build when free space is critically low.
