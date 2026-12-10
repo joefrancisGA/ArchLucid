@@ -190,7 +190,8 @@ public sealed class SignedReviewedPortfolioReportTests
             await File.WriteAllBytesAsync(path, JsonSerializer.SerializeToUtf8Bytes(
                 new OperationalRouteEvidenceEnvelope("portfolio-review", payload, signature)));
 
-            var reader = new SignedReviewedPortfolioReport(configuration, clock, graphs, new BoundedRemediationPortfolioOptimizer(clock), livePolicies);
+            var reader = new SignedReviewedPortfolioReport(configuration, clock, graphs, new BoundedRemediationPortfolioOptimizer(clock), livePolicies,
+                new RemediationPortfolioExplanationService(clock));
             string? html = await reader.ReadAsync(caller, CancellationToken.None);
             if (variant is "wrong-scope" or "policy-revision")
                 Assert.Null(html);

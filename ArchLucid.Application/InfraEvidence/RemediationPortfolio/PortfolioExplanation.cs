@@ -34,6 +34,7 @@ public static class PortfolioExplanation
         IReadOnlyList<string> PrerequisiteActionIds, IReadOnlyList<string> UnavailableActionIds, IReadOnlyList<FindingLink> Findings,
         IReadOnlyList<PortfolioRelationshipEdge> Conflicts, IReadOnlyList<PortfolioPareto.BindingConstraint> ExceededLimits,
         IReadOnlyList<AddBlocker> Blockers, AddFinding Finding, long? AdditionalModeledPoints,
+        IReadOnlyList<string> ModeledScenariosAlreadyCoveredByPlan, IReadOnlyList<string> ModeledScenariosAddedToPlan,
         IReadOnlyList<PortfolioIssue> EvidenceIssues);
 
     public sealed record Plan(PortfolioPareto.Alternative Alternative, IReadOnlyList<Scenario> Scenarios,
