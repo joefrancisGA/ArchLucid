@@ -7,7 +7,7 @@
 
 - [ADR 0110](../architecture/adrs/0110-fnd-004-experimental-capability-isolation.md) (**Accepted**).
 - `ArchLucid.Core/Configuration/ExperimentalCapabilityGate.cs` (pre-existing; now accepted as canonical inert gate).
-- `scripts/tests/test_fnd004_experimental_isolation.py` and `.github/workflows/fnd004-experimental-isolation.yml` (PR/push paths).
+- `scripts/tests/test_fnd004_experimental_isolation.py` and `.github/workflows/fnd004-experimental-isolation.yml` (`workflow_dispatch` only; PR and push triggers stay in `ci.yml`).
 
 ## Not claimed
 
