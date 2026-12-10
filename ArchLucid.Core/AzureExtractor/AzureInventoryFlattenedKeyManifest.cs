@@ -21,12 +21,13 @@ public sealed class AzureInventoryFlattenedKeyManifest
         JsonElement root = document.RootElement;
 
         if (!root.TryGetProperty("schemaVersion", out JsonElement versionElement)
-            || !versionElement.TryGetInt32(out int schemaVersion))
+            || !AzureInventoryArmTolerantScalarReader.TryReadInt32(versionElement, out int schemaVersion))
         {
             throw new JsonException("Manifest is missing required integer property 'schemaVersion'.");
         }
 
         // FND-189 strict manifest CI: only known schema versions should be accepted.
+
         if (schemaVersion != 1)
         {
             throw new JsonException($"Unsupported manifest 'schemaVersion' ({schemaVersion}). Expected 1.");
@@ -39,6 +40,7 @@ public sealed class AzureInventoryFlattenedKeyManifest
         }
 
         string family = (familyElement.GetString() ?? string.Empty).Trim();
+
         if (string.IsNullOrWhiteSpace(family))
         {
             throw new JsonException("Manifest property 'family' must be a non-empty string.");
@@ -58,6 +60,7 @@ public sealed class AzureInventoryFlattenedKeyManifest
         List<AzureInventoryFlattenedKeyManifestEntry> entries = [];
 
         int entryIndex = 0;
+
         foreach (JsonElement entryElement in entriesElement.EnumerateArray())
         {
             string? resourceType = entryElement.TryGetProperty("resourceType", out JsonElement typeElement)
@@ -66,6 +69,7 @@ public sealed class AzureInventoryFlattenedKeyManifest
                 : null;
 
             resourceType = resourceType?.Trim();
+
             if (string.IsNullOrWhiteSpace(resourceType))
             {
                 throw new JsonException($"Manifest entry at index {entryIndex} is missing required non-empty string property 'resourceType'.");
@@ -91,6 +95,7 @@ public sealed class AzureInventoryFlattenedKeyManifest
                 }
 
                 string? key = keyElement.GetString();
+
                 if (!string.IsNullOrWhiteSpace(key))
                 {
                     promisedKeys.Add(key.Trim());
