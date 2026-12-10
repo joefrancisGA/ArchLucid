@@ -1,4 +1,4 @@
-> **Scope:** Architecture-review crosswalk for the EU AI Office transparency code of practice. Not legal advice.
+> **Scope:** Contributor-reference architecture-review crosswalk for the EU AI Office transparency code of practice. Not legal advice.
 
 # EU transparency code of practice — architecture crosswalk (rank #32)
 
