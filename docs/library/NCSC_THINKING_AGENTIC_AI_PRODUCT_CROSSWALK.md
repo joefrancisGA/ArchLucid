@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from NCSC’s June 2026 agentic adoption checklist to ArchLucid and SecureNow. Not a control matrix.
+> **Scope:** Contributor-reference thematic crosswalk from NCSC’s June 2026 agentic adoption checklist to ArchLucid and SecureNow. Not a control matrix.
 
 # NCSC thinking carefully — product crosswalk (rank #29)
 
