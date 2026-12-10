@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -90,7 +91,7 @@ public sealed class AiRetrievalStoreWriteExposureTests
 
         OperationalSecurityFindingRecord finding = findingRepository.StoredFindings
             .Should()
-            .ContainSingle(f => f.Title != null && f.Title.Contains("Retrieval store write exposure", StringComparison.OrdinalIgnoreCase))
+            .ContainSingle(f => !string.IsNullOrEmpty(f.Title) && f.Title.Contains("Retrieval store write exposure", StringComparison.OrdinalIgnoreCase))
             .Subject;
 
         findingRepository.StoredMetadata.Should().Contain(row =>
@@ -178,6 +179,7 @@ public sealed class AiRetrievalStoreWriteExposureTests
 
         return new OperationalSecurityFindingIngestService(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

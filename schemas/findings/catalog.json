@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid findings schema catalog (FND-006)",
+  "description": "Additive correlation records; does not replace run-scoped FindingId or ADR 0063 normalizers.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "findings.identity-correlation",
+      "schemaVersion": "1.0.0",
+      "directory": "identity-correlation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Cross-run correlation metadata with method, confidence class, and lifecycle status."
+    }
+  ]
+}

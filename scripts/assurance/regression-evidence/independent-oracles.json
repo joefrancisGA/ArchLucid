@@ -20,7 +20,7 @@
       "source": {
         "kind": "worked-example",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Cosine triangle and orthogonality"
       }
     },
@@ -42,7 +42,7 @@
       "source": {
         "kind": "requirement",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Cosine undefined-input fallback"
       }
     },
@@ -65,7 +65,7 @@
       "source": {
         "kind": "worked-example",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Telemetry affine endpoints"
       }
     },
@@ -88,7 +88,7 @@
       "source": {
         "kind": "worked-example",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Distinct paths example"
       }
     },
@@ -109,7 +109,7 @@
       "source": {
         "kind": "property",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "C contributes no candidates"
       }
     },
@@ -256,7 +256,7 @@
       "source": {
         "kind": "worked-example",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Simple directed walk edge budget"
       }
     },
@@ -320,7 +320,7 @@
       "source": {
         "kind": "property",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Topology no-op and idempotence"
       }
     },
@@ -343,7 +343,7 @@
       "source": {
         "kind": "requirement",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Inclusive intended reachability hop limit"
       }
     },
@@ -366,7 +366,7 @@
       "source": {
         "kind": "requirement",
         "path": "docs/assurance/INDEPENDENT_ORACLE_WORKED_CASES.md",
-        "sha256": "d1c6add6dfadf21fd18f8f5970f2b229574c5674bac1976d2c390aba6283f3bb",
+        "sha256": "e4ba2114f987f0b6e086dce850d2be4e45db977085193bb6b1139c38b9974686",
         "locator": "Inclusive intended reachability hop limit"
       }
     }
