@@ -3,6 +3,7 @@ import type {
   RemediationPrioritizedFinding,
   RemediationPrioritizationExplanation,
 } from "@/lib/remediation-factory-types";
+import { mapAttackerSecurityStatePathAuthority } from "@/lib/security-evidence-path-authority-display";
 import { finiteNonNegativeNumberOrDefault, finiteNumberOrDefault, parseNonNegativeFiniteNumber } from "@/lib/parse-finite-number";
 import { mergeRegistrationScopeForProxy } from "@/lib/proxy-fetch-registration-scope";
 
@@ -92,6 +93,9 @@ export async function fetchRemediationRankedFindings(): Promise<RemediationPrior
       aiRetrievalStoreWriteExposure: row.aiRetrievalStoreWriteExposure === true,
       aiEgressExposure: row.aiEgressExposure === true,
       aiDeclaredInfluenceExposure: row.aiDeclaredInfluenceExposure === true,
+      stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+        row.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+      ),
     }];
   });
 }
@@ -116,6 +120,9 @@ export async function fetchRemediationScoreExplanation(
     explanationSummary: mapText(row.explanationSummary),
     breakdownJson: mapText(row.breakdownJson),
     ruleVersion: mapText(row.ruleVersion),
+    stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+      row.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+    ),
     weights: row.weights !== null && typeof row.weights === "object" && !Array.isArray(row.weights)
       ? Object.fromEntries(
           Object.entries(row.weights as Record<string, unknown>)
