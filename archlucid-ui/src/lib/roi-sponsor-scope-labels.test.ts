@@ -16,6 +16,12 @@ describe("roi-sponsor-scope-labels", () => {
     });
 
     expect(label).toBe("Server headline scope");
+    expect(
+      resolveSponsorHeadlineScopeLabel({
+        headlineSavingsScopeDescription: "Server headline scope",
+        trailing30DayActivityScopeDescription: "Ignored for headline",
+      }),
+    ).toBe("Server headline scope");
   });
 
   it("falls back to canonical manifest headline description", () => {
