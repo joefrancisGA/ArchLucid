@@ -295,7 +295,10 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
       return frames.map((frame) => {
         const frameRect = frame.getBoundingClientRect();
         const plate = frame.querySelector("rect.rg-frame-plate");
-        const label = frame.querySelector("text.rg-frame-label");
+        const label =
+          frame.querySelector("text.rg-frame-label")
+          ?? frame.querySelector("text.clusterLabelText")
+          ?? frame.querySelector(":scope > text");
         const plateRect = plate?.getBoundingClientRect();
         const labelRect = label?.getBoundingClientRect();
         const plateY = plate === null ? Number.NaN : Number.parseFloat(plate.getAttribute("y") ?? "");
