@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Core.Scoping;
 
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Persistence.BlobStore;
 
 using Azure;
@@ -160,7 +161,7 @@ public sealed class AzureBlobAzureExtractorChunkSessionStore(
 
     private Task<BlobServiceClient> ClientAsync(CancellationToken ct)
 
-        => _regionalClients.GetArtifactsBlobServiceClientAsync(_scopeProvider.GetCurrentScope().TenantId, ct);
+        => _regionalClients.GetAzureBlobServiceClientAsync(_scopeProvider.GetCurrentScope().TenantId, ct);
 
     private string BuildMetaBlobPath(Guid sessionId)
 
