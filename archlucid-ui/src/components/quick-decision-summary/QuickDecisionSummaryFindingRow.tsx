@@ -39,6 +39,7 @@ import {
   formatQuickDecisionFindingTitleDisplay,
   isKnownQuickDecisionConfidenceLevel,
 } from "@/lib/findings/quick-decision-finding-display";
+import { readVerifyHypothesisInvestigationReview } from "@/lib/findings/verify-hypothesis-investigation-review";
 import {
   findingHasNoSourceEvidence,
   findingHasMissingEvidenceRefCount,
@@ -94,6 +95,10 @@ export function QuickDecisionSummaryFindingRow({
   const ownerDisplay = formatQuickDecisionFindingOwnerDisplay(finding.assignedToUserId);
   const workspaceCardMode = props.workspaceCardMode === true;
   const findingTitleDisplay = formatQuickDecisionFindingTitleDisplay(finding.findingId, finding.title);
+  const verifyHypothesisInvestigation =
+    props.activeFindingJobView === "verify-hypotheses"
+      ? readVerifyHypothesisInvestigationReview(finding)
+      : null;
 
   const rowBody = (
     <>
@@ -269,6 +274,15 @@ export function QuickDecisionSummaryFindingRow({
         <span className="font-semibold text-neutral-700 dark:text-neutral-300">Recommended action: </span>
         <span>{snippet}</span>
       </p>
+      {verifyHypothesisInvestigation !== null ? (
+        <p
+          className={cn("m-0 mt-1 leading-relaxed text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.body)}
+          data-testid={`verify-hypothesis-evidence-request-${finding.findingId}`}
+        >
+          <span className="font-semibold text-neutral-700 dark:text-neutral-300">Evidence request: </span>
+          <span>{verifyHypothesisInvestigation.nextAction}</span>
+        </p>
+      ) : null}
       {!workspaceCardMode ? (
         <p
           className={cn("m-0 mt-1 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}

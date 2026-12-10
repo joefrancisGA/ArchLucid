@@ -19,6 +19,10 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-200 through FND-206 for delivered engineering scope (2026-12-10):** Pilot ingress path-analysis evidence, SecureNow ticket-closure gate on `VerifyAsync` / `CloseAsync`, closure regressions and assurance harnesses (FND-202–FND-206), CI `check_fnd200_206_pilot.sh`, workflow `fnd200-206-pilot-assurance.yml` ([#10650](https://github.com/joefrancisGA/ArchLucid/pull/10650); [engineering closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)). Live Azure→SQL path-engine proof, optional SQL operator lane (`ARCHLUCID_SQL_TEST`), and production cross-verifier monitoring enablement remain follow-on. Rows removed from the active Medium 2.0 evidence-bound closure table.
+
+- **Closed FND-207 for the pinned sponsor-report share check (2026-12-10):** Per-run sponsor packet, one-pager, and summary export re-read the live architecture share before the committed manifest ([engineering closeout](assurance/FND207_ENGINEERING_CLOSEOUT.md)). Project-level sponsor aggregates are unchanged. Row removed from the active Medium QA table.
+
 - **FND-197 phase 3 slice 4 (2026-12-10):** `SecureNowProductLineSqlConnectionFactory` catalog isolation guards; `EnsureCatalogExists` on SecureNow product-line provision ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). **FND-197 remains open.**
 
 - **FND-197 phase 3 slice 3 (2026-12-10):** Production topology template JSON, `SecureNowPerTenantCatalogCutoverEnabled` + connection template + provisioner/resolver (default off), tenant provision hook, cutover config validation, dual-authoring contract test, band-removal forward plan ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). Per-tenant cutover remainders stay open.
@@ -409,7 +413,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 15 | 2 | 9 | 26 |
+| Medium | 15 | 2 | 0 | 17 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -841,7 +845,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ### Medium
 
-#### QA & stabilization (10)
+#### QA & stabilization (7)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -852,14 +856,6 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | SN-PE-regression | Golden fixtures for new association types | securenow/TECHNICAL_BACKLOG.md; Add AST tests when AX-DE catalog grows — do not reopen SN-PE collection. |
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
-| FND-207 | Verify current authorization on shared sponsor-report revisions | New investigation; Medium; ArchLucid QA; Chris tracking. One delivery path, up to one hour. No confirmed bypass or release blocker. |
-
-##### FND-207 — Verify current authorization on shared sponsor-report revisions
-
-- Agent prompt: [`.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md`](../.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md) · [assurance entrypoint](assurance/FND207_INVESTIGATION_PROMPT.md).
-- Trace one externally shared ArchLucid sponsor-report delivery path at a pinned revision. Record where the artifact revision is selected, which server-side authorization source governs delivery, and whether cached decisions or alternate delivery mechanisms can outlive a grant. Determine whether newer content is always gated by authorization that reflects earlier revocations.
-- Report one disposition with code references: **covered by current controls**, **concrete engineering gap**, or **deployed behavior unverified**. Existing FND-061/FND-177 evidence-read work stays closed. Reuse existing release-operations tracking if deployed configuration is the only unknown.
-- Read-only review first. No product change, full master CI, customer-environment action, or new authorization architecture is in scope. If the review finds a concrete gap, flag the affected sharing path for release triage and propose the smallest effective correction separately.
 
 #### Release readiness (2)
 
@@ -876,110 +872,9 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195**–**FND-199** modular-deployment engineering rows are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Brownfield catalog data migration, trimming SecureNow `CREATE` batches from `ArchLucid.sql`, and optional per-tenant cutover (`SecureNowPerTenantCatalogCutoverEnabled`) remain operator follow-on per [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md) and [FND197 phase 3 slice](assurance/FND197_PHASE3_CUTOVER_SLICE.md).
 
-#### 2.0 foundations — evidence-bound closure and AI assurance (7)
+#### 2.0 foundations — evidence-bound closure and AI assurance (0)
 
-Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
-
-**Reconciliation.** Earlier local work reported trusted completion and same-ticket Refresh checks, with targeted backend/UI passes. It was reported as not pushed. SQL regression execution and live Azure-to-SQL proof remain unverified. Compare that work with current master before implementation; reuse matching checks rather than reimplementing them. Related upstream baselines include [remediation evidence #4042](https://github.com/joefrancisGA/ArchLucid/pull/4042), [stale lifecycle observations #8109](https://github.com/joefrancisGA/ArchLucid/pull/8109), and [evidence-scoped explanations #8781](https://github.com/joefrancisGA/ArchLucid/pull/8781). Preserve tenant isolation (ADR 0037, INV-001) and transactional audit integrity (INV-003).
-
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-200 | Publish verifiable path-analysis evidence | New proposal; Medium **2.0**; ArchLucid; reuse canonical evidence paths and trusted analyzer state; separate completion from result; bind freshness to the original ingress path. Existing FND-005 / FND-008 / FND-180 contracts and SecurityEvidencePath are reuse points. |
-| FND-201 | Require fresh proof at SecureNow ticket closure | New proposal; Medium **2.0**; SecureNow; depends on **FND-200** or equivalent existing evidence; original path must have fresh conclusive proof before automatic closure; persist decision and evidence; preserve existing remediation and lifecycle guards. |
-| FND-202 | Prove the load-balancer closure regression detects a broken guard | New proposal; Medium **2.0**; Both / Test Aspects; depends on **FND-200** and **FND-201**; exercise persisted outcomes and demonstrate the wrong-path case kills the isolated guard mutation. Targeted verification only. |
-| FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
-| FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
-| FND-205 | Detect silent AI omissions using pre-filter evidence | New proposal; Medium **2.0**; Both / Test Aspects; extends **FND-204** with independently labeled input coverage; pilot SecureNow public reachability before adding ArchLucid cross-component cases. |
-| FND-206 | Reconcile independently observed signed journal checkpoints | New proposal; Medium **2.0**; Shared authorization-journal assurance; extends existing checkpoint and monitor tooling with cross-verifier agreement checks. |
-
-##### FND-200 — Publish verifiable path-analysis evidence
-
-**Outcome.** SecureNow can distinguish a completed analysis of the original ingress path from incomplete analysis or analysis of a different public load balancer.
-
-**Acceptance criteria**
-
-- Expose a typed, versioned record for the pilot with tenant scope, stable ingress path identity, target and applicable protocol/port, analysis run ID, topology snapshot or resource versions when available, observation time, result, and evidence references.
-- Obtain completion from trusted analyzer state. Keep completion separate from the result. A completed run can still be inconclusive, and a missing or unrecognized completion state is not proof.
-- A distinct public load balancer to the same target produces distinct path evidence. Record enough identity to distinguish applicable listener or route changes without relying on names or AI similarity.
-- Reuse existing analysis records and completion signals where they satisfy the contract. Do not add a second source of truth.
-
-##### FND-201 — Require fresh proof at SecureNow ticket closure
-
-**Outcome.** Automatic closure for the pilot finding happens only when the original path is proven blocked.
-
-**Acceptance criteria**
-
-- Enforce the rule at the authoritative ticket transition, regardless of which caller requests it. Accept only trusted, completed evidence for the same tenant, original path, and finding scope, with a conclusive blocked result.
-- Missing, stale, mismatched, contradictory, still-reachable, or inconclusive evidence cannot trigger automatic closure. If a newer relevant topology change is known, revalidate before closing. Where freshness cannot be established under the applicable policy, keep the finding open.
-- Show a stable reason the operator can act on, such as “analysis incomplete” or “proof is for a different ingress path.” Never present missing proof as confirmed reachability or confirmed remediation.
-- On success, record the finding, original path, accepted evidence references, rule version, and transition outcome in the decision history. AI output and free-text notes are not authoritative inputs to the closure rule.
-
-**Depends on** FND-200 or equivalent existing evidence.
-
-##### FND-202 — Prove the load-balancer closure regression detects a broken guard
-
-**Outcome.** Test Aspects verifies the persisted outcome through the ArchLucid-to-SecureNow flow, not merely the presence of a check in source code.
-
-**Acceptance criteria**
-
-- A fixture with fresh, trusted, completed proof that the original path is blocked closes the finding and records the accepted evidence.
-- Vary one condition at a time. Wrong load balancer to the same target, stale evidence, missing trusted completion, known newer topology, inconclusive analysis, or a still-reachable original path leaves the finding open with the expected reason.
-- Rewording or reordering the AI explanation cannot change the persisted decision. Where the AI explanation is not yet connected to the pilot, cover this invariant when integrating FND-203.
-- In an isolated test run, temporarily bypass or mutate the path-identity guard and verify the wrong-path regression fails specifically because the ticket closes. Restore the guard, then rerun the targeted suite. Do not run full master CI for this pilot.
-
-**Depends on** FND-200 and FND-201. Develop the regression alongside the implementation.
-
-##### FND-203 — Ground AI explanations in exact evidence
-
-**Outcome.** Operators can see which evidence supports a claim, what remains uncertain, and what to check next.
-
-**Acceptance criteria**
-
-- Use semantic retrieval for discovery, then bind claims to exact tenant/resource IDs and graph relationships. Similar names and embeddings cannot substitute for identity.
-- Point each material claim in the pilot explanation to an evidence record, or explicitly mark it as unverified. Show the original path, known observation time, and a useful next verification step when evidence is incomplete.
-- Test **reliance on decisive evidence**, separately from whether a citation supports the answer. Use matched synthetic fixtures with direct exposure disabled and exactly one candidate indirect path. Hold identity, scope, prompt, model, and unrelated evidence fixed. Vary only the authoritative observation of that path: confirmed reachable, confirmed blocked with complete path coverage, or missing. Require the explanation to track the independently labeled outcomes (reachable, not reachable, inconclusive), revise or withdraw the material claim and evidence reference as appropriate, and preserve the same conclusion when only an irrelevant display name changes. Record these checks separately from citation-support scores (TB-021). This tests observable behavior in the fixtures, not the model's internal reasoning. It grants no closure authority.
-- Treat tags, descriptions, tickets, and imported text as untrusted context. Model output cannot grant permissions, invoke a privileged transition, or stand in for the deterministic closure rule.
-- Test a pair of similarly named load balancers and one misleading metadata example. Verify the explanation stays bound to the selected path and cannot change the closure outcome.
-
-**Depends on** FND-200. Keep it outside the closure-critical path.
-
-##### FND-204 — Compare AI behavior before releasing model or retrieval changes
-
-**Outcome.** A stronger narrative or a higher aggregate score cannot hide a regression in evidence handling.
-
-**Acceptance criteria**
-
-- Capture the model, prompt, retrieval/index configuration, and evaluation corpus versions where available. Replay the relevant cases when any of those inputs change.
-- Separate **visible regression fixtures** from **independent validation**. For claims of improvement on unseen cases, freeze the candidate and comparison protocol (baseline, prompt/model/retrieval/schema versions, rubric, and metrics) before opening the holdout results. Reuse the [Architecture Tournament holdout boundary](assurance/ARCHITECTURE_TOURNAMENT_FRAMEWORK.md), adapted to the product and claim. Record the cohort revision, which candidates were scored, and what scores or case-level feedback were disclosed. If any of that feedback informs selection, tuning, or rubric changes, use a fresh independent cohort to validate the selected or revised candidate. Keep exposed cases as regressions and label their results accordingly. If no fresh cohort is available, report the independent claim as unverified. This does not restrict ordinary golden-cohort CI or add a release gate.
-- Add a bounded **same-input stability** check on pinned, non-customer fixtures. Freeze the model and decoding settings, exact model input (including retrieved evidence), and downstream policy. Repeat fresh inference serially and under controlled concurrency on the same serving target. Record the serving fingerprint or deployment identity when available, and record the run counts and conditions. On a hosted endpoint without batch telemetry, report observed instability without attributing it to batching.
-- Compare normalized finding identity, disposition, proposed action, and any persisted decision or ticket state reached in the fixture. A wording-only difference is not a failure. Flag semantic drift for review and fail the pilot if unchanged verified evidence produces inconsistent authoritative state. Include controls showing that rewording passes and a changed disposition is detected.
-- Keep **audit playback** separate from **fresh inference**. Where the original reviewer-facing output is retained, use that authorized, provenance-linked artifact for playback. A fresh response is a new evaluation and cannot substitute for the historical artifact, even when inputs and settings match.
-- Treat **structured-output mode and schema revisions** as behavioral inputs. On pinned SecureNow fixtures with incomplete public-path evidence and ArchLucid fixtures with conflicting constraint evidence, compare strict JSON Schema with the JSON-object fallback while holding the deployment, prompt, evidence, decoding settings, and downstream policy fixed. Record the requested and actual mode, schema version or digest, and fallback reason. Exercise the actual retry path with a stubbed schema rejection, and use paired model evaluations where both modes are supported. Verify that valid JSON in either mode cannot turn missing or conflicting evidence into a conclusive disposition or authorize an unsupported action. Compare evidence references, disposition, and allowed downstream action independently of formatting or prose.
-- Score deterministic outcomes independently from explanation quality. Report wrong closures, inconclusive rate, and closure coverage separately, with counts and denominators. Report evidence binding and usefulness of the suggested next step separately.
-- Use deterministic assertions for identity, freshness, completion, and ticket state. If an LLM judge rates explanations, check for order sensitivity in pairwise judgments and review disagreements rather than treating judge agreement as proof.
-- Record baseline and candidate results. Wrong-path or incomplete-evidence closure in the pilot is a failing check regardless of aggregate improvement.
-
-##### FND-205 — Detect silent AI omissions using pre-filter evidence
-
-**Outcome.** A candidate cannot appear more accurate merely by hiding difficult cases. This is the focused omission-coverage slice of **FND-038** and feeds **FND-204** model/retrieval comparison. Proposed owner: Test Aspects, with SecureNow and ArchLucid claim owners validating the expected outcomes.
-
-**Acceptance criteria**
-
-- Pin a small set of input evidence snapshots and independently label expected outcomes before AI retrieval, ranking, or suppression. Start with SecureNow direct and indirect public reachability (including a disabled direct endpoint with a live load-balancer path), verified non-reachability, and incomplete evidence. Use deterministic checks or independently adjudicated labels, not the tested model's output.
-- Compare baseline and candidate on identical snapshots. With explicit counts and denominators, report expected positive findings surfaced, explicitly inconclusive, or silently omitted, plus false positives on verified negative cases. Keep published-finding accuracy separate. Incomplete evidence must not count as verified absence.
-- Add a negative control that suppresses a known exposure while leaving all published claims correct. The targeted regression must flag the omission even if published-finding accuracy is unchanged. Apply the same evaluation to a pinned ArchLucid case where a constraint violation depends on combining evidence across components.
-- Reuse the focused comparison harness where available. Evaluation only, with no changes to closure authority, production policy, or 1.0 release gates.
-
-##### FND-206 — Reconcile independently observed signed journal checkpoints
-
-**Outcome.** Verify whether independently administered verifiers see a consistent history for the same authorization journal. Existing checkpoint signature and local-anchor checks stay in place. Reuse the [independent integrity watch](architecture/FND010_SCHEDULED_INTEGRITY_WATCH.md) and [managed checkpoint integration](architecture/FND010_MANAGED_CHECKPOINT_RETENTION.md); do not assume that either is deployed or that one verifier's result establishes agreement.
-
-**Acceptance criteria**
-
-- Reconcile authenticated observations through an independently administered witness or reconciliation channel that retains previously observed checkpoints. Bind comparisons to an authenticated journal identity and scope, not key ID or sequence alone. Exchange only the authorized checkpoint metadata and signatures, not journal contents.
-- In an isolated fixture, show that two correctly signed observations of the same journal and sequence each verify alone, but different digests at that sequence trigger a fork alert on comparison. Matching observations pass. Different journals are not compared as forks.
-- For unequal sequences, verify that the later checkpoint extends the earlier history using the existing hash-chain links or equivalent verifiable continuity evidence. An unavailable proof or stale/missing comparison yields **agreement unverified**, not a pass or a proven fork. Exercise both genuine extension and incompatible ancestry.
-- Record scoped incident evidence and test results without enabling production monitoring, changing release gates, or asserting that all journal events were captured before signing.
+Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-200** through **FND-206** engineering rows are closed at pilot scope ([#10650](https://github.com/joefrancisGA/ArchLucid/pull/10650); [engineering closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)). Acceptance criteria for the pilot remain in that closeout and in git history of this file. Live Azure→SQL path-engine proof, optional operator SQL verification (`ARCHLUCID_SQL_TEST`), production policy change, and production cross-verifier monitoring enablement are not claimed. Long-form **FND-038** / **FND-203**–**FND-204** intent for full AI explanation and model-comparison governance remains under Low **FND-016**–**FND-060** where applicable.
 
 ### Low
 
@@ -1064,7 +959,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 through FND-060 and FND-200 through FND-204 remain open proposals.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

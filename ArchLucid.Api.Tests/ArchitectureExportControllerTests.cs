@@ -1,4 +1,5 @@
 using ArchLucid.Api.Controllers.Authority;
+using ArchLucid.Api.Tests.Support;
 using ArchLucid.Application.Exports;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Decisioning.CareerArtifacts;
@@ -32,7 +33,8 @@ public sealed class ArchitectureExportControllerTests
             options.Object,
             Mock.Of<IScopeContextProvider>(),
             Mock.Of<IAuthorityQueryService>(),
-            Mock.Of<IManifestHashService>())
+            Mock.Of<IManifestHashService>(),
+            ArchitectureShareAccessGateTestDefaults.CreatePermissiveGate().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };
@@ -69,7 +71,8 @@ public sealed class ArchitectureExportControllerTests
             options.Object,
             Mock.Of<IScopeContextProvider>(),
             authorityQuery,
-            manifestHashService)
+            manifestHashService,
+            ArchitectureShareAccessGateTestDefaults.CreatePermissiveGate().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

@@ -221,6 +221,13 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
         using var stream = new MemoryStream(docx);
         using var document = WordprocessingDocument.Open(stream, false);
         string docxText = document.MainDocumentPart!.Document.Body!.InnerText;
+        if (scenario == "verified")
+        {
+            string expectedSentence =
+                $"Azure inventory recorded public network access as disabled on {resource:D} at 10:00 UTC on Nov. 24. Live connectivity was not tested.";
+            docxText.Should().Contain(expectedSentence);
+        }
+
         foreach (string output in new[] { markdown, docxText })
         {
             if (includeEvidence)
@@ -237,7 +244,47 @@ public sealed class FindingVerificationReportExportApplicationServiceTests
                     .And.NotContain("Machine-readable verification provenance (schema version 1)")
                     .And.NotContain(InventoryPublicNetworkAccessVerifier.VerifierVersion)
                     .And.NotContain(allegedVerifier);
+            if (!includeEvidence)
+                output.Should().NotContain("Live connectivity was not tested.");
         }
+    }
+
+    [Fact]
+    public void Standalone_evidence_sentence_uses_sealed_display_name_without_inventory_lookup()
+    {
+        Guid resource = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
+        var proof = new FindingVerificationProvenance(
+            VerificationSubjectKind.Finding,
+            "finding-1",
+            VerificationMethodKind.DeterministicEvidence,
+            VerificationIndependenceKind.Independent,
+            VerificationEvidenceOutcome.Supported,
+            InventoryPublicNetworkAccessVerifier.VerifierVersion,
+            TestScope.TenantId,
+            TestScope.WorkspaceId,
+            TestScope.ProjectId,
+            Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"),
+            Guid.NewGuid(),
+            resource,
+            Guid.NewGuid(),
+            new DateTime(2026, 11, 24, 10, 0, 0, DateTimeKind.Utc),
+            24,
+            "publicNetworkAccess",
+            "Disabled",
+            "The result concerns only this property at capture time and does not establish network reachability or live state.");
+        Finding finding = new()
+        {
+            FindingId = "finding-1",
+            Properties = new Dictionary<string, string>
+            {
+                [FindingVerificationReportProvenance.SealedInventoryResourceDisplayNamePropertyKey] = "orders-prod",
+            },
+        };
+
+        string? sentence = FindingVerificationReportProvenance.FormatStandaloneEvidenceSentence(proof, finding);
+
+        sentence.Should().Be(
+            "Azure inventory recorded public network access as disabled on orders-prod at 10:00 UTC on Nov. 24. Live connectivity was not tested.");
     }
 
     [Theory]

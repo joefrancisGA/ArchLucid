@@ -119,6 +119,10 @@ public sealed class FindingVerificationReportExportApplicationService(
                     .Select(text => text!)
                     .ToArray();
 
+                FindingVerificationProvenance? deterministic = provenance.FirstOrDefault(proof =>
+                    proof.Method == VerificationMethodKind.DeterministicEvidence &&
+                    proof.Independence == VerificationIndependenceKind.Independent);
+
                 return new FindingVerificationReportFindingRow
                 {
                     FindingId = result.FindingId,
@@ -128,6 +132,8 @@ public sealed class FindingVerificationReportExportApplicationService(
                     TraceText = result.TraceText,
                     VerificationProvenance = provenance.Count == 0 ? null : provenance,
                     IndependentVerification = rendered.Length == 0 ? null : string.Join(" ", rendered),
+                    StandaloneEvidenceSentence =
+                        FindingVerificationReportProvenance.FormatStandaloneEvidenceSentence(deterministic, finding),
                 };
             })
             .ToList();
