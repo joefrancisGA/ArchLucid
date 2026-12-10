@@ -123,6 +123,7 @@ public sealed class ArchitecturePostureReadModelDeserializationTests
         restored!.UncategorizedCount.Should().Be(1);
         restored.PillarAggregates.Should().ContainSingle();
         restored.PillarAggregates[0].InfoCount.Should().Be(3);
+        restored.PackAssignments.Should().ContainSingle();
         restored.PackAssignments[0].PolicyPackVersion.Should().Be("2.1.0");
         restored.ReviewIntegrity.WarningCount.Should().Be(1);
     }
