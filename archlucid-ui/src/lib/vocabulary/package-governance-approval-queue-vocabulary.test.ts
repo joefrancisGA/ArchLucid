@@ -51,5 +51,6 @@ describe("package-governance-approval-queue-vocabulary (TB-2304)", () => {
     expect(resolvePackageGovernanceApprovalQueuePeerLink("approval-queue", model)).toEqual(
       model.packageGovernanceLink,
     );
+    expect(model.packageGovernanceLink.href).not.toBe(model.approvalQueueLink.href);
   });
 });

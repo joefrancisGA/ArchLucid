@@ -59,5 +59,9 @@ describe("tenant-system-workspace-health-vocabulary (TB-2252)", () => {
       TENANT_SYSTEM_WORKSPACE_HEALTH_TENANT_LINK,
       TENANT_SYSTEM_WORKSPACE_HEALTH_SYSTEM_LINK,
     ]);
+    expect(resolveTenantSystemWorkspaceHealthPeerLinks("tenant-health")).toHaveLength(2);
+    expect(resolveTenantSystemWorkspaceHealthPeerLinks("tenant-health")).not.toContainEqual(
+      TENANT_SYSTEM_WORKSPACE_HEALTH_TENANT_LINK,
+    );
   });
 });
