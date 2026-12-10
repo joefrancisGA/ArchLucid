@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
 | 95 | Aspects-frontend-batch-0114 | #10533 | `cursor/test-aspects-frontend-batch-0114-ae22` |
 | 94 | Aspects-effective-pack-set | #10531 | `cursor/test-aspects-effective-pack-set-deser-577a` |
 | 93 | Aspects-coverage-assignments | #10530 | `cursor/test-aspects-coverage-assignments-deser-577a` |
