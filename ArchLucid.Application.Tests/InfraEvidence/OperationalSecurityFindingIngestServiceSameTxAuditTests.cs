@@ -165,6 +165,7 @@ public sealed class OperationalSecurityFindingIngestServiceSameTxAuditTests
         OperationalSecurityFindingIngestService sut = new(
             repository.Object,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             audit.Object,
             factory.Object,
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

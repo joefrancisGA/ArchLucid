@@ -273,6 +273,7 @@ public sealed class RemediationRiskScoreMathematicsTests
         var service = new RemediationPrioritizationService(
             Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(),
             Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IOperationalSecurityExceptionRepository>(),
             Mock.Of<IRemediationPatternMatchRepository>(),
             Mock.Of<IRemediationPatternRepository>(),

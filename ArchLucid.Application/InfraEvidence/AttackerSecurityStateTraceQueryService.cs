@@ -5,39 +5,23 @@ using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence;
 
-public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePathRepository pathRepository)
+public sealed class AttackerSecurityStateTraceQueryService(
+    ISecurityEvidencePathRepository pathRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository)
     : IAttackerSecurityStateTraceQueryService
 {
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
+
+    private readonly ISecurityEvidencePathSearchCoverageRepository _searchCoverageRepository =
+        searchCoverageRepository ?? throw new ArgumentNullException(nameof(searchCoverageRepository));
 
     public async Task<AttackerSecurityStateTraceResponse?> TryGetTraceAsync(
         ScopeContext scope,
         Guid pathId,
         CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(scope);
-
-        if (pathId == Guid.Empty)
-        {
-            return null;
-        }
-
-        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
-        SecurityEvidencePathRecord? path = await _pathRepository
-            .TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (path is null)
-        {
-            return null;
-        }
-
-        IReadOnlyList<SecurityEvidencePathHopRecord> hops = await _pathRepository
-            .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
-            .ConfigureAwait(false);
-
-        return AttackerSecurityStateTraceProjector.Project(path, hops, projectScope);
+        return await TryBuildTraceAsync(scope, pathId, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<AttackerSecurityStateTraceEvaluationResponse?> TryGetTraceEvaluationAsync(
@@ -97,8 +81,33 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
         CancellationToken cancellationToken = default)
     {
-        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+        AttackerSecurityStateTraceResponse? trace = await TryBuildTraceAsync(scope, pathId, cancellationToken)
+            .ConfigureAwait(false);
 
+        if (trace is null)
+        {
+            return null;
+        }
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: null, maxExpansions);
+
+        return AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
+    }
+
+    private async Task<AttackerSecurityStateTraceResponse?> TryBuildTraceAsync(
+        ScopeContext scope,
+        Guid pathId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+
+        if (pathId == Guid.Empty)
+        {
+            return null;
+        }
+
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
         SecurityEvidencePathRecord? path = await _pathRepository
             .TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
             .ConfigureAwait(false);
@@ -112,6 +121,13 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
             .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
             .ConfigureAwait(false);
 
-        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope, maxExpansions);
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
+            path.SnapshotId == Guid.Empty
+                ? []
+                : await _searchCoverageRepository
+                    .ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                    .ConfigureAwait(false);
+
+        return AttackerSecurityStateTraceAssembly.Build(path, hops, projectScope, searchCoverage);
     }
 }
