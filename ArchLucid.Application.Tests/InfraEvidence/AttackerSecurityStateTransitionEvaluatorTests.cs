@@ -69,6 +69,64 @@ public sealed class AttackerSecurityStateTransitionEvaluatorTests
     }
 
     [Fact]
+    public void Evaluate_transition_outside_validity_window_contradicts()
+    {
+        AttackerSecurityStateTransition transition = BuildTransition(
+            "finish",
+            "station",
+            "done",
+            "role-a",
+            "role-a",
+            known: true);
+        transition.ValidFromTick = 0;
+        transition.ValidToTick = 1;
+
+        AttackerSecurityStateTraceResponse trace = BuildSymbolicTrace(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                BuildTransition("enter", "start", "station", "role-a", "role-a", known: true),
+                transition,
+            ]);
+
+        AttackerSecurityStateTraceEvaluationResponse result = AttackerSecurityStateTransitionEvaluator.Evaluate(trace);
+
+        result.ChainOutcomeKind.Should().Be(AttackerSecurityStateTransitionOutcomeKind.Contradicted);
+        result.ChainReasonCode.Should().Be("transition_outside_validity_window");
+    }
+
+    [Fact]
+    public void Evaluate_transition_scope_mismatch_contradicts_against_path_scope()
+    {
+        AttackerSecurityStateTransition first = BuildTransition(
+            "enter",
+            "start",
+            "station",
+            "role-a",
+            "role-a",
+            known: true);
+        first.ScopeKey = "reviewed-fixture";
+
+        AttackerSecurityStateTransition second = BuildTransition(
+            "finish",
+            "station",
+            "done",
+            "role-a",
+            "role-a",
+            known: true);
+        second.ScopeKey = "unrelated-fixture";
+
+        AttackerSecurityStateTraceResponse trace = BuildSymbolicTrace(
+            initialPrincipal: "role-a",
+            transitions: [first, second]);
+
+        AttackerSecurityStateTraceEvaluationResponse result = AttackerSecurityStateTransitionEvaluator.Evaluate(trace);
+
+        result.ChainOutcomeKind.Should().Be(AttackerSecurityStateTransitionOutcomeKind.Contradicted);
+        result.ChainReasonCode.Should().Be("transition_scope_mismatch");
+    }
+
+    [Fact]
     public void Evaluate_projection_gap_marks_transition_unverified()
     {
         AttackerSecurityStateTransition transition = BuildTransition(

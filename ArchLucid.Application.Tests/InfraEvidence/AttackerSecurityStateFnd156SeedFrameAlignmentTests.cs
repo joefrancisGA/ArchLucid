@@ -147,13 +147,7 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     /// <summary>
     /// Frames excluded from automated linear alignment (branching graph, coverage-off, or known vocabulary drift).
     /// </summary>
-    private static readonly HashSet<string> ExcludedFrameKeys =
-    [
-        // FND-152 does not yet enforce hop begin/end tick windows (FND-156 symbolic oracle does).
-        "temporal-and-expiry|non-overlapping-validity",
-        // Scope mismatch is not evaluated on evidence-path transitions today.
-        "scope-and-coverage|wrong-scope",
-    ];
+    private static readonly HashSet<string> ExcludedFrameKeys = [];
 
     private static IEnumerable<SeedFrameRef> EnumerateLinearCoverageFrames(bool includeBudgetFrames)
     {
@@ -303,11 +297,13 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
             ToNodeId = transition.GetProperty("to").GetString() ?? string.Empty,
             PrincipalId = transition.GetProperty("principal").GetString() ?? string.Empty,
             NextPrincipalId = transition.GetProperty("nextPrincipal").GetString() ?? string.Empty,
-            ScopeKey = scopeKey,
+            ScopeKey = transition.GetProperty("scope").GetString() ?? scopeKey,
             EvidenceKind = MapEvidenceKind(transition.GetProperty("evidence").GetString()),
             ConditionKind = transition.GetProperty("condition").GetString() ?? AttackerSecurityStateConditionKind.Unknown,
             RequiresPermit = transition.GetProperty("needsPermit").GetBoolean(),
             GrantUntilTick = transition.GetProperty("grantUntil").GetInt32(),
+            ValidFromTick = transition.GetProperty("begin").GetInt32(),
+            ValidToTick = transition.GetProperty("end").GetInt32(),
             IndividualHopConfidence = transition.GetProperty("individualConfidence").GetString() ?? string.Empty,
         };
 

@@ -10,7 +10,7 @@
 
 ## Still open
 
-- Hop **begin/end** tick windows (`temporal-and-expiry` / `non-overlapping-validity`) and **scope mismatch** frames remain excluded until FND-151 temporal/scope enforcement lands.
+- Hop **begin/end** and **scope** checks are enforced via [FND-152 slice 3](FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
 - Branching-graph and `coverage: false` frames remain on the symbolic oracle only.
 - Live inventory hop projection receipts (distinct from symbolic JSON).
 
