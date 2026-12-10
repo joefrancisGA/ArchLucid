@@ -7,6 +7,7 @@ describe("presentTenantHealthAdminCount", () => {
     expect(presentTenantHealthAdminCount(null)).toBe("Not returned");
     expect(presentTenantHealthAdminCount(undefined)).toBe("Not returned");
     expect(presentTenantHealthAdminCount(Number.NaN)).toBe("Not returned");
+    expect(presentTenantHealthAdminCount(Number.POSITIVE_INFINITY)).toBe("Not returned");
   });
 
   it("formats finite integers", () => {

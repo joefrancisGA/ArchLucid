@@ -1,0 +1,70 @@
+{
+  "oracleVersion": "fnd202-pilot-v1",
+  "cases": [
+    {
+      "id": "fresh-trusted-blocked-allows",
+      "originalHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidenceHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "completion": "TrustedComplete",
+      "result": "Blocked",
+      "evidenceFresh": true,
+      "verificationPassed": true,
+      "expectAllowed": true
+    },
+    {
+      "id": "wrong-load-balancer-denies",
+      "originalHash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "evidenceHash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "completion": "TrustedComplete",
+      "result": "Blocked",
+      "evidenceFresh": true,
+      "verificationPassed": true,
+      "expectAllowed": false,
+      "expectDenialCode": "proof_different_ingress_path"
+    },
+    {
+      "id": "stale-proof-denies",
+      "originalHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "evidenceHash": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "completion": "TrustedComplete",
+      "result": "Blocked",
+      "evidenceFresh": false,
+      "verificationPassed": true,
+      "expectAllowed": false,
+      "expectDenialCode": "proof_stale"
+    },
+    {
+      "id": "analysis-incomplete-denies",
+      "originalHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "evidenceHash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "completion": "TrustedIncomplete",
+      "result": "Inconclusive",
+      "evidenceFresh": true,
+      "verificationPassed": true,
+      "expectAllowed": false,
+      "expectDenialCode": "analysis_incomplete"
+    },
+    {
+      "id": "still-reachable-denies",
+      "originalHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "evidenceHash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "completion": "TrustedComplete",
+      "result": "Reachable",
+      "evidenceFresh": true,
+      "verificationPassed": true,
+      "expectAllowed": false,
+      "expectDenialCode": "path_still_reachable"
+    },
+    {
+      "id": "verification-failed-denies",
+      "originalHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "evidenceHash": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "completion": "TrustedComplete",
+      "result": "Blocked",
+      "evidenceFresh": true,
+      "verificationPassed": false,
+      "expectAllowed": false,
+      "expectDenialCode": "verification_not_passed"
+    }
+  ]
+}

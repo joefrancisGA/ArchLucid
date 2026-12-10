@@ -14,4 +14,10 @@ describe("engagementScoreSeverityKind", () => {
   it("maps high engagement to Low", () => {
     expect(engagementScoreSeverityKind(80)).toBe("low");
   });
+
+  it("uses medium severity at the critical boundary", () => {
+    expect(engagementScoreSeverityKind(30)).toBe("medium");
+    expect(engagementScoreSeverityKind(59)).toBe("medium");
+    expect(engagementScoreSeverityKind(60)).toBe("low");
+  });
 });

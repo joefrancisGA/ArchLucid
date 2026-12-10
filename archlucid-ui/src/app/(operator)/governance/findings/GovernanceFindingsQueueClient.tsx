@@ -307,6 +307,7 @@ export default function GovernanceFindingsQueueClient({
         onRefresh={refresh}
         queueRefreshing={tenantRefreshing}
         queueLastRefreshedAt={tenantLastRefreshedAt}
+        showScopedViewCriticalSummary={!isAssignedToMe && !loading && rows.length > 0}
       />
       <GovernanceFindingsQueueTableShell
         isAssignedToMe={isAssignedToMe}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/evidence/path-analysis-evidence/1.0.0.json",
+  "title": "FND-200 Path Analysis Evidence Record v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "findingId",
+    "ingressPathIdentity",
+    "analysisSnapshotId",
+    "observationUtc",
+    "completion",
+    "result",
+    "evidenceFresh",
+    "evidenceReferences"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "findingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "ingressPathIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pathId",
+        "canonicalHopHashHex"
+      ],
+      "properties": {
+        "pathId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "canonicalHopHashHex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ingressCloudResourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "targetCloudResourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "protocolPortFingerprint": {
+          "type": "string"
+        }
+      }
+    },
+    "analysisSnapshotId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "analysisRunId": {
+      "type": "string"
+    },
+    "observationUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "completion": {
+      "type": "string",
+      "enum": [
+        "Unverified",
+        "TrustedIncomplete",
+        "TrustedComplete"
+      ]
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "Inconclusive",
+        "Reachable",
+        "Blocked"
+      ]
+    },
+    "evidenceFresh": {
+      "type": "boolean"
+    },
+    "evidenceReferences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    }
+  }
+}
