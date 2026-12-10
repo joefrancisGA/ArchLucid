@@ -63,6 +63,11 @@
 - Owner-authorized run export annex: set **`ArchLucid:Assurance:RunExport:AllowFnd149PortfolioCompareOfflineExport`** and call run ZIP export (sync download or blob push) with **`includeFnd149PortfolioCompareOfflineExport=true`** and **`releaseSha`** to embed **`assurance/fnd149-portfolio-compare-per-option-export.json`** (canonical offline export built from advisory suggested bindings + portfolio compare with recorded concentration preview).
 - Blob push outbox persists **`IncludeFnd149PortfolioCompareOfflineExport`**; worker dead-letters when annex was queued but owner config is off at process time (mirrors FND-147).
 
+## Delivered in slice 12
+
+- `scripts/assurance/validate_fnd149_portfolio_compare_export.py validate-export` pins canonical **`fnd149-portfolio-compare-per-option-export`** JSON (schema, per-option slice shape, advisory gap parity for `second_order_per_option_contingency_simulated` / `second_order_per_option_concentration_preview_rerun`).
+- Application mapper test invokes Python `validate-export` on canonical bytes (mirrors FND-147 / FND-150 export harness wiring).
+
 ## Next slices (ordered)
 
-1. Offline harness **`validate-export`** parity for **`fnd149-portfolio-compare-per-option-export`** (optional; mirrors FND-147 / FND-150 Python checks).
+1. (none listed).
