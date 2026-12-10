@@ -22,7 +22,8 @@ internal static class SecureNowHostingConfigurationRules
         }
 
         errors.Add(
-            "SecureNow:Hosting must be 'ArchLucidHosted' or 'InTenant' when set "
+            "SecureNow:Hosting must be a recognized hosting mode when set "
+            + "(e.g., 'ArchLucidHosted' / 'InTenant'; see ADR 0104) "
             + $"(got '{rawHosting.Trim()}').");
     }
 }
