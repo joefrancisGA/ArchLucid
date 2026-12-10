@@ -49,15 +49,17 @@ class GtigAiThreatTracker2026HonestyTests(unittest.TestCase):
     def test_docs_exist_without_false_gtig_certification_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file())
         self.assertTrue(CROSSWALK.is_file())
-        combined = (
-            RESPONSE_PLAN.read_text(encoding="utf-8")
-            + CROSSWALK.read_text(encoding="utf-8")
-            + PIN.read_text(encoding="utf-8")
-        )
+
+        plan_text = RESPONSE_PLAN.read_text(encoding="utf-8")
+        crosswalk_text = CROSSWALK.read_text(encoding="utf-8")
+        pin_text = PIN.read_text(encoding="utf-8")
+
+        combined = plan_text + crosswalk_text + pin_text
         self.assertIsNone(FALSE_GTIG_GOOGLE_CLAIM_RE.search(combined))
-        plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
+
+        plan_plain = _markdown_plain(plan_text)
         self.assertIn(SCOPE_NOT_GTIG_CONFORMITY, plan_plain)
-        self.assertIn("SECURENOW_HONESTY_COPY.md", CROSSWALK.read_text(encoding="utf-8"))
+        self.assertIn("SECURENOW_HONESTY_COPY.md", crosswalk_text)
 
     def test_h2_index_links_gtig_response_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file())
