@@ -129,5 +129,6 @@ describe("syncWorkingCareerRehearsalDoorFromServer", () => {
     const synced = await syncWorkingCareerRehearsalDoorFromServer({ kind: "tenant" });
 
     expect(synced).toBeNull();
+    expect(setUserWorkingCareerRehearsalDoorMock).not.toHaveBeenCalled();
   });
 });
