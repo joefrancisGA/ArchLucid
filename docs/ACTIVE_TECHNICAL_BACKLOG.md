@@ -33,6 +33,8 @@
 
 - **Closed FND-171 for delivered registered-oracle traceability (2026-12-10):** Refreshed `independent-oracles.json` worked-case digests at HEAD, recorded `TEST-ASPECTS-0116` ledger rows for all eight registered oracle paths, and shipped `reconcile_oracle_traceability.py` with CI workflow and contract tests ([engineering closeout](assurance/FND171_ENGINEERING_CLOSEOUT.md)). Exhaustive whole-repository Test Aspects LOC breadth remains long-form intent, not this slice.
 
+- **Closed FND-153 for delivered engineering scope (2026-12-10):** Slices 1–5 path feasibility composition, witness, inventory/withhold chains, path-confidence and snapshot search-coverage trace gaps, and `GET …/attacker-state-path-feasibility` ([engineering closeout](assurance/FND153_ENGINEERING_CLOSEOUT.md)). Toxic-combination inputs, alternate-path search, and long-form live coverage receipts remain owner/GTM follow-on per slice docs.
+
 - **Closed FND-005 for delivered engineering scope (2026-12-10):** Canonical evidence JSON Schema, [`evidence/catalog.json`](../schemas/evidence/catalog.json), `test_fnd005_*.py` reference verifiers, and [ADR 0111](architecture/adrs/0111-fnd-005-canonical-security-evidence.md) acceptance ([engineering closeout](assurance/FND005_ENGINEERING_CLOSEOUT.md)). No production evidence store wiring. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
@@ -287,6 +289,8 @@
 - **FND-153 path confidence coverage slice 4 (2026-12-10):** Projector emits `incomplete_local_view` when stored path confidence is not `Confirmed`. See [engineering slice](assurance/FND153_SLICE4_PATH_CONFIDENCE_COVERAGE_GAP.md).
 
 - **FND-153 search coverage trace gap slice 5 (2026-12-10):** Query service appends `incomplete_local_view` from capped `SecurityEvidencePathSearchCoverageRecord` rows on the path snapshot. See [engineering slice](assurance/FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
+
+- **FND-153 engineering closeout (2026-12-10):** Slices 1–5 delivered; evidentiary path feasibility API and coverage-gap trace enrichment. See [closeout](assurance/FND153_ENGINEERING_CLOSEOUT.md).
 
 - **FND-155 search coverage authority slice 5 (2026-12-10):** Rank/report/inspector/remediation authority paths use shared trace assembly with snapshot search-coverage rows. See [engineering slice](assurance/FND155_SLICE5_SEARCH_COVERAGE_AUTHORITY.md).
 
