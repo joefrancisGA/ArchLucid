@@ -13,10 +13,15 @@
 - **Tests:** `SqlMigrationPlanesTests`, `SecureNowCatalogDdlContractTests`.
 - **Inventory:** [`FND197_CATALOG_FK_INVENTORY.md`](../architecture/FND197_CATALOG_FK_INVENTORY.md).
 
+### Slice 6 (2026-12-10)
+
+- **Workflow:** `.github/workflows/fnd197-product-line-catalog-split.yml` — `disposable-two-catalog-sql` job (Docker SQL Server + `run_fnd197_disposable_two_catalog_verify.sh`); static job runs `check_fnd197_product_line_catalog_split.sh`.
+- **Local/CI SQL env:** `ARCHLUCID_SQL_TEST` (canonical persistence integration variable).
+
 ### Slice 5 (2026-12-10)
 
 - **Live disposable SQL:** `Fnd197DisposableTwoCatalogSqlIntegrationTests` — two throwaway catalogs, separate journals (tenant vs `RunSecureNowProductLineCatalog`), `ArchLucid.SecureNow.sql` bootstrap, insert/read `SecureNowCollectionRuns` on SecureNow catalog only, zero `dbo.Runs` FK on SecureNow tables.
-- **CI:** wired into `check_fnd197_product_line_catalog_split.sh` (Skips when no SQL Server; same env as other persistence SQL integration tests).
+- **CI:** wired into `check_fnd197_product_line_catalog_split.sh` (Skips when no SQL Server; set `ARCHLUCID_SQL_TEST` for live execution).
 - **Migration hygiene:** removed duplicate `001_SecureNowProductLineCatalog_Anchor.sql` (single `001_SecureNowCatalog_JournalAnchor.sql` anchor).
 
 ### Slice 4 (2026-12-10)
