@@ -1,6 +1,6 @@
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Support;
-using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
+global using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Persistence.BlobStore;
 
 namespace ArchLucid.Application.Support;
