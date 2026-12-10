@@ -1,4 +1,4 @@
-> **Scope:** Architecture-review crosswalk for ENISA/CERT-EU frontier model code-review advisory. Not legal advice.
+> **Scope:** Contributor-reference architecture-review crosswalk for ENISA/CERT-EU frontier model code-review advisory. Not legal advice.
 
 # ENISA frontier AI code review — architecture crosswalk (rank #30)
 
