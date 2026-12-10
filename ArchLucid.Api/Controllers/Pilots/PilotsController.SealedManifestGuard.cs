@@ -22,6 +22,19 @@ public sealed partial class PilotsController
             return null;
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        // The golden manifest is the pinned sponsor-report revision. Re-read the live share
+        // before loading it so a revoked grant cannot deliver that revision or a newer run.
+        IActionResult? shareDenied = await _architectureShareAccessGate.EnsureRunReadAllowedAsync(
+            this,
+            User,
+            scope,
+            runGuid,
+            cancellationToken);
+
+        if (shareDenied is not null)
+            return shareDenied;
+
         RunDetailDto? detail;
 
         try

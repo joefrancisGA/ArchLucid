@@ -19,6 +19,19 @@ public sealed partial class ArchitectureExportController
             return null;
 
         ScopeContext scope = _scopeContextProvider.GetCurrentScope();
+
+        // Sponsor one-pager bytes come from the committed manifest. Check the current share
+        // before that read so revocation applies to this revision and to any later run.
+        IActionResult? shareDenied = await _architectureShareAccessGate.EnsureRunReadAllowedAsync(
+            this,
+            User,
+            scope,
+            runGuid,
+            cancellationToken);
+
+        if (shareDenied is not null)
+            return shareDenied;
+
         RunDetailDto? detail;
 
         try
