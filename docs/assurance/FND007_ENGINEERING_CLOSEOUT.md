@@ -9,7 +9,7 @@
 
 - [ADR 0113](../architecture/adrs/0113-fnd-007-remediation-proposal.md) (**Accepted**).
 - `schemas/remediation/proposal/1.0.0.schema.json` and [`catalog.json`](../../schemas/remediation/catalog.json).
-- `scripts/tests/test_fnd007_remediation_proposal.py` and path triggers on `fnd007-remediation-proposal.yml`.
+- `scripts/tests/test_fnd007_remediation_proposal.py` and `.github/workflows/fnd007-remediation-proposal.yml` (`workflow_dispatch` only; PR and push triggers stay in `ci.yml`).
 
 ## Not claimed
 

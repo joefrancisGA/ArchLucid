@@ -109,5 +109,8 @@ public sealed class DemoSeedGovernanceSeederLegacyRunIdTests
             await promotionRepository.GetByRunIdAsync(runIdN, CancellationToken.None);
         canonicalLookup.Should().ContainSingle();
         canonicalLookup[0].PromotionRecordId.Should().Be(demo.PromotionRecord);
+
+        (await approvalRepository.GetByRunIdAsync(runIdN, CancellationToken.None)).Should().ContainSingle();
+        (await promotionRepository.GetByRunIdAsync(runIdN, CancellationToken.None)).Should().ContainSingle();
     }
 }

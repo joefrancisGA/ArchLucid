@@ -149,4 +149,24 @@ public sealed class ComparisonRecordScopedReadNormalizerTests
 
         record.Tags.Should().Equal(["alpha", "beta"]);
     }
+
+    [Fact]
+    public void CompareQuality_comparison_record_scoped_read_normalizer_normalize_list_trims_each_record()
+    {
+        ComparisonRecord first = new()
+        {
+            ComparisonRecordId = "cmp-list-a",
+            Label = "   ",
+        };
+        ComparisonRecord second = new()
+        {
+            ComparisonRecordId = "cmp-list-b",
+            Tags = ["  gamma  "],
+        };
+
+        ComparisonRecordScopedReadNormalizer.NormalizeListInPlace([first, second]);
+
+        first.Label.Should().BeNull();
+        second.Tags.Should().Equal("gamma");
+    }
 }
