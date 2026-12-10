@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.cisa.agenticOffensiveFrameworksAlertPin.v1",
+  "publication": "Defending against malicious use of agentic offensive frameworks",
+  "publishedDate": "2026-11-30",
+  "source": "https://www.cisa.gov/news-events/alerts/2026/11/30/defending-against-malicious-use-agentic-offensive-frameworks",
+  "h2Rank": 19,
+  "scope": "Contributor pin for SecureNow honesty when buyers cite the November 2026 CISA alert on agentic offensive frameworks. Not a CISA alert conformity assessment and not a claim that ArchLucid detects, blocks, or inventories offensive-agent framework installations at runtime.",
+  "themes": [
+    {
+      "id": "frameworks-in-operational-use",
+      "cisaTheme": "Offensive agent frameworks are in operational use against organizations",
+      "secureNowPosture": "Treat as a procurement and architecture-risk signal — not a new SecureNow scanner category or IOC feed."
+    },
+    {
+      "id": "exposure-and-privilege-on-targets",
+      "cisaTheme": "Defenders should understand what offensive frameworks would touch (credentials, management planes, egress)",
+      "secureNowPosture": "Path rank and inspect explain may-reach privilege and exposure on the captured inventory snapshot (`SA09-rank-v1`)."
+    },
+    {
+      "id": "no-runtime-framework-detection",
+      "cisaTheme": "Organizations need defensive posture against autonomous attack tooling",
+      "secureNowPosture": "ArchLucid does not detect PentestGPT-class frameworks, agent malware, or live autonomous intrusion — inventory topology only."
+    },
+    {
+      "id": "cited-path-before-findings",
+      "cisaTheme": "Incident and exposure response requires scoping affected systems",
+      "secureNowPosture": "Operational findings still cite `PathId` on a snapshot; alert themes do not auto-generate findings."
+    },
+    {
+      "id": "machine-speed-triage-not-new-engine",
+      "cisaTheme": "Speed of agentic offense pressures triage and hardening",
+      "secureNowPosture": "Existing exposure and privilege dimensions support fast human triage — they do not substitute for EDR, SOC, or CISA operational guidance execution."
+    }
+  ]
+}

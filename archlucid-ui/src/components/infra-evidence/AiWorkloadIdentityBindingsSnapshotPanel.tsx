@@ -110,7 +110,7 @@ export function AiWorkloadIdentityBindingsSnapshotPanel(
       ) : null}
       {rows != null && rows.length > 0 ? (
         <div className="mt-3 overflow-x-auto">
-          <EnterpriseTable>
+          <EnterpriseTable ariaLabel="AI workload identity bindings">
             <EnterpriseTableHead>
               <EnterpriseTableRow>
                 <EnterpriseTableHeaderCell>Resource</EnterpriseTableHeaderCell>

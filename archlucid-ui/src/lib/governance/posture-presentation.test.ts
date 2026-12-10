@@ -16,8 +16,10 @@ describe("posture-presentation", () => {
   });
 
   it("maps examination states to readable labels", () => {
+    expect(pillarExaminationStatusLabel("Examined")).toBe("Examined");
     expect(pillarExaminationStatusLabel("PartiallyExamined")).toBe("Partially examined");
     expect(pillarExaminationStatusLabel("NotExamined")).toBe("Not examined");
+    expect(pillarExaminationStatusLabel("Unavailable")).toBe("Unavailable");
   });
 
   it("sums severity buckets for pillar finding count", () => {
@@ -32,5 +34,19 @@ describe("posture-presentation", () => {
     };
 
     expect(pillarFindingCount(counts)).toBe(10);
+  });
+
+  it("does not count dispositioned or muted buckets in pillar finding totals", () => {
+    const counts: PillarFindingAggregate = {
+      pillarKey: "Reliability",
+      criticalCount: 0,
+      errorCount: 0,
+      warningCount: 0,
+      infoCount: 0,
+      dispositionedCount: 9,
+      mutedCount: 9,
+    };
+
+    expect(pillarFindingCount(counts)).toBe(0);
   });
 });

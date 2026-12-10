@@ -42,6 +42,14 @@ describe("working-career-rehearsal-door-mid-review-confirm (CG-018)", () => {
         { runId: "run-1", state: "Succeeded" },
       ]),
     ).toBe(false);
+
+    expect(hasInFlightReviewPipeline([])).toBe(false);
+
+    expect(
+      hasInFlightReviewPipeline([
+        { runId: "   ", state: "Running" },
+      ]),
+    ).toBe(false);
   });
 
   it("requires confirm only when the door would change during in-flight analysis", () => {
@@ -82,5 +90,15 @@ describe("working-career-rehearsal-door-mid-review-confirm (CG-018)", () => {
     expect(careerToRehearsal.description.toLowerCase()).toContain("artifacts");
     expect(careerToRehearsal.description.toLowerCase()).toContain("does not stop");
     expect(careerToRehearsal.description.toLowerCase()).not.toContain("cancel");
+    expect(careerToRehearsal.confirmLabel.length).toBeGreaterThan(0);
+    expect(careerToRehearsal.cancelLabel.length).toBeGreaterThan(0);
+
+    const rehearsalToCareer = resolveWorkingCareerRehearsalDoorChangeConfirmCopy({
+      currentDoor: "rehearsal",
+      nextDoor: "career",
+    });
+
+    expect(rehearsalToCareer.description).toContain(WORKING_REHEARSAL_DOOR_LABEL);
+    expect(rehearsalToCareer.description).toContain(WORKING_CAREER_DOOR_LABEL);
   });
 });
