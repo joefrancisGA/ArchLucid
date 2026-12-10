@@ -62,6 +62,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim EO 14434 compliant\n\nEO 14434 compliant without assessor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Known exploitation | — | Unmapped at path rank | later EO 14434 compliant rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
