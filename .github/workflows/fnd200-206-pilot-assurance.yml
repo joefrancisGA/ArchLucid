@@ -11,6 +11,7 @@ on:
       - 'scripts/**/fnd204*'
       - 'scripts/**/fnd205*'
       - 'scripts/**/fnd206*'
+      - 'tests/assurance/fnd202/**'
       - 'tests/assurance/fnd204/**'
       - 'tests/assurance/fnd205/**'
       - '.github/workflows/fnd200-206-pilot-assurance.yml'

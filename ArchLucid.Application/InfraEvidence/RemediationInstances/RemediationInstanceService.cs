@@ -1032,6 +1032,9 @@ public sealed partial class RemediationInstanceService(
         if (!RemediationInstanceGuard.CanTransition(instance.Status, RemediationInstanceStatus.Closed, out string? transitionError))
             return Failed(transitionError ?? "Invalid remediation instance transition.");
 
+        if (!PilotIngressCloseAuthorization.TryAuthorizeAutomaticClose(instance.VerificationResultJson, out string? pilotCloseFailure))
+            return Failed(pilotCloseFailure ?? "Automatic closure is not allowed for this pilot finding.");
+
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
 
         RemediationInstanceRecord updated = CloneInstance(
@@ -1049,7 +1052,8 @@ public sealed partial class RemediationInstanceService(
             ProjectScopeKey projectScope = scope.ToProjectScopeKey();
             OperationalSecurityFindingRecord? finding = await operationalFindingRepository.TryGetByIdInScopeAsync(
                 projectScope, instance.FindingId, cancellationToken);
-            if (finding is not null)
+            if (finding is not null
+                && PilotIngressCloseAuthorization.TryAuthorizeAutomaticClose(instance.VerificationResultJson, out _))
                 await operationalFindingRepository.TryCloseVerifiedAdvisoryInScopeAsync(
                     projectScope, finding, instanceId, snapshotId, capturedUtc, verifiedUtc, cancellationToken);
         }
