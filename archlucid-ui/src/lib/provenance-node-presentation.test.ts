@@ -37,5 +37,6 @@ describe("provenance node presentation", () => {
     expect(provenanceNodeFilterCategory(finding.type)).toBe("findings");
     expect(provenanceNodeMatchesFilter(finding, new Set(["findings"]))).toBe(true);
     expect(provenanceNodeMatchesFilter(finding, new Set(["artifacts"]))).toBe(false);
+    expect(provenanceNodeMatchesFilter(finding, new Set())).toBe(true);
   });
 });
