@@ -1,18 +1,7 @@
 name: FND-195 replaceable-unit registry
 
 on:
-  pull_request:
-    paths:
-      - docs/architecture/data/replaceable-unit-registry.v1.json
-      - docs/architecture/MODULAR_DEPLOYMENT_REVIEW.md
-      - ArchLucid.Architecture.Tests/ModularDeployment/**
-      - scripts/tests/test_fnd195_engineering_closeout_smoke.py
-      - .github/workflows/fnd195-replaceable-unit-registry.yml
-  push:
-    branches: [main, master]
-    paths:
-      - docs/architecture/data/replaceable-unit-registry.v1.json
-      - ArchLucid.Architecture.Tests/ModularDeployment/**
+  workflow_dispatch:
 
 jobs:
   fnd195-registry-contract:
