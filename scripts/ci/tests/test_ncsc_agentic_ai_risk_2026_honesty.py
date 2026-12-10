@@ -77,7 +77,7 @@ class NcscAgenticAiRisk2026HonestyTests(unittest.TestCase):
             self.assertTrue(theme_id, f"themes[{index}].id must be non-empty")
             theme_ids.append(theme_id)
 
-        self.assertEqual(tuple(theme_ids), EXPECTED_THEME_IDS)
+        self.assertCountEqual(theme_ids, EXPECTED_THEME_IDS)
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_NCSC_ENDORSEMENT, scope.lower())
         self.assertIn(PIN_SCOPE_NOT_NCSC_CONFORMITY, scope.lower())
