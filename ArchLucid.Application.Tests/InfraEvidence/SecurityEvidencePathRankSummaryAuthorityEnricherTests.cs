@@ -55,6 +55,101 @@ public sealed class SecurityEvidencePathRankSummaryAuthorityEnricherTests
         authority.SuppressAuthoritativeExposureClaims.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task EnrichAsync_withheld_when_snapshot_search_coverage_hit_cap()
+    {
+        ProjectScopeKey scope = new ScopeContext
+        {
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+        }.ToProjectScopeKey();
+        InMemoryPathRepository pathRepository = CreateConfirmedPathRepository();
+        SecurityEvidencePathRecord path = pathRepository.StoredPaths[PathId];
+        SecurityEvidencePathRankSummaryResponse summary = new()
+        {
+            PathId = PathId,
+            SnapshotId = path.SnapshotId,
+            RankOrder = 1,
+            RuleVersion = SecurityEvidencePathRankConstants.RuleVersion,
+            ExplanationSummary = "sample",
+            PathKind = path.PathKind.ToString(),
+            PathConfidenceBand = PathConfidenceBand.Confirmed.ToString(),
+            ComputedUtc = DateTime.UtcNow,
+        };
+
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
+        [
+            new SecurityEvidencePathSearchCoverageRecord
+            {
+                SearchCoverageId = Guid.NewGuid(),
+                TenantId = TenantId,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                SnapshotId = path.SnapshotId,
+                EngineName = "privilege-path",
+                LimitKind = SecurityEvidencePathSearchLimitKind.MaxPaths,
+                LimitValue = 50,
+                PathsEmitted = 50,
+                CreatedUtc = DateTime.UtcNow,
+            },
+        ];
+
+        IReadOnlyList<SecurityEvidencePathRankSummaryResponse> enriched =
+            await SecurityEvidencePathRankSummaryAuthorityEnricher.EnrichAsync(
+                scope,
+                new Dictionary<Guid, SecurityEvidencePathRecord> { [PathId] = path },
+                [summary],
+                pathRepository,
+                searchCoverage);
+
+        enriched[0].StateAwarePathAuthority!.SuppressAuthoritativeExposureClaims.Should().BeTrue();
+        enriched[0].StateAwarePathAuthority!.ReportingGate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
+    }
+
+    private static InMemoryPathRepository CreateConfirmedPathRepository()
+    {
+        InMemoryPathRepository repository = new();
+        DateTime utcNow = DateTime.UtcNow;
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            new SecurityEvidencePathHopRecord
+            {
+                HopRowId = Guid.NewGuid(),
+                PathId = PathId,
+                TenantId = TenantId,
+                HopOrdinal = 1,
+                FromNodeId = "principal:user",
+                ToNodeId = "resource:sa1",
+                EdgeType = GraphEdgeTypes.CanRead,
+                ProvenanceKind = ProvenanceKind.ObservedFact,
+                HopConfidenceBand = PathConfidenceBand.Confirmed,
+                EvidenceReference = "arm:role-definition:Reader",
+            },
+        ];
+
+        SecurityEvidencePathRecord header = new()
+        {
+            PathId = PathId,
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            SnapshotId = Guid.NewGuid(),
+            PathKind = PathKind.Privilege,
+            PathConfidenceBand = PathConfidenceBand.Confirmed,
+            CreatedUtc = utcNow,
+            UpdatedUtc = utcNow,
+        };
+
+        SecurityEvidencePathGuard.ValidatedPath validated =
+            SecurityEvidencePathGuard.ValidateAndMaterialize(header, hops);
+
+        repository.StoredPaths[PathId] = validated.Path;
+        repository.StoredHops[PathId] = validated.Hops.ToList();
+
+        return repository;
+    }
+
     private static InMemoryPathRepository CreateSamplePathRepository()
     {
         InMemoryPathRepository repository = new();

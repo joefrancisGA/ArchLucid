@@ -253,6 +253,7 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
         new(
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
             Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             exceptionRepository,
             matchRepository,
             patternRepository,

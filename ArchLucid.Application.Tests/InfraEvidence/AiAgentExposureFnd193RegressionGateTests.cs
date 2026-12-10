@@ -636,6 +636,7 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
         return new OperationalSecurityFindingIngestService(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

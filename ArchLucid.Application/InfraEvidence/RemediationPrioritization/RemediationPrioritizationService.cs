@@ -12,6 +12,7 @@ namespace ArchLucid.Application.InfraEvidence.RemediationPrioritization;
 public sealed class RemediationPrioritizationService(
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
     ISecurityEvidencePathRepository pathRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
     IOperationalSecurityExceptionRepository exceptionRepository,
     IRemediationPatternMatchRepository matchRepository,
     IRemediationPatternRepository patternRepository,
@@ -19,6 +20,9 @@ public sealed class RemediationPrioritizationService(
 {
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
+
+    private readonly ISecurityEvidencePathSearchCoverageRepository _searchCoverageRepository =
+        searchCoverageRepository ?? throw new ArgumentNullException(nameof(searchCoverageRepository));
     public async Task<IReadOnlyList<RemediationPrioritizedFinding>> RankOpenFindingsAsync(
         ScopeContext scope,
         string actorKey,
@@ -171,7 +175,8 @@ public sealed class RemediationPrioritizationService(
 
         return await AttackerSecurityStatePathAuthorityResolver.TryResolveForPathAsync(
             _pathRepository,
-            scope.ToProjectScopeKey(),
+            _searchCoverageRepository,
+            scope,
             resolvedPathId,
             cancellationToken);
     }

@@ -78,6 +78,7 @@ public sealed class RemediationPrioritizationRankBatchTests
         RemediationPrioritizationService sut = new(
             findingRepository.Object,
             Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             exceptionRepository.Object,
             matchRepository.Object,
             patternRepository.Object,
@@ -158,6 +159,7 @@ public sealed class RemediationPrioritizationRankBatchTests
         RemediationPrioritizationService sut = new(
             findingRepository.Object,
             Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             exceptionRepository.Object,
             matchRepository.Object,
             patternRepository.Object,
@@ -205,6 +207,7 @@ public sealed class RemediationPrioritizationRankBatchTests
         RemediationPrioritizationService sut = new(
             findingRepository.Object,
             Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             exceptionRepository.Object,
             matchRepository.Object,
             patternRepository.Object,
