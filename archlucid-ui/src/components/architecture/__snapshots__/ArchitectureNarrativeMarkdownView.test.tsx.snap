@@ -137,6 +137,7 @@ exports[`ArchitectureNarrativeMarkdownView > renders headings, paragraphs, lists
         <button
           aria-label="Copy code"
           class="inline-flex cursor-pointer select-none items-center justify-center whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--al-accent-border-focus)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-[11px] font-bold leading-[15px] border border-neutral-300 bg-white hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:hover:bg-neutral-800 rounded-md absolute right-2 top-2 h-7 gap-1 px-2 text-neutral-600 dark:text-neutral-300"
+          data-testid="help-markdown-code-block-copy"
           type="button"
         >
           <svg
@@ -166,6 +167,11 @@ exports[`ArchitectureNarrativeMarkdownView > renders headings, paragraphs, lists
           </svg>
           Copy
         </button>
+        <p
+          aria-live="polite"
+          class="sr-only"
+          data-testid="help-markdown-code-block-copy-status"
+        />
         <pre
           class="max-w-full overflow-x-auto rounded-md border border-neutral-200 bg-neutral-50 p-3 pr-16 dark:border-neutral-700 dark:bg-neutral-900/80 text-[13px] font-normal leading-5 text-al-text-primary"
         >

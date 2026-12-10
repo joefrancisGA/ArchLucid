@@ -74,6 +74,9 @@ vi.mock("@/app/(operator)/_sections/operator-home-page-view-deferred-chunks", ()
   OperatorHomeBelowFoldPanelsDeferred: () => null,
   OperatorHomeStickinessCockpitDeferred: () => null,
   DevTestingQuickSwitchPanelDeferred: () => null,
+  WorkspaceModeGuidedWorkingOfferHostDeferred: () => null,
+  OperatorHomeInFlightSectionDeferred: () => null,
+  UnfinishedWorkRailDeferred: () => null,
 }));
 
 vi.mock("@/components/SampleReviewsOnOverviewPreferenceProvider", () => ({

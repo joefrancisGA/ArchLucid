@@ -1400,7 +1400,7 @@ exports[`WhyArchlucidMarketingView > matches snapshot (marketing /why layout + p
       <a
         class="inline-flex cursor-pointer select-none items-center justify-center gap-2 whitespace-nowrap transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--al-accent-border-focus)] focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 text-[11px] font-bold leading-[15px] border border-neutral-300 bg-white text-neutral-900 hover:bg-neutral-100 dark:border-neutral-600 dark:bg-neutral-900 dark:text-neutral-100 dark:hover:bg-neutral-800 h-10 rounded-md px-6"
         data-testid="why-proof-ladder-sample-cta"
-        href="/showcase/customer-intake-modernization"
+        href="/showcase/claims-intake-modernization"
       >
         Healthcare Claims sample review
       </a>

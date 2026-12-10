@@ -12,7 +12,7 @@ export const SECURENOW_MOCK_E2E_STANDALONE_DIST_DIR = ".next-security" as const;
 
 /** Playwright `webServer.env` for SecureNow mock configs — keep build and `node server.js` on one dist tree. */
 export function secureNowMockE2eWebServerEnv(
-  overrides: NodeJS.ProcessEnv = process.env,
+  overrides: Partial<NodeJS.ProcessEnv> = {},
 ): Record<string, string> {
   const distDir = resolveNextDistDirName({
     ...overrides,
@@ -29,7 +29,7 @@ export function secureNowMockE2eWebServerEnv(
  * Coupled ArchLucid UI: Architecture build with product-line cookie set to SecureNow.
  * Standalone SecureNow Next omits the cookie; build env `security` selects the shell.
  */
-export function isSecureNowCoupledArchLucidMockE2e(env: NodeJS.ProcessEnv = process.env): boolean {
+export function isSecureNowCoupledArchLucidMockE2e(env: Partial<NodeJS.ProcessEnv> = {}): boolean {
   return env.MOCK_E2E_SECURENOW_COUPLED === "1";
 }
 

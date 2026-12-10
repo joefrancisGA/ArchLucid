@@ -737,6 +737,11 @@ export function resolveSecureNowHomeWorkspaceStatus(
   }
 }
 
+/** When true, SecureNow home must not show environment context or counted work links yet. */
+export function isSecureNowHomeWorkSummaryWithheld(phase: SecureNowHomeWorkspacePhase): boolean {
+  return evidenceWithheld(phase);
+}
+
 export function secureNowHomeCountFromQuery(input: {
   readonly isPending: boolean;
   readonly isError: boolean;

@@ -63,7 +63,7 @@ function fixtureRunDetailForRunId(runId: string): RunDetail {
 
 function resolveRunDetailBodyForRunId(runId: string): RunDetail | null {
   if (runId === FND115_CREATE_HOME_RUN_ID) {
-    return fixtureFnd115ContradictionCreateHomeRunDetail();
+    return fixtureFnd115ContradictionCreateHomeRunDetail() as RunDetail;
   }
 
   if (runId === FND115_RUN_ID) {

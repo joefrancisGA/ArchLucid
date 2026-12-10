@@ -66,12 +66,14 @@ export function fixtureFnd115ContradictionCreateHomeRunDetail() {
     },
     goldenManifest: undefined,
     artifactBundle: undefined,
-    authorityLifecyclePhase: "Complete",
+    authorityLifecyclePhase: "Complete" as const,
   };
 }
 
 /** Attack-path report payload Path inspect uses before hydrating FND-115 contradiction rows. */
-export function fixtureFnd115PathInspectAttackPathReport(snapshotId = SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID) {
+export function fixtureFnd115PathInspectAttackPathReport(
+  snapshotId: string = SECURENOW_FIXTURE_PATH_INSPECT_SNAPSHOT_ID,
+) {
   return {
     succeeded: true,
     snapshotId,

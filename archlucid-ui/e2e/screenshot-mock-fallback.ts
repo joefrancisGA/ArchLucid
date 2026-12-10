@@ -15,6 +15,13 @@ import {
 import { getDemoSampleAuditTrailEvents } from "@/lib/demo-audit-sample-events";
 import { tryStaticDemoGovernanceApprovalLineage } from "@/lib/operator-static-demo/governance-and-alerts";
 import { MOCK_TRIAL_WELCOME_RUN_ID } from "./fixtures/ids";
+import {
+  getSecureNowHomeAssignedToMeCountMockJson,
+  getSecureNowHomeInfraEvidenceDiffsMockJson,
+  getSecureNowHomeInfraEvidenceSnapshotsMockJson,
+  getSecureNowHomeRankedPathsMockJson,
+  getSecureNowHomeRemediationFactorySummaryMockJson,
+} from "./fixtures/securenow-home-mock-json";
 
 const emptyPaged = { items: [], totalCount: 0, page: 1, pageSize: 20, hasMore: false };
 
@@ -589,6 +596,28 @@ export function getScreenshotMockFallbackGetJson(pathname: string, search: strin
     }
 
     return { status: "Unknown", entries: [] as unknown[] } as unknown;
+  }
+
+  if (pathname === "/v1/infra-evidence/remediation-factory/summary") {
+    return getSecureNowHomeRemediationFactorySummaryMockJson();
+  }
+
+  if (pathname === "/v1/governance/risk-register/assigned-to-me-count") {
+    return getSecureNowHomeAssignedToMeCountMockJson();
+  }
+
+  if (pathname === "/v1/infra-evidence/snapshots") {
+    return getSecureNowHomeInfraEvidenceSnapshotsMockJson();
+  }
+
+  const infraSnapshotDiffsMatch = /^\/v1\/infra-evidence\/snapshots\/[^/]+\/diffs$/.exec(pathname);
+
+  if (infraSnapshotDiffsMatch !== null) {
+    return getSecureNowHomeInfraEvidenceDiffsMockJson();
+  }
+
+  if (pathname === "/v1/operational-security/paths/ranked") {
+    return getSecureNowHomeRankedPathsMockJson();
   }
 
   if (pathname === "/v1/diagnostics/workspace-ai-availability") {

@@ -6633,6 +6633,12 @@
       },
       "AttackerSecurityStateTraceResponse": {
         "properties": {
+          "alternateTransitions": {
+            "items": {
+              "$ref": "#/components/schemas/AttackerSecurityStateTransition"
+            },
+            "type": "array"
+          },
           "authorizesExecution": {
             "type": "boolean"
           },

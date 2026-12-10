@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { SecureNowComplianceHomeSection } from "@/components/product-line/SecureNowComplianceHomeSection";
 import { SecureNowDataSourcesHomeSection } from "@/components/product-line/SecureNowDataSourcesHomeSection";
 import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNowFindingsHomeSection";
+import { SecureNowHomeEvidencePanels } from "@/components/product-line/SecureNowHomeEvidencePanels";
 import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
@@ -159,6 +160,7 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
                 {secureNowStatusStrips}
               </div>
             ) : null}
+            {secureNowHome ? <SecureNowHomeEvidencePanels /> : null}
             <SecureNowFindingsHomeSection />
             <SecureNowInfrastructureHomeSection />
             {!secureNowHome ? <SecureNowPosturePreview /> : null}

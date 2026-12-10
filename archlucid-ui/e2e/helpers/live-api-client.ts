@@ -1512,6 +1512,7 @@ export type GovernanceApprovalRequestJson = {
   approvalRequestId?: string;
   status?: string;
   runId?: string;
+  reviewedByActorKey?: string | null;
 };
 
 /** POST `/v1/governance/approval-requests/{id}/approve`. Use a different `reviewedBy` than the submitter to satisfy segregation of duties. */

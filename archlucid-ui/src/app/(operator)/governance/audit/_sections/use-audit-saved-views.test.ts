@@ -38,8 +38,10 @@ describe("useAuditSavedViews", () => {
 
     await act(() => result.current.loadAuditSavedView(view("reviewer")));
 
-    expect(setActorUserId).toHaveBeenCalledOnceWith("reviewer");
-    expect(runSearchForFilters).toHaveBeenCalledOnceWith({
+    expect(setActorUserId).toHaveBeenCalledTimes(1);
+    expect(setActorUserId).toHaveBeenCalledWith("reviewer");
+    expect(runSearchForFilters).toHaveBeenCalledTimes(1);
+    expect(runSearchForFilters).toHaveBeenCalledWith({
       actorUserId: "reviewer", eventType: "", fromUtc: "", toUtc: "", correlationId: "", runId: "",
     });
   });

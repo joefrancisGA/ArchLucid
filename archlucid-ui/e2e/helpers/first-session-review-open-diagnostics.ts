@@ -12,7 +12,7 @@ const operationStates = ["Pending", "Running", "Succeeded", "Failed", "Canceled"
 const guid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 const scopeNames = ["tenant", "workspace", "project"] as const;
 
-export function describeReviewOpenScope(cookie: string | undefined, env: NodeJS.ProcessEnv) {
+export function describeReviewOpenScope(cookie: string | undefined, env: Partial<NodeJS.ProcessEnv>) {
   const parsed = parseOperatorScopeCookieValue(cookie);
   const headers = parsed ? operatorScopeHeadersFromCookiePayload(parsed) : getScopeHeaders();
   const matchesHarness = scopeNames.map((name) => {
@@ -62,7 +62,7 @@ export async function beginFirstSessionReviewOpenDiagnostics(
   page: Page,
   appOrigin: string,
   runId: string,
-  env = process.env,
+  env: Partial<NodeJS.ProcessEnv> = process.env,
 ) {
   const path = env.LIVE_E2E_APPROVAL_API_LOG_FILE?.trim();
   if (!path || env.ARCHLUCID_PROXY_TRUST_SERVER_SCOPE_ONLY !== "true" || !guid.test(runId)) return null;
