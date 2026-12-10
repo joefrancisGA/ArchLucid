@@ -58,7 +58,7 @@
       ],
       "sqlRegistrarType": "ArchLucid.Host.Composition.Configuration.SqlStorageProviderRegistrar",
       "inMemoryRegistrarType": "ArchLucid.Host.Composition.Configuration.InMemoryStorageProviderRegistrar",
-      "ddlContract": "ArchLucid.sql (single journal until FND-197 and TB-2401 physicalCatalogSplitAuthorized)"
+      "ddlContract": "ArchLucid.sql (+ ArchLucid.SecureNow.sql when PhysicalProductLineCatalogSplitEnabled; FND-197 delivered)"
     },
     {
       "id": "product-line-host",
@@ -76,7 +76,7 @@
   "explicitlyOutOfScope": [
     "Plugin loader or dynamic capability discovery (FND-003)",
     "Second production Container App or product-line API host",
-    "Second DDL file or second DbUp journal (FND-197; gated on TB-2401 physicalCatalogSplitAuthorized)",
+    "Second DDL runtime use without PhysicalProductLineCatalogSplitEnabled (FND-197 configuration gate)",
     "Terraform leaf changes (FND-199)",
     "New vendor adapters without an owner-directed implementation session"
   ]

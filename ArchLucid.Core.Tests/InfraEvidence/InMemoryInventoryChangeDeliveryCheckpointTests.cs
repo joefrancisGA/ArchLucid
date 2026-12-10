@@ -2,8 +2,12 @@ using System.Text.Json;
 
 using ArchLucid.Core.InfraEvidence;
 
+using Xunit;
+
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class InMemoryInventoryChangeDeliveryCheckpointTests
 {
     private static readonly InventoryChangeDeliveryStreamKey TestStream =
