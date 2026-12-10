@@ -8,8 +8,6 @@ using ArchLucid.Core.Authorization;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Tenancy;
-using ArchLucid.Decisioning.Interfaces;
-using ArchLucid.Decisioning.Models;
 using ArchLucid.Persistence.Coordination.Compare;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Queries;

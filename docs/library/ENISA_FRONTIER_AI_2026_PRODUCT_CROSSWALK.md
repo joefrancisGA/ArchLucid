@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from ENISA’s July 2026 frontier-AI cyber view to ArchLucid and SecureNow. Not a control matrix.
+> **Scope:** Contributor-reference Thematic crosswalk from ENISA’s July 2026 frontier-AI cyber view to ArchLucid and SecureNow. Not a control matrix.
 
 # ENISA frontier AI era — product crosswalk (rank #10)
 

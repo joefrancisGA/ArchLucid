@@ -150,7 +150,7 @@
     "braces": "file:vendor/braces"
   },
   "overrides": {
-    "@tanstack/query-core": "5.102.8",
+    "@tanstack/query-core": "5.108.6",
     "openapi-typescript": {
       "typescript": "$typescript"
     },
