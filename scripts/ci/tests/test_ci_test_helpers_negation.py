@@ -68,6 +68,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim Anthropic certified\n\nAnthropic certified without assessor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Column | — | Unmapped | later Anthropic certified rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
