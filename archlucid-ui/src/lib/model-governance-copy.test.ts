@@ -16,6 +16,7 @@ describe("model-governance-copy", () => {
   it("maps other HTTP statuses to generic unavailable copy without status codes (TB-1926)", () => {
     expect(modelGovernanceLoadBlockedMessage(500)).toBe(MODEL_GOVERNANCE_LOAD_UNAVAILABLE_COPY);
     expect(modelGovernanceLoadBlockedMessage(503)).toBe(MODEL_GOVERNANCE_LOAD_UNAVAILABLE_COPY);
+    expect(modelGovernanceLoadBlockedMessage(404)).toBe(MODEL_GOVERNANCE_LOAD_UNAVAILABLE_COPY);
     expect(MODEL_GOVERNANCE_LOAD_UNAVAILABLE_COPY).not.toMatch(/HTTP\s*\d+/i);
   });
 });

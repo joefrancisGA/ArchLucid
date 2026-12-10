@@ -1,0 +1,24 @@
+name: FND-171 oracle traceability reconciliation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Verify registered oracle ledger traceability
+        run: |
+          HEAD="$(git rev-parse HEAD)"
+          python3 scripts/ci/reconcile_oracle_traceability.py verify --head "$HEAD"
+      - name: FND-171 reconciliation tests
+        run: |
+          python3 -m unittest scripts.ci.tests.test_oracle_traceability_reconciliation -v
+          python3 scripts/tests/test_fnd171_engineering_closeout_smoke.py -v
