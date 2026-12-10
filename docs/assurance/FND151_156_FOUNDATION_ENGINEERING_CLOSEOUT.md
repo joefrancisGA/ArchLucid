@@ -12,7 +12,7 @@
 | **FND-152** | Transition evaluation + `GET …/attacker-state-transition-evaluation` |
 | **FND-153** | Path feasibility + witness + `GET …/attacker-state-path-feasibility` |
 | **FND-154** | Bounded reachability + `GET …/attacker-state-bounded-reachability` |
-| **FND-155** | Authority gate on path detail (+ slice 2 rank/report propagation) |
+| **FND-155** | Authority gate (slices 1–4): path/rank/finding/prioritization APIs, attack-path JSON export, operator UI — [closeout](FND155_ENGINEERING_CLOSEOUT.md) |
 | **FND-156** | Product pipeline receipts; full symbolic suite; Python `compare` in tests |
 
 Slice docs: `docs/assurance/FND151_SLICE1_*` through `FND156_SLICE2_FULL_SUITE_COMPARE.md`.
