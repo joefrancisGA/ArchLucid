@@ -12,6 +12,7 @@
 ## Still open
 
 - Live effective authorization against mutable Azure RBAC outside the materialized snapshot graph.
+- Symbolic FND-156 oracle alignment for inventory withhold is covered indirectly via [FND156 slice 3](FND156_SLICE3_ATTACKER_STACK_ALIGNMENT.md) (`unknown` condition ↔ `unchecked-condition` seed).
 - Cross-hop role expansion and permit/grant wiring from inventory grants (FND-151 capability lifetimes).
 
 ## Verification
