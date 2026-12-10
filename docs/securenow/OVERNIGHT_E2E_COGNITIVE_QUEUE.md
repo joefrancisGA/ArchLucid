@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 105 | Aspects-seal-delta | *(pending push)* | `cursor/test-aspects-seal-delta-deser-577a` |
+| 105 | Aspects-seal-delta | #10565 | `cursor/test-aspects-seal-delta-deser-577a` |
 | 98 | Aspects-admin-auth-diagnostics | #10540 | `cursor/test-aspects-admin-auth-diagnostics-deser-577a` |
 | 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
