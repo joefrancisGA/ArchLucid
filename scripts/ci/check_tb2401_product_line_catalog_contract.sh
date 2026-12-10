@@ -39,12 +39,15 @@ for key in required_top:
     if key not in doc:
         raise SystemExit(f"TB-2401: contract JSON missing required key: {key}")
 
-if doc.get("tb2401Phase") != "integration-contract":
+authorized = bool(doc["physicalCatalogSplitAuthorized"])
+if not isinstance(doc["physicalCatalogSplitAuthorized"], bool):
+    raise SystemExit("TB-2401: physicalCatalogSplitAuthorized must be a JSON boolean")
+
+if not authorized and doc.get("tb2401Phase") != "integration-contract":
     raise SystemExit("TB-2401: tb2401Phase must be integration-contract until physical split is authorized")
 
-authorized = bool(doc["physicalCatalogSplitAuthorized"])
-if not isinstance(authorized, bool):
-    raise SystemExit("TB-2401: physicalCatalogSplitAuthorized must be a JSON boolean")
+if authorized and doc.get("tb2401Phase") == "integration-contract":
+    raise SystemExit("TB-2401: tb2401Phase must advance when physicalCatalogSplitAuthorized is true")
 
 prohibited = doc["prohibitedWithoutAuthorization"]
 ddl_files = prohibited.get("ddlFiles") or []
@@ -70,7 +73,10 @@ for phase in phases:
     if phase.get("dualWriteFk") is True:
         raise SystemExit("TB-2401: migration plan must not authorize dual-write FK phases")
 
-print("TB-2401: contract JSON validated; physical split not authorized (expected).")
+if authorized:
+    print("TB-2401: contract JSON validated; physical split authorized.")
+else:
+    print("TB-2401: contract JSON validated; physical split not authorized (expected).")
 PY
 
 dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj \

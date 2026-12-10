@@ -20,8 +20,12 @@ using ArchLucid.TestSupport;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
+using Xunit;
+
 namespace ArchLucid.Api.Tests;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Integration")]
 public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
 {
     private const string RemovalArmPrefix = "/subscriptions/" + Subscription + "/resourcegroups/fnd125/providers/";
@@ -187,6 +191,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             var final = observed;
             var finalRetained = surviving;
             OperationalSecurityFindingRecord? finalRestored = null;
+
             if (verifyRestorationChain)
             {
                 FocusedBoundaryTestEvidence.Stage(output, "fnd125-normal-restoration-admission");
@@ -302,6 +307,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             Assert.Equal(final.Receipt.Configuration, independentlyFull.Receipt.Configuration);
             Assert.Equal(final.Receipt.AlgorithmSetVersion, independentlyFull.Receipt.AlgorithmSetVersion);
             Assert.Equal(FindingShape(finalRetained), FindingShape(controlFinding));
+
             if (finalRestored is not null)
             {
                 var restoredControl = await ReadFindingAsync(independentlyFull.Rows, control, RemovedEntry, RemovedBridge, RemovedAsset);
@@ -319,6 +325,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
         {
             await StopAsync(worker);
         }
+
         if (shadowEnabled)
             Assert.Single(shadowEvents);
         else
@@ -358,8 +365,10 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
                 Edge(RemovedEntry, RemovedBridge, GraphEdgeTypes.Exposes),
                 Edge(RetainedEntry, RetainedBridge, GraphEdgeTypes.Exposes),
             ];
+
             if (keepRetainedEdge)
                 edges.Add(Edge(RetainedBridge, RetainedAsset, GraphEdgeTypes.ConnectsTo));
+
             if (keepRemovedEdge)
                 edges.Add(Edge(RemovedBridge, RemovedAsset, GraphEdgeTypes.ConnectsTo));
             await inventory.MaterializeSnapshotAsync(scope, snapshot, new AzureInventorySnapshotMaterializeWriteRequest
@@ -378,6 +387,7 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
             await WaitForAsync(worker, async () =>
             {
                 string? status = (await jobs.TryGetAsync(project, snapshot, ct))?.Outcome;
+
                 if (status is null)
                     return false;
                 Assert.Equal("succeeded", status);
@@ -446,8 +456,10 @@ public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
     {
         // Match the materializer's canonical domain hash for the fixture's resources and relationships.
         var text = new StringBuilder();
+
         foreach (var row in resources.OrderBy(row => row.AzureResourceId, StringComparer.Ordinal))
             text.Append(row.AzureResourceId).Append('|').Append(row.ResourceType).Append(';');
+
         foreach (var row in edges.OrderBy(row => row.FromAzureResourceId, StringComparer.Ordinal)
                      .ThenBy(row => row.ToAzureResourceId, StringComparer.Ordinal).ThenBy(row => row.RelationshipType, StringComparer.Ordinal)
                      .ThenBy(row => row.ProvenanceKind))

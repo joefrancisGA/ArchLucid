@@ -8,7 +8,8 @@ using static ArchLucid.Core.InfraEvidence.PostureLedger;
 namespace ArchLucid.Persistence.InfraEvidence;
 
 /// <summary>In-memory posture observations for demo/dev hosts. SQL remains the durable ledger.</summary>
-public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scopes) : IPostureObservationLedger
+public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scopes)
+    : IPostureObservationLedger, IPostureBaselineAdoption
 {
     private readonly object _gate = new();
     private readonly Dictionary<ObservationKey, StoredObservation> _observations = [];
@@ -32,6 +33,51 @@ public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scope
 
             _observations[key] = new StoredObservation(json, frozen);
             return Task.FromResult(WriteResult.Recorded);
+        }
+    }
+
+    public Task<Guid?> AdoptAsync(ProjectScopeKey scope, Guid captureId, string projectionSha256, string actor,
+        string? notes, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+
+        if (captureId == Guid.Empty || !IsSha256(projectionSha256) || string.IsNullOrWhiteSpace(actor) ||
+            actor.Length > 256 || notes is { Length: > 2000 })
+            throw new ArgumentException("An exact capture, projection and authenticated actor are required.");
+
+        Guid designationId = Guid.NewGuid();
+
+        lock (_gate)
+        {
+            KeyValuePair<ObservationKey, StoredObservation>? match = null;
+
+            foreach (KeyValuePair<ObservationKey, StoredObservation> pair in _observations)
+            {
+                if (pair.Key.TenantId == scope.TenantId &&
+                    pair.Key.WorkspaceId == scope.WorkspaceId &&
+                    pair.Key.ProjectId == scope.ProjectId &&
+                    pair.Key.CaptureId == captureId &&
+                    pair.Key.ProjectionSha256 == projectionSha256 &&
+                    pair.Value.Observation.Complete)
+                {
+                    match = pair;
+                    break;
+                }
+            }
+
+            if (match is null)
+                return Task.FromResult<Guid?>(null);
+
+            StoredObservation stored = match.Value.Value;
+            AcceptanceKey acceptanceKey = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, designationId);
+
+            if (_acceptances.ContainsKey(acceptanceKey))
+                return Task.FromResult<Guid?>(designationId);
+
+            Accepted accepted = new(designationId, TimeProvider.System.GetUtcNow().UtcDateTime, stored.Observation);
+            _acceptances[acceptanceKey] = accepted;
+            return Task.FromResult<Guid?>(designationId);
         }
     }
 
