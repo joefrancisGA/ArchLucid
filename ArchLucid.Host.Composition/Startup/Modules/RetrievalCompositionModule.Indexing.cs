@@ -156,6 +156,9 @@ partial class RetrievalCompositionModule
             services.AddSingleton<IFineTuningJobOrchestrator, DisabledFineTuningJobOrchestrator>();
         }
 
+        services.AddSingleton<IFineTuningJobSubmissionClient>(static sp =>
+            sp.GetRequiredService<IFineTuningJobOrchestrator>());
+
         services.AddSingleton<InMemoryFineTunedModelRegistry>();
         services.AddSingleton<IFineTunedModelRegistry>(static sp =>
         {

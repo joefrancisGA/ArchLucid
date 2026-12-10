@@ -2,17 +2,7 @@ using ArchLucid.Retrieval.FineTuning.Models;
 
 namespace ArchLucid.Retrieval.FineTuning.Orchestration;
 
-/// <summary>Submits fine-tuning jobs from exported training records. Each adapter owns its wire format.</summary>
-public interface IFineTuningJobOrchestrator
+/// <summary>Azure-named fine-tuning orchestrator; extends the vendor-neutral submission seam.</summary>
+public interface IFineTuningJobOrchestrator : IFineTuningJobSubmissionClient
 {
-    bool IsConfigured
-    {
-        get;
-    }
-
-    Task<FineTunedModelRegistryEntry> SubmitJobAsync(
-        Guid tenantId,
-        IReadOnlyList<FineTuningTrainingRecord> trainingRecords,
-        string baseModel,
-        CancellationToken cancellationToken);
 }

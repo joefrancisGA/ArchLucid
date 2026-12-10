@@ -18,6 +18,18 @@
 
 **Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
 
+**Rank 9 (CISA BOD 26-04 implementation guidance):** [`CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md`](CISA_BOD_26_04_IMPLEMENTATION_RESPONSE_PLAN.md) · verify/triage pin [`cisa-bod-26-04-verify-triage-pin.json`](cisa-bod-26-04-verify-triage-pin.json) · SecureNow crosswalk [`CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md`](CISA_BOD_26_04_SECURENOW_VERIFY_CROSSWALK.md).
+
+**Rank 10 (ENISA frontier AI era view):** [`ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md`](ENISA_FRONTIER_AI_2026_RESPONSE_PLAN.md) · theme pin [`enisa-frontier-ai-2026-theme-pin.json`](enisa-frontier-ai-2026-theme-pin.json) · product crosswalk [`ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md`](ENISA_FRONTIER_AI_2026_PRODUCT_CROSSWALK.md).
+
+**Rank 11 (GTIG AI Threat Tracker):** [`GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md`](GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md) · theme pin [`gtig-ai-threat-tracker-2026-theme-pin.json`](gtig-ai-threat-tracker-2026-theme-pin.json) · SecureNow crosswalk [`GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md`](GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md).
+
+**Rank 12 (OMB M-26-15 PQC migration):** [`OMB_M_26_15_PQC_RESPONSE_PLAN.md`](OMB_M_26_15_PQC_RESPONSE_PLAN.md) · migration pin [`omb-m-26-15-pqc-migration-pin.json`](omb-m-26-15-pqc-migration-pin.json) · architecture review crosswalk [`OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md`](OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
+**Rank 13 (ENISA Threat Landscape 2026):** [`ENISA_THREAT_LANDSCAPE_2026_RESPONSE_PLAN.md`](ENISA_THREAT_LANDSCAPE_2026_RESPONSE_PLAN.md) · theme pin [`enisa-threat-landscape-2026-pin.json`](enisa-threat-landscape-2026-pin.json) · crosswalk [`ENISA_THREAT_LANDSCAPE_2026_CROSSWALK.md`](ENISA_THREAT_LANDSCAPE_2026_CROSSWALK.md).
+
+**Rank 14 (Mandiant AI risk and resilience 2026):** [`MANDIANT_AI_RISK_RESILIENCE_2026_RESPONSE_PLAN.md`](MANDIANT_AI_RISK_RESILIENCE_2026_RESPONSE_PLAN.md) · theme pin [`mandiant-ai-risk-resilience-2026-pin.json`](mandiant-ai-risk-resilience-2026-pin.json) · crosswalk [`MANDIANT_AI_RISK_RESILIENCE_2026_CROSSWALK.md`](MANDIANT_AI_RISK_RESILIENCE_2026_CROSSWALK.md).
+
 **Rank 15 (OWASP Agent Control Standard):** [`OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md`](OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md) · theme pin [`owasp-agent-control-standard-2026-pin.json`](owasp-agent-control-standard-2026-pin.json) · platform crosswalk [`OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md`](OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.

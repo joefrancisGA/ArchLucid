@@ -27,4 +27,14 @@ describe("parseGovernanceBypassAuditPayload", () => {
     expect(payload.justification).toBeNull();
     expect(payload.blockingFindingIds).toEqual([]);
   });
+
+  it("returns empty payload for missing or blank justification", () => {
+    const missingJustification = parseGovernanceBypassAuditPayload("{}");
+    expect(missingJustification.justification).toBeNull();
+    expect(missingJustification.blockingFindingIds).toEqual([]);
+
+    const blankJustification = parseGovernanceBypassAuditPayload(JSON.stringify({ justification: "   " }));
+    expect(blankJustification.justification).toBeNull();
+    expect(blankJustification.blockingFindingIds).toEqual([]);
+  });
 });
