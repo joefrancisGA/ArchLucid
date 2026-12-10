@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.europeanCommission.aiActOmnibusTimeline.pin.v1",
+  "reportTitle": "AI Act application timeline after the AI Omnibus",
+  "publishedDate": "2026-07-27",
+  "sourceUrl": "https://digital-strategy.ec.europa.eu/en/policies/regulatory-framework-ai",
+  "h2Rank": 28,
+  "scope": "Commission-stated application dates for rank #28 (SECURITY_AI_PUBLICATIONS_2026_H2.md). Calendar reference for buyer conversations only — not an EU AI Act conformity assessment and not legal high-risk classification.",
+  "themes": [
+    {
+      "id": "annex-iii-high-risk-2027-12-02",
+      "label": "Annex III high-risk application date",
+      "summary": "Commission states Annex III high-risk rules apply from 2 December 2027; ArchLucid does not run a compliance countdown product."
+    },
+    {
+      "id": "product-embedded-high-risk-2028-08-02",
+      "label": "Product-embedded high-risk application date",
+      "summary": "Commission states product-embedded high-risk rules apply from 2 August 2028; reviews capture customer-stated scope only."
+    },
+    {
+      "id": "article-50-already-effective",
+      "label": "Article 50 transparency already applies",
+      "summary": "Transparency obligations are live under rank #22 slice; Omnibus timeline messaging must not absorb Article 50 conformity claims."
+    },
+    {
+      "id": "buyer-urgency-not-legal-engine",
+      "label": "Buyer planning calendar — not legal engine",
+      "summary": "Dates inform procurement urgency; sealed architecture evidence supports planning workshops, not Notified Body outcomes."
+    },
+    {
+      "id": "separate-from-transparency-conformity",
+      "label": "Separate from Article 50 labelling conformity",
+      "summary": "Rank #22 owns deployer/provider transparency honesty; rank #28 owns post-Omnibus calendar dates only."
+    }
+  ]
+}

@@ -64,12 +64,28 @@ public sealed class SecurityEvidencePathReportQueryService(
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
             await searchCoverageRepository.ListBySnapshotAsync(scope, snapshotId, cancellationToken);
 
-        SecurityEvidencePathReportResponse report = SecurityEvidencePathReportAssembler.Assemble(
+        SecurityEvidencePathReportResponse assembled = SecurityEvidencePathReportAssembler.Assemble(
             snapshotId,
             paths,
             hopEdgeTypes,
             ranks,
             searchCoverage);
+
+        Dictionary<Guid, SecurityEvidencePathRecord> pathsById = paths.ToDictionary(path => path.PathId);
+        IReadOnlyList<SecurityEvidencePathRankSummaryResponse> vulnerableWithAuthority =
+            await SecurityEvidencePathRankSummaryAuthorityEnricher.EnrichAsync(
+                scope.ToProjectScopeKey(),
+                pathsById,
+                assembled.VulnerableAttackPaths,
+                pathRepository,
+                cancellationToken);
+
+        SecurityEvidencePathReportResponse report = new()
+        {
+            SnapshotId = assembled.SnapshotId,
+            VulnerableAttackPaths = vulnerableWithAuthority,
+            UnevaluatedGroups = assembled.UnevaluatedGroups,
+        };
 
         AnalysisCoverageSummary coverage = await ReadCoverageAsync(scope, snapshot, report, searchCoverage.Count > 0,
             cancellationToken);
