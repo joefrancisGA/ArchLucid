@@ -29,7 +29,8 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
             response.SearchComplete = false;
             response.IncompleteReasonCode = "coverage";
 
-            var feasibility = BuildBudgetLimitedFeasibility(trace, resolvedGoal);
+            AttackerSecurityStatePathFeasibilityResponse? feasibility = BuildBudgetLimitedFeasibility(trace, resolvedGoal);
+
             if (feasibility is not null)
             {
                 feasibility.ReasonCode = "coverage";
@@ -39,10 +40,27 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
             return response;
         }
 
-        HashSet<AttackerSecurityStateVisitKey> visited = [];
-        RegisterVisit(visited, response, trace.InitialState);
+        AttackerSecurityStateSnapshot initialState = trace.InitialState;
 
-        AttackerSecurityStateSnapshot current = Clone(trace.InitialState);
+        if (trace.AlternateTransitions.Count > 0)
+        {
+            return SearchBranchingGraph(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
+        }
+
+        return SearchLinearWitness(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
+    }
+
+    private static AttackerSecurityStateBoundedReachabilityResponse SearchLinearWitness(
+        AttackerSecurityStateTraceResponse trace,
+        AttackerSecurityStateSnapshot initialState,
+        string resolvedGoal,
+        int boundedMaxExpansions,
+        AttackerSecurityStateBoundedReachabilityResponse response)
+    {
+        HashSet<AttackerSecurityStateVisitKey> visited = [];
+        RegisterVisit(visited, response, initialState);
+
+        AttackerSecurityStateSnapshot current = Clone(initialState);
         int transitionAttempts = 0;
 
         foreach (AttackerSecurityStateTransition transition in trace.Transitions)
@@ -71,6 +89,99 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
         response.SearchComplete = true;
         response.PathFeasibility = AttackerSecurityStatePathFeasibilityValidator.Validate(trace, resolvedGoal);
         return response;
+    }
+
+    private static AttackerSecurityStateBoundedReachabilityResponse SearchBranchingGraph(
+        AttackerSecurityStateTraceResponse trace,
+        AttackerSecurityStateSnapshot initialState,
+        string resolvedGoal,
+        int boundedMaxExpansions,
+        AttackerSecurityStateBoundedReachabilityResponse response)
+    {
+        Dictionary<(string FromNodeId, string PrincipalId), List<AttackerSecurityStateTransition>> edges =
+            IndexReachabilityEdges(trace);
+
+        HashSet<AttackerSecurityStateVisitKey> visited = [];
+        RegisterVisit(visited, response, initialState);
+
+        Queue<AttackerSecurityStateSnapshot> queue = new();
+        queue.Enqueue(Clone(initialState));
+
+        int transitionAttempts = 0;
+
+        while (queue.Count > 0)
+        {
+            AttackerSecurityStateSnapshot current = queue.Dequeue();
+
+            if (string.Equals(current.NodeId, resolvedGoal, StringComparison.Ordinal))
+            {
+                response.SearchComplete = true;
+                response.PathFeasibility = AttackerSecurityStatePathFeasibilityValidator.Validate(trace, resolvedGoal);
+                return response;
+            }
+
+            (string FromNodeId, string PrincipalId) edgeKey = (current.NodeId, current.PrincipalId);
+
+            if (!edges.TryGetValue(edgeKey, out List<AttackerSecurityStateTransition>? outgoing))
+            {
+                continue;
+            }
+
+            foreach (AttackerSecurityStateTransition transition in outgoing)
+            {
+                if (transitionAttempts >= boundedMaxExpansions)
+                {
+                    return MarkBudgetIncomplete(response, trace, resolvedGoal);
+                }
+
+                transitionAttempts++;
+
+                AttackerSecurityStateTransitionEvaluation step =
+                    AttackerSecurityStateTransitionEvaluator.EvaluateSingleTransition(current, transition);
+
+                if (step.StateAfter is null)
+                {
+                    continue;
+                }
+
+                AttackerSecurityStateSnapshot following = step.StateAfter;
+                AttackerSecurityStateVisitKey followingKey = ToVisitKey(following);
+                bool isNewState = !visited.Contains(followingKey);
+
+                RegisterVisit(visited, response, following);
+
+                if (isNewState)
+                {
+                    queue.Enqueue(following);
+                }
+            }
+        }
+
+        response.SearchComplete = true;
+        response.PathFeasibility = AttackerSecurityStatePathFeasibilityValidator.Validate(trace, resolvedGoal);
+        return response;
+    }
+
+    private static Dictionary<(string FromNodeId, string PrincipalId), List<AttackerSecurityStateTransition>> IndexReachabilityEdges(
+        AttackerSecurityStateTraceResponse trace)
+    {
+        Dictionary<(string FromNodeId, string PrincipalId), List<AttackerSecurityStateTransition>> indexed = [];
+
+        foreach (AttackerSecurityStateTransition transition in trace.Transitions.Concat(trace.AlternateTransitions)
+                     .OrderBy(static transition => transition.TransitionId, StringComparer.Ordinal))
+        {
+            (string FromNodeId, string PrincipalId) key = (transition.FromNodeId, transition.PrincipalId);
+
+            if (!indexed.TryGetValue(key, out List<AttackerSecurityStateTransition>? bucket))
+            {
+                bucket = [];
+                indexed[key] = bucket;
+            }
+
+            bucket.Add(transition);
+        }
+
+        return indexed;
     }
 
     private static void RegisterVisit(

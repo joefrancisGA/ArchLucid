@@ -270,9 +270,15 @@
 
 - **FND-153 inventory feasibility slice 2 (2026-12-10):** Projector→FND-153 tests for inventory `met` chains and `unknown-role-actions` withhold. See [engineering slice](assurance/FND153_SLICE2_INVENTORY_FEASIBILITY.md).
 
+- **FND-153 incomplete local view slice 3 (2026-12-10):** Canonical `incomplete_local_view` trace gap maps to `unknown`/`coverage`; FND-156 `coverage: false` linear frames in alignment sweep. See [engineering slice](assurance/FND153_SLICE3_INCOMPLETE_LOCAL_VIEW.md).
+
+- **FND-153 path confidence coverage slice 4 (2026-12-10):** Projector emits `incomplete_local_view` when stored path confidence is not `Confirmed`. See [engineering slice](assurance/FND153_SLICE4_PATH_CONFIDENCE_COVERAGE_GAP.md).
+
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
 
 - **FND-154 contradiction early-stop slice 2 (2026-12-10):** Tests for mid-trace FND-152 contradiction stopping replay before budget exhaustion; linear traces ratchet `ReusedStateCount == 0`. See [engineering slice](assurance/FND154_SLICE2_CONTRADICTION_EARLY_STOP.md).
+
+- **FND-154 branching graph reuse slice 3 (2026-12-10):** Alternate transition graph search with duplicate visit-key reuse; FND-156 branching witness alignment. See [engineering slice](assurance/FND154_SLICE3_BRANCHING_GRAPH_REUSE.md).
 
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
