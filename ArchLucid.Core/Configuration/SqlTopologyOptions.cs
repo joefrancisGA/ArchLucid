@@ -31,4 +31,16 @@ public sealed class SqlTopologyOptions
     ///     <see cref="DevelopmentTenantConnectionString" /> when unset, matching pre-split single-identity dev/CI hosts.
     /// </summary>
     public string? DevelopmentTenantBootstrapConnectionString { get; set; }
+
+    /// <summary>
+    ///     Connection string template for SecureNow product-line catalogs when
+    ///     <see cref="ProductLineCatalogSplitOptions.PhysicalProductLineCatalogSplitEnabled" /> is true.
+    /// </summary>
+    public string SecureNowTenantCatalogConnectionStringTemplate { get; set; } = string.Empty;
+
+    /// <summary>When true, SecureNow-operator SQL uses a separate catalog and migration journal (FND-197).</summary>
+    public bool PhysicalProductLineCatalogSplitEnabled { get; set; }
+
+    /// <summary>Suffix on <c>SqlLogicalDatabaseName</c> for the SecureNow catalog (default <c>_SecureNow</c>).</summary>
+    public string SecureNowLogicalDatabaseSuffix { get; set; } = "_SecureNow";
 }

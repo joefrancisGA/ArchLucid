@@ -1,4 +1,4 @@
-> **Scope:** Architecture-review and policy-pack crosswalk for EO 14434 terminology. Not legal advice.
+> **Scope:** Contributor-reference Architecture-review and policy-pack crosswalk for EO 14434 terminology. Not legal advice.
 
 # EO 14434 — architecture-review crosswalk (rank #24)
 

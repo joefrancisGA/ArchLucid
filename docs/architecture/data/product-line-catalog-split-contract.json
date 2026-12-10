@@ -2,15 +2,16 @@
   "version": 1,
   "contractId": "product-line-catalog-integration-v1",
   "publishedUtc": "2026-12-04",
-  "tb2401Phase": "integration-contract",
-  "physicalCatalogSplitAuthorized": false,
-  "authorizationNote": "When true, a follow-on owner session may add ArchLucid.SecureNow.sql and Migrations/SecureNow/* per PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md migration phases. TB-2401 contract publication does not imply this flag is true.",
+  "tb2401Phase": "physical-cut-authorized",
+  "physicalCatalogSplitAuthorized": true,
+  "authorizationNote": "Owner authorized physical product-line catalog cut (FND-197, 2026-12-10). ArchLucid.SecureNow.sql and Migrations/SecureNow/* are permitted. Runtime split is gated by ArchLucid:SqlTopology:PhysicalProductLineCatalogSplitEnabled.",
   "currentTopology": {
     "sqlTopology": "SystemWithPerTenantCatalogs",
     "tenantBoundary": "ADR-0037 paying-tenant catalog",
     "productLineBoundary": "composition-capability and route-gate only until physical split",
     "authoritativeDdlFiles": [
       "ArchLucid.Persistence/Scripts/ArchLucid.sql",
+      "ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql",
       "ArchLucid.Persistence/Scripts/ArchLucid.System.sql"
     ],
     "singleDbUpJournalPerDatabase": true

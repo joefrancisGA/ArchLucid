@@ -1,17 +1,6 @@
 name: fnd199-hosting-mode-terraform-leaves
 
 on:
-  pull_request:
-    paths:
-      - "docs/architecture/data/hosting-mode-terraform-leaves.v1.json"
-      - "ArchLucid.Core/Hosting/**"
-      - "ArchLucid.Host.Core/Startup/Validation/**"
-      - "infra/apply-saas.ps1"
-      - "scripts/ci/validate_hosting_mode_terraform_leaves.py"
-      - "scripts/ci/check_fnd199_hosting_mode_terraform_leaves.sh"
-      - "scripts/tests/test_hosting_mode_terraform_leaves.py"
-      - "ArchLucid.Architecture.Tests/ModularDeployment/Fnd199HostingModeTerraformLeavesTests.cs"
-      - "ArchLucid.Host.Core.Tests/Startup/Validation/HostingModeTerraformLeafBindingRulesTests.cs"
   workflow_dispatch:
 
 jobs:

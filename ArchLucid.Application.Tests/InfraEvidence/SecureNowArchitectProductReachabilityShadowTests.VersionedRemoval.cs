@@ -20,8 +20,12 @@ using Microsoft.Extensions.Time.Testing;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed partial class SecureNowArchitectProductReachabilityShadowTests
 {
     [Theory]
@@ -45,12 +49,14 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         var project = ProjectScopeKey.From(Scope);
 
         Assert.True((await engine.RunAsync(Scope, prior.Header.SnapshotId, Actor, CancellationToken.None)).Succeeded);
+
         if (variation == "missing-actual")
             stored.Coverage[target.Header.SnapshotId] = [];
         else
             Assert.True((await engine.RunAsync(Scope, target.Header.SnapshotId, Actor, CancellationToken.None)).Succeeded);
 
         Assert.Equal(2, stored.Paths.Count(row => row.Path.SnapshotId == Id(71)));
+
         if (variation != "missing-actual")
         {
             Assert.Single(stored.Paths, row => row.Path.SnapshotId == Id(72));
@@ -139,8 +145,10 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
         Assert.False(shadow.IsSelected(Id(71)));
         var beforePaths = stored.Paths.ToArray();
         var beforeFindings = stored.Findings.ToArray();
+
         if (variation == "changed-full-evidence")
             full = full with { Paths = new string('1', 64) };
+
         if (variation == "wrong-target")
             full = full with { SnapshotId = Id(78) };
 
@@ -207,6 +215,7 @@ public sealed partial class SecureNowArchitectProductReachabilityShadowTests
             {
                 if (key.Stage == "securenow.reuse_plan")
                     admittedPlan = JsonSerializer.Deserialize<string>(reference);
+
                 if (key.Stage == "job")
                 {
                     Assert.Contains($"Outcome={outcome} Reason={reason}", Assert.Single(messages.Entries), StringComparison.Ordinal);
