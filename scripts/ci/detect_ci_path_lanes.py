@@ -149,6 +149,13 @@ FND199_HOSTING_LEAVES_EXACT_FILES: frozenset[str] = frozenset(
     }
 )
 
+# Narrow FND satellite proofs under scripts/ci/ must not widen every PR lane via force_all.
+FND_SATELLITE_EXACT_FILES: frozenset[str] = (
+    FND167_RECONCILIATION_EXACT_FILES
+    | FND195_REGISTRY_EXACT_FILES
+    | FND199_HOSTING_LEAVES_EXACT_FILES
+)
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -178,6 +185,9 @@ def git_diff_name_only(base_ref: str, root: Path) -> list[str]:
 
 def path_matches_force_all(path: str) -> bool:
     normalized = normalize_git_path(path)
+
+    if normalized in FND_SATELLITE_EXACT_FILES:
+        return False
 
     if normalized in FORCE_ALL_EXACT_FILES:
         return True
