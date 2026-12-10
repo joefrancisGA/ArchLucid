@@ -28,7 +28,14 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
         {
             response.SearchComplete = false;
             response.IncompleteReasonCode = "coverage";
-            response.PathFeasibility = BuildBudgetLimitedFeasibility(trace, resolvedGoal);
+
+            var feasibility = BuildBudgetLimitedFeasibility(trace, resolvedGoal);
+            if (feasibility is not null)
+            {
+                feasibility.ReasonCode = "coverage";
+            }
+
+            response.PathFeasibility = feasibility;
             return response;
         }
 
