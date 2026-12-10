@@ -1,5 +1,10 @@
 #!/usr/bin/env python3
-"""Fail when workflow pull_request/merge_group targets omit trunk or list stale branch names."""
+"""Fail when a workflow other than ci.yml registers a pull-request gate, or a push
+trigger sits outside the trunk allowlist.
+
+``pull_request`` and ``merge_group`` on ``ci.yml`` must still target ``main``/``master``
+and must not list ``architecture/``, ``audit/``, ``integration/``, or numbered RC branches.
+"""
 
 from __future__ import annotations
 
@@ -12,6 +17,19 @@ _WORKFLOWS_REL = ".github/workflows"
 _TRUNK = frozenset({"main", "master"})
 _STALE_PREFIXES = ("architecture/", "audit/", "integration/")
 _STALE_RC = re.compile(r"^RC\d+$", re.I)
+# ci.yml is the only pull_request / merge_group workflow. Satellite proofs stay manual or scheduled.
+_PR_GATE_WORKFLOW = "ci.yml"
+_PR_GATE_EVENTS = frozenset({"pull_request", "merge_group", "pull_request_target"})
+# Push is the trunk corset, CLI publish, the RC release gate, and the disabled CodeQL scanner.
+_PUSH_KEEP = frozenset(
+    {
+        "ui-typecheck-on-push.yml",
+        "publish-cli.yml",
+        "rc-release-gate.yml",
+        "codeql.yml",
+    }
+)
+_ON_KEY = re.compile(r"^  ([A-Za-z0-9_-]+):")
 _BLOCK_SCALAR = re.compile(r"^\s*branches:\s*$")
 _INLINE_BRANCHES = re.compile(r"^\s*branches:\s*\[(.*)\]\s*(?:#.*)?$")
 _LIST_ITEM = re.compile(r"^\s*-\s+(.+?)\s*(?:#.*)?$")
@@ -19,6 +37,32 @@ _LIST_ITEM = re.compile(r"^\s*-\s+(.+?)\s*(?:#.*)?$")
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
+
+
+def on_trigger_keys(text: str) -> set[str]:
+    """Return trigger names declared at indent 2 under the workflow ``on:`` block."""
+    keys: set[str] = set()
+    in_on = False
+
+    for line in text.splitlines():
+        if not in_on:
+            if line == "on:" or line.startswith("on:"):
+                in_on = True
+
+            continue
+
+        if line == "" or line.startswith("#"):
+            continue
+
+        if not line.startswith(" "):
+            break
+
+        match = _ON_KEY.match(line)
+
+        if match is not None and not line.startswith("   "):
+            keys.add(match.group(1))
+
+    return keys
 
 
 def _collect_branches(block: str) -> list[tuple[int, str]]:
@@ -132,7 +176,21 @@ def check_workflow_file(path: Path, errors: list[str]) -> None:
     except ValueError:
         rel = str(path)
 
-    if "pull_request:" not in text and "merge_group:" not in text:
+    keys = on_trigger_keys(text)
+
+    if path.name != _PR_GATE_WORKFLOW and _PR_GATE_EVENTS & keys:
+        errors.append(
+            f"{rel}: pull_request and merge_group belong only in .github/workflows/ci.yml",
+        )
+
+    if "push" in keys and path.name not in _PUSH_KEEP:
+        allowed = ", ".join(sorted(_PUSH_KEEP))
+        errors.append(
+            f"{rel}: push belongs only to the trunk corset, CLI publish, RC release gate, "
+            f"and CodeQL (allowed: {allowed})",
+        )
+
+    if "pull_request" not in keys and "merge_group" not in keys:
         return
 
     on_match = re.search(

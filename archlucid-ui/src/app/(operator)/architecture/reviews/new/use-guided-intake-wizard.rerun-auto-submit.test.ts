@@ -1,6 +1,7 @@
 import { renderHook, waitFor, type ReactNode } from "@testing-library/react";
 import { createElement, useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const searchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -24,9 +25,7 @@ const searchParamsHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.pathname = "/architecture/reviews/new";

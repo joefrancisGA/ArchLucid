@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "consumers": {
+    "AzureInventorySnapshotPrivateEndpointEdgeHydrator": {
+      "sourceRelativePaths": [
+        "ArchLucid.Application/InfraEvidence/Mermaid/AzureInventorySnapshotPrivateEndpointEdgeHydrator.cs"
+      ]
+    },
+    "AzureInventorySnapshotSubnetPlacementEdgeHydrator": {
+      "sourceRelativePaths": [
+        "ArchLucid.Application/InfraEvidence/Mermaid/AzureInventorySnapshotSubnetPlacementEdgeHydrator.cs"
+      ]
+    },
+    "InventoryStorageMinimumTlsVerifier": {
+      "sourceRelativePaths": [
+        "ArchLucid.Application/InfraEvidence/InventoryStorageMinimumTlsVerifier.cs"
+      ]
+    },
+    "HostedAzureInventoryNetworkAssociationBuilder": {
+      "sourceRelativePaths": [
+        "ArchLucid.Integrations.AzureExtractor/HostedAzureInventoryNetworkAssociationBuilder.cs"
+      ]
+    },
+    "HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets": {
+      "sourceRelativePaths": [
+        "ArchLucid.Integrations.AzureExtractor/HostedAzureInventoryNetworkAssociationBuilder.FirewallRoutedSubnets.cs"
+      ]
+    }
+  }
+}

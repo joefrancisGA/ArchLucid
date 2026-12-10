@@ -12,6 +12,8 @@ SecureNow already ranks evidence-backed paths. This plan points those paths at A
 
 The buyer-facing name is a SecureNow capability, **AI agent exposure**. Campaign copy and any later meter stay on the GTM backlog after **FND-187** can be shown on a cited snapshot. This plan does not create a separate product.
 
+**ENISA SOC agent roadmap (November 2026 draft):** seven-phase deployment gates in ENISA’s agentic cyber-operations report map to cited-path evidence in [`../library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md`](../library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md). That crosswalk does not implement ENISA phase approval in-product.
+
 ## Order
 
 | Order | ID | Outcome | Depends on |
@@ -155,8 +157,8 @@ Live dogfood against the ArchLucid subscription that hosts Azure OpenAI, AI Sear
 
 | FND | Shipped in repo | Not done yet |
 | --- | --- | --- |
-| **185** | **Engineering closed** — classifier, explorer/hub tags, list `aiWorkloadKind`, ML data-flow Transform ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | Optional SQL column on `CloudResourceIdentities` |
-| **186** | **Engineering closed** — binder, hub exposure, bindings list API + hub panel ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | Optional materialized binding table; Entra companion expansion (fail-soft) |
+| **185** | **Engineering closed** — classifier, explorer/hub tags, list `aiWorkloadKind`, ML data-flow Transform, optional SQL `AiWorkloadKind` on identities (migration **458**, [#10328](https://github.com/joefrancisGA/ArchLucid/pull/10328)) ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | GTM live demo SQL only |
+| **186** | **Engineering closed** — binder, hub exposure, bindings list API + hub panel, materialized bindings + Entra companion (migrations **459**–**460**, [#10344](https://github.com/joefrancisGA/ArchLucid/pull/10344)) ([`FND185_FND186_ENGINEERING_CLOSEOUT.md`](../assurance/FND185_FND186_ENGINEERING_CLOSEOUT.md)) | GTM live demo SQL only |
 | **187** | **Engineering closed** — matchers, seeds, factory/UI, neighborhood C2F `runScope`, FND-193 pinned oracle ([`FND187_ENGINEERING_CLOSEOUT.md`](../assurance/FND187_ENGINEERING_CLOSEOUT.md)) | Live SQL demo inventory rows (GTM) |
 | **193** | **Engineering closed** — JSON oracle + harness + CI + Python mirror ([`FND193_ENGINEERING_CLOSEOUT.md`](../assurance/FND193_ENGINEERING_CLOSEOUT.md)) | Live dogfood (GTM); oracle extension only when new exposure kinds ship |
 | **188** | **Engineering closed** — backing-store catalog, ACL insufficient evidence, factory/path flags + view chips, FND-193 oracle extension ([`FND188_ENGINEERING_CLOSEOUT.md`](../assurance/FND188_ENGINEERING_CLOSEOUT.md)) | Tag non–AI-originating write principals if product expands scope; live demo SQL rows (GTM) |

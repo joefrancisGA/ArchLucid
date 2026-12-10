@@ -21,5 +21,17 @@ describe("DecisionRegisterViewSwitcher", () => {
     expect(cardsLink).toHaveAttribute("aria-current", "page");
     expect(timelineLink).not.toHaveAttribute("aria-current");
     expect(timelineLink).toHaveAttribute("href", "/governance/decision-register?runId=abc&view=timeline");
+    expect(cardsLink).toHaveAttribute("href", "/governance/decision-register?runId=abc");
+  });
+
+  it("marks timeline as current when timeline view is active", () => {
+    render(<DecisionRegisterViewSwitcher viewMode="timeline" currentSearch="runId=abc" />);
+
+    const timelineLink = screen.getByRole("link", { name: DECISION_REGISTER_VIEW_TIMELINE_LABEL });
+
+    expect(timelineLink).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: DECISION_REGISTER_VIEW_CARDS_LABEL })).not.toHaveAttribute(
+      "aria-current",
+    );
   });
 });

@@ -1,6 +1,8 @@
 using System.Reflection;
 
+using ArchLucid.Application;
 using ArchLucid.Application.Replay;
+using ArchLucid.Persistence.Interfaces;
 
 using FluentAssertions;
 
@@ -21,7 +23,7 @@ public sealed class ReplayReadOnlyScopeArchitectureTests
 
         bool hasRunDetailQuery = ctor!
             .GetParameters()
-            .Any(static parameter => parameter.ParameterType.Name.Contains("IRunDetailQueryService", StringComparison.Ordinal));
+            .Any(static parameter => parameter.ParameterType == typeof(IRunDetailQueryService));
 
         hasRunDetailQuery.Should().BeTrue(
             "INV-013 replay must hydrate the original run through the shared read model before writing replay outputs.");
@@ -37,7 +39,7 @@ public sealed class ReplayReadOnlyScopeArchitectureTests
 
         bool hasRunRepository = ctor!
             .GetParameters()
-            .Any(static parameter => parameter.ParameterType.Name.Contains("IRunRepository", StringComparison.Ordinal));
+            .Any(static parameter => parameter.ParameterType == typeof(IRunRepository));
 
         hasRunRepository.Should().BeTrue(
             "INV-013 replay outputs must persist under a separate authority run row, not mutate the original.");

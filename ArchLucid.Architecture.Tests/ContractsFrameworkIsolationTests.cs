@@ -43,5 +43,9 @@ public sealed class ContractsFrameworkIsolationTests
         result.IsSuccessful.Should().BeTrue(
             because: "ArchLucid.Contracts is a shared DTO and port-definition leaf consumed by every host (API, Worker, CLI, Api.Client). Adding AspNetCore or SqlClient here couples every consumer. Offending types: {0}",
             ArchitectureConstraintFailureReport.FormatFailingTypeNames(result));
+
+        result.FailingTypeNames.Should().BeNullOrEmpty(
+            because: "FailingTypeNames must be empty when enforcing the no-framework-dependencies rule. Offending types: {0}",
+            ArchitectureConstraintFailureReport.FormatFailingTypeNames(result));
     }
 }

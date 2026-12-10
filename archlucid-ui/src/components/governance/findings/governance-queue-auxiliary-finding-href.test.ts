@@ -27,6 +27,22 @@ describe("resolveGovernanceQueueAuxiliaryFindingHref (WA-001)", () => {
     expect(href).toBe(getFindingDetailHref("run-1", "finding-1", "run-queue-scope"));
   });
 
+  it("does not use nested working architecture route when isWorkingMode is false", () => {
+    const href = resolveGovernanceQueueAuxiliaryFindingHref("run-1", "finding-1", {
+      inspectHrefOptions: {
+        architectureId: "arch-1",
+        isWorkingMode: false,
+      },
+    });
+
+    expect(href).toBe(
+      getFindingDetailHref("run-1", "finding-1", {
+        architectureId: "arch-1",
+      }),
+    );
+    expect(href).not.toContain("focusedFinding");
+  });
+
   it("uses peer inspect route for assigned-to-me fallback", () => {
     const href = resolveGovernanceQueueAuxiliaryFindingHref("run-1", "finding-1", {
       usePeerInspectRoute: true,

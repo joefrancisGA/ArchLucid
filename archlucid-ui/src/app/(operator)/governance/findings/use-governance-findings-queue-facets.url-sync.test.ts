@@ -1,32 +1,11 @@
 import { renderHook, type ReactNode } from "@testing-library/react";
-import { createElement, useSyncExternalStore } from "react";
+import { createElement } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 const routerReplaceMock = vi.hoisted(() => vi.fn());
 
@@ -46,19 +25,14 @@ import { GOVERNANCE_FINDINGS_QUEUE_FACETS_STORAGE_KEY } from "@/lib/governance/g
 import { REVIEW_FINDINGS_JOB_VIEW_PARAM } from "@/lib/findings/review-findings-job-view-url";
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("useGovernanceFindingsQueueFacets URL sync", () => {
   beforeEach(() => {
     searchParamsHarness.reset();
     window.localStorage.clear();
+    routerReplaceMock.mockClear();
   });
 
   it("follows NL facet URL changes without a popstate event", () => {
@@ -113,6 +87,16 @@ describe("useGovernanceFindingsQueueFacets URL sync", () => {
     rerender();
 
     expect(result.current.jobView).toBe("ready-for-sponsor-packet");
+  });
+
+  it("parses title keyword facets from the URL on first render", () => {
+    searchParamsHarness.state.query = "title=regional+failover";
+
+    const { result } = renderHook(() => useGovernanceFindingsQueueFacets("tenant"), {
+      wrapper: SearchParamsRerenderHost,
+    });
+
+    expect(result.current.nlFacets.titleKeywords).toEqual(["regional", "failover"]);
   });
 
   it("preserves unrelated URL scope when clearing facet filters", () => {

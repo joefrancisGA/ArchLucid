@@ -35,6 +35,12 @@ describe("working-career-rehearsal-help-route (AS-082)", () => {
   it("uses the canonical /help/career-rehearsal-doors path", () => {
     expect(WORKING_CAREER_REHEARSAL_HELP_PATH).toBe("/help/career-rehearsal-doors");
     expect(WORKING_CAREER_REHEARSAL_HELP_CANONICAL_PATH).toBe(WORKING_CAREER_REHEARSAL_HELP_PATH);
+
+    // Minimal contract: we must have at least one product handoff surface to verify.
+    expect(PRODUCT_HANDOFF_SURFACES.length).toBeGreaterThan(0);
+
+    // Avoid accidental duplicates that would reduce coverage without changing length semantics elsewhere.
+    expect(new Set(PRODUCT_HANDOFF_SURFACES).size).toBe(PRODUCT_HANDOFF_SURFACES.length);
   });
 
   it("registers the slug as an app-guided help topic", () => {

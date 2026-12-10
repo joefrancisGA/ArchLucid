@@ -1,0 +1,24 @@
+name: FND-167 test discovery reconciliation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Verify shard inventories
+        run: python3 scripts/ci/reconcile_test_scope.py verify-inventories
+      - name: FND-167 reconciliation tests
+        run: python3 -m unittest scripts.ci.tests.test_test_runner_reconciliation -v
+      - name: Vitest shard partition guard
+        run: |
+          pip install pytest --quiet
+          python3 -m pytest scripts/ci/tests/test_ui_unit_vitest_shards.py -q

@@ -1,13 +1,6 @@
 name: First signed-in session
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - '.github/workflows/pr-first-signed-in-session.yml'
-      - '.github/workflows/live-e2e-nightly.yml'
-      - 'archlucid-ui/e2e/live-api-first-signed-in-session.spec.ts'
-      - 'archlucid-ui/playwright.config.ts'
   workflow_dispatch:
 
 permissions:

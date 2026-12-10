@@ -1,19 +1,7 @@
 name: FND-118 Offline Scoped-Absence Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd118-offline-assurance.yml'
-      - 'tests/assurance/fnd118/**'
-      - 'ArchLucid.Application/OperationalDependencies/**'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/**'
-      - 'ArchLucid.Api.Tests/InfraEvidence/OperationalDnsCoverageHttpTests.cs'
-      - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.cs'
-      - 'archlucid-ui/src/components/infra-evidence/OperationalDependencyCoveragePanel.tsx'
-      - 'archlucid-ui/e2e/operational-dependency-coverage.mock.spec.ts'
-      - 'docs/assurance/FND118_FND119_OFFLINE_SLICE.md'
-      - 'docs/architecture/FND118_OPERATIONAL_DEPENDENCY_COVERAGE.md'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

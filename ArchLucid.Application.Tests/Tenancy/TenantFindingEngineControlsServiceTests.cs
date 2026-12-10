@@ -36,6 +36,8 @@ public sealed class TenantFindingEngineControlsServiceTests
     snapshot.EffectiveEnableLlmJudgeForEngineFindings.Should().BeFalse();
     snapshot.EffectivePortfolioRecurrenceEnabled.Should().BeTrue();
     snapshot.HostDefaultPortfolioRecurrenceEnabled.Should().BeTrue();
+    snapshot.HostDefaultEnableLlmJudge.Should().BeFalse();
+    snapshot.HostDefaultEnableLlmJudgeForEngineFindings.Should().BeFalse();
     snapshot.EnableLlmJudgeOverridden.Should().BeFalse();
     snapshot.EnableLlmJudgeForEngineFindingsOverridden.Should().BeFalse();
     snapshot.PortfolioRecurrenceEnabledOverridden.Should().BeFalse();

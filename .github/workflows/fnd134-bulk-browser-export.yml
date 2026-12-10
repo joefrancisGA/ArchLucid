@@ -1,22 +1,7 @@
 name: FND-134 scoped bulk browser export
 
 on:
-  pull_request:
-    branches: [master, main, codex/fnd135-temporal-graph-exports]
-    paths:
-      - '.github/workflows/fnd134-bulk-browser-export.yml'
-      - 'ArchLucid.Contracts/Findings/FindingRecordMetadataRows.cs'
-      - 'ArchLucid.Contracts/Findings/RunFinding*'
-      - 'ArchLucid.Core/Findings/FindingsSnapshotRepositoryCore.cs'
-      - 'ArchLucid.Persistence/Sql/Finding*ReadSql.cs'
-      - 'ArchLucid.Persistence/Sql/FindingRecordKeysetListSql.cs'
-      - 'ArchLucid.Persistence/Findings/FindingRecord*'
-      - 'ArchLucid.Application/Runs/Query/RunFindingsListResponseBuilder.cs'
-      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsListStage.cs'
-      - 'ArchLucid.Application.Tests/Runs/Query/Fnd134BulkExportMetadataTests.cs'
-      - 'archlucid-ui/src/**/bulk-finding-export-holds*'
-      - 'archlucid-ui/src/**/FindingsItsmExportToolbar*'
-      - 'archlucid-ui/src/lib/runs/run-findings-itsm-export*'
+  workflow_dispatch:
 
 permissions:
   contents: read

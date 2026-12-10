@@ -13,6 +13,7 @@ import {
   QUALITY_GATE_WARN_ONLY_WORKING_COPY,
   shouldBlockWorkingCareerExportForQualityGate,
 } from "@/lib/governance/agent-output-quality-gate-career-honesty";
+import { shouldDisableLiveRunScopedOperatorQuery } from "@/lib/operator-static-demo/run-scoped-live-operator-query";
 import { operatorQueryKeys } from "@/lib/query/operator-query-keys";
 import { StructuralExecutionModeWire, type StructuralExecutionModeInput } from "@/lib/structural-execution-mode";
 import { cn } from "@/lib/utils";
@@ -30,10 +31,11 @@ export function RunDetailQualityGateModeStrip(
 ): ReactElement | null {
   const { isWorkingMode } = useWorkspaceMode();
   const healthQuery = useHealthReadySummaryQuery({ enabled: isWorkingMode });
+  const skipLiveRunScopedApi = shouldDisableLiveRunScopedOperatorQuery(props.runId);
   const evaluationQuery = useQuery({
     queryKey: operatorQueryKeys.runAgentEvaluation(props.runId),
     queryFn: () => getRunAgentEvaluation(props.runId),
-    enabled: isWorkingMode,
+    enabled: isWorkingMode && !skipLiveRunScopedApi,
     retry: false,
   });
 

@@ -94,7 +94,7 @@ Optional script apply (review diff first): `.\scripts\ci\apply-golden-cohort-gat
 
 Create a ruleset targeting your default branch, enable **Require status checks**, and add the same check names. Rulesets can target multiple branches in one place.
 
-**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` runs pre-corset jobs except GitLeaks, plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Terraform provider prewarm and validation skip ordinary PRs. Hosted-prod scaffold parity remains advisory on PRs. The full post-corset matrix runs only on numbered RC branches via **Actions → CI → Run workflow** (`workflow_dispatch`).
+**PR vs full CI:** On **pull_request** (into `main`/`master`), `.github/workflows/ci.yml` is the only pull-request and merge-queue workflow. It runs pre-corset jobs except GitLeaks, plus a **trimmed** corset (same check name; skips CycloneDX SBOM, coverlet/ReportGenerator, and the finding-engine template test). Satellite workflows stay on `workflow_dispatch` or their schedule. Terraform provider prewarm and validation skip ordinary PRs. Hosted-prod scaffold parity remains advisory on PRs. The full post-corset matrix runs only on numbered RC branches via **Actions → CI → Run workflow** (`workflow_dispatch`).
 
 ## Staging CD automation: temporary hold (2026-11-02)
 

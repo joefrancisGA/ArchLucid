@@ -1,12 +1,6 @@
 name: Disposable SQL fault drill compile
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence.Tests/SqlDependencyRecoveryDrillTests.cs'
-      - 'scripts/ci/tests/test_sql_fault_drill_safety.py'
-      - '.github/workflows/disposable-sql-fault-drill.yml'
   workflow_dispatch:
 
 permissions:

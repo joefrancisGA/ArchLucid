@@ -6,9 +6,15 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../ArchLucid.Contracts/ArchLucid.Contracts.csproj" />
     <Compile Include="../../../ArchLucid.Application/Budgeting/ReviewWorkAdmission.cs;
                       ../../../ArchLucid.Application/Budgeting/ReviewWorkBudget.cs;
                       ../../../ArchLucid.Application/Reviews/ReviewEvidenceWorkPlanner.cs;
+                      ../../../ArchLucid.Application/Reviews/ReviewWorkReceipt.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/SecureNowArchitect/EvidenceAcquisitionCandidatePlanner.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/SecureNowArchitect/EvidenceAcquisitionInvestigationScheduler.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/SecureNowArchitect/EvidenceAcquisitionMarginalValueRanking.cs;
+                      ../../../ArchLucid.Application/InfraEvidence/SecureNowArchitect/EvidenceAcquisitionReviewWorkBridge.cs;
                       ../../../ArchLucid.Core/Scoping/ProjectScopeKey.cs;
                       ../../../ArchLucid.Core/Scoping/ScopeContext.cs"
              Link="Runtime/%(Filename)%(Extension)" />

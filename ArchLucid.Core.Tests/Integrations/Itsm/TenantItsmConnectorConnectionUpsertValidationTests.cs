@@ -37,6 +37,19 @@ public sealed class TenantItsmConnectorConnectionUpsertValidationTests
     }
 
     [Fact]
+    public void TryParseProvider_rejects_unknown_provider_with_error()
+    {
+        bool ok = TenantItsmConnectorConnectionUpsertValidation.TryParseProvider(
+            "unknown-provider",
+            out TenantItsmConnectorProvider provider,
+            out string? error);
+
+        ok.Should().BeFalse();
+        provider.Should().Be(default);
+        error.Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
     public void TryBuildUpsertCommandForProvider_AzureBoards_allows_pat_only_without_auth_user_name()
     {
         bool ok = TenantItsmConnectorConnectionUpsertValidation.TryBuildUpsertCommandForProvider(

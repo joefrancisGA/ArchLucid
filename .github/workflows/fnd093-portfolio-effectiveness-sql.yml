@@ -1,19 +1,7 @@
 name: FND-093 portfolio effectiveness SQL
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/fnd093-portfolio-effectiveness-sql.yml'
-      - 'scripts/ci/wait-for-sqlserver.sh'
-      - 'ArchLucid.Application/InfraEvidence/RemediationPortfolio/**'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/**'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationInstanceRepository*.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlRemediationPatternRepository*.cs'
-      - 'ArchLucid.Persistence/InfraEvidence/SqlAzureInventorySnapshotRepository*.cs'
-      - 'ArchLucid.Persistence/Migrations/*Remediation*.sql'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/SqlRemediationPortfolioEffectivenessTests.cs'
-      - 'ArchLucid.Persistence.Tests/SqlServer*PersistenceFixture.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

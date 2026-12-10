@@ -2,6 +2,7 @@ using ArchLucid.ContextIngestion.Architecture;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Persistence.Context;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Context;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -11,13 +12,17 @@ namespace ArchLucid.Application.Architecture;
 
 public sealed class DeploymentProvenanceAdvisoryEnricher(
     IArchitectureInventoryBindingRepository bindingRepository,
-    IAdvisoryTerraformRepresentationRepository advisoryTerraformRepository) : IDeploymentProvenanceAdvisoryEnricher
+    IAdvisoryTerraformRepresentationRepository advisoryTerraformRepository,
+    IAzureInventorySnapshotRepository inventorySnapshotRepository) : IDeploymentProvenanceAdvisoryEnricher
 {
     private readonly IArchitectureInventoryBindingRepository _bindingRepository =
         bindingRepository ?? throw new ArgumentNullException(nameof(bindingRepository));
 
     private readonly IAdvisoryTerraformRepresentationRepository _advisoryTerraformRepository =
         advisoryTerraformRepository ?? throw new ArgumentNullException(nameof(advisoryTerraformRepository));
+
+    private readonly IAzureInventorySnapshotRepository _inventorySnapshotRepository =
+        inventorySnapshotRepository ?? throw new ArgumentNullException(nameof(inventorySnapshotRepository));
 
     public async Task EnrichAsync(
         ContextSnapshot snapshot,
@@ -56,12 +61,19 @@ public sealed class DeploymentProvenanceAdvisoryEnricher(
                 .ListMappingsBySnapshotIdAsync(scope, inventorySnapshotId.Value, cancellationToken)
                 .ConfigureAwait(false);
 
+        AzureInventorySnapshotDetailReadModel? inventoryDetail = await _inventorySnapshotRepository
+            .TryGetSnapshotDetailAsync(scope, inventorySnapshotId.Value, cancellationToken)
+            .ConfigureAwait(false);
+
         List<DeploymentConfigurationProvenanceGraph> enrichedGraphs = [];
 
         foreach (DeploymentConfigurationProvenanceGraph graph in graphs)
         {
-            enrichedGraphs.Add(
-                DeploymentConfigurationProvenanceAdvisoryJoiner.ApplyAdvisoryMappings(graph, mappings));
+            DeploymentConfigurationProvenanceGraph enriched =
+                DeploymentConfigurationProvenanceAdvisoryJoiner.ApplyAdvisoryMappings(graph, mappings);
+            enriched = DeploymentConfigurationProvenanceInventoryJoiner.ApplyInventoryResources(enriched, inventoryDetail);
+            enriched = DeploymentConfigurationProvenanceFourRealityAnnotator.Apply(enriched, inventoryDetail);
+            enrichedGraphs.Add(enriched);
         }
 
         snapshot.SourceHashes[ContextScopeMetadataKeys.DeploymentProvenanceGraphs] =

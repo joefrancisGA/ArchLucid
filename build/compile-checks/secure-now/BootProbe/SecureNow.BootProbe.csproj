@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsPublishable>false</IsPublishable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Facades/SecureNow.CompileFacades.csproj" />
+    <ProjectReference Include="../../../../ArchLucid.Host.Composition/ArchLucid.Host.Composition.csproj" />
+    <!-- Compile exactly the same three-facade registration list that TB-2400 guards. -->
+    <Compile Include="../Api/SecureNowHostCompileCheck.cs" Link="SecureNowHostCompileCheck.cs" />
+  </ItemGroup>
+</Project>

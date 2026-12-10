@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nist.ir8547.pqcTransitionPin.v1",
+  "reportTitle": "NIST IR 8547: Transition to Post-Quantum Cryptography Standards",
+  "pinnedDateUtc": "2026-10-27T00:00:00Z",
+  "nistUrl": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8547.pdf",
+  "h2Rank": 23,
+  "scope": "Themes cited in rank #23 of SECURITY_AI_PUBLICATIONS_2026_H2.md. NIST transition schedules for customer workloads — not a NIST conformity assessment, not automated PQC migration execution.",
+  "themes": [
+    {
+      "id": "deprecation-timeline-2030-2035",
+      "label": "Deprecation and disallowance timeline for quantum-vulnerable algorithms",
+      "summary": "IR 8547 states deprecate-after-2030 and disallow-after-2035 postures for many public-key uses; ArchLucid does not track calendar compliance clocks."
+    },
+    {
+      "id": "cryptography-inventory-evidence",
+      "label": "Cryptography inventory as migration evidence",
+      "summary": "Federal buyers ask which workloads still depend on vulnerable algorithms; sealed review packages support declared inventory and compare."
+    },
+    {
+      "id": "omb-m-26-15-horizon-link",
+      "label": "Related OMB M-26-15 customer migration horizon (rank #12)",
+      "summary": "OMB dates for high-impact systems can be earlier than IR 8547 disallowance; slices stay separate with cross-links, not merged conformity claims."
+    },
+    {
+      "id": "separate-from-platform-ir-8587",
+      "label": "Separate from platform IR 8587 token sizing (rank #8)",
+      "summary": "Platform JWT/Entra assertion protection is not customer workload PQC inventory; do not merge in one compliance sentence."
+    },
+    {
+      "id": "customer-owned-migration-plan",
+      "label": "Customer-owned migration plan — not NIST filing",
+      "summary": "Architecture review exports inform customer CISO planning; they are not NIST transition filings or CMVP outcomes."
+    }
+  ]
+}

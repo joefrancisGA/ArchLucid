@@ -1,21 +1,7 @@
 name: FND-119 Offline Continuity Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd119-offline-assurance.yml'
-      - 'tests/assurance/fnd119/**'
-      - 'ArchLucid.Application/OperationalDependencies/OperationalContinuitySimulation.cs'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/Fnd119ContinuityOracleHarnessTests.cs'
-      - 'ArchLucid.Application.Tests/OperationalDependencies/OperationalContinuitySimulationTests.cs'
-      - 'ArchLucid.Api/Security/SignedOperationalContinuitySource.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedOperationalContinuitySourceTests.cs'
-      - 'ArchLucid.Api.Tests/Fnd118DependencyCoverageSqlIntegrationTests.Fnd119Continuity.cs'
-      - 'archlucid-ui/e2e/fnd119-continuity-preview.mock.spec.ts'
-      - 'docs/assurance/FND119_ENGINEERING_CLOSEOUT.md'
-      - 'docs/assurance/FND118_FND119_OFFLINE_SLICE.md'
-      - 'docs/architecture/FND119_*.md'
   workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

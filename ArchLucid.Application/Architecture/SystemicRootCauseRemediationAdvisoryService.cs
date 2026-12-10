@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -15,6 +16,7 @@ public interface ISystemicRootCauseRemediationAdvisoryService
 
 public sealed class SystemicRootCauseRemediationAdvisoryService(
     ISystemicRootCauseCandidateQueryService candidateQueryService,
+    ISystemicRootCauseRemediationPortfolioBindingSource portfolioBindingSource,
     IRunRepository runRepository,
     IOperationalSecurityFindingRepository operationalSecurityFindingRepository,
     IRemediationPatternMatchRepository remediationPatternMatchRepository,
@@ -23,6 +25,9 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
 {
     private readonly ISystemicRootCauseCandidateQueryService _candidateQueryService =
         candidateQueryService ?? throw new ArgumentNullException(nameof(candidateQueryService));
+
+    private readonly ISystemicRootCauseRemediationPortfolioBindingSource _portfolioBindingSource =
+        portfolioBindingSource ?? throw new ArgumentNullException(nameof(portfolioBindingSource));
 
     private readonly IRunRepository _runRepository =
         runRepository ?? throw new ArgumentNullException(nameof(runRepository));
@@ -62,6 +67,14 @@ public sealed class SystemicRootCauseRemediationAdvisoryService(
             RecommendedOptionId = SelectRecommendedOption(options),
             AuthorizesExecution = false,
         };
+
+        (RemediationPortfolioProposal Proposal, string ReviewedProposalSha256)? reviewedPortfolioBinding =
+            await _portfolioBindingSource.TryGetReviewedProposalForRunAsync(runId, cancellationToken).ConfigureAwait(false);
+
+        if (reviewedPortfolioBinding is { } binding)
+        {
+            SystemicRootCauseRemediationPortfolioBinder.Apply(response, binding.Proposal, binding.ReviewedProposalSha256);
+        }
 
         (response.PortfolioProposalBinding, response.SuggestedPortfolioCompareBindings) =
             await TryBuildPortfolioBindingAsync(runId, candidates, response, cancellationToken).ConfigureAwait(false);

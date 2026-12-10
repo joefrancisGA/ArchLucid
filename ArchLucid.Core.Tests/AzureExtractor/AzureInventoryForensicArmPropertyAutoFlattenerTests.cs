@@ -98,4 +98,29 @@ public sealed class AzureInventoryForensicArmPropertyAutoFlattenerTests
             .Be(AzureExtractorPackageZipEntryNames.ForensicArmResourceDocuments);
         properties.ContainsKey("tailMarker").Should().BeFalse();
     }
+
+    [Fact]
+    public void Merge_skips_unmanifested_forensic_keys_for_strict_manifest_storage_type()
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase);
+
+        const string document = """
+            {
+              "properties": {
+                "minimumTlsVersion": "TLS1_2",
+                "supportsHttpsTrafficOnly": true
+              }
+            }
+            """;
+
+        AzureInventoryForensicArmPropertyAutoFlattener.MergeResult result =
+            AzureInventoryForensicArmPropertyAutoFlattener.MergeFromForensicDocument(
+                properties,
+                "Microsoft.Storage/storageAccounts",
+                document);
+
+        result.SkippedUnmanifestedKeyCount.Should().BeGreaterThan(0);
+        properties.ContainsKey("minimumTlsVersion").Should().BeTrue();
+        properties.ContainsKey("supportsHttpsTrafficOnly").Should().BeFalse();
+    }
 }

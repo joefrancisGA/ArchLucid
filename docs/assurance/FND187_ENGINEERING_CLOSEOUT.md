@@ -34,4 +34,4 @@
 | **FND-189** | AI egress capability-to-flow policy from bound identities |
 | **FND-190** | Declared influence graph edges + authoring UX |
 | **FND-191** | AI-06 posture pack rules citing paths |
-| **FND-193 (remainder)** | Egress edge matrix, influence current vs expired in graph (beyond catalog unit slice) |
+| **FND-193** | Engineering complete — [`FND193_ENGINEERING_CLOSEOUT.md`](FND193_ENGINEERING_CLOSEOUT.md) |

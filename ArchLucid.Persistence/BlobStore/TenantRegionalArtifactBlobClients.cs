@@ -1,12 +1,14 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Tenancy;
 
-using Azure.Storage.Blobs;
+using Azure.Core;
 
 namespace ArchLucid.Persistence.BlobStore;
 
 public sealed class TenantRegionalArtifactBlobClients(
     RegionalArtifactBlobClientFactory clientFactory,
-    ITenantRepository tenantRepository) : ITenantRegionalArtifactBlobClients
+    ITenantRepository tenantRepository,
+    TokenCredential credential) : ITenantRegionalArtifactBlobClients
 {
     private readonly RegionalArtifactBlobClientFactory _clientFactory =
         clientFactory ?? throw new ArgumentNullException(nameof(clientFactory));
@@ -14,13 +16,15 @@ public sealed class TenantRegionalArtifactBlobClients(
     private readonly ITenantRepository _tenantRepository =
         tenantRepository ?? throw new ArgumentNullException(nameof(tenantRepository));
 
-    public async Task<BlobServiceClient> GetArtifactsBlobServiceClientAsync(Guid tenantId, CancellationToken ct)
+    private readonly TokenCredential _credential = credential ?? throw new ArgumentNullException(nameof(credential));
+
+    public async Task<ITenantRegionalArtifactBlobClient> GetArtifactsBlobClientAsync(Guid tenantId, CancellationToken ct)
     {
         TenantRecord? tenant = await _tenantRepository.GetByIdAsync(tenantId, ct);
 
         string region =
             tenant is null ? TenantDataRegions.Default : TenantDataRegions.NormalizeOptional(tenant.DataRegion);
 
-        return _clientFactory.Resolve(region);
+        return new AzureTenantRegionalArtifactBlobClient(_clientFactory.Resolve(region), _credential);
     }
 }

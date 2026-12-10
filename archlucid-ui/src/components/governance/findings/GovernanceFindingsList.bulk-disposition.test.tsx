@@ -80,6 +80,14 @@ describe("GovernanceFindingsList bulk disposition (TB-2114)", () => {
       ).toBeInTheDocument();
     });
 
+    expect(recordBulkFindingDisposition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        disposition: "Accepted",
+        rationale: "Reviewed with architecture board.",
+        findingIds: ["f1"],
+      }),
+      expect.any(Object),
+    );
     expect(screen.queryByTestId("governance-findings-bulk-actions")).not.toBeInTheDocument();
   });
 });

@@ -4,6 +4,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.Governance;
 using ArchLucid.Application.InfraEvidence.RemediationPatterns;
+using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Architecture;
@@ -38,7 +39,8 @@ public sealed partial class RemediationInstanceService(
     IOperationalPlanReviewAuthority? operationalReviewAuthority = null,
     TimeProvider? operationalReviewClock = null,
     ILogger<RemediationInstanceService>? operationalReviewLogger = null,
-    IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
+    IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
+    RemediationSecondOrderWorkbenchAdvisory? secondOrderWorkbenchAdvisory = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
 {
     private readonly IArchLucidUnitOfWorkFactory? _unitOfWorkFactory = unitOfWorkFactory;
     private readonly IVerifiedRemediationControlAssociationRepository _associationRepository =
@@ -295,6 +297,12 @@ public sealed partial class RemediationInstanceService(
 
         if (instance.Status != RemediationInstanceStatus.PreflightPassed)
             return Failed("Only preflight-passed instances may be approved.");
+
+        RemediationInstanceOperationResult? secondOrderBlock =
+            await TryBlockApprovalForSecondOrderRiskAsync(scope, cancellationToken);
+
+        if (secondOrderBlock is not null)
+            return secondOrderBlock;
 
         if (string.IsNullOrWhiteSpace(approverActorKey))
             return Failed("ApproverActorKey is required.");

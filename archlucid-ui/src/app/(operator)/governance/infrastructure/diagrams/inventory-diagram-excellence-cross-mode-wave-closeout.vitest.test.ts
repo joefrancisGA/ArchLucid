@@ -27,5 +27,7 @@ describe("InventoryDiagramExcellence cross-mode wave closeout", () => {
     for (const token of requiredIndexFilterTokens) {
       expect(source).toContain(token);
     }
+
+    expect(source.match(new RegExp(crossModeCompleteHeading.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "g"))?.length).toBe(1);
   });
 });

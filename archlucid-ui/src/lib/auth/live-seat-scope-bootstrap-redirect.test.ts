@@ -38,6 +38,7 @@ vi.mock("@/lib/operator/operator-scope-storage", () => ({
 
 import { runSignedInDedicatedScopeBootstrap } from "@/lib/auth/live-seat-scope-bootstrap-redirect";
 import { DEV_SCOPE_WORKSPACE_ID } from "@/lib/scope";
+import { restoreWindowLocation, stubWindowLocation } from "@/testing/window-location-stub";
 
 describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   beforeEach(() => {
@@ -48,15 +49,13 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   });
 
   afterEach(() => {
+    restoreWindowLocation();
     window.history.pushState({}, "", "/");
   });
 
   it("redirects to auth bootstrap when sticky demo scope cannot be replaced", async () => {
     const replace = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, pathname: "/", replace },
-    });
+    stubWindowLocation({ ...window.location, pathname: "/", replace });
 
     await runSignedInDedicatedScopeBootstrap();
 
@@ -65,12 +64,20 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
     expect(readOperatorScopeFromStorage.mock.results[0]?.value.workspaceId).toBe(DEV_SCOPE_WORKSPACE_ID);
   });
 
+  it("skips redirect when dedicated scope bootstrap succeeds", async () => {
+    bootstrapDedicatedWorkspaceScope.mockResolvedValueOnce(true);
+    const replace = vi.fn();
+    stubWindowLocation({ ...window.location, pathname: "/", replace });
+
+    await runSignedInDedicatedScopeBootstrap();
+
+    expect(bootstrapDedicatedWorkspaceScope).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("does not redirect on auth bootstrap routes", async () => {
     const replace = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, pathname: "/auth/bootstrap", replace },
-    });
+    stubWindowLocation({ ...window.location, pathname: "/auth/bootstrap", replace });
 
     await runSignedInDedicatedScopeBootstrap();
 

@@ -25,6 +25,19 @@ describe("cloud-platform-scope-storage", () => {
     expect(scope.gcp).toBe(true);
   });
 
+  it("falls back to default scope when localStorage JSON is corrupt", () => {
+    window.localStorage.setItem("archlucid.cloud-platform-scope.v1.personal", "{not-json");
+
+    const scope = readCloudPlatformScopeFromStorage();
+
+    expect(scope).toEqual({
+      "evidence-only": true,
+      azure: true,
+      aws: true,
+      gcp: true,
+    });
+  });
+
   it("orders provider cards in neutral provider order", () => {
     const cards = visibleLandingPlatformCards({
       "evidence-only": true,

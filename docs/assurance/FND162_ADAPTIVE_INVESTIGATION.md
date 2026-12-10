@@ -44,7 +44,7 @@ python scripts/assurance/evaluate_adaptive_investigation.py \
           --receipt SecureNow.receipt.json "$SECURENOW_RECEIPT_PIN"
 ```
 
-The comparison exits with 0 for an advisory pass, 1 for mismatch or insufficient product evidence, or 2 for malformed or incorrectly pinned input. An actual product comparison depends on separate FND-157–161 receipt producers. The checked-in fixtures and test receipts exercise the assurance contract, not either product's live scheduler.
+The comparison exits with 0 for an advisory pass, 1 for mismatch or insufficient product evidence, or 2 for malformed or incorrectly pinned input. C# producers live in `scripts/assurance/fnd162-budget-reservation/AdaptiveInvestigationReceiptRunner.cs` (`--product-receipt ArchLucid|SecureNow` with `FND162_SUITE` set). Pinned receipts: `scripts/assurance/regression-evidence/fnd162-product-receipts/` via `record_fnd162_product_receipts.sh`. CI: `scripts/ci/tests/test_fnd162_csharp_product_receipt.py`.
 
 ## Source-linked planner comparison
 
@@ -55,9 +55,7 @@ reviewed choice metadata first and receives each synthetic result only after com
 Only API calls and worker time are modeled by this adapter. It does not claim to meter tokens or
 compute, exercise a hosted worker, or authorize promotion.
 
-At master `eb00796ff755` with this test adapter, the shared-check world matched the oracle
-(9 of 9). The critical check remained unresolved. In the reserve world, the planner verified
-the critical item without letting optional work consume reserved capacity, but left the
-routine check unexecuted (10 of 13). The existing admission store retains the floor after the
-critical result and the reference allows the remaining routine work. The command reports this
-gap with exit 1 rather than masking it by lowering the floor.
+The review-work adapter aligns with **severity-first** on `shared-or-critical` (required reads rank
+before marginal value) and with the **exact** oracle on `reserved-capacity` after verified required
+critical reads release the protected floor. Value-optimal `shared-check` scheduling is asserted by
+the C# product receipt compare (`test_fnd162_csharp_product_receipt.py`), not by this two-resource replay.

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -14,7 +14,11 @@ const requiredWorkbenchRatchetTestNames: readonly string[] = [
 describe("InventoryDiagramExcellence cross-mode UI wave manifest", () => {
   it("InventoryDiagramExcellence_cross_mode_ui_wave_manifest_lists_workbench_ratchet_tests", () => {
     const directory = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(join(directory, workbenchRatchetFileName), "utf8");
+    const ratchetPath = join(directory, workbenchRatchetFileName);
+
+    expect(existsSync(ratchetPath)).toBe(true);
+
+    const source = readFileSync(ratchetPath, "utf8");
 
     for (const testName of requiredWorkbenchRatchetTestNames) {
       expect(source).toContain(testName);

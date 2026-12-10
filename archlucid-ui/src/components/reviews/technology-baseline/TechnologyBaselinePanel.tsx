@@ -26,6 +26,7 @@ import { technologyLedgerMutationBlockedReason } from "@/lib/runs/technology-led
 import { OPERATOR_CARD, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { technologyLedgerBlockedReason } from "@/lib/runs/technology-ledger-blocked-reason";
 
+import { shouldDisableLiveRunScopedOperatorQuery } from "@/lib/operator-static-demo/run-scoped-live-operator-query";
 import { tryStaticDemoTechnologyLedger } from "@/lib/operator/operator-static-demo-technology-ledger";
 import {
   technologyLedgerProviderDisplayLabel,
@@ -198,6 +199,14 @@ function TechnologyBaselinePanelForRun({
     const request = ++loadRequestRef.current;
     setLoading(true);
     setLoadFailure(null);
+
+    if (shouldDisableLiveRunScopedOperatorQuery(runId)) {
+      const seeded = tryStaticDemoTechnologyLedger(runId);
+      setEntries(seeded?.entries ?? []);
+      setLoading(false);
+
+      return;
+    }
 
     if (usedStaticDemoRun) {
       const seeded = tryStaticDemoTechnologyLedger(runId);

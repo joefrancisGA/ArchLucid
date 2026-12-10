@@ -1,15 +1,7 @@
 name: FND-133 authenticated shadow cohort
 
 on:
-  pull_request:
-    branches: [master, main, codex/fnd133-maintenance-notice-shadow-review]
-    paths:
-      - '.github/workflows/fnd133-maintenance-shadow-cohort.yml'
-      - 'ArchLucid.Api/Configuration/ApiWebLayerServiceCollectionExtensions.cs'
-      - 'ArchLucid.Api/Security/SignedMaintenanceShadowEvidenceReader.cs'
-      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
-      - 'ArchLucid.Application/Alerts/GovernedMaintenanceShadow*.cs'
-      - 'ArchLucid.Api.Tests/Security/SignedMaintenanceShadowEvidenceReaderTests.cs'
+  workflow_dispatch:
 
 permissions:
   contents: read

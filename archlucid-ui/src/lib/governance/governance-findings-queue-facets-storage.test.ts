@@ -39,6 +39,10 @@ describe("governance-findings-queue-facets-storage", () => {
       },
       searchQuery: "",
     });
+
+    patchGovernanceFindingsQueueFacets({ searchQuery: "phi risk" });
+
+    expect(readGovernanceFindingsQueueFacets().searchQuery).toBe("phi risk");
   });
 
   it("falls back to defaults for invalid JSON payload", () => {
@@ -72,6 +76,21 @@ describe("governance-findings-queue-facets-storage", () => {
       ...DEFAULT_GOVERNANCE_FINDINGS_QUEUE_FACETS,
       registerFilter: "needs-decision",
     });
+  });
+
+  it("patch merges searchQuery without dropping sibling fields", () => {
+    writeGovernanceFindingsQueueFacets({
+      registerFilter: "open",
+      jobView: "deferred",
+      searchQuery: "payments",
+    });
+
+    patchGovernanceFindingsQueueFacets({ searchQuery: "encryption" });
+
+    const facets = readGovernanceFindingsQueueFacets();
+    expect(facets.searchQuery).toBe("encryption");
+    expect(facets.registerFilter).toBe("open");
+    expect(facets.jobView).toBe("deferred");
   });
 
   it("patch merges without dropping sibling fields", () => {

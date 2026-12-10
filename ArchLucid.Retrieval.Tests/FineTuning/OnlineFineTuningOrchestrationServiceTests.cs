@@ -86,6 +86,10 @@ public sealed class OnlineFineTuningOrchestrationServiceTests
             await service.RunPipelineAsync(scope, [manifest], 0.70, 0.85, CancellationToken.None);
 
         export.Records.Should().NotBeEmpty();
+        string expectedJsonl = AzureOpenAiFineTuningJobOrchestrator.SerializeTrainingJsonl(export.Records);
+
+        jobOrchestrator.Verify(x => x.SubmitJobAsync(tenantId, expectedJsonl, string.Empty, CancellationToken.None),
+            Times.Once);
         eval.Should().NotBeNull();
         eval!.Promoted.Should().BeTrue();
         job.Should().NotBeNull();
