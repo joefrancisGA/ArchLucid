@@ -43,11 +43,15 @@ authorized = bool(doc["physicalCatalogSplitAuthorized"])
 if not isinstance(doc["physicalCatalogSplitAuthorized"], bool):
     raise SystemExit("TB-2401: physicalCatalogSplitAuthorized must be a JSON boolean")
 
-if not authorized and doc.get("tb2401Phase") != "integration-contract":
-    raise SystemExit("TB-2401: tb2401Phase must be integration-contract until physical split is authorized")
-
-if authorized and doc.get("tb2401Phase") == "integration-contract":
-    raise SystemExit("TB-2401: tb2401Phase must advance when physicalCatalogSplitAuthorized is true")
+phase = doc.get("tb2401Phase")
+if authorized:
+    if phase != "physical-split-authorized":
+        raise SystemExit(
+            "TB-2401: when physicalCatalogSplitAuthorized is true, tb2401Phase must be physical-split-authorized"
+        )
+else:
+    if phase != "integration-contract":
+        raise SystemExit("TB-2401: tb2401Phase must be integration-contract until physical split is authorized")
 
 prohibited = doc["prohibitedWithoutAuthorization"]
 ddl_files = prohibited.get("ddlFiles") or []
@@ -74,13 +78,29 @@ for phase in phases:
         raise SystemExit("TB-2401: migration plan must not authorize dual-write FK phases")
 
 if authorized:
+    for rel in ddl_files:
+        path = repo_root / rel
+        if not path.is_file():
+            raise SystemExit(f"TB-2401: {rel} required when physicalCatalogSplitAuthorized is true")
+    for rel in migration_roots:
+        path = repo_root / rel
+        if not path.is_dir():
+            raise SystemExit(f"TB-2401: {rel} required when physicalCatalogSplitAuthorized is true")
     print("TB-2401: contract JSON validated; physical split authorized.")
 else:
     print("TB-2401: contract JSON validated; physical split not authorized (expected).")
 PY
 
+inventory="$root/docs/architecture/data/fnd197-securenow-operator-tables.v1.json"
+if [[ ! -f "$inventory" ]]; then
+  echo "TB-2401/FND-197: missing operator table inventory: $inventory" >&2
+  exit 1
+fi
+
+python3 "$root/scripts/ci/check_fnd197_disposable_catalog_contract.py"
+
 dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj \
-  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests" \
-  -c Release --nologo --tl:off
+  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests|FullyQualifiedName~SecureNowCatalogDdlContractTests|FullyQualifiedName~SecureNowOperatorTableInventoryTests|FullyQualifiedName~ArchLucidRunsForeignKeyInventoryTests|FullyQualifiedName~UnifiedDdlSecureNowDualAuthoringContractTests" \
+  -c Release -p:NuGetAudit=false --nologo --tl:off
 
 echo "TB-2401: integration contract checks passed."

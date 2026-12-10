@@ -187,11 +187,11 @@ def git_diff_name_only(base_ref: str, root: Path) -> list[str]:
 def path_matches_force_all(path: str) -> bool:
     normalized = normalize_git_path(path)
 
-    if normalized in FORCE_ALL_EXACT_FILES:
-        return True
-
     if normalized in DEDICATED_LANE_EXACT_FILES:
         return False
+
+    if normalized in FORCE_ALL_EXACT_FILES:
+        return True
 
     for prefix in FORCE_ALL_PREFIXES:
         if normalized.startswith(prefix):

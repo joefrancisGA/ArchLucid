@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -12,17 +13,31 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey scope,
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
-        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null)
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null,
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
         ArgumentNullException.ThrowIfNull(scope);
 
         AttackerSecurityStateTraceResponse trace =
-            AttackerSecurityStateTraceAssembly.Build(path, hops, scope, searchCoverageRows);
+            AttackerSecurityStateTraceAssembly.Build(
+                path,
+                hops,
+                scope,
+                searchCoverageRows,
+                snapshotSearchPaths,
+                inventoryPrivilegeGraph);
 
         AttackerSecurityStateBoundedReachabilityResponse reachability =
-            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: null, maxExpansions);
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: null,
+                maxExpansions,
+                incrementalContext,
+                scopeKey: scope);
 
         return Map(reachability);
     }

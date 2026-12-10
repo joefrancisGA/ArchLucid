@@ -88,6 +88,7 @@ class DetectCiPathLanesTests(unittest.TestCase):
         self.assertTrue(lanes["run_terraform"])
 
     def test_fnd167_reconcile_paths_trigger_lane(self) -> None:
+        # Dedicated-lane exact files under scripts/ci/ must not widen force_all.
         lanes = DETECT.classify_paths(["scripts/ci/reconcile_test_scope.py"])
 
         self.assertTrue(lanes["run_fnd167_reconciliation"])
