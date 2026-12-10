@@ -6,4 +6,5 @@ namespace ArchLucid.Application.Architecture;
 internal sealed record PortfolioSecondOrderEvaluation(
     IReadOnlyList<string> AdvisoryGaps,
     OperationalDependencyConcentrationGraphPreviewResponse? ConcentrationGraphPreview,
-    OperationalDependencyGraph? DependencyGraph);
+    OperationalDependencyGraph? DependencyGraph,
+    PortfolioConcentrationEvaluationContext? ConcentrationContext);

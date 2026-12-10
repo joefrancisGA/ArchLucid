@@ -47,6 +47,12 @@
 - Advisory gap **`second_order_per_option_contingency_simulated`** when distinct per-option simulations are attached.
 - Evidence gap **`portfolio_option_graph_resources_unmapped`** when an option's resources do not resolve to graph nodes.
 
+## Delivered in slice 9
+
+- Induced operational subgraph per layer option (bound resources + one-hop graph touch, capped at 64 nodes).
+- Full **`EvaluateConcentrationGaps`** FND-148 preview on each scoped subgraph when bindings diverge; compare exposes **`perOptionConcentrationGraphPreviews`** with per-option `concentrationAdvisoryGaps`.
+- Advisory gap **`second_order_per_option_concentration_preview_rerun`** when distinct scoped previews attach.
+
 ## Next slices (ordered)
 
-1. Full per-option FND-148 graph-preview re-run (not only delta re-match) when bindings diverge.
+1. (none listed — continue parent backlog / FND-143 spool envelope automation).

@@ -79,4 +79,13 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         get => perOptionConcentrationContingencySimulations;
         set => perOptionConcentrationContingencySimulations = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<SystemicRootCausePortfolioOptionConcentrationGraphPreview> perOptionConcentrationGraphPreviews = [];
+
+    /// <summary>When layer options bind different cloud resources, scoped FND-148 concentration previews per option (FND-149 slice 9).</summary>
+    public List<SystemicRootCausePortfolioOptionConcentrationGraphPreview> PerOptionConcentrationGraphPreviews
+    {
+        get => perOptionConcentrationGraphPreviews;
+        set => perOptionConcentrationGraphPreviews = ContractCollectionDefaults.Coalesce(value);
+    }
 }

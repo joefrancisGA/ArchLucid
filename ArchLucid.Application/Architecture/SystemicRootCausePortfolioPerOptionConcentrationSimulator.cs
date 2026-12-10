@@ -72,7 +72,7 @@ internal static class SystemicRootCausePortfolioPerOptionConcentrationSimulator
         HashSet<string> optionNodes =
             SecondOrderRiskPortfolioGraphResourceNodeBinding.ResolveNodesForResources(graph, resourceKeys);
 
-        HashSet<string> touchNodes = BuildTouchNodes(graph, optionNodes);
+        HashSet<string> touchNodes = SystemicRootCausePortfolioOptionGraphTouchNodes.Build(graph, optionNodes);
         List<SystemicRootCausePortfolioConcentrationContingencyDelta> matched = [];
         List<string> evidenceGaps = [];
 
@@ -122,28 +122,6 @@ internal static class SystemicRootCausePortfolioPerOptionConcentrationSimulator
         }
 
         return false;
-    }
-
-    private static HashSet<string> BuildTouchNodes(
-        OperationalDependencyGraph graph,
-        HashSet<string> optionNodes)
-    {
-        HashSet<string> touch = new(optionNodes, StringComparer.Ordinal);
-
-        foreach (OperationalDependencyEdge edge in graph.Edges)
-        {
-            if (optionNodes.Contains(edge.DependentId))
-            {
-                touch.Add(edge.DependencyId);
-            }
-
-            if (optionNodes.Contains(edge.DependencyId))
-            {
-                touch.Add(edge.DependentId);
-            }
-        }
-
-        return touch;
     }
 
     private static bool HasDistinctSimulationOutcomes(
