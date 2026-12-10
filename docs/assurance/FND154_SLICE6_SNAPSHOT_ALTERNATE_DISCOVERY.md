@@ -10,7 +10,7 @@
 
 ## Still open
 
-- Inventory-graph alternates (privilege enumerator sibling edges) not merged with path-table discovery.
+- Same-target read/write inventory-graph alternates delivered in [slice 7](FND154_SLICE7_INVENTORY_GRAPH_ALTERNATES.md).
 - Cross-snapshot / cross-engine graph union.
 
 ## Verification

@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -15,7 +16,8 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRowsForSnapshot = null,
         CancellationToken cancellationToken = default,
         AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
-        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null,
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph = null)
     {
         ArgumentNullException.ThrowIfNull(projectScope);
         ArgumentNullException.ThrowIfNull(pathsById);
@@ -47,7 +49,8 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
                     projectScope,
                     searchCoverageRowsForSnapshot,
                     incrementalContext: incrementalContext,
-                    snapshotSearchPaths: snapshotSearchPaths);
+                    snapshotSearchPaths: snapshotSearchPaths,
+                    inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
             enriched.Add(CopyWithAuthority(summary, authority));
         }

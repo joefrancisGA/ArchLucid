@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -12,7 +13,8 @@ public static class AttackerSecurityStateTraceAssembly
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey scope,
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
-        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null,
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -28,6 +30,16 @@ public static class AttackerSecurityStateTraceAssembly
                 path.PathId,
                 scope,
                 snapshotSearchPaths);
+        }
+
+        if (inventoryPrivilegeGraph is not null)
+        {
+            AttackerSecurityStateTraceInventoryGraphAlternateDiscoverer.Apply(
+                trace,
+                path,
+                hops,
+                scope,
+                inventoryPrivilegeGraph);
         }
 
         if (searchCoverageRows is not null)

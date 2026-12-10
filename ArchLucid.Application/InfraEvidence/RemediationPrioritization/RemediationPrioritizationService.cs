@@ -17,10 +17,13 @@ public sealed class RemediationPrioritizationService(
     IRemediationPatternMatchRepository matchRepository,
     IRemediationPatternRepository patternRepository,
     IRemediationPrioritizationRepository prioritizationRepository,
-    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : IRemediationPrioritizationService
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : IRemediationPrioritizationService
 {
     private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
         boundedReachabilityIncrementalContext;
+
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
 
@@ -182,7 +185,8 @@ public sealed class RemediationPrioritizationService(
             scope,
             resolvedPathId,
             cancellationToken,
-            incrementalContext: _boundedReachabilityIncrementalContext);
+            incrementalContext: _boundedReachabilityIncrementalContext,
+            inventorySnapshotRepository: _inventorySnapshotRepository);
     }
 
     public async Task<IReadOnlyDictionary<RemediationRiskFactor, decimal>> GetWeightsAsync(

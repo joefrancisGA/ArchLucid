@@ -13,10 +13,13 @@ public sealed class SecurityEvidencePathInspectorQueryService(
     ISecurityEvidenceCutPointRepository cutPointRepository,
     ISecurityEvidencePathRoutingRepository routingRepository,
     ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
-    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathInspectorQueryService
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : ISecurityEvidencePathInspectorQueryService
 {
     private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
         boundedReachabilityIncrementalContext;
+
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
     public async Task<PagedResponse<SecurityEvidencePathSummaryResponse>> ListPathsAsync(
         ScopeContext scope,
         Guid? snapshotId,
@@ -134,12 +137,20 @@ public sealed class SecurityEvidencePathInspectorQueryService(
                 await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                     .ConfigureAwait(false);
 
+            InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+                await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                    _inventorySnapshotRepository,
+                    scope,
+                    path.SnapshotId,
+                    cancellationToken).ConfigureAwait(false);
+
             stateAwarePathAuthority = AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(
                 path,
                 hops,
                 projectScope,
                 searchCoverageRows: searchCoverageRows,
-                incrementalContext: _boundedReachabilityIncrementalContext);
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
         }
 
         return new SecurityEvidencePathDetailResponse

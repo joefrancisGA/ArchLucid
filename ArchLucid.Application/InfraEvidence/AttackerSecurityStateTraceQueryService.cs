@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
@@ -9,9 +10,11 @@ namespace ArchLucid.Application.InfraEvidence;
 public sealed class AttackerSecurityStateTraceQueryService(
     ISecurityEvidencePathRepository pathRepository,
     ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
-    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null)
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null)
     : IAttackerSecurityStateTraceQueryService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
     private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
         boundedReachabilityIncrementalContext;
     private readonly ISecurityEvidencePathRepository _pathRepository =
@@ -152,11 +155,19 @@ public sealed class AttackerSecurityStateTraceQueryService(
                     .ConfigureAwait(false);
         }
 
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                _inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
         return AttackerSecurityStateTraceAssembly.Build(
             path,
             hops,
             projectScope,
             searchCoverage,
-            snapshotSearchPaths);
+            snapshotSearchPaths,
+            inventoryPrivilegeGraph);
     }
 }

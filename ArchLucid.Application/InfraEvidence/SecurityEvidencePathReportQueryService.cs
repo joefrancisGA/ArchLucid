@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.Findings;
 
 using ArchLucid.Contracts.Analysis;
@@ -79,6 +80,13 @@ public sealed class SecurityEvidencePathReportQueryService(
             await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
                 .ConfigureAwait(false);
 
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                snapshotRepository,
+                scope,
+                snapshotId,
+                cancellationToken).ConfigureAwait(false);
+
         IReadOnlyList<SecurityEvidencePathRankSummaryResponse> vulnerableWithAuthority =
             await SecurityEvidencePathRankSummaryAuthorityEnricher.EnrichAsync(
                 scope.ToProjectScopeKey(),
@@ -88,7 +96,8 @@ public sealed class SecurityEvidencePathReportQueryService(
                 searchCoverage,
                 cancellationToken,
                 incrementalContext: _boundedReachabilityIncrementalContext,
-                snapshotSearchPaths: snapshotSearchPaths);
+                snapshotSearchPaths: snapshotSearchPaths,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
         SecurityEvidencePathReportResponse report = new()
         {

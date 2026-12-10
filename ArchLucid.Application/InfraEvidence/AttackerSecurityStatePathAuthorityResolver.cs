@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
@@ -14,7 +15,8 @@ public static class AttackerSecurityStatePathAuthorityResolver
         ScopeContext scope,
         Guid pathId,
         CancellationToken cancellationToken = default,
-        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        IAzureInventorySnapshotRepository? inventorySnapshotRepository = null)
     {
         ArgumentNullException.ThrowIfNull(pathRepository);
         ArgumentNullException.ThrowIfNull(searchCoverageRepository);
@@ -56,13 +58,21 @@ public static class AttackerSecurityStatePathAuthorityResolver
                     .ConfigureAwait(false);
         }
 
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
         return TryResolveForPath(
             path,
             hops,
             projectScope,
             searchCoverage,
             incrementalContext: incrementalContext,
-            snapshotSearchPaths: snapshotSearchPaths);
+            snapshotSearchPaths: snapshotSearchPaths,
+            inventoryPrivilegeGraph: inventoryPrivilegeGraph);
     }
 
     public static AttackerSecurityStatePathAuthorityResponse? TryResolveForPath(
@@ -71,7 +81,8 @@ public static class AttackerSecurityStatePathAuthorityResolver
         ProjectScopeKey projectScope,
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
         AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
-        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null,
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -88,6 +99,7 @@ public static class AttackerSecurityStatePathAuthorityResolver
             projectScope,
             searchCoverageRows: searchCoverageRows,
             incrementalContext: incrementalContext,
-            snapshotSearchPaths: snapshotSearchPaths);
+            snapshotSearchPaths: snapshotSearchPaths,
+            inventoryPrivilegeGraph: inventoryPrivilegeGraph);
     }
 }

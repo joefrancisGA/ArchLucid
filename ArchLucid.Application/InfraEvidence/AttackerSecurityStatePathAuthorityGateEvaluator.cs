@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -14,7 +15,8 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
         AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
-        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null,
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -26,7 +28,8 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
                 hops,
                 scope,
                 searchCoverageRows,
-                snapshotSearchPaths);
+                snapshotSearchPaths,
+                inventoryPrivilegeGraph);
 
         AttackerSecurityStateBoundedReachabilityResponse reachability =
             AttackerSecurityStateBoundedReachabilitySearcher.Search(

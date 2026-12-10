@@ -15,8 +15,11 @@ public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidenceCutPointRepository cutPointRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
     ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
-    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathRankQueryService
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : ISecurityEvidencePathRankQueryService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+
     private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
         boundedReachabilityIncrementalContext;
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
@@ -167,6 +170,15 @@ public sealed class SecurityEvidencePathRankQueryService(
                     .ConfigureAwait(false);
         }
 
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            snapshotId is not null && snapshotId != Guid.Empty
+                ? await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                    _inventorySnapshotRepository,
+                    scope,
+                    snapshotId.Value,
+                    cancellationToken).ConfigureAwait(false)
+                : null;
+
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
         foreach (SecurityEvidencePathRankRecord rank in ranks)
@@ -188,7 +200,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                     projectScope,
                     searchCoverageRows,
                     incrementalContext: _boundedReachabilityIncrementalContext,
-                    snapshotSearchPaths: snapshotSearchPaths);
+                    snapshotSearchPaths: snapshotSearchPaths,
+                    inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
             summaries.Add(MapSummary(
                 rank,
@@ -271,6 +284,13 @@ public sealed class SecurityEvidencePathRankQueryService(
                     .ConfigureAwait(false);
         }
 
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                _inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
         AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
             AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
                 path,
@@ -278,7 +298,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                 projectScope,
                 searchCoverageRows,
                 incrementalContext: _boundedReachabilityIncrementalContext,
-                snapshotSearchPaths: snapshotSearchPaths);
+                snapshotSearchPaths: snapshotSearchPaths,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
         return new SecurityEvidencePathRankDetailResponse
         {

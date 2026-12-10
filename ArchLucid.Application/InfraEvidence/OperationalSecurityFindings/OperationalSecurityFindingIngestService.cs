@@ -31,8 +31,11 @@ public sealed class OperationalSecurityFindingIngestService(
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperationalSecurityFindingIngestService>? logger = null,
     ISecurityCrosswalkService? crosswalk = null,
-    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : IOperationalSecurityFindingIngestService
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : IOperationalSecurityFindingIngestService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+
     private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
         boundedReachabilityIncrementalContext;
     private readonly IOperationalSecurityFindingRepository _repository =
@@ -162,7 +165,8 @@ public sealed class OperationalSecurityFindingIngestService(
                     scope,
                     pathId,
                     cancellationToken,
-                    incrementalContext: _boundedReachabilityIncrementalContext);
+                    incrementalContext: _boundedReachabilityIncrementalContext,
+                    inventorySnapshotRepository: _inventorySnapshotRepository);
         }
 
         return new OperationalSecurityFindingDetailResult

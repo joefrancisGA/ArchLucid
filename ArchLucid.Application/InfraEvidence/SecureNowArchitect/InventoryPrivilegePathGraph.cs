@@ -287,7 +287,7 @@ internal static class InventoryPrivilegePathGraph
     }
 }
 
-internal sealed class InventoryPrivilegePathGraphSnapshot
+public sealed class InventoryPrivilegePathGraphSnapshot
 {
     public IReadOnlyDictionary<string, List<PrivilegePathEdge>> OutgoingEdges
     {

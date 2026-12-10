@@ -26,7 +26,7 @@ public static class AttackerSecurityStateTraceAlternateTransitionDiscoverer
             return;
         }
 
-        HashSet<string> existingKeys = BuildTransitionKeys(witnessTrace.Transitions);
+        HashSet<string> existingKeys = BuildReachabilityKeys(witnessTrace);
         int siblingsConsidered = 0;
 
         foreach (SecurityEvidencePathWithHops sibling in snapshotPaths)
@@ -66,10 +66,10 @@ public static class AttackerSecurityStateTraceAlternateTransitionDiscoverer
                 continue;
             }
 
-            if (!TryAddAlternate(
+            if (!TryAddReachabilityAlternate(
                     witnessTrace,
                     diverging,
-                    sibling.Path.PathId,
+                    $"alt-{sibling.Path.PathId:N}-{diverging.TransitionId}",
                     existingKeys))
             {
                 return;
@@ -77,10 +77,22 @@ public static class AttackerSecurityStateTraceAlternateTransitionDiscoverer
         }
     }
 
-    private static bool TryAddAlternate(
+    internal static HashSet<string> BuildReachabilityKeys(AttackerSecurityStateTraceResponse witnessTrace)
+    {
+        HashSet<string> keys = BuildTransitionKeys(witnessTrace.Transitions);
+
+        foreach (AttackerSecurityStateTransition alternate in witnessTrace.AlternateTransitions)
+        {
+            keys.Add(ReachabilityKey(alternate));
+        }
+
+        return keys;
+    }
+
+    internal static bool TryAddReachabilityAlternate(
         AttackerSecurityStateTraceResponse witnessTrace,
         AttackerSecurityStateTransition source,
-        Guid siblingPathId,
+        string transitionId,
         HashSet<string> existingKeys)
     {
         if (witnessTrace.AlternateTransitions.Count >= MaxAlternateTransitions)
@@ -95,18 +107,18 @@ public static class AttackerSecurityStateTraceAlternateTransitionDiscoverer
             return true;
         }
 
-        AttackerSecurityStateTransition alternate = CloneAsAlternate(source, siblingPathId);
+        AttackerSecurityStateTransition alternate = CloneWithTransitionId(source, transitionId);
         witnessTrace.AlternateTransitions.Add(alternate);
 
         return true;
     }
 
-    private static AttackerSecurityStateTransition CloneAsAlternate(
+    internal static AttackerSecurityStateTransition CloneWithTransitionId(
         AttackerSecurityStateTransition source,
-        Guid siblingPathId) =>
+        string transitionId) =>
         new()
         {
-            TransitionId = $"alt-{siblingPathId:N}-{source.TransitionId}",
+            TransitionId = transitionId,
             FromNodeId = source.FromNodeId,
             ToNodeId = source.ToNodeId,
             PrincipalId = source.PrincipalId,
@@ -133,6 +145,9 @@ public static class AttackerSecurityStateTraceAlternateTransitionDiscoverer
 
         return keys;
     }
+
+    internal static string ReachabilityKeyFor(AttackerSecurityStateTransition transition) =>
+        ReachabilityKey(transition);
 
     private static string ReachabilityKey(AttackerSecurityStateTransition transition) =>
         string.Join(
