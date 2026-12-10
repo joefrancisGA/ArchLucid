@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 109 | Aspects-sponsor-portfolio-signals | #10572 |
 | 62 | Aspects-posture-summary | #10365 |
 | 61 | Aspects-effective-packs | #10358 |
 | 60 | Aspects-resolution-deser | #10355 |
@@ -53,11 +54,15 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 <<<<<<< HEAD
+| 116 | Aspects-mermaid-collapse-report | #10587 | `cursor/test-aspects-mermaid-collapse-report-deser-577a` |
+=======
+<<<<<<< HEAD
 | 115 | Aspects-inference-questionnaire | #10585 | `cursor/test-aspects-inference-questionnaire-deser-577a` |
 =======
 | 114 | Aspects-diagram-peel-catalog | #10580 | `cursor/test-aspects-diagram-peel-catalog-deser-577a` |
 | 113 | Aspects-remediation-stream-page | #10577 | `cursor/test-aspects-remediation-stream-page-deser-577a` |
 | 112 | Aspects-finding-stream-page | #10576 | `cursor/test-aspects-finding-stream-page-deser-577a` |
+>>>>>>> origin/master
 >>>>>>> origin/master
 | 111 | Aspects-audit-lineage-link | #10574 | `cursor/test-aspects-audit-lineage-link-deser-577a` |
 | 110 | Aspects-insight-signal-status | #10573 | `cursor/test-aspects-insight-signal-status-deser-577a` |
