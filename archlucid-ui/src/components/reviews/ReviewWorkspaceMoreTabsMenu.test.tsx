@@ -1,37 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewWorkspaceMoreTabsMenu } from "@/components/reviews/ReviewWorkspaceMoreTabsMenu";
 import { REVIEW_WORKSPACE_MORE_TABS_OPEN_PARAM } from "@/lib/reviews/review-workspace-more-tabs-url";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 const commitHrefIfChanged = vi.hoisted(() => vi.fn(() => false));
 
-const moreTabsSearchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const moreTabsSearchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("@/lib/navigation/replace-if-href-changed", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/lib/navigation/replace-if-href-changed")>();
@@ -50,13 +29,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function MoreTabsSearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    moreTabsSearchParamsHarness.subscribe,
-    () => moreTabsSearchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: moreTabsSearchParamsHarness }, children);
 }
 
 const menuProps = {

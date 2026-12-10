@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nistSp80018Rev2.themePin.v1",
+  "reportTitle": "NIST SP 800-18 Rev. 2 system plans",
+  "publishedDate": "2026-06-30",
+  "sourceLandingPage": "https://csrc.nist.gov/pubs/sp/800/18/r2/final",
+  "h2Rank": 18,
+  "scope": "Five interpretative themes from NIST SP 800-18 Rev. 2 (rank #18, SECURITY_AI_PUBLICATIONS_2026_H2.md). Buyer procurement mapping only — not NIST endorsement and not an authorization-to-operate or SSP conformity assessment.",
+  "themes": [
+    {
+      "id": "rmf-aligned-system-plan-content",
+      "nistTheme": "Security, privacy, and supply-chain information belongs in RMF-aligned system plans",
+      "archlucidPosture": "Committed review packages cite policy-pack themes and manifest evidence that buyers may paste into their own plan volumes — ArchLucid does not author the customer SSP.",
+      "honestLimit": "Sealed package is architecture-review evidence, not a NIST plan template export."
+    },
+    {
+      "id": "machine-readable-plan-artifacts",
+      "nistTheme": "Rev. 2 emphasizes machine-readable data alongside narrative plans",
+      "archlucidPosture": "Golden manifest hash, audit trail, and export formats are structured artifacts customers can reference — not OSCAL SSP generation.",
+      "honestLimit": "No claim of full OSCAL SSP or SAP automation in this slice."
+    },
+    {
+      "id": "sealed-package-boundary",
+      "nistTheme": "System plans remain owned by the system owner",
+      "archlucidPosture": "Unit-of-truth guidance in TB-1003 family: committed golden manifest only — drafts, Ask, or UI summaries are forbidden substitutes per procurement honesty docs.",
+      "honestLimit": "Finalize gate does not replace customer ATO decision."
+    },
+    {
+      "id": "supply-chain-and-privacy-chapters",
+      "nistTheme": "Rev. 2 integrates supply-chain and privacy planning with security plans",
+      "archlucidPosture": "Bundled supply-chain-sbom and gdpr-baseline packs supply thematic questions; separate from rank-#16 Privacy Framework crosswalk.",
+      "honestLimit": "Pack themes do not reproduce SP 800-18 chapter text."
+    },
+    {
+      "id": "evidence-not-ato",
+      "nistTheme": "Plans support authorization decisions — they do not replace assessor judgment",
+      "archlucidPosture": "Procurement answer: attach sealed review record as evidence; customer ISSO or authorizing official owns plan approval.",
+      "honestLimit": "No FedRAMP or agency ATO implied."
+    }
+  ]
+}

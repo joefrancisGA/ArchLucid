@@ -10,9 +10,11 @@ export type PolicyPackCoverageProofDisplay = PolicyPackCoverageProofDetailParts 
   readonly agenticPolicyPackId?: string | null;
 };
 
-function formatUnprovenRuleRow(
-  row: NonNullable<PreFinalizeChecklistItem["policyPackCoverageProof"]>["unprovenAgentRules"][number],
-): string {
+type PolicyPackUnprovenAgentRule = NonNullable<
+  NonNullable<PreFinalizeChecklistItem["policyPackCoverageProof"]>["unprovenAgentRules"]
+>[number];
+
+function formatUnprovenRuleRow(row: PolicyPackUnprovenAgentRule): string {
   const reason = row.reason?.trim() ?? "";
 
   if (reason.length > 0)

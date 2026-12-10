@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { auditEvidenceSealedManifestConflictMessage } from "./audit-evidence-sealed-manifest-conflict";
+import {
+  auditEvidenceSealedManifestConflictMessage,
+  formatAuditEvidenceSealedManifestAwareApiError,
+} from "./audit-evidence-sealed-manifest-conflict";
 
 describe("auditEvidenceSealedManifestConflictMessage", () => {
   it("returns problem detail for HTTP 409 failures", () => {
@@ -38,5 +41,24 @@ describe("auditEvidenceSealedManifestConflictMessage", () => {
     });
 
     expect(message).toBeNull();
+  });
+
+  it("falls back to default sealed-manifest copy for 409 without problem detail", () => {
+    const message = auditEvidenceSealedManifestConflictMessage({
+      message: "",
+      problem: null,
+      correlationId: null,
+      httpStatus: 409,
+      retryAfterSeconds: null,
+    });
+
+    expect(message).toContain("sealed manifest");
+    expect(formatAuditEvidenceSealedManifestAwareApiError({
+      message: "",
+      problem: null,
+      correlationId: null,
+      httpStatus: 409,
+      retryAfterSeconds: null,
+    })).toBe(message);
   });
 });

@@ -40,6 +40,7 @@ describe("CG-014 new Working tenant Career intent ratchet", () => {
 
   it("defaults a first-run Working tenant to Career, not unlabeled Rehearsal", () => {
     expect(NEW_WORKING_TENANT_CAREER_REHEARSAL_DOOR_DEFAULT).toBe("career");
+    expect(LEGACY_WORKING_SIMULATOR_REHEARSAL_DOOR_DEFAULT).toBe("rehearsal");
     expect(resolveDefaultWorkingCareerRehearsalDoor({})).toBe("career");
     expect(readWorkingCareerRehearsalDoorFromStorage({ kind: "tenant" })).toBe("career");
   });
