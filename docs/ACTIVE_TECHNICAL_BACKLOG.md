@@ -238,6 +238,8 @@
 
 - **FND-151 attacker state trace slice 1 (2026-12-09):** Versioned attacker security state contracts, hop-to-transition projector with explicit projection gaps, scoped query service, and `GET /v1/operational-security/paths/{pathId}/attacker-state-trace` (evidentiary only; `AuthorizesExecution` false). See [engineering slice](assurance/FND151_SLICE1_ATTACKER_STATE_TRACE.md). Capability lifetimes, effective authorization evaluation, and FND-152–155 remain open.
 
+- **FND-151 query service inventory integration slice 2 (2026-12-10):** Repository-scoped query service + controller tests over inventory RBAC hops (FND-152–155 stack). See [engineering slice](assurance/FND151_SLICE2_QUERY_SERVICE_INVENTORY_INTEGRATION.md).
+
 - **FND-152 transition evaluation slice 1 (2026-12-09):** Deterministic identity-continuity replay over FND-151 traces (actor mismatch, evidenced handoff, permit non-transfer), chain rollup, and `GET …/attacker-state-transition-evaluation`. See [engineering slice](assurance/FND152_SLICE1_TRANSITION_EVALUATION.md). Inventory-backed effective authorization and FND-153–155 remain open.
 
 - **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
