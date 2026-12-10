@@ -252,11 +252,23 @@
 
 - **FND-151 attacker state trace slice 1 (2026-12-09):** Versioned attacker security state contracts, hop-to-transition projector with explicit projection gaps, scoped query service, and `GET /v1/operational-security/paths/{pathId}/attacker-state-trace` (evidentiary only; `AuthorizesExecution` false). See [engineering slice](assurance/FND151_SLICE1_ATTACKER_STATE_TRACE.md). Capability lifetimes, effective authorization evaluation, and FND-152–155 remain open.
 
+- **FND-151 query service inventory integration slice 2 (2026-12-10):** Repository-scoped query service + controller tests over inventory RBAC hops (FND-152–155 stack). See [engineering slice](assurance/FND151_SLICE2_QUERY_SERVICE_INVENTORY_INTEGRATION.md).
+
+- **FND-151 attacker-state HTTP integration slice 3 (2026-12-10):** Jwt-local HTTP tests for all five attacker-state read routes on inventory RBAC fixtures. See [engineering slice](assurance/FND151_SLICE3_ATTACKER_STATE_HTTP_INTEGRATION.md).
+
 - **FND-152 transition evaluation slice 1 (2026-12-09):** Deterministic identity-continuity replay over FND-151 traces (actor mismatch, evidenced handoff, permit non-transfer), chain rollup, and `GET …/attacker-state-transition-evaluation`. See [engineering slice](assurance/FND152_SLICE1_TRANSITION_EVALUATION.md). Inventory-backed effective authorization and FND-153–155 remain open.
+
+- **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
+
+- **FND-152 temporal validity and scope slice 3 (2026-12-10):** Enforce hop `ValidFromTick`/`ValidToTick` windows and path-scope consistency in transition evaluation. See [engineering slice](assurance/FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
 
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
+- **FND-153 inventory feasibility slice 2 (2026-12-10):** Projector→FND-153 tests for inventory `met` chains and `unknown-role-actions` withhold. See [engineering slice](assurance/FND153_SLICE2_INVENTORY_FEASIBILITY.md).
+
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
+
+- **FND-154 contradiction early-stop slice 2 (2026-12-10):** Tests for mid-trace FND-152 contradiction stopping replay before budget exhaustion; linear traces ratchet `ReusedStateCount == 0`. See [engineering slice](assurance/FND154_SLICE2_CONTRADICTION_EARLY_STOP.md).
 
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
@@ -269,6 +281,8 @@
 - **FND-155 engineering closeout (2026-12-10):** Slices 1–4 API/UI/export; remediation score simulator authority notice. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
 
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
+
+- **FND-156 attacker-stack alignment slice 3 (2026-12-10):** FND-151–155 feasibility/authority vs FND-156 seed `expected` blocks; automated linear `coverage: true` sweep with documented exclusions (tick windows, scope mismatch, branching). See [engineering slice](assurance/FND156_SLICE3_ATTACKER_STACK_ALIGNMENT.md).
 
 - **Closed FND-137, FND-138, FND-139, and FND-140 for delivered engineering scope (2026-12-08, owner sign-off):** Change-driven revalidation index and trusted writer handoff (**FND-137**), durable lifecycle validity + disposition suppression routing (**FND-138**), reconsideration episodes + inspect/pre-commit/pre-finalize suppression (**FND-139**), offline receipts + live suppression path on inspect/disposition (**FND-140**) ([#10290](https://github.com/joefrancisGA/ArchLucid/pull/10290), [#10293](https://github.com/joefrancisGA/ArchLucid/pull/10293), [#10310](https://github.com/joefrancisGA/ArchLucid/pull/10310)). Closeouts: [FND137](assurance/FND137_ENGINEERING_CLOSEOUT.md), [FND138](assurance/FND138_ENGINEERING_CLOSEOUT.md), [FND139](assurance/FND139_ENGINEERING_CLOSEOUT.md), [FND140](assurance/FND140_ENGINEERING_CLOSEOUT.md). Owner remainder → **G-ASSURANCE-46** (staging promotion receipts), **G-ASSURANCE-31** (authorized customer notices for FND-139). Rows removed from the active Critical queue.
 
