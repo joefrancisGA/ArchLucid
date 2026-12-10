@@ -1,0 +1,116 @@
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
+using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
+
+using FluentAssertions;
+
+namespace ArchLucid.Application.Tests.InfraEvidence;
+
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
+public sealed class AttackerSecurityStateTraceProjectorTests
+{
+    private static readonly ProjectScopeKey Scope = ProjectScopeKey.Create(
+        Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+        Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+        Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
+
+    [Fact]
+    public void Project_empty_hops_emits_trace_gap_without_authorizing_execution()
+    {
+        Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, [], Scope);
+
+        response.AuthorizesExecution.Should().BeFalse();
+        response.TraceGaps.Should().Contain("path_has_no_hops");
+        response.InitialState.Should().BeNull();
+        response.Transitions.Should().BeEmpty();
+        response.ContractVersion.Should().Be(AttackerSecurityStateContractVersion.Current);
+    }
+
+    [Fact]
+    public void Project_role_evidence_extracts_principal_without_identity_union()
+    {
+        Guid pathId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "start", to: "station", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:Contributor", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "station", to: "done", edgeType: "privilege",
+                evidenceReference: "inventory:hop-only", band: PathConfidenceBand.Confirmed),
+        ];
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        response.AuthorizesExecution.Should().BeFalse();
+        response.InitialState!.PrincipalId.Should().Be("Contributor");
+        response.Transitions.Should().HaveCount(2);
+        response.Transitions[0].PrincipalId.Should().Be("Contributor");
+        response.Transitions[0].NextPrincipalId.Should().Be("Contributor");
+        response.Transitions[1].PrincipalId.Should().Be("unresolved");
+        response.Transitions[1].ProjectionGaps.Should().Contain("identity_change_without_role_evidence");
+        response.Transitions[1].ConditionKind.Should().Be(AttackerSecurityStateConditionKind.Unknown);
+    }
+
+    [Fact]
+    public void Project_insufficient_evidence_maps_unknown_condition_and_missing_evidence()
+    {
+        Guid pathId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "a", to: "b", edgeType: "network",
+                evidenceReference: "probe:public-network-access", band: PathConfidenceBand.InsufficientEvidence),
+        ];
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        response.Transitions.Should().ContainSingle();
+        AttackerSecurityStateTransition transition = response.Transitions[0];
+        transition.EvidenceKind.Should().Be(AttackerSecurityStateEvidenceKind.Missing);
+        transition.ConditionKind.Should().Be(AttackerSecurityStateConditionKind.Unknown);
+        transition.IndividualHopConfidence.Should().Be(PathConfidenceBand.InsufficientEvidence.ToString());
+    }
+
+    private static SecurityEvidencePathRecord BuildPath(Guid pathId) =>
+        new()
+        {
+            PathId = pathId,
+            SnapshotId = Guid.Parse("44444444-4444-4444-4444-444444444444"),
+            TenantId = Scope.TenantId,
+            WorkspaceId = Scope.WorkspaceId,
+            ProjectId = Scope.ProjectId,
+        };
+
+    private static SecurityEvidencePathHopRecord BuildHop(
+        Guid pathId,
+        int hopOrdinal,
+        string from,
+        string to,
+        string edgeType,
+        string evidenceReference,
+        PathConfidenceBand band) =>
+        new()
+        {
+            HopRowId = Guid.NewGuid(),
+            PathId = pathId,
+            TenantId = Scope.TenantId,
+            HopOrdinal = hopOrdinal,
+            FromNodeId = from,
+            ToNodeId = to,
+            EdgeType = edgeType,
+            EvidenceReference = evidenceReference,
+            HopConfidenceBand = band,
+            ProvenanceKind = ProvenanceKind.ObservedFact,
+        };
+}
