@@ -58,6 +58,37 @@ public sealed class SecondOrderRiskArchitectureRunReceiptExportMapperTests
     }
 
     [Fact]
+    public void Map_partitions_concentration_privilege_and_shared_gaps_into_harness_deltas()
+    {
+        const string pathId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string resourceId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "SecureNow",
+            RunId = Guid.NewGuid().ToString("D"),
+            SecondOrderAdvisoryGaps =
+            [
+                "concentration_definite:dns-a:svc-1,svc-2",
+                $"privilege_concentration:resource:{resourceId}",
+                $"privilege_concentration_hypothesis:path:{pathId}",
+                "shared_failure_domain:primary+standby",
+            ],
+            EvidenceGaps = ["synthetic_second_order_worlds_not_emulated"],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("fault/concentration_definite/svc-1");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("fault/concentration_definite/svc-2");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain($"privilege/{resourceId}");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("shared/primary+standby");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain($"path_hypothesis/{pathId}");
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+    }
+
+    [Fact]
     public void Map_partitions_portfolio_invalidation_gaps_into_delta_introduced()
     {
         const string resourceId = "cccccccc-cccc-cccc-cccc-cccccccccccc";

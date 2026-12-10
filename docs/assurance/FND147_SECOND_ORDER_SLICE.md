@@ -63,6 +63,10 @@
 
 - Offline `validate-export` parity for portfolio invalidation advisory tokens: `attack_path_hop_invalidation:*`, `portfolio_dependency_edge_invalidation:*`, and `portfolio_dependency_edge_invalidation_transitive:*` against harness **`deltaIntroduced`** (`hop_invalidation/*`, `dependency_edge_invalidation/*`, `dependency_edge_invalidation_transitive/*`).
 
+## Delivered in slice 14
+
+- Offline `validate-export` parity for slice-1 `shared_failure_domain:*` export mapping (`shared/*` on **`deltaIntroduced`**); concentration and privilege receipt families enforced via FND-150 slice 14.
+
 ## Next slices (ordered)
 
 1. (none in this doc — continue other program slices per parent backlog).

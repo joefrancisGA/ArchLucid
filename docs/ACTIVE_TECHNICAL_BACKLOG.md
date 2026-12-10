@@ -263,6 +263,8 @@
 - **FND-143 remediation optimizer slice 10 (2026-12-09):** Custodian mint script for systemic reviewed-capture spool envelopes. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-149 portfolio safety slice 9 (2026-12-09):** Per-option FND-148 concentration graph preview on scoped operational subgraphs. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 8 (2026-12-09):** Per-option contingency re-simulation via portfolio action→resource binding index. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
+- **FND-150 second-order slice 14 (2026-12-09):** Concentration, privilege, and shared-failure-domain export parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-147 second-order slice 14 (2026-12-09):** Shared-failure-domain harness parity (FND-150 slice 14). See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-150 second-order slice 13 (2026-12-09):** Portfolio hop and dependency-edge invalidation export parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-147 second-order slice 13 (2026-12-09):** Hop and dependency-edge invalidation harness `validate-export` enforcement. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-150 second-order slice 12 (2026-12-09):** Architecture-run export counterfactual path parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).

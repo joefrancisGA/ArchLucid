@@ -62,6 +62,10 @@
 
 - `validate-export` cross-checks FND-147 portfolio hop and dependency-edge invalidation tokens against harness **`deltaIntroduced`** (FND-147 slice 13).
 
+## Delivered in slice 14
+
+- `validate-export` cross-checks `concentration_definite:*` (comma-separated services), `privilege_concentration:resource:*`, `privilege_concentration_hypothesis:path:*`, and non-hypothesis `shared_failure_domain:*` against harness **`deltaIntroduced`** / **`deltaUnresolved`**.
+
 ## Next slices (ordered)
 
 1. (none in this doc — long-form production second-order pipeline remains deferred per parent closeout).

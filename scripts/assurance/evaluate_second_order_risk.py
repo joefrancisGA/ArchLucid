@@ -298,6 +298,31 @@ def verify_architecture_run_counterfactual_parity(document):
                           "attack_path_counterfactual introduced gap missing from deltaIntroduced")
 
 
+def verify_architecture_run_concentration_privilege_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    unresolved = set(parity["deltaUnresolved"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("concentration_definite:"):
+            parts = gap.split(":", 2)
+            if len(parts) == 3:
+                for service in [s.strip() for s in parts[2].split(",") if s.strip()]:
+                    rules.require(f"fault/concentration_definite/{service}" in introduced,
+                                  "concentration_definite gap missing from deltaIntroduced")
+        elif gap.startswith("privilege_concentration_hypothesis:path:"):
+            path_id = gap[len("privilege_concentration_hypothesis:path:"):]
+            rules.require(f"path_hypothesis/{path_id}" in unresolved,
+                          "privilege_concentration_hypothesis gap missing from deltaUnresolved")
+        elif gap.startswith("privilege_concentration:resource:"):
+            resource_id = gap[len("privilege_concentration:resource:"):]
+            rules.require(f"privilege/{resource_id}" in introduced,
+                          "privilege_concentration resource gap missing from deltaIntroduced")
+        elif gap.startswith("shared_failure_domain:") and not gap.startswith("shared_failure_domain_hypothesis:"):
+            domain = gap[len("shared_failure_domain:"):]
+            rules.require(f"shared/{domain}" in introduced,
+                          "shared_failure_domain gap missing from deltaIntroduced")
+
+
 def verify_architecture_run_portfolio_invalidation_parity(document):
     parity = document["offlineHarnessParity"]
     introduced = set(parity["deltaIntroduced"])
@@ -372,6 +397,7 @@ def validate_export(document, revision):
     if document["secondOrderBlocksRecommendation"]:
         rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
     verify_architecture_run_counterfactual_parity(document)
+    verify_architecture_run_concentration_privilege_parity(document)
     verify_architecture_run_portfolio_invalidation_parity(document)
     verify_architecture_run_incremental_parity(document)
     return {"status": "pass", "scope": EXPORT_SCOPE, "product": document["product"],
