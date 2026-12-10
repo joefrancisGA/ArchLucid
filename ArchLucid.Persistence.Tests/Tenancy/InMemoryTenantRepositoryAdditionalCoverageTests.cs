@@ -377,4 +377,12 @@ public sealed class InMemoryTenantRepositoryAdditionalCoverageTests
         await sut.EnqueueTrialArchitecturePreseedAsync(id, CancellationToken.None);
         (await sut.GetByIdAsync(id, CancellationToken.None))!.TrialArchitecturePreseedEnqueuedUtc.Should().Be(first);
     }
+
+    [SkippableFact]
+    public async Task GetByIdAsync_returns_null_for_unknown_tenant()
+    {
+        InMemoryTenantRepository sut = new();
+
+        (await sut.GetByIdAsync(Guid.NewGuid(), CancellationToken.None)).Should().BeNull();
+    }
 }

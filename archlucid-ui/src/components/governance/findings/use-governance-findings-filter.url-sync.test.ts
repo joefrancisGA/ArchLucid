@@ -64,6 +64,16 @@ describe("useGovernanceFindingsFilter URL sync", () => {
     window.localStorage.clear();
   });
 
+  it("maps filter=expiring-soon URL param to expiring-soon register filter", () => {
+    searchParamsHarness.state.query = "filter=expiring-soon";
+
+    const { result } = renderHook(() => useGovernanceFindingsFilter({ mode: "tenant" }), {
+      wrapper: SearchParamsRerenderHost,
+    });
+
+    expect(result.current.registerFilter).toBe("expiring-soon");
+  });
+
   it("follows filter= URL changes without a popstate event", () => {
     searchParamsHarness.state.query = "filter=open";
 

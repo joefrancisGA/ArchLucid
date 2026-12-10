@@ -34,5 +34,8 @@ describe("data-handling-tenant-isolation-help-evidence-copy", () => {
       DATA_HANDLING_TENANT_ISOLATION_HELP_SOURCES,
     );
     expect(resolveDataHandlingTenantIsolationHelpClaimDiscipline("architecture")).toContain("review evidence");
+    expect(resolveDataHandlingTenantIsolationHelpSources("architecture").some((source) => source.label === "Trust Center")).toBe(
+      true,
+    );
   });
 });

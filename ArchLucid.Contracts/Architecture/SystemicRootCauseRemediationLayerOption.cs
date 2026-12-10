@@ -60,4 +60,28 @@ public sealed class SystemicRootCauseRemediationLayerOption
         get => advisoryGaps;
         set => advisoryGaps = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<string> linkedPortfolioCauseKeys = [];
+
+    public List<string> LinkedPortfolioCauseKeys
+    {
+        get => linkedPortfolioCauseKeys;
+        set => linkedPortfolioCauseKeys = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> linkedPortfolioActionKeys = [];
+
+    public List<string> LinkedPortfolioActionKeys
+    {
+        get => linkedPortfolioActionKeys;
+        set => linkedPortfolioActionKeys = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    private List<string> portfolioEvidenceSha256 = [];
+
+    public List<string> PortfolioEvidenceSha256
+    {
+        get => portfolioEvidenceSha256;
+        set => portfolioEvidenceSha256 = ContractCollectionDefaults.Coalesce(value);
+    }
 }
