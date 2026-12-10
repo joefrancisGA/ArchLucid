@@ -21,6 +21,6 @@ This closeout documents the **engineering pilot** for evidence-bound ingress clo
 
 ## Explicit non-claims
 
-- Full ArchLucid→SecureNow SQL live regression (requires `ARCHLUCID_SQL_TEST` operator slice).
+- Full ArchLucid→SecureNow ticket lifecycle SQL with live path engines (optional `bash scripts/ci/run_fnd200_pilot_ingress_sql_verify.sh` with `ARCHLUCID_SQL_TEST`).
 - Production cross-verifier monitoring enablement (extends FND-010 docs only).
 - Backlog table row closure in `ACTIVE_TECHNICAL_BACKLOG.md` (owner acceptance separate).

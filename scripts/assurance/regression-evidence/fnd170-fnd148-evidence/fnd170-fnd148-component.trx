@@ -1,26 +1,26 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
-<TestRun id="2eb7443b-1231-4ac9-b332-99350b3d2b74" name="@cursor 2026-12-09 15:46:52" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
-  <Times creation="2026-12-09T15:46:52.3887200+00:00" queuing="2026-12-09T15:46:52.3887200+00:00" start="2026-12-09T15:46:49.6101784+00:00" finish="2026-12-09T15:46:52.3926368+00:00" />
-  <TestSettings name="default" id="bec1e586-31bd-4cca-af8e-2da834dfefa5">
-    <Deployment runDeploymentRoot="_cursor_2026-12-09_15_46_52" />
+<TestRun id="5bfff8f6-cda8-43f3-a378-a3ba09f44638" name="@cursor 2026-12-10 20:25:44" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-10T20:25:44.6894080+00:00" queuing="2026-12-10T20:25:44.6894081+00:00" start="2026-12-10T20:25:41.5787536+00:00" finish="2026-12-10T20:25:44.6943494+00:00" />
+  <TestSettings name="default" id="624451e6-622a-4bcc-90e6-7c20f0ff9af9">
+    <Deployment runDeploymentRoot="_cursor_2026-12-10_20_25_44" />
   </TestSettings>
   <Results>
-    <UnitTestResult executionId="2ec1a653-33ed-46dc-9911-284ab3b319e3" testId="226a1349-cb7b-f3c5-ef44-574951d126a1" testName="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency" computerName="cursor" duration="00:00:00.0250074" startTime="2026-12-09T15:46:52.3178101+00:00" endTime="2026-12-09T15:46:52.3178246+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2ec1a653-33ed-46dc-9911-284ab3b319e3" />
-    <UnitTestResult executionId="ecb136cb-7767-4d4e-ba27-92f4cc2f43dd" testId="008063c2-7917-fcd4-a26b-6c020f28bdd5" testName="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared" computerName="cursor" duration="00:00:00.0010989" startTime="2026-12-09T15:46:52.3203751+00:00" endTime="2026-12-09T15:46:52.3203751+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ecb136cb-7767-4d4e-ba27-92f4cc2f43dd" />
+    <UnitTestResult executionId="c12d6f6a-f633-4d41-8594-d57657c5dcd0" testId="226a1349-cb7b-f3c5-ef44-574951d126a1" testName="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency" computerName="cursor" duration="00:00:00.0527680" startTime="2026-12-10T20:25:44.5901053+00:00" endTime="2026-12-10T20:25:44.5901228+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="c12d6f6a-f633-4d41-8594-d57657c5dcd0" />
+    <UnitTestResult executionId="db4d33f1-2133-4cac-a139-41452986a59b" testId="008063c2-7917-fcd4-a26b-6c020f28bdd5" testName="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared" computerName="cursor" duration="00:00:00.0016236" startTime="2026-12-10T20:25:44.5925663+00:00" endTime="2026-12-10T20:25:44.5925664+00:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db4d33f1-2133-4cac-a139-41452986a59b" />
   </Results>
   <TestDefinitions>
     <UnitTest name="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared" storage="/agent/repos/archlucid/archlucid.application.tests/bin/release/net10.0/archlucid.application.tests.dll" id="008063c2-7917-fcd4-a26b-6c020f28bdd5">
-      <Execution id="ecb136cb-7767-4d4e-ba27-92f4cc2f43dd" />
+      <Execution id="db4d33f1-2133-4cac-a139-41452986a59b" />
       <TestMethod codeBase="/agent/repos/ArchLucid/ArchLucid.Application.Tests/bin/Release/net10.0/ArchLucid.Application.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests" name="Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared" />
     </UnitTest>
     <UnitTest name="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency" storage="/agent/repos/archlucid/archlucid.application.tests/bin/release/net10.0/archlucid.application.tests.dll" id="226a1349-cb7b-f3c5-ef44-574951d126a1">
-      <Execution id="2ec1a653-33ed-46dc-9911-284ab3b319e3" />
+      <Execution id="c12d6f6a-f633-4d41-8594-d57657c5dcd0" />
       <TestMethod codeBase="/agent/repos/ArchLucid/ArchLucid.Application.Tests/bin/Release/net10.0/ArchLucid.Application.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="ArchLucid.Application.Tests.InfraEvidence.OperationalDependencyConcentrationTests" name="Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency" />
     </UnitTest>
   </TestDefinitions>
   <TestEntries>
-    <TestEntry testId="226a1349-cb7b-f3c5-ef44-574951d126a1" executionId="2ec1a653-33ed-46dc-9911-284ab3b319e3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
-    <TestEntry testId="008063c2-7917-fcd4-a26b-6c020f28bdd5" executionId="ecb136cb-7767-4d4e-ba27-92f4cc2f43dd" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="226a1349-cb7b-f3c5-ef44-574951d126a1" executionId="c12d6f6a-f633-4d41-8594-d57657c5dcd0" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="008063c2-7917-fcd4-a26b-6c020f28bdd5" executionId="db4d33f1-2133-4cac-a139-41452986a59b" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
   </TestEntries>
   <TestLists>
     <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
@@ -30,7 +30,7 @@
     <Counters total="2" executed="2" passed="2" failed="0" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
     <Output>
       <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 10.0.0)
-[xUnit.net 00:00:00.24]   Discovering: ArchLucid.Application.Tests
+[xUnit.net 00:00:00.37]   Discovering: ArchLucid.Application.Tests
      Warning:
      The component "Fluent Assertions" is governed by the rules defined in the Xceed License Agreement and
      the Xceed Fluent Assertions Community License. You may use Fluent Assertions free of charge for
@@ -40,9 +40,9 @@
      Fluent Assertions users under both commercial and community licenses. Help us
      keep Fluent Assertions at the forefront of unit testing.
      For more information, visit https://xceed.com/products/unit-testing/fluent-assertions/
-[xUnit.net 00:00:02.37]   Discovered:  ArchLucid.Application.Tests
-[xUnit.net 00:00:02.39]   Starting:    ArchLucid.Application.Tests
-[xUnit.net 00:00:02.46]   Finished:    ArchLucid.Application.Tests
+[xUnit.net 00:00:02.57]   Discovered:  ArchLucid.Application.Tests
+[xUnit.net 00:00:02.60]   Starting:    ArchLucid.Application.Tests
+[xUnit.net 00:00:02.71]   Finished:    ArchLucid.Application.Tests
 </StdOut>
     </Output>
   </ResultSummary>

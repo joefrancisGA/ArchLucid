@@ -18,6 +18,40 @@ on:
   workflow_dispatch:
 
 jobs:
+  pilot-ingress-sql:
+    name: FND-202 pilot ingress SQL (optional)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+      - name: Generate ephemeral SQL password
+        run: |
+          password="Fnd200!$(openssl rand -hex 16)"
+          echo "::add-mask::$password"
+          echo "FND200_SQL_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Provision isolated SQL Server
+        run: |
+          docker run -d --name fnd200-sql -e ACCEPT_EULA=Y \
+            -e MSSQL_SA_PASSWORD="$FND200_SQL_PASSWORD" \
+            -e MSSQL_PID=Developer -p 127.0.0.1:1433:1433 \
+            mcr.microsoft.com/mssql/server:2022-latest
+      - name: Wait for SQL Server
+        run: |
+          for i in $(seq 1 60); do
+            if docker exec fnd200-sql /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$FND200_SQL_PASSWORD" -C -Q "SELECT 1" &>/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Pilot ingress SQL verify
+        env:
+          ARCHLUCID_SQL_TEST: "Server=127.0.0.1,1433;User Id=sa;Password=${{ env.FND200_SQL_PASSWORD }};Encrypt=True;TrustServerCertificate=True;Connection Timeout=30;Initial Catalog=master"
+        run: bash scripts/ci/run_fnd200_pilot_ingress_sql_verify.sh
+
   pilot-assurance:
     runs-on: ubuntu-latest
     steps:

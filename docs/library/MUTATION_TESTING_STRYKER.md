@@ -65,6 +65,8 @@ The path-scoped PR evidence check runs one tiny disposable .NET target against i
 
 ### FND-164 PersistenceCoordination closeout
 
+Engineering assurance record: [`FND164_ENGINEERING_CLOSEOUT.md`](../assurance/FND164_ENGINEERING_CLOSEOUT.md) (**TG-AUD-02**, engineering closed 2026-12-10). Differential dispatch and matrix inventory → **FND-169** ([`FND169_ENGINEERING_CLOSEOUT.md`](../assurance/FND169_ENGINEERING_CLOSEOUT.md)).
+
 [The hosted target run](https://github.com/joefrancisGA/ArchLucid/actions/runs/46317790347) on `965100ba3d30c4a6f2107147420176a181b67386` discovered 3,581 tests and completed Stryker.NET 4.16.0. [The separate non-integration baseline](https://github.com/joefrancisGA/ArchLucid/actions/runs/46314920178) executed and passed all 3,581 after the two UTC fixture corrections. The SDK probing change fixed the pinned runner's discovery abort without changing the production runtime or test filters.
 
 - **Official score:** 37.13%, or 730 detected / 1,966 valid mutants, with 476 uncovered and no timeouts. This exceeds the 5% tool threshold and the unchanged 5.80% effective baseline floor (5.9% less 0.10 percentage points).

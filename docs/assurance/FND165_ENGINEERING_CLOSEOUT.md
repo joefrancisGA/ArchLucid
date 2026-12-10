@@ -12,7 +12,7 @@
 | Manual report lane | `.github/workflows/pr-test-integrity-report.yml` — `workflow_dispatch` with `base_sha` / `head_sha` |
 | Reconciliation CI | `.github/workflows/fnd165-test-integrity-reconciliation.yml` |
 | Calibration record | [TEST_INTEGRITY_AND_ORACLE_EVIDENCE.md](TEST_INTEGRITY_AND_ORACLE_EVIDENCE.md) — measured misses, advisory decision |
-| Policy linkage | [AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md](../engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md) §23 procedure (**FND-163**); scanner is adjunct, not auto-enforcement |
+| Policy linkage | [AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md](../engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md) §23 procedure — [FND-163 closeout](FND163_ENGINEERING_CLOSEOUT.md); scanner is adjunct, not auto-enforcement |
 | Smoke | `scripts/tests/test_fnd165_engineering_closeout_smoke.py` |
 
 ## Verification

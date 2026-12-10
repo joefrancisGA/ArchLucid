@@ -64,6 +64,8 @@ import { GOVERNANCE_FINDINGS_EMPTY_PARTIAL_CAPTURE_NOT_LOAD_FAILURE_LINE } from 
 import { cn } from "@/lib/utils";
 import { SECURENOW_FINDINGS_EMPTY_PARTIAL_CAPTURE_LINE } from "@/lib/product-line/securenow-findings-empty-partial-capture-copy";
 import { RISK_REGISTER_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/architecture/risk-register-empty-not-load-failure-copy";
+import { resolveGovernanceFindingsQueueSuccessfulEmptyTitle } from "@/lib/governance/governance-findings-queue-scoped-view-copy";
+import { GovernanceFindingsQueueScopedViewSummary } from "@/app/(operator)/governance/findings/_sections/GovernanceFindingsQueueScopedViewSummary";
 
 export function GovernanceFindingsQueueOutcomeSection(
   props: GovernanceFindingsQueueAssignedToMeShellProps,
@@ -110,6 +112,16 @@ export function GovernanceFindingsQueueOutcomeSection(
     && !props.loading
     && props.rows.length === 0
     && !props.loadFailed;
+
+  const scopedViewSuccessfulEmpty =
+    !props.loading && props.rows.length === 0 && !props.loadFailed;
+
+  const scopedViewEmptyTitle = resolveGovernanceFindingsQueueSuccessfulEmptyTitle({
+    isAssignedToMe: props.isAssignedToMe,
+    hasInhabitedEmptyCopy: inhabitedEmptyState !== null,
+    secureNowCollectionMissing,
+    hasWorkspaceScopeTeaching: props.workspaceScopeTeaching !== null,
+  });
 
   const findingsEmptyPartialCaptureStrip = showFindingsEmptyPartialCapture ? (
     <SecureNowPartialCaptureRecoveryParagraph
@@ -207,11 +219,20 @@ export function GovernanceFindingsQueueOutcomeSection(
           />
         ) : (
           <div className="space-y-2">
+          {scopedViewSuccessfulEmpty && !props.isAssignedToMe && scopedViewEmptyTitle !== null ? (
+            <GovernanceFindingsQueueScopedViewSummary
+              criticalFindings={props.registerSummary.criticalFindings}
+              scopedRunId={props.scopedRunId}
+              productLine={productLine}
+            />
+          ) : null}
           <EnterpriseCompactEmptyState
             testId="governance-findings-empty-state"
             title={
               props.isAssignedToMe
                 ? assignedCollectionMissingCopy?.title ?? GOVERNANCE_ASSIGNED_TO_ME_FINDINGS_EMPTY_COMPACT.title
+                : scopedViewEmptyTitle !== null
+                  ? scopedViewEmptyTitle
                 : inhabitedEmptyState !== null
                   ? inhabitedEmptyState.title
                   : secureNowEmptyState !== null

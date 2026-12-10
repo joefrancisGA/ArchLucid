@@ -64,6 +64,7 @@ public sealed class SecurityEvidencePathExplanationTemplateBuilderTests
 
         template.WeakControl.Should().Contain("Weakest-hop reason was not stored.");
         template.WeakControl.Should().Contain(GraphEdgeTypes.CanRead);
+        template.WeakControl.Should().Contain("Weakest hop:");
     }
 
     [Fact]
