@@ -1,4 +1,4 @@
-> **Scope:** Calendar and procurement crosswalk for the post-Omnibus EU AI Act timeline. Not legal advice.
+> **Scope:** Contributor-reference calendar and procurement crosswalk for the post-Omnibus EU AI Act timeline. Not legal advice.
 
 # EU AI Act Omnibus timeline — architecture crosswalk (rank #28)
 
