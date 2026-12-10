@@ -64,7 +64,14 @@ class EnisaThreatLandscape2026HonestyTests(unittest.TestCase):
         themes = document.get("themes")
         self.assertIsInstance(themes, list)
         self.assertEqual(len(themes), 5)
-        self.assertEqual(tuple(item["id"] for item in themes), EXPECTED_THEME_IDS)
+
+        for idx, item in enumerate(themes):
+            self.assertIsInstance(item, dict, f"Theme entry at index {idx} must be an object")
+            self.assertIn("id", item, f"Theme entry at index {idx} missing required 'id' key")
+
+        theme_ids = tuple(item.get("id") for item in themes)
+        self.assertEqual(theme_ids, EXPECTED_THEME_IDS)
+
         scope = document.get("scope", "")
         self.assertIn(PIN_SCOPE_NOT_ENISA_ENDORSEMENT, scope.lower())
         self.assertIn(SCOPE_NOT_ENISA_CONFORMITY, scope.lower())
