@@ -51,9 +51,14 @@
 
 - `portfolio-compare` accepts `ConcentrationGraphPreviewOptions` (shared `ConcentrationGraphPreviewBindingResolver` with FND-150 receipts).
 
+## Delivered in slice 10
+
+- `scripts/assurance/mint_systemic_remediation_reviewed_capture_spool.py` — custodian ECDSA P-256 mint for `{project}.systemic-remediation-capture.json` (`OperationalRouteEvidenceEnvelope`).
+- Runbook: [SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md](../engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md#mint-automation-fnd-143-slice-10).
+
 ## Next slices (ordered)
 
-1. Automation to mint spool envelope from validated attachment (still administrator-signed).
+1. (none listed in this doc).
 
 ## Out of scope (long-form)
 
