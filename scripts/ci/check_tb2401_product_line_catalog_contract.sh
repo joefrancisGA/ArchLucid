@@ -96,8 +96,10 @@ if [[ ! -f "$inventory" ]]; then
   exit 1
 fi
 
+python3 "$root/scripts/ci/check_fnd197_disposable_catalog_contract.py"
+
 dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj \
-  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests|FullyQualifiedName~SecureNowCatalogDdlContractTests|FullyQualifiedName~SecureNowOperatorTableInventoryTests|FullyQualifiedName~ArchLucidRunsForeignKeyInventoryTests" \
+  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests|FullyQualifiedName~SecureNowCatalogDdlContractTests|FullyQualifiedName~SecureNowOperatorTableInventoryTests|FullyQualifiedName~ArchLucidRunsForeignKeyInventoryTests|FullyQualifiedName~UnifiedDdlSecureNowDualAuthoringContractTests" \
   -c Release -p:NuGetAudit=false --nologo --tl:off
 
 echo "TB-2401: integration contract checks passed."

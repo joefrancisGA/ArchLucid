@@ -13,6 +13,15 @@
 - **Tests:** `SqlMigrationPlanesTests`, `SecureNowCatalogDdlContractTests`.
 - **Inventory:** [`FND197_CATALOG_FK_INVENTORY.md`](../architecture/FND197_CATALOG_FK_INVENTORY.md).
 
+### Slice 3 (2026-12-10)
+
+- **Production template:** [`fnd197-production-topology-template.v1.json`](../architecture/data/fnd197-production-topology-template.v1.json) — config flag, naming, Terraform env placeholders (not wired in prod).
+- **Resolver / provisioner:** `ISecureNowTenantCatalogConnectionResolver`, `ISqlSecureNowCatalogProvisioner` (no-op unless `SecureNowPerTenantCatalogCutoverEnabled`).
+- **Tenant provision hook:** `SqlTenantSqlCatalogProvisioner` invokes SecureNow provision after tenant `MarkActive` when cutover enabled.
+- **Validation:** `SqlTopologySecureNowCutoverRules` — template required; dev connection string mutually exclusive with cutover flag.
+- **CI:** `check_fnd197_disposable_catalog_contract.py`; `UnifiedDdlSecureNowDualAuthoringContractTests`.
+- **Plan:** [`FND197_BAND_REMOVAL_FORWARD_PLAN.md`](../architecture/FND197_BAND_REMOVAL_FORWARD_PLAN.md).
+
 ### Slice 2 (2026-12-10)
 
 - **Operator manifest:** [`fnd197-securenow-operator-tables.v1.json`](../architecture/data/fnd197-securenow-operator-tables.v1.json) — four greenfield bootstrap tables; posture tables deferred (shared inventory FKs).

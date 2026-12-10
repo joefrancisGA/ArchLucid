@@ -37,4 +37,18 @@ public sealed class SqlTopologyOptions
     ///     tables remain on the unified tenant <c>ArchLucid.sql</c> catalog only.
     /// </summary>
     public string? DevelopmentSecureNowConnectionString { get; set; }
+
+    /// <summary>
+    ///     When true, SecureNow operator tables are expected on a second per-tenant catalog resolved from
+    ///     <see cref="SecureNowCatalogConnectionStringTemplate" />. Default false: unified <c>ArchLucid.sql</c> only.
+    /// </summary>
+    public bool SecureNowPerTenantCatalogCutoverEnabled { get; set; }
+
+    /// <summary>
+    ///     Connection string template for SecureNow product-line catalogs. Required when
+    ///     <see cref="SecureNowPerTenantCatalogCutoverEnabled" /> is true. Same auth surface as
+    ///     <see cref="TenantCatalogConnectionStringTemplate" />; initial catalog is switched per tenant via
+    ///     <see cref="TenantDatabaseNaming.SecureNowSqlLogicalNameForTenant" />.
+    /// </summary>
+    public string? SecureNowCatalogConnectionStringTemplate { get; set; }
 }

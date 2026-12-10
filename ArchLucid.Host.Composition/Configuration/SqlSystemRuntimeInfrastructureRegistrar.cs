@@ -56,5 +56,7 @@ internal static class SqlSystemRuntimeInfrastructureRegistrar
         });
 
         services.AddScoped<ITenantSqlCatalogProvisioner, SqlTenantSqlCatalogProvisioner>();
+        services.AddSingleton<ISecureNowTenantCatalogConnectionResolver, SecureNowTenantCatalogConnectionResolver>();
+        services.AddScoped<ISqlSecureNowCatalogProvisioner, SqlSecureNowCatalogProvisioner>();
     }
 }
