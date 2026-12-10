@@ -1,6 +1,7 @@
 using System.Security.Claims;
 
 using ArchLucid.Api.Controllers.Authority;
+using ArchLucid.Api.Tests.Support;
 using ArchLucid.Api.Controllers.Governance;
 using ArchLucid.Api.Controllers.Pilots;
 using ArchLucid.Api.Controllers.Roi;
@@ -230,7 +231,8 @@ public sealed class Wave73SealedManifestRuntimeConflictTests
             scopeProvider.Object,
             SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
             SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
-            SealedManifestHashTestSupport.CreateManifestHashService())
+            SealedManifestHashTestSupport.CreateManifestHashService(),
+            ArchitectureShareAccessGateTestDefaults.CreatePermissiveGate().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

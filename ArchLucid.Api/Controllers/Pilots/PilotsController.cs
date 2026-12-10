@@ -1,5 +1,6 @@
 ﻿using ArchLucid.Api.Attributes;
 using ArchLucid.Api.Models.Pilots;
+using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.Pilots;
 using ArchLucid.Contracts.Pilots;
@@ -32,10 +33,14 @@ public sealed partial class PilotsController(
     IScopeContextProvider scopeContextProvider,
     IAuthorityQueryService authorityQueryService,
     IRunDetailQueryService runDetailQueryService,
-    IManifestHashService manifestHashService) : ControllerBase
+    IManifestHashService manifestHashService,
+    IArchitectureShareAccessGate architectureShareAccessGate) : ControllerBase
 {
     private readonly IPilotsApplicationService _pilots =
         pilots ?? throw new ArgumentNullException(nameof(pilots));
+
+    private readonly IArchitectureShareAccessGate _architectureShareAccessGate =
+        architectureShareAccessGate ?? throw new ArgumentNullException(nameof(architectureShareAccessGate));
 
     private readonly IScopeContextProvider _scopeContextProvider =
         scopeContextProvider ?? throw new ArgumentNullException(nameof(scopeContextProvider));

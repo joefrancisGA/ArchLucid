@@ -1,4 +1,5 @@
 using ArchLucid.Api.Controllers.Authority;
+using ArchLucid.Api.Tests.Support;
 using ArchLucid.Api.Support;
 using ArchLucid.Api.Controllers.Pilots;
 using ArchLucid.Api.Models.Pilots;
@@ -139,7 +140,8 @@ public sealed class SealedManifestRuntimeConflictVerificationBatch3Tests
             scopeProvider.Object,
             SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
             SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
-            SealedManifestHashTestSupport.CreateManifestHashService())
+            SealedManifestHashTestSupport.CreateManifestHashService(),
+            ArchitectureShareAccessGateTestDefaults.CreatePermissiveGate().Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
