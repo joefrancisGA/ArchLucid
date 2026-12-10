@@ -26,7 +26,12 @@
 - Second-order receipts emit **`attack_path_incremental:invalidated|retained|unresolved:*`** when recommended option narrows correlated attack-path scope.
 - Export parity maps incremental tokens onto harness **`deltaRetained`** / **`deltaRemoved`** / **`deltaUnresolved`**; advisory **`second_order_attack_path_incremental_invalidation`**.
 
+## Delivered in slice 5
+
+- Review API **`GET/POST …/second-order-risk-assurance-receipt/offline-export`** returns canonical `fnd147-second-order-architecture-run-export` JSON (`releaseSha` query required).
+- Stdin CLI **`scripts/assurance/fnd147-second-order-offline-export/`** maps saved receipt JSON to the same export envelope for offline `validate-export`.
+
 ## Next slices (ordered)
 
-1. Wire export mapper to review export / CLI surfaces when authorized.
-2. Hop-level invalidation when portfolio actions patch dependency edges (needs action→path map).
+1. Hop-level invalidation when portfolio actions patch dependency edges (needs action→path map).
+2. Bundle offline export into run artifact ZIP when owner authorizes assurance annex.
