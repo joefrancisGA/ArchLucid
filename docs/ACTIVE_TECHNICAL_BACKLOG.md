@@ -345,7 +345,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 17 | 33 |
+| Medium | 15 | 2 | 17 | 34 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -777,7 +777,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ### Medium
 
-#### QA & stabilization (9)
+#### QA & stabilization (10)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -788,6 +788,13 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | SN-PE-regression | Golden fixtures for new association types | securenow/TECHNICAL_BACKLOG.md; Add AST tests when AX-DE catalog grows — do not reopen SN-PE collection. |
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
+| FND-207 | Verify current authorization on shared sponsor-report revisions | New investigation; Medium; ArchLucid QA; Chris tracking. One delivery path, up to one hour. No confirmed bypass or release blocker. |
+
+##### FND-207 — Verify current authorization on shared sponsor-report revisions
+
+- Trace one externally shared ArchLucid sponsor-report delivery path at a pinned revision. Record where the artifact revision is selected, which server-side authorization source governs delivery, and whether cached decisions or alternate delivery mechanisms can outlive a grant. Determine whether newer content is always gated by authorization that reflects earlier revocations.
+- Report one disposition with code references: **covered by current controls**, **concrete engineering gap**, or **deployed behavior unverified**. Existing FND-061/FND-177 evidence-read work stays closed. Reuse existing release-operations tracking if deployed configuration is the only unknown.
+- Read-only review first. No product change, full master CI, customer-environment action, or new authorization architecture is in scope. If the review finds a concrete gap, flag the affected sharing path for release triage and propose the smallest effective correction separately.
 
 #### Release readiness (2)
 
