@@ -55,6 +55,7 @@ function buildProps(
       expiringExceptions: 0,
       pendingOwner: 0,
       overdueReview: 0,
+      criticalFindings: 0,
     },
     findingsSearchQuery: "",
     onNaturalLanguageFilterApply: () => undefined,
@@ -149,6 +150,16 @@ describe("GovernanceFindingsQueueScopeSection", () => {
 
   it("hides architecture posture when the findings queue load failed", () => {
     render(<GovernanceFindingsQueueScopeSection {...buildProps({ loadFailed: true })} />);
+
+    expect(screen.queryByTestId("architecture-posture-pillar-overview")).not.toBeInTheDocument();
+  });
+
+  it("hides architecture posture when the scoped queue loaded successfully empty", () => {
+    render(
+      <GovernanceFindingsQueueScopeSection
+        {...buildProps({ loading: false, rows: [], loadFailed: false, scopedRunFilterActive: false, scopedRunId: null })}
+      />,
+    );
 
     expect(screen.queryByTestId("architecture-posture-pillar-overview")).not.toBeInTheDocument();
   });
