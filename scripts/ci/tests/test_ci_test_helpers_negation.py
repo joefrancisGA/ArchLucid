@@ -11,7 +11,7 @@ try:
         first_non_negated_pattern_match,
         is_negated_false_claim_before_match,
     )
-except ModuleNotFoundError:
+except ImportError:
     from ci_test_helpers import (
         HONESTY_FALSE_CLAIM_LOOKBACK_CHARS,
         first_non_negated_pattern_match,
@@ -56,6 +56,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
         self.assertIsNone(
             first_non_negated_pattern_match(
                 "> Do not claim — Anthropic certified without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
+    def test_prior_sentence_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not expose secrets. Marketing says Anthropic certified our misuse program.",
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )
