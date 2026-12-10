@@ -1,4 +1,7 @@
+using System.Text.Json;
+
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
+using ArchLucid.Application.Tests.Governance;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -58,5 +61,106 @@ public sealed class SecurityEvidencePathRankExplanationBuilderTests
         prose.BlastRadius.Should().Contain("Defender posture band is Low");
         prose.BlastRadius.Should().NotContain("%");
         prose.BusinessConsequence.Should().Contain("was not stored");
+    }
+
+    [Fact]
+    public void Rank_prose_does_not_claim_mitre_attack_technique_coverage()
+    {
+        SecurityEvidencePathRecord path = new()
+        {
+            PathId = Guid.NewGuid(),
+            TenantId = Guid.NewGuid(),
+            PathKind = PathKind.CapabilityToFlow,
+            PathConfidenceBand = PathConfidenceBand.Probable,
+            CreatedUtc = DateTime.UtcNow,
+            UpdatedUtc = DateTime.UtcNow,
+        };
+
+        SecurityEvidencePathRankRecord rank = new()
+        {
+            PathId = path.PathId,
+            TenantId = path.TenantId,
+            SnapshotId = Guid.NewGuid(),
+            RuleVersion = SecurityEvidencePathRankConstants.RuleVersion,
+            TechnicalExposureScore = 3.5m,
+            PrivilegeDepthScore = 2.5m,
+            BlastRadiusScore = 2.0m,
+            BusinessConsequenceScore = null,
+            ConfidenceBandScore = 3.0m,
+            CompositeSortScore = 2.75m,
+            RankOrder = 2,
+            ExplanationSummary = SecurityEvidencePathRankExplanationBuilder.BuildSummary(
+                path,
+                technicalExposure: 3.5m,
+                privilegeDepth: 2.5m,
+                blastRadius: 2.0m,
+                businessConsequence: null,
+                confidenceBand: 3.0m,
+                compositeSortScore: 2.75m),
+            BreakdownJson = "[]",
+            ComputedUtc = DateTime.UtcNow,
+        };
+
+        SecurityEvidencePathRankProse prose =
+            SecurityEvidencePathRankExplanationBuilder.BuildDimensionProse(path, rank);
+
+        string searchable = string.Join(
+            ' ',
+            [
+                rank.ExplanationSummary,
+                prose.TechnicalExposure,
+                prose.PrivilegeDepth,
+                prose.BlastRadius,
+                prose.BusinessConsequence,
+                prose.ConfidenceBand,
+            ]);
+
+        foreach (string techniqueId in LoadPinnedMitreAttackV20AiTechniqueIds())
+        {
+            searchable.Should().NotContain(techniqueId, because: "path rank is not ATT&CK labeling");
+        }
+
+        DocumentationFalseClaimTestSupport.FirstNonNegatedPatternMatch(
+                searchable,
+                DocumentationFalseClaimTestSupport.FalseMitreAttackCoverageRe)
+            .Should()
+            .BeNull(because: "rank prose must not assert ATT&CK coverage or detection");
+
+        DocumentationFalseClaimTestSupport.FirstNonNegatedPatternMatch(
+                searchable,
+                DocumentationFalseClaimTestSupport.FalseMappedToAttackRe)
+            .Should()
+            .BeNull(because: "rank prose must not claim automatic MITRE mapping");
+    }
+
+    private static IReadOnlyList<string> LoadPinnedMitreAttackV20AiTechniqueIds()
+    {
+        string? repoRoot = DefaultPolicyPackCoverageTestSupport.TryFindRepoRoot();
+        repoRoot.Should().NotBeNull(because: "tests must run from a repo checkout with docs/samples");
+
+        string pinPath = Path.Combine(
+            repoRoot!,
+            "docs",
+            "library",
+            "mitre-attack-v20-ai-technique-pin.json");
+
+        File.Exists(pinPath).Should().BeTrue(because: "MITRE v20 technique pin must exist for rank #5");
+
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(pinPath));
+        JsonElement techniques = document.RootElement.GetProperty("techniques");
+        List<string> ids = new();
+
+        foreach (JsonElement item in techniques.EnumerateArray())
+        {
+            string? id = item.GetProperty("id").GetString();
+            id.Should().NotBeNullOrWhiteSpace();
+
+            ids.Add(id!);
+        }
+
+        ids.Count.Should().Be(5);
+        ids.Distinct(StringComparer.Ordinal).Count().Should().Be(5);
+
+        return ids;
     }
 }

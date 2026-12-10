@@ -7,11 +7,11 @@
 # Modular deployment — replaceable units
 
 **Created:** 2026-12-09  
-**Status:** Assessment recorded. **FND-195**–**FND-199** are proposed. They are not a 1.0 release blocker.
+**Status:** The [FND-195 registry](data/replaceable-units.json) and FND-198 adapter seams are delivered. The rows below distinguish verified guardrails from the remaining boot and cutover work. These are not 1.0 release blockers.
 
-ArchLucid and SecureNow can replace a process, an image digest, a Terraform leaf, or one tenant’s database, and those swaps fail closed. They cannot yet omit authority, governance, the SQL catalog, or most Azure service clients and still boot a host.
+ArchLucid and SecureNow can roll API and Worker processes independently, pin an image digest, manage a Terraform leaf in its own state, and restore one tenant’s catalog. Those boundaries limit blast radius; they do not prove compatibility. Neither capability omission nor a physical product-catalog split is proven.
 
-Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. The TB-2400 project proves a facade-only host compiles. The same record says those services are not known to resolve with authority left out. One `ArchLucid.sql` and one DbUp journal hold both product lines. `physicalCatalogSplitAuthorized` stays false (TB-2401).
+Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. TB-2400 proves that the three-facade host compiles; the FND-196 probe tests whether it can boot. One `ArchLucid.sql` and one DbUp journal per tenant catalog hold both product lines. `physicalCatalogSplitAuthorized` stays false (TB-2401).
 
 ## Replaceable units today
 
@@ -22,11 +22,11 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 | API vs Worker process | High | High | Same image. `Hosting:Role` selects the process. Scale and roll them apart. | One DI graph, one schema, one release. |
 | Operator UI | High | High | Separate Next.js image. Product line is `NEXT_PUBLIC_ARCHLUCID_PRODUCT`. | Both shells call one API. |
 | Terraform leaves | High | High | SQL, storage, Key Vault, network, Entra, and optional Redis or Cosmos each keep their own state. | The app still requires the SQL catalog and the full composition graph. |
-| In-tenant SecureNow | Medium | High | Same image. `SecureNow:Hosting` switches billing, trial, telemetry, and ingress. The customer pins the digest. | Domain, API, and schema stay shared. A bad pin, or copying hosted `ignore_changes` onto the pin, is the failure mode. |
+| In-tenant SecureNow | Medium | Unproven | Same image. Terraform declares private infrastructure and customer-pinned digests. The API and Worker validate explicit `InTenant` configuration. | The root does not supply all runtime bindings. Billing, trial, and support telemetry isolation are not proven by a Terraform plan or a mode setting. |
 | Tenant catalog | Medium | High | One Azure SQL database per tenant (ADR 0037). Replacing one catalog leaves the others alone. | Every capability’s tables move together. |
-| Chat completion vendor | Medium | Medium | `ILlmProvider` and `ILlmProviderFactory`. A new chat vendor registers in `ArchLucid.Host.Composition`. | Embeddings and fine-tuning are Azure OpenAI types. |
-| Secret store | Low | Medium | `SecretProviderKind` is environment variable or Key Vault. Startup fail-closes a bad production choice (INV-005). | Two values. Call sites and health checks know Key Vault. |
-| Artifact blob store | Low | Low | `IArtifactBlobStore` is the application port. | `ITenantRegionalArtifactBlobClients` returns `BlobServiceClient`. |
+| Chat completion vendor | Medium | Medium | `ILlmProvider` and `ILlmProviderFactory`. A new chat vendor registers in `ArchLucid.Host.Composition`. | An embedding replacement must preserve vector model and dimension compatibility; fine-tuning has no working Azure submission path yet. |
+| Secret store | Medium | Medium | Consumers use `ISecretProvider`. `SecretProviderKind` selects environment variables or Key Vault. | Changing the production secret backend also affects the write adapter and startup policy (INV-005). |
+| Artifact blob store | Medium | Medium | Text artifacts use `IArtifactBlobStore`; branding, cover logos, and support bundles use `ITenantArtifactBytesStore` for binary I/O. | Some persistence adapters still use the regional `BlobServiceClient` for chunking, deletion, and cleanup. An account swap must keep old references readable. |
 | Product catalog engine | Low | Low | Sql and InMemory each have a full registrar, with parity tests. | InMemory is dev and demo. Production is `Microsoft.Data.SqlClient` and one `ArchLucid.sql`. |
 | One capability | Low | Low | Four facades exist. The other product line’s routes return 403. A second host compiles against three facades. | Production always calls all four. The compile check does not boot without authority. Tables stay in one journal. |
 
@@ -40,15 +40,15 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 **Tenant blast radius.** ADR 0037 gives each tenant its own catalog. Scope guards stay in the in-tenant image, so a one-tenant install keeps the checks a second tenant would need.
 
-**One release clock.** ADR 0104 keeps one image, one API contract, and one migration set for hosted and in-tenant. The route gate still returns 403 for the other product line inside that process. Startup validation catches a wrong `SecureNow:Hosting` or `SecureNow:Edition` value (INV-005).
+**One release clock.** ADR 0104 keeps one image, one API contract, and one migration set for hosted and in-tenant. The route gate still returns 403 for the other product line inside that process. Explicit `SecureNow:Hosting` startup validation rejects an unknown mode or incomplete in-tenant SQL, Blob, and Key Vault configuration (INV-005).
 
 ## Weaknesses
 
-**Facades do not omit.** `AddArchLucidApplicationServices` always registers all four capabilities. TB-2400 is a compile check. A host that skips `AddAuthorityCapability` is not known to start. Undeploying governance while keeping a working host is not a supported shape.
+**Facades are not yet deployment units.** `AddArchLucidApplicationServices` always registers all four capabilities. The strict FND-196 probe stops before serving health when Authority services are missing. Undeploying governance while keeping a working host is not a supported shape either.
 
 **One catalog, one journal.** `ArchLucid.sql` is the contract between product lines. TB-2401 names integration events and logical keys for a future split and keeps `physicalCatalogSplitAuthorized` false. Replacing the authority tables today migrates SecureNow tables in the same script, on the same startup.
 
-**Azure types behind some ports.** Chat is a vendor port. The regional artifact client returns `BlobServiceClient`. Embeddings and fine-tuning are Azure OpenAI classes. Secrets are a two-value enum. Swapping those services means editing composition and call sites, then shipping the whole image.
+**A port is not a migration.** Azure SDK types are still legitimate inside the Azure adapters. Switching providers still requires registration, a release, and compatibility checks for data that already exists: embedding dimensions and identity, artifact references, and secrets and permissions. This work does not provide a runtime plugin loader or a cross-provider data migration.
 
 **A role is a process.** `Hosting:Role` splits API, Worker, and Combined for blast radius and scale. The worker still starts hosted services from every capability.
 
@@ -75,7 +75,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 ## FND plan
 
-Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-198**, and **FND-199** can proceed in parallel after **FND-195**. **FND-197** stays last and stays gated on `physicalCatalogSplitAuthorized`.
+**FND-196**, **FND-198**, and **FND-199** can proceed in parallel after **FND-195**. **FND-197** stays last and stays gated on `physicalCatalogSplitAuthorized`.
 
 | Order | ID | Outcome | Depends on |
 | --- | --- | --- | --- |
@@ -86,6 +86,8 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 | 3 | **FND-197** | One DDL file and one journal per surviving database, after the owner sets the TB-2401 flag | **FND-195**, TB-2401 flag |
 
 ### FND-195 — Replaceable-unit registry
+
+**Delivered:** [`data/replaceable-units.json`](data/replaceable-units.json) inventories the existing seams, their limitations, and the excluded units. It is an engineering reference, not runtime configuration.
 
 **Question:** Which five units is the platform allowed to replace, and which port or config key already names each one?
 
@@ -105,6 +107,8 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 
 ### FND-196 — Capability omission boot proof
 
+**Progress:** Platform now owns the shared actor context, graph projection cache, and trace persistence; Infra Evidence owns its diagram parsers and simulator interpreter. The opt-in diagnostic reuses the TB-2400 three-facade registration list and validates scopes and registrations before attempting loopback health. Run it with `dotnet run --project build/compile-checks/secure-now/BootProbe/SecureNow.BootProbe.csproj -c Release`. The latest run rejected 77 registrations and did not start. Root classes include shared run detail and findings reads, Authority replay and execution still registered by Platform storage, and evidence or governance services that rely on the current completion pipeline. The next split must keep canonical sealed-manifest reads and governance audit intact while moving execution-only registrations behind Authority.
+
 **Question:** Can a host that does not call `AddAuthorityCapability` start and serve health?
 
 **Build:** A boot check, beside the TB-2400 compile check, that constructs the host from platform, infra-evidence, and governance only, starts it, and reads a health response. Unresolved dependencies fail the check.
@@ -117,6 +121,8 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 
 ### FND-197 — Catalog cut after owner authorization
 
+**Gate unchanged:** Do not create another DDL file, journal, or migrator while `physicalCatalogSplitAuthorized` is false. A future mapping must account for the existing `FK_AzureExtractorPackages_Runs` and `FK_CloudInventoryExtractorPackages_Runs` constraints: if those packages and `dbo.Runs` land in different catalogs, the references need an owner and a logical correlation path before either side can be cut. These are examples from the current DDL, not an exhaustive dependency inventory.
+
 **Question:** After the owner allows a physical catalog split, how does each surviving database get its own DDL file and journal?
 
 **Build:** Follow [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md). Phase 2 is the owner setting `physicalCatalogSplitAuthorized` to true. Phase 3 adds `ArchLucid.SecureNow.sql` (or the name the contract then requires), moves the named table bands, and gives each database its own DbUp journal. Cross-product references stay integration events and logical keys (`TenantId`, `RunId`, `ManifestHash`, `SnapshotId`).
@@ -128,6 +134,8 @@ Owner directs one FND per session. Ship order is the table. **FND-196**, **FND-1
 **Out of scope:** Setting the flag inside an implementation session that the owner did not authorize. Dual-write foreign keys. SQL RLS. A second migrator against the current catalog while the flag is false.
 
 ### FND-198 — Vendor-neutral ports for the remaining Azure-typed adapters
+
+**Implementation:** Reuse `IEmbeddingService` and `ISecretProvider`, keeping current Azure bindings, cache and retry behavior, and production Key Vault policy. Pass typed training records through `IFineTuningJobOrchestrator` without choosing an Azure JSONL wire format in application orchestration. Branding, cover logos, and support bundles now call `ITenantArtifactBytesStore`; their Azure adapter keeps regional selection and tenant-prefixed object paths. Azure fine-tuning submission remains fail-closed.
 
 **Question:** Can embeddings, fine-tuning, artifact bytes, and secrets be replaced the way chat completion already can?
 
@@ -147,6 +155,8 @@ Azure OpenAI and Azure Blob remain the production adapters.
 **Out of scope:** A second cloud’s landing zone. Changing buyer-facing hosting claims. **FND-003** plugin discovery.
 
 ### FND-199 — Hosting mode binds its Terraform leaves
+
+**Progress:** Both Terraform profiles declare required and optional leaves. The hosted wrapper uses a provider-free plan to reject a missing required root before starting the deployment wave. The in-tenant output preconditions and mock-provider plan fixtures exercise missing infrastructure and invalid digest pins. The API and Worker reject missing SQL topology, Blob, and Key Vault configuration in `InTenant` mode. The in-tenant root does not supply all those settings today; SQL system-catalog provisioning and workload bindings, data-plane permissions, and live startup remain unverified. Hosted defaults and existing production startup checks stay unchanged.
 
 **Question:** Which leaves must exist for each hosting mode, and what fails when one is missing?
 

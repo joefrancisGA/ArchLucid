@@ -17,4 +17,9 @@ describe("finding-governance-action-copy", () => {
   it("rejects obviously invalid owners", () => {
     expect(validateRemediationOwnerInput("x")).toMatch(/valid/i);
   });
+
+  it("treats blank remediation owner as optional", () => {
+    expect(validateRemediationOwnerInput("")).toBeNull();
+    expect(validateRemediationOwnerInput("   ")).toBeNull();
+  });
 });
