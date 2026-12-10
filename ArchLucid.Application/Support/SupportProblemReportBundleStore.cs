@@ -10,9 +10,15 @@ namespace ArchLucid.Application.Support;
 /// </summary>
 public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundleStore
 {
-    private readonly IScopeContextProvider _scopeProvider;
+    private readonly IScopeContextProvider? _scopeProvider;
     private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
+    private readonly ITenantArtifactBytesStore? _bytesStore;
     private readonly string? _localRootPath;
+
+    public SupportProblemReportBundleStore(ITenantArtifactBytesStore bytesStore)
+    {
+        _bytesStore = bytesStore ?? throw new ArgumentNullException(nameof(bytesStore));
+    }
 
     public SupportProblemReportBundleStore(
         IScopeContextProvider scopeProvider,
@@ -50,6 +56,17 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 
         string logicalPath = SupportProblemReportBundleBlobPaths.RelativePath(reportId, fileName);
 
+        if (_bytesStore is not null)
+        {
+            return await _bytesStore.WriteAsync(
+                    SupportProblemReportBundleBlobPaths.ContainerName,
+                    logicalPath,
+                    zipBytes,
+                    "application/zip",
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         if (_regionalClients is not null)
         {
             return await TryStoreAzureAsync(logicalPath, zipBytes, cancellationToken).ConfigureAwait(false);
@@ -65,7 +82,7 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 
     private async Task<string?> TryStoreAzureAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
     {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
+        Guid tenantId = _scopeProvider!.GetCurrentScope().TenantId;
         ITenantRegionalArtifactBlobClient blobClient =
             await _regionalClients!.GetArtifactsBlobClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
         string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
@@ -97,7 +114,7 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
     private string ResolveLocalFullPath(string logicalPath)
     {
         string safeContainer = SanitizeSegment(SupportProblemReportBundleBlobPaths.ContainerName);
-        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
         string safeName = SanitizeBlobName(scopedLogical);
 
         return Path.Combine(_localRootPath!, safeContainer, safeName);

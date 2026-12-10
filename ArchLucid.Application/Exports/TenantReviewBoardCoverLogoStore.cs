@@ -10,9 +10,15 @@ namespace ArchLucid.Application.Exports;
 /// </summary>
 public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLogoStore
 {
-    private readonly IScopeContextProvider _scopeProvider;
+    private readonly IScopeContextProvider? _scopeProvider;
     private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
+    private readonly ITenantArtifactBytesStore? _bytesStore;
     private readonly string? _localRootPath;
+
+    public TenantReviewBoardCoverLogoStore(ITenantArtifactBytesStore bytesStore)
+    {
+        _bytesStore = bytesStore ?? throw new ArgumentNullException(nameof(bytesStore));
+    }
 
     public TenantReviewBoardCoverLogoStore(
         IScopeContextProvider scopeProvider,
@@ -39,6 +45,19 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
         ArchitectureReviewBoardCoverLogoValidator.ValidateLogo(logoBytes);
 
         string logicalPath = TenantReviewBoardCoverLogoBlobPaths.CoverLogoRelativePath;
+
+        if (_bytesStore is not null)
+        {
+            string contentType = IsPng(logoBytes) ? "image/png" : "image/jpeg";
+            await _bytesStore.WriteAsync(
+                    TenantReviewBoardCoverLogoBlobPaths.ContainerName,
+                    logicalPath,
+                    logoBytes,
+                    contentType,
+                    cancellationToken)
+                .ConfigureAwait(false);
+            return;
+        }
 
         if (_regionalClients is not null)
         {
@@ -90,10 +109,10 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
 
     private async Task UploadAzureAsync(string logicalPath, byte[] logoBytes, CancellationToken cancellationToken)
     {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
+        Guid tenantId = _scopeProvider!.GetCurrentScope().TenantId;
         ITenantRegionalArtifactBlobClient blobClient =
             await _regionalClients!.GetArtifactsBlobClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
         string contentType = IsPng(logoBytes) ? "image/png" : "image/jpeg";
 
         await blobClient.UploadAsync(
@@ -114,6 +133,15 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
 
     private async Task<byte[]?> TryReadLogicalPathAsync(string logicalPath, CancellationToken cancellationToken)
     {
+        if (_bytesStore is not null)
+        {
+            return await _bytesStore.TryReadAsync(
+                    TenantReviewBoardCoverLogoBlobPaths.ContainerName,
+                    logicalPath,
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
         if (_regionalClients is not null)
             return await TryReadAzureAsync(logicalPath, cancellationToken).ConfigureAwait(false);
 
@@ -131,7 +159,7 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
     private string ResolveLocalFullPath(string logicalPath)
     {
         string safeContainer = SanitizeSegment(TenantReviewBoardCoverLogoBlobPaths.ContainerName);
-        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
         string safeName = SanitizeBlobName(scopedLogical);
 
         return Path.Combine(_localRootPath!, safeContainer, safeName);
@@ -139,10 +167,10 @@ public sealed class TenantReviewBoardCoverLogoStore : ITenantReviewBoardCoverLog
 
     private async Task<byte[]?> TryReadAzureAsync(string logicalPath, CancellationToken cancellationToken)
     {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
+        Guid tenantId = _scopeProvider!.GetCurrentScope().TenantId;
         ITenantRegionalArtifactBlobClient blobClient =
             await _regionalClients!.GetArtifactsBlobClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
 
         return await blobClient.TryDownloadAsync(
                 TenantReviewBoardCoverLogoBlobPaths.ContainerName,
