@@ -32,10 +32,13 @@ describe("declared-connections-table-filter", () => {
   });
 
   it("counts NearExpiry display status separately from Active", () => {
+    // Use a fixed reference time to keep this test deterministic.
+    const baseNowMs = Date.parse("2026-10-01T00:00:00Z");
+
     const nearExpiryRow: SecurityDeclaredConnectionRow = {
       ...activeRow,
       connectionId: "connection-near",
-      expirationUtc: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      expirationUtc: new Date(baseNowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
     expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
