@@ -27,14 +27,29 @@ internal static class SecretProviderBackendResolver
 
     private static ISecretProviderBackend Resolve(IEnumerable<ISecretProviderBackend> backends, SecretProviderKind kind)
     {
-        ISecretProviderBackend? match = backends.FirstOrDefault(backend => backend.Kind == kind);
+        // Take(2) allows us to detect duplicates without enumerating the whole sequence unnecessarily.
+        List<ISecretProviderBackend> matches = backends
+            .Where(backend => backend.Kind == kind)
+            .Take(2)
+            .ToList();
 
-        if (match is null)
+        if (matches.Count == 0)
         {
             throw new InvalidOperationException(
                 $"No {nameof(ISecretProviderBackend)} is registered for SecretProviderKind.{kind}.");
         }
 
-        return match;
+        if (matches.Count > 1)
+        {
+            string duplicateTypes = string.Join(
+                ", ",
+                matches.Select(b => b.GetType().FullName ?? b.GetType().Name));
+
+            throw new InvalidOperationException(
+                $"Multiple {nameof(ISecretProviderBackend)} registrations were found for SecretProviderKind.{kind}: {duplicateTypes}. " +
+                $"Ensure exactly one backend is registered per {nameof(SecretProviderKind)}.");
+        }
+
+        return matches[0];
     }
 }
