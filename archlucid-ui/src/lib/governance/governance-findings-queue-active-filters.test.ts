@@ -26,7 +26,8 @@ describe("governanceFindingsQueueActiveFilterChips", () => {
       searchQuery: "",
     });
 
-    expect(chips.some((chip) => chip.id === "register-open")).toBe(true);
-    expect(chips.find((chip) => chip.id === "register-open")?.label).toMatch(/open/i);
+    const openChip = chips.find((chip) => chip.id === "register-open");
+    expect(openChip).toBeDefined();
+    expect(openChip!.label).toMatch(/^open\b/i);
   });
 });
