@@ -32,6 +32,8 @@
 
 **Rank 15 (OWASP Agent Control Standard):** [`OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md`](OWASP_AGENT_CONTROL_STANDARD_2026_RESPONSE_PLAN.md) · theme pin [`owasp-agent-control-standard-2026-pin.json`](owasp-agent-control-standard-2026-pin.json) · platform crosswalk [`OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md`](OWASP_AGENT_CONTROL_STANDARD_2026_PLATFORM_CROSSWALK.md).
 
+**Rank 16 (NIST Privacy Framework 1.1):** [`NIST_PRIVACY_FRAMEWORK_1_1_RESPONSE_PLAN.md`](NIST_PRIVACY_FRAMEWORK_1_1_RESPONSE_PLAN.md) · pack crosswalk [`NIST_PRIVACY_FRAMEWORK_1_1_PACK_CROSSWALK.md`](NIST_PRIVACY_FRAMEWORK_1_1_PACK_CROSSWALK.md) · pin [`nist-privacy-framework-1-1-pin.json`](nist-privacy-framework-1-1-pin.json).
+
 **Rank 17 (UK NCSC agentic AI risk):** [`NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md`](NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md) · product crosswalk [`NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md`](NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md) · pin [`ncsc-agentic-ai-risk-2026-pin.json`](ncsc-agentic-ai-risk-2026-pin.json).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
