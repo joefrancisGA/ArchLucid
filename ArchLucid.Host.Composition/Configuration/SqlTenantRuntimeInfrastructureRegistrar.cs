@@ -69,6 +69,8 @@ internal static class SqlTenantRuntimeInfrastructureRegistrar
             new SecureNowProductLineSqlConnectionFactory(
                 sp.GetRequiredService<ResilientSqlConnectionFactory>(),
                 sp.GetRequiredService<ITenantSecureNowCatalogDatabaseResolver>(),
+                sp.GetRequiredService<ITenantDatabaseResolver>(),
+                sp.GetRequiredService<ISystemSqlConnectionFactory>(),
                 sp.GetRequiredService<IScopeContextProvider>(),
                 sp.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>(),
                 enforceServerCertificateTrust));

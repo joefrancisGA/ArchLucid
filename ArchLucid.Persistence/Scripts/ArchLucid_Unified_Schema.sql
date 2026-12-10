@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 460_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 462_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -7678,6 +7678,7 @@ END;
 
 GO
 
+-- DbUp 461 (ASPECTS-47583): wallet consume rows idempotent on correlation id per tenant.
 IF NOT EXISTS (
     SELECT 1
     FROM sys.indexes
@@ -10123,6 +10124,7 @@ BEGIN
         ResourceGroupOrProject        NVARCHAR(256)     NULL,
         Region                        NVARCHAR(128)     NULL,
         DisplayName                   NVARCHAR(512)     NULL,
+        -- DbUp 462 (FND-185): explorer AI workload wire name on tenant-wide cloud resource identity.
         AiWorkloadKind                NVARCHAR(64)      NULL,
         FirstSeenSnapshotId           UNIQUEIDENTIFIER NULL,
         LastSeenSnapshotId            UNIQUEIDENTIFIER NULL,

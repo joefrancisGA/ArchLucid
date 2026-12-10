@@ -32,4 +32,16 @@ describe("operator-scope-write-stamp (LW-087)", () => {
 
     expect(readOperatorScopeWriteMismatchMessage(stamp)).toBe(OPERATOR_SCOPE_WRITE_MISMATCH_MESSAGE);
   });
+
+  it("readOperatorScopeWriteMismatchMessage_returns_null_when_stamp_matches_current_scope", () => {
+    writeOperatorScopeToStorage({
+      tenantId: "tenant-a",
+      workspaceId: "workspace-a",
+      projectId: "project-a",
+      workspaceLabel: "A",
+      projectLabel: "Primary",
+    });
+
+    expect(readOperatorScopeWriteMismatchMessage(captureOperatorScopeWriteStamp())).toBeNull();
+  });
 });

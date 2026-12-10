@@ -63,6 +63,8 @@ public sealed partial class SqlTenantSqlCatalogProvisioner
             await _bindingRepository.MarkActiveAsync(tenantId, cancellationToken);
 
             _tenantDatabaseResolver.InvalidateCachedTenantConnectionString(tenantId);
+
+            await _secureNowCatalogProvisioner.ProvisionSecureNowCatalogAsync(tenantId, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {

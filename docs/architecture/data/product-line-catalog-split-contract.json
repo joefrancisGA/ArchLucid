@@ -2,9 +2,11 @@
   "version": 1,
   "contractId": "product-line-catalog-integration-v1",
   "publishedUtc": "2026-12-04",
-  "tb2401Phase": "physical-cut-authorized",
+  "tb2401Phase": "physical-split-authorized",
   "physicalCatalogSplitAuthorized": true,
-  "authorizationNote": "Owner authorized physical product-line catalog cut (FND-197, 2026-12-10). ArchLucid.SecureNow.sql and Migrations/SecureNow/* are permitted. Runtime split is gated by ArchLucid:SqlTopology:PhysicalProductLineCatalogSplitEnabled.",
+  "authorizationNote": "Owner approved physical split groundwork 2026-12-10 (ADR 0113-tb2401). ArchLucid.SecureNow.sql and Migrations/SecureNow/* are permitted. Runtime split is gated by ArchLucid:SqlTopology:PhysicalProductLineCatalogSplitEnabled; phase 3 per-tenant cutover uses SecureNowPerTenantCatalogCutoverEnabled.",
+  "authorizedUtc": "2026-12-10",
+  "authorizingAdr": "docs/architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md",
   "currentTopology": {
     "sqlTopology": "SystemWithPerTenantCatalogs",
     "tenantBoundary": "ADR-0037 paying-tenant catalog",
@@ -75,7 +77,13 @@
       "survivesSplit": "securenow-catalog-when-authorized",
       "capabilities": ["infra-evidence", "governance"],
       "productLine": "security",
-      "examples": ["SecureNowPostureCaptures", "MaintenanceShadowEvidence", "OperationalSecurityFindingIngest"],
+      "examples": [
+        "SecureNowCollectionRuns",
+        "SecureNowCollectionTriggerClaims",
+        "SecureNowCapacityLeases",
+        "SecureNowAnalysisRecoveryJobs"
+      ],
+      "inventoryJson": "docs/architecture/data/fnd197-securenow-operator-tables.v1.json",
       "crossBandRule": "no FK to dbo.Runs; use snapshot ids + integration contract ports"
     }
   ],
