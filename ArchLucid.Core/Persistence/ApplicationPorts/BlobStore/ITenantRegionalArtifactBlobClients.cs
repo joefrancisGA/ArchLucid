@@ -1,11 +1,9 @@
 using ArchLucid.Core.Tenancy;
 
-using Azure.Storage.Blobs;
+namespace ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 
-namespace ArchLucid.Persistence.BlobStore;
-
-/// <summary>Resolves ArtifactLargePayload <see cref="BlobServiceClient" /> using <see cref="Tenancy.ITenantRepository" /> + regional factory.</summary>
+/// <summary>Resolves tenant-scoped artifact blob access using <see cref="ITenantRepository" /> and regional routing.</summary>
 public interface ITenantRegionalArtifactBlobClients
 {
-    Task<BlobServiceClient> GetArtifactsBlobServiceClientAsync(Guid tenantId, CancellationToken ct);
+    Task<ITenantRegionalArtifactBlobClient> GetArtifactsBlobClientAsync(Guid tenantId, CancellationToken ct);
 }

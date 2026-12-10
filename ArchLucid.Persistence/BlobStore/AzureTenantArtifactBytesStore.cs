@@ -1,11 +1,9 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Scoping;
-
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
 
 namespace ArchLucid.Persistence.BlobStore;
 
-/// <summary>Azure binary artifact I/O, using the active tenant for both regional routing and path prefixing.</summary>
+/// <summary>Azure binary artifact I/O via <see cref="ITenantRegionalArtifactBlobClient" />; Azure SDK types stay inside regional adapters.</summary>
 public sealed class AzureTenantArtifactBytesStore(
     ITenantRegionalArtifactBlobClients regionalClients,
     IScopeContextProvider scopeProvider) : ITenantArtifactBytesStore
@@ -25,16 +23,27 @@ public sealed class AzureTenantArtifactBytesStore(
     {
         ArgumentNullException.ThrowIfNull(content);
         ArgumentException.ThrowIfNullOrWhiteSpace(contentType);
+
+        string normalizedContainer = NormalizeContainerName(containerName);
+        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
         string scopedName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalName);
-        BlobContainerClient container = await GetContainerAsync(containerName, cancellationToken).ConfigureAwait(false);
-        await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        BlobClient blob = container.GetBlobClient(scopedName);
-        await blob.UploadAsync(
-                new BinaryData(content),
-                new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = contentType } },
-                cancellationToken)
+        ITenantRegionalArtifactBlobClient blobClient = await _regionalClients
+            .GetArtifactsBlobClientAsync(tenantId, cancellationToken)
             .ConfigureAwait(false);
-        return blob.Uri.ToString();
+
+        await blobClient.EnsureContainerExistsAsync(normalizedContainer, cancellationToken).ConfigureAwait(false);
+        await blobClient
+            .UploadAsync(normalizedContainer, scopedName, new BinaryData(content), contentType, cancellationToken)
+            .ConfigureAwait(false);
+
+        string? uri = await blobClient
+            .TryGetBlobAbsoluteUriAsync(normalizedContainer, scopedName, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (string.IsNullOrWhiteSpace(uri))
+            throw new InvalidOperationException("Blob upload succeeded but no absolute URI was returned.");
+
+        return uri;
     }
 
     public async Task<byte[]?> TryReadAsync(
@@ -42,22 +51,20 @@ public sealed class AzureTenantArtifactBytesStore(
         string logicalName,
         CancellationToken cancellationToken)
     {
+        string normalizedContainer = NormalizeContainerName(containerName);
+        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
         string scopedName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalName);
-        BlobContainerClient container = await GetContainerAsync(containerName, cancellationToken).ConfigureAwait(false);
-        BlobClient blob = container.GetBlobClient(scopedName);
+        ITenantRegionalArtifactBlobClient blobClient = await _regionalClients
+            .GetArtifactsBlobClientAsync(tenantId, cancellationToken)
+            .ConfigureAwait(false);
 
-        if (!await blob.ExistsAsync(cancellationToken).ConfigureAwait(false))
-            return null;
-
-        return (await blob.DownloadContentAsync(cancellationToken).ConfigureAwait(false)).Value.Content.ToArray();
+        return await blobClient.TryDownloadAsync(normalizedContainer, scopedName, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<BlobContainerClient> GetContainerAsync(string name, CancellationToken cancellationToken)
+    private static string NormalizeContainerName(string containerName)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        BlobServiceClient client = await _regionalClients
-            .GetArtifactsBlobServiceClientAsync(_scopeProvider.GetCurrentScope().TenantId, cancellationToken)
-            .ConfigureAwait(false);
-        return client.GetBlobContainerClient(name.ToLowerInvariant());
+        ArgumentException.ThrowIfNullOrWhiteSpace(containerName);
+
+        return containerName.ToLowerInvariant();
     }
 }
