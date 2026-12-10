@@ -60,4 +60,9 @@ describe("audit-evidence-lookup-identifier-draft", () => {
     expect(fields.snapshotId).toBe("");
     expect(fields.controlId).toBe("");
   });
+
+  it("returns null for empty persisted draft payloads", () => {
+    expect(parseAuditEvidenceLookupIdentifierDraft("")).toBeNull();
+    expect(parseAuditEvidenceLookupIdentifierDraft("   ")).toBeNull();
+  });
 });

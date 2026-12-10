@@ -1,35 +1,14 @@
 import { act, renderHook } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { useReviewDetailWorkspaceRoomElicitation } from "@/components/reviews/use-review-detail-workspace-room-elicitation";
 import { REVIEW_ROOM_ELICITATION_PARAM } from "@/lib/reviews/review-room-elicitation-url";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const roomSearchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "reviewTab=overview" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "reviewTab=overview";
-    },
-  };
-});
+const roomSearchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness("reviewTab=overview"),
+);
 
 const pathnameMock = vi.hoisted(() => ({ value: "/architecture/reviews/run-b" }));
 
@@ -39,13 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function RoomSearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    roomSearchParamsHarness.subscribe,
-    () => roomSearchParamsHarness.state.query,
-    () => "reviewTab=overview",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: roomSearchParamsHarness }, children);
 }
 
 describe("useReviewDetailWorkspaceRoomElicitation URL sync", () => {

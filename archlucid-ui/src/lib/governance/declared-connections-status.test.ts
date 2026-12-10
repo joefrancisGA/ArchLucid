@@ -88,4 +88,10 @@ describe("declared-connections-status", () => {
     ).toBe("Active");
     expect(isExpirationUtcInFuture(outsideWindow, nowMs)).toBe(true);
   });
+
+  it("accepts future expiration values for active validation", () => {
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+
+    expect(isExpirationUtcInFuture(future)).toBe(true);
+  });
 });

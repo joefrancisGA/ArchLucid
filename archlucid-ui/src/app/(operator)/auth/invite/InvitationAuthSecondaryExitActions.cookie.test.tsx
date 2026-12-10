@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { InvitationAuthSecondaryExitActions } from "@/app/(operator)/auth/invite/InvitationAuthSecondaryExitActions";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 import {
   OIDC_ACCESS_TOKEN_KEY,
   OIDC_EXPIRES_AT_MS_KEY,
@@ -18,10 +19,7 @@ describe("InvitationAuthSecondaryExitActions session cookie", () => {
   it("stays signed in on the invite page when the session-cookie DELETE returns 500", async () => {
     const assign = vi.fn();
 
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, assign },
-    });
+    stubWindowLocation({ ...window.location, assign });
     sessionStorage.setItem(OIDC_ACCESS_TOKEN_KEY, "access-token");
     sessionStorage.setItem(OIDC_USER_SUBJECT_KEY, "user-test");
     sessionStorage.setItem(OIDC_EXPIRES_AT_MS_KEY, String(Date.now() + 3_600_000));

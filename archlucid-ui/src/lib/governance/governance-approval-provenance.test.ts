@@ -32,6 +32,14 @@ describe("governance-approval-provenance", () => {
         recordId: "approval-claims-intake-001",
       }),
     ).toBe(false);
+    expect(
+      hasGovernanceApprovalProvenance({
+        approverLabel: "Jordan Lee",
+        approvedAtUtc: "2026-01-14T22:05:00.000Z",
+        scopeLabel: "Claims Intake Demo",
+        recordId: "   ",
+      }),
+    ).toBe(false);
   });
 
   it("builds summary lines for approver, timestamp, scope, and record id", () => {
