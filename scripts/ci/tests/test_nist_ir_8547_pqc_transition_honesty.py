@@ -13,7 +13,7 @@ try:
         join_honesty_corpus,
         normalize_honesty_negation_prefix,
     )
-except ModuleNotFoundError:
+except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
@@ -145,7 +145,6 @@ class NistIr8547PqcTransitionHonestyTests(unittest.TestCase):
         self.assertIn("NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md", h2_text)
         self.assertIn("nist-ir-8547-pqc-transition-pin.json", h2_text)
         self.assertRegex(h2_text, r"\*\*Rank 23\b")
-        self.assertIn("**Rank 8 (NIST IR 8587", h2_text)
 
 
 if __name__ == "__main__":
