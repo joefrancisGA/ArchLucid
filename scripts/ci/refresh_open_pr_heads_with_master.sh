@@ -20,6 +20,7 @@ mapfile -t ROWS < <(gh pr list --state open --limit 200 --json number,headRefNam
 UPDATED=()
 CONFLICTS=()
 SKIPPED=()
+PUSH_FAILED=()
 
 for row in "${ROWS[@]}"; do
   IFS=$'\t' read -r number branch owner <<< "$row"
