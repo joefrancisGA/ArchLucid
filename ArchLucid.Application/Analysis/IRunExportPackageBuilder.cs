@@ -15,5 +15,6 @@ public interface IRunExportPackageBuilder
         ScopeContext scope,
         Guid runId,
         byte[]? renderedDiagramPng,
-        CancellationToken ct);
+        RunExportPackageBuildOptions? buildOptions = null,
+        CancellationToken ct = default);
 }

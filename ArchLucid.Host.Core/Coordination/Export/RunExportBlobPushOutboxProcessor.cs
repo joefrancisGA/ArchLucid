@@ -203,6 +203,7 @@ public sealed class RunExportBlobPushOutboxProcessor(
             scopeContext,
             entry.RunId,
             renderedDiagramPng: null,
+            buildOptions: null,
             cancellationToken);
 
         if (!packageResult.Found)

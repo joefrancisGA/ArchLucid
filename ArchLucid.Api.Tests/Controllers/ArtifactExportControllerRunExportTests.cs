@@ -884,7 +884,7 @@ public sealed class ArtifactExportControllerRunExportTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [0x50, 0x4b],
                 "application/zip",
@@ -1002,7 +1002,7 @@ public sealed class ArtifactExportControllerRunExportTests
         var gate = new ArchitectureShareAccessGate(
             new ArchitectureShareAccessService(identities.Object, shares.Object), actor.Object, runs.Object);
         Mock<IRunExportPackageBuilder> builder = new(MockBehavior.Strict);
-        builder.Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+        builder.Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success([0x50, 0x4b], "application/zip", "export.zip", Guid.NewGuid()));
         ArtifactExportController sut = CreateController(out _, out Mock<IAuditService> audit, out _,
             scope, builder.Object, architectureShareAccessGate: gate);
@@ -1015,7 +1015,7 @@ public sealed class ArtifactExportControllerRunExportTests
 
         Assert.Equal(StatusCodes.Status404NotFound, denied.StatusCode);
         shares.Verify(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()), Times.AtLeastOnce());
-        builder.Verify(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()), Times.Once);
+        builder.Verify(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()), Times.Once);
         audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExported && e.RunId == runId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -1033,7 +1033,7 @@ public sealed class ArtifactExportControllerRunExportTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [0x50, 0x4b],
                 "application/zip",

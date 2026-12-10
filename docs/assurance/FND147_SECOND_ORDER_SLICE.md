@@ -41,7 +41,11 @@
 - Bounded **`portfolio_dependency_edge_invalidation:{dependent}:{dependency}`** on second-order receipts when the operational dependency graph couples peer-dropped cloud resources to resources still in the recommended action scope (GUID node ids).
 - Evidence gap **`portfolio_dependency_edge_unmapped_for_dropped_resources`** when dropped targets never appear on recorded edges.
 
+## Delivered in slice 8
+
+- Owner-authorized run export annex: set **`ArchLucid:Assurance:RunExport:AllowFnd147SecondOrderOfflineExport`** and call run ZIP export with **`includeFnd147SecondOrderOfflineExport=true`** and **`releaseSha`** to embed **`assurance/fnd147-second-order-architecture-run-export.json`** (canonical offline harness export).
+
 ## Next slices (ordered)
 
-1. Bundle offline export into run artifact ZIP when owner authorizes assurance annex.
-2. Non-GUID operational node ids and transitive edge invalidation (full portfolio graph parity).
+1. Non-GUID operational node ids and transitive edge invalidation (full portfolio graph parity).
+2. Blob-push run export parity for optional assurance annex when authorized.

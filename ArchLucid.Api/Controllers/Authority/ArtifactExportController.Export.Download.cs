@@ -109,6 +109,9 @@ public sealed partial class ArtifactExportController
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DownloadRunExport(
         Guid runId,
+        [FromQuery] bool includeFnd147SecondOrderOfflineExport = false,
+        [FromQuery] string? releaseSha = null,
+        [FromQuery] string? product = null,
         CancellationToken ct = default)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
@@ -189,11 +192,24 @@ public sealed partial class ArtifactExportController
             }
         }
 
+        IActionResult? annexProblem =
+            TryResolveRunExportAssuranceAnnexProblem(includeFnd147SecondOrderOfflineExport, releaseSha);
+
+        if (annexProblem is not null)
+        {
+            return annexProblem;
+        }
+
+        RunExportPackageBuildOptions? buildOptions = TryBuildRunExportAssuranceAnnexOptions(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            product);
+
         RunExportPackageResult packageResult;
 
         try
         {
-            packageResult = await runExportPackageBuilder.BuildAsync(scope, runId, renderedPng, ct);
+            packageResult = await runExportPackageBuilder.BuildAsync(scope, runId, renderedPng, buildOptions, ct);
         }
         catch (ConflictException ex)
         {
@@ -278,5 +294,56 @@ public sealed partial class ArtifactExportController
             ct);
 
         return File(package.Content, package.ContentType, package.PackageFileName);
+    }
+
+    private IActionResult? TryResolveRunExportAssuranceAnnexProblem(
+        bool includeFnd147SecondOrderOfflineExport,
+        string? releaseSha)
+    {
+        if (!includeFnd147SecondOrderOfflineExport)
+        {
+            return null;
+        }
+
+        if (!configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false))
+        {
+            return BadRequest(new
+            {
+                error =
+                    "FND-147 second-order offline export annex is disabled. Set ArchLucid:Assurance:RunExport:AllowFnd147SecondOrderOfflineExport to enable.",
+            });
+        }
+
+        if (string.IsNullOrWhiteSpace(releaseSha)
+            || releaseSha.Length != 40
+            || !releaseSha.All(Uri.IsHexDigit))
+        {
+            return BadRequest(new
+            {
+                error = "releaseSha query parameter must be a 40-character git revision when includeFnd147SecondOrderOfflineExport is true.",
+            });
+        }
+
+        return null;
+    }
+
+    private static RunExportPackageBuildOptions? TryBuildRunExportAssuranceAnnexOptions(
+        bool includeFnd147SecondOrderOfflineExport,
+        string? releaseSha,
+        string? product)
+    {
+        if (!includeFnd147SecondOrderOfflineExport || string.IsNullOrWhiteSpace(releaseSha))
+        {
+            return null;
+        }
+
+        string productName = string.IsNullOrWhiteSpace(product) ? "ArchLucid" : product.Trim();
+
+        return new RunExportPackageBuildOptions
+        {
+            IncludeFnd147SecondOrderOfflineExport = true,
+            ReleaseSha = releaseSha.Trim(),
+            Product = productName,
+        };
     }
 }

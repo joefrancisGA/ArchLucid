@@ -90,8 +90,9 @@ public sealed class ManifestExportFingerprintIntegrationTests
             new RunExportAuthorityMaterialLoader(authority.Object, hashes),
             artifacts.Object,
             new ArtifactPackagingService(new ArtifactContentTypeResolver()),
-            Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>());
-        RunExportPackageResult package = await exporter.BuildAsync(scope, runId, renderedDiagramPng: null, CancellationToken.None);
+            Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>(),
+            Mock.Of<ArchLucid.Application.Architecture.ISecondOrderRiskAssuranceReceiptQueryService>());
+        RunExportPackageResult package = await exporter.BuildAsync(scope, runId, renderedDiagramPng: null, ct: CancellationToken.None);
 
         package.Found.Should().BeTrue(package.NotFoundReason);
         package.ZipContent.Should().NotBeNull();

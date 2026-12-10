@@ -158,10 +158,15 @@ public sealed class RevokedArchitectureShareExportSqlIntegrationTests
 
         private sealed class ObservedPackageBuilder(RunExportPackageBuilder inner, ExportFactory host) : IRunExportPackageBuilder
         {
-            public Task<RunExportPackageResult> BuildAsync(ScopeContext scope, Guid runId, byte[]? renderedDiagramPng, CancellationToken ct)
+            public Task<RunExportPackageResult> BuildAsync(
+                ScopeContext scope,
+                Guid runId,
+                byte[]? renderedDiagramPng,
+                RunExportPackageBuildOptions? buildOptions = null,
+                CancellationToken ct = default)
             {
                 Interlocked.Increment(ref host._buildAttempts);
-                return inner.BuildAsync(scope, runId, renderedDiagramPng, ct);
+                return inner.BuildAsync(scope, runId, renderedDiagramPng, buildOptions, ct);
             }
         }
     }
