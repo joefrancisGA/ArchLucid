@@ -19,5 +19,6 @@ public sealed class ExportBundleCareerPostureResolverIsDemoTenantCyrillicHomogly
 
         result.IsBlocked.Should().BeTrue();
         result.BlockReason.Should().Be(CareerArtifactCompletenessValidator.SampleWorkspaceExportBlockMessage);
+        result.Stamp.Should().BeNull("homoglyph demo flag must block before a posture stamp is emitted");
     }
 }

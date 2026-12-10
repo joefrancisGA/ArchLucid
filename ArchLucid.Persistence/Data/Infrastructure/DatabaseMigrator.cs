@@ -93,7 +93,11 @@ public static class DatabaseMigrator
             static connection => RunTenant(connection),
             cancellationToken);
 
-    /// <summary>Applies only <c>Migrations/SecureNow/*.sql</c> scripts (SecureNow product-line catalog).</summary>
+    /// <summary>
+    ///     Applies only <c>Migrations/SecureNow/*.sql</c> scripts (SecureNow product-line catalog). Does not run
+    ///     greenfield baseline <c>001</c>–<c>050</c> repair — SecureNow catalogs bootstrap from
+    ///     <c>Scripts/ArchLucid.SecureNow.sql</c>.
+    /// </summary>
     public static void RunSecureNowProductLineCatalog(string connectionString)
     {
         string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
@@ -110,6 +114,13 @@ public static class DatabaseMigrator
             connectionString,
             static connection => RunSecureNowProductLineCatalog(connection),
             cancellationToken);
+
+    /// <summary>Alias for phase-3 cutover call sites; prefer <see cref="RunSecureNowProductLineCatalog" />.</summary>
+    public static void RunSecureNow(string connectionString) => RunSecureNowProductLineCatalog(connectionString);
+
+    /// <inheritdoc cref="RunSecureNow(string)" />
+    public static Task RunSecureNow(string connectionString, CancellationToken cancellationToken) =>
+        RunSecureNowProductLineCatalog(connectionString, cancellationToken);
 
     private static Task RunWithCancellationAsync(
         string connectionString,

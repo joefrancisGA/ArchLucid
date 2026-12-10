@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "status": "template-only-not-production-wired",
+  "tenantBoundary": "ADR-0037 SystemWithPerTenantCatalogs unchanged",
+  "unifiedCatalogUntilCutover": {
+    "ddlFile": "ArchLucid.Persistence/Scripts/ArchLucid.sql",
+    "dbUpJournal": "SchemaVersions on tenant catalog",
+    "operatorTables": "docs/architecture/data/fnd197-securenow-operator-tables.v1.json"
+  },
+  "cutoverCatalogWhenEnabled": {
+    "configFlag": "ArchLucid:SqlTopology:SecureNowPerTenantCatalogCutoverEnabled",
+    "connectionTemplate": "ArchLucid:SqlTopology:SecureNowCatalogConnectionStringTemplate",
+    "logicalDatabaseName": "TenantDatabaseNaming.SecureNowSqlLogicalNameForTenant(tenantId)",
+    "exampleLogicalName": "archlucid_securenow_tenant_{tenantId:N}",
+    "ddlFile": "ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql",
+    "dbUpJournal": "SchemaVersions on SecureNow catalog only",
+    "migrationsRoot": "ArchLucid.Persistence/Migrations/SecureNow",
+    "provisioning": "ISqlSecureNowCatalogProvisioner after tenant catalog MarkActive when flag true"
+  },
+  "terraformEnvPlaceholders": [
+    "ArchLucid__SqlTopology__SecureNowCatalogConnectionStringTemplate",
+    "ArchLucid__SqlTopology__SecureNowPerTenantCatalogCutoverEnabled"
+  ],
+  "devOnlySingleCatalog": "ArchLucid:SqlTopology:DevelopmentSecureNowConnectionString (mutually exclusive with cutover flag)"
+}

@@ -27,4 +27,14 @@ describe("provenance timeline presentation", () => {
 
     expect(provenanceTimelinePrimaryLabel(row)).toBe("Review finalized");
   });
+
+  it("maps architecture timeline kinds when label mirrors kind", () => {
+    const row: ArchitectureTraceTimelineEntry = {
+      timestampUtc: "2026-01-01T00:00:00.000Z",
+      kind: "runCreated",
+      label: "runCreated",
+    };
+
+    expect(provenanceTimelinePrimaryLabel(row)).toBe("Architecture review opened");
+  });
 });

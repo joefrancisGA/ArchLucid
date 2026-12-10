@@ -31,6 +31,11 @@ public static class PersistenceScriptPaths
         return ResolveScriptPath(MasterScriptFileName);
     }
 
+    public static string ResolveSecureNowScriptPath()
+    {
+        return ResolveScriptPath(SecureNowScriptFileName);
+    }
+
     private static string ResolveScriptPath(string fileName)
     {
         Assembly persistenceAssembly = typeof(SqlSchemaBootstrapper).Assembly;

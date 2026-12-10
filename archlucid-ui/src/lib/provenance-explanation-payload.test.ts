@@ -50,4 +50,22 @@ describe("parseProvenanceExplanationPayload", () => {
       errorCode: null,
     });
   });
+
+  it("preserves explanation path templates and error codes from coordinator payloads", () => {
+    expect(
+      parseProvenanceExplanationPayload({
+        detail: "Not ready",
+        aggregateExplanationPathTemplate: "/runs/{runId}/explanation",
+        granularExplanationPathTemplate: "/nodes/{runId}/detail",
+        errorCode: "provenance.explanation.pending",
+      }),
+    ).toEqual({
+      message: null,
+      detail: "Not ready",
+      title: null,
+      aggregateExplanationPathTemplate: "/runs/{runId}/explanation",
+      granularExplanationPathTemplate: "/nodes/{runId}/detail",
+      errorCode: "provenance.explanation.pending",
+    });
+  });
 });

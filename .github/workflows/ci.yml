@@ -5493,8 +5493,9 @@ jobs:
     name: "Operator UI: Playwright mock functional (mock API)"
     needs: gitleaks
     if: github.event_name == 'workflow_dispatch'
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     # Mock journey specs (`e2e/`, `chromium` project), including finalize readiness deeplink smoke (`e2e/finalize-readiness-block-deeplink.spec.ts`). Accessibility scans: job `ui-playwright-accessibility`. Optional visual goldens: `npm run test:e2e:mock:visual` â€” see playwright.mock.config.ts.
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v7
@@ -5552,7 +5553,8 @@ jobs:
       }}
     name: "Operator UI: console/network smoke (PR)"
     needs: gitleaks
-    runs-on: ubuntu-latest
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -5616,7 +5618,8 @@ jobs:
     needs:
       - gitleaks
       - ci-path-lanes
-    runs-on: ubuntu-latest
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
@@ -5758,11 +5761,12 @@ jobs:
 
   ui-playwright-accessibility:
     name: "Operator UI: axe-core WCAG 2.1 A/AA (mock)"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs: gitleaks
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -5812,6 +5816,7 @@ jobs:
   # docs/go-to-market/DEMO_WORKSPACES.md
   ui-e2e-live:
     name: "Operator UI: e2e live API + SQL (@release-gate subset)"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs:
@@ -5819,7 +5824,7 @@ jobs:
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     services:
       sqlserver:
@@ -5998,13 +6003,14 @@ jobs:
 
   ui-e2e-live-extended:
     name: "Operator UI: e2e live API + SQL (extended matrix; warn-only) [shard ${{ matrix.shard }}/${{ strategy.job-total }}]"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     continue-on-error: true
     needs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     strategy:
       fail-fast: false
@@ -6199,6 +6205,7 @@ jobs:
 
   ui-e2e-live-apikey:
     name: "Operator UI: live e2e (ApiKey subset)"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs:
@@ -6206,7 +6213,7 @@ jobs:
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       sqlserver:
@@ -6360,6 +6367,7 @@ jobs:
 
   ui-e2e-live-jwt:
     name: "Operator UI: live e2e (JWT subset)"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     # Warn-only (deploy gate exclusion): failure surfaces but does not fail the CI run / block CD.
     continue-on-error: true
     needs:
@@ -6367,7 +6375,7 @@ jobs:
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     services:
       sqlserver:
@@ -6546,12 +6554,13 @@ jobs:
 
   ui-e2e-live-beta-access:
     name: "Operator UI: private-beta access-path (JwtBearer)"
+    # Playwright 1.65 install-deps requests font packages Ubuntu 26.04 (ubuntu-latest) no longer publishes.
     needs:
       - dotnet-full-regression-core-complete
       - dotnet-full-regression-slow-api
       - dotnet-full-regression-slow-domain
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 120
     services:
       sqlserver:

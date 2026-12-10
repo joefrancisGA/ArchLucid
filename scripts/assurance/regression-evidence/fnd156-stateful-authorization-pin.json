@@ -1,0 +1,11 @@
+{
+  "scope": "fnd156-synthetic-authorization",
+  "suitePath": "tests/assurance/fnd156/symbolic-worlds.json",
+  "suiteSha256": "88aa3eef0ff60808e80fb7c56102f80a82dc8ca0d669fb240344dcb514e99eef",
+  "promotionAuthorized": false,
+  "workflow": ".github/workflows/fnd156-stateful-authorization.yml",
+  "verification": {
+    "dotnetFilter": "FullyQualifiedName~Fnd156StatefulAuthorizationPipelineReceiptTests",
+    "pythonModule": "scripts/ci/tests/test_evaluate_stateful_path_feasibility.py"
+  }
+}
