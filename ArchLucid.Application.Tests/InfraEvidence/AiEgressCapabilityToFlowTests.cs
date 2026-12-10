@@ -71,7 +71,7 @@ public sealed class AiEgressCapabilityToFlowTests
 
         OperationalSecurityFindingRecord finding = findingRepository.StoredFindings
             .Should()
-            .ContainSingle(f => f.Title is not null && f.Title.Contains("AI egress exposure", StringComparison.OrdinalIgnoreCase))
+            .ContainSingle(f => !string.IsNullOrEmpty(f.Title) && f.Title.Contains("AI egress exposure", StringComparison.OrdinalIgnoreCase))
             .Subject;
 
         findingRepository.StoredMetadata.Should().Contain(row =>
