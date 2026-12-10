@@ -54,6 +54,8 @@ describe("working-career-rehearsal-door-query (CG-013)", () => {
     );
     expect(parseWorkingCareerRehearsalDoorFromSearch(new URLSearchParams("executionMode=Real"))).toBeNull();
     expect(parseWorkingCareerRehearsalDoorFromSearch(new URLSearchParams("door=full"))).toBeNull();
+    expect(parseWorkingCareerRehearsalDoorFromSearch(new URLSearchParams("career=0"))).toBeNull();
+    expect(parseWorkingCareerRehearsalDoorFromSearch(new URLSearchParams("door=record"))).toBe("career");
   });
 
   it("ignores ?career=1 on structural Simulator so the deep link cannot mint unlabeled Career", () => {

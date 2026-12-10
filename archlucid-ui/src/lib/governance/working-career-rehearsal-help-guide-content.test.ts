@@ -26,6 +26,10 @@ describe("working-career-rehearsal-help-guide-content (AS-082)", () => {
     const doorLabels = WORKING_CAREER_REHEARSAL_HELP_DOOR_TILES.map((tile) => tile.label);
 
     expect(doorLabels).toEqual([WORKING_CAREER_DOOR_LABEL, WORKING_REHEARSAL_DOOR_LABEL]);
+    expect(WORKING_CAREER_REHEARSAL_HELP_DOOR_TILES).toHaveLength(2);
+    expect(WORKING_CAREER_REHEARSAL_HELP_DOOR_TILES.every((tile) => tile.whenToUse.trim().length > 0)).toBe(
+      true,
+    );
   });
 
   it("states Practice is for dry-runs and Simulator is not sponsor proof", () => {

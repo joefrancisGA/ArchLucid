@@ -1,0 +1,29 @@
+name: FND-198 vendor-neutral ports
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fnd198-vendor-neutral-ports:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: FND-198 vendor-neutral port gate
+        run: bash scripts/ci/check_fnd198_vendor_neutral_ports.sh

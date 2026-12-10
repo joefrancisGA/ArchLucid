@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.cisaBod.verifyTriagePin.v1",
+  "publication": "BOD 26-04 implementation guidance for prioritizing security updates",
+  "publishedDate": "2026-06-10",
+  "source": "https://www.cisa.gov/news-events/directives/bod-26-04-implementation-guidance-prioritizing-security-updates-based-risk",
+  "relatedDirective": "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk",
+  "h2Rank": 9,
+  "scope": "Contributor pin for SecureNow honesty when federal buyers cite CISA implementation guidance. Not a BOD 26-04 conformity assessment and not a claim that ArchLucid implements federal patch order or KEV ingest.",
+  "themes": [
+    {
+      "id": "forensic-triage-before-patch",
+      "cisaTheme": "Forensic triage and scoping before rushing security updates",
+      "secureNowPosture": "Advisory remediation instances and architect hypotheses investigate cited paths before operators treat a change ticket as closure."
+    },
+    {
+      "id": "patch-does-not-evict-intruder",
+      "cisaTheme": "Patching alone does not remove an actor already inside the environment",
+      "secureNowPosture": "Remediation actions are advisory — no cloud apply — and must not be marketed as evicting access by themselves."
+    },
+    {
+      "id": "verify-on-later-snapshot",
+      "cisaTheme": "Continued validation after updates",
+      "secureNowPosture": "Proof of improvement is a later Azure inventory snapshot comparison (architect plane + outcome metrics), not the remediation record alone."
+    },
+    {
+      "id": "monitoring-and-recurrence",
+      "cisaTheme": "Ongoing monitoring after remediation",
+      "secureNowPosture": "IE-15 metrics surface recurrence and verification failures on tenant finding history — not a federal SOC contract."
+    },
+    {
+      "id": "separate-from-directive-rank-2",
+      "cisaTheme": "Directive factors (exposure, known exploitation, exploit automation, technical impact)",
+      "secureNowPosture": "Rank #2 directive correspondence lives in path rank and IE-15 docs — rank #9 guidance does not merge those queues into a BOD engine."
+    }
+  ]
+}

@@ -1,3 +1,4 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Tenancy;
 
 using Azure;
@@ -119,7 +120,7 @@ public sealed class TenantBlobPrefixDeletionService(
     private Task<BlobServiceClient> ResolveAzureArtifactsClientAsync(Guid tenantId, CancellationToken cancellationToken)
     {
         if (_regionalClients is not null)
-            return _regionalClients.GetArtifactsBlobServiceClientAsync(tenantId, cancellationToken);
+            return _regionalClients.GetAzureBlobServiceClientAsync(tenantId, cancellationToken);
 
         if (_blobServiceClient is not null)
             return Task.FromResult(_blobServiceClient);
