@@ -5,8 +5,12 @@ using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.Scoping;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.Findings;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AuthorityFindingGraphSelfCheckTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
@@ -57,11 +61,16 @@ public sealed class AuthorityFindingGraphSelfCheckTests
     public void Unbound_or_ambiguous_publication_does_not_write_a_receipt(string scenario)
     {
         var (scope, snapshot, graph, finding) = Fixture();
+
         if (scenario == "scope")
             scope = new() { TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId };
+
         if (scenario == "run") graph.RunId = Guid.NewGuid();
+
         if (scenario == "graph") graph.GraphSnapshotId = Guid.NewGuid();
+
         if (scenario == "duplicate-subject") snapshot.ChecklistCoverage = [new() { FindingId = "FINDING" }];
+
         if (scenario == "no-references") finding.RelatedNodeIds = [];
 
         AuthorityFindingGraphSelfCheck.Record(scope, snapshot.RunId, snapshot, graph, Now);

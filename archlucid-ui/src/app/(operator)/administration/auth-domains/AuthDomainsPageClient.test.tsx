@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const searchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -19,9 +20,7 @@ const searchParamsHarness = vi.hoisted(() => {
       const qIndex = href.indexOf("?");
       state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.pathname = "/administration/auth-domains";

@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nistPrivacyFramework.themePin.v1",
+  "reportTitle": "NIST Privacy Framework 1.1 Core",
+  "publishedDate": "2026-12-08",
+  "sourceLandingPage": "https://www.nist.gov/privacy-framework/nist-privacy-framework",
+  "sourceCorePdf": "https://www.nist.gov/system/files/documents/2026/12/08/NIST%20Privacy%20Framework%201.1%20Core.pdf",
+  "h2Rank": 16,
+  "scope": "Five interpretative themes from NIST Privacy Framework 1.1 (rank #16, SECURITY_AI_PUBLICATIONS_2026_H2.md). Pack and sample corpus drift documentation only — not NIST endorsement and not a Privacy Framework conformity assessment.",
+  "themes": [
+    {
+      "id": "csf-2-outcome-alignment",
+      "nistTheme": "Privacy Framework 1.1 realigns privacy outcomes with NIST CSF 2.0",
+      "archlucidPosture": "Bundled `nist-csf-2-architecture` already cites CSF 2.0 function themes on architecture evidence; PF 1.1 is the privacy-side companion buyers may reference in procurement.",
+      "honestLimit": "No claim that CSF pack rules reproduce every PF 1.1 Core subcategory."
+    },
+    {
+      "id": "identity-subcategory-moves",
+      "nistTheme": "Identity-related privacy subcategories moved within the PF 1.1 Core",
+      "archlucidPosture": "Platform sign-in and token guidance (for example NIST IR 8587, rank #8) stays separate from privacy-program category renames.",
+      "honestLimit": "Architecture review does not auto-remap customer privacy inventories to new PF 1.1 IDs."
+    },
+    {
+      "id": "corpus-1-0-vocabulary-drift",
+      "nistTheme": "Older Privacy Framework 1.0 category and subcategory labels persist in legacy authoring corpora",
+      "archlucidPosture": "ARC-AMPE sample rules (`arc-ampe-pf-*`) and ACA AE tables still cite Identify-P / Govern-P style IDs from pre-1.1 authoring prompts.",
+      "honestLimit": "Thematic mapping only until an owner-approved pack refresh pins PF 1.1 Core rows."
+    },
+    {
+      "id": "gdpr-and-ai-governance-are-separate",
+      "nistTheme": "Privacy outcomes span legal, security, and AI governance programs",
+      "archlucidPosture": "Bundled `gdpr-baseline` and `ai-governance-responsible-ai` address different buyer questions than a full PF Core walkthrough.",
+      "honestLimit": "Not legal GDPR certification; not NIST AI RMF replacement."
+    },
+    {
+      "id": "evidence-not-privacy-program-certification",
+      "nistTheme": "Frameworks support design review — they do not substitute for a customer privacy program",
+      "archlucidPosture": "Committed review packages cite manifest rows and human assertions; PF mapping is explanatory metadata for procurement.",
+      "honestLimit": "Findings still require cited evidence; PF is not a new finding category or scoring input."
+    }
+  ]
+}

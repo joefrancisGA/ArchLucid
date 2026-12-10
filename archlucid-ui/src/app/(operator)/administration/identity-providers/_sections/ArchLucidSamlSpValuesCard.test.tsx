@@ -1,19 +1,18 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ArchLucidSamlSpValuesCard } from "./ArchLucidSamlSpValuesCard";
 import {
   IDENTITY_PROVIDERS_SAML_SP_ACS_LABEL,
   IDENTITY_PROVIDERS_SAML_SP_ENTITY_ID_LABEL,
 } from "@/lib/identity-providers-settings-copy";
 import { SAML_SP_ACS_PATH } from "@/lib/saml-sp-acs-url";
+import { stubWindowLocation } from "@/testing/window-location-stub";
+
+import { ArchLucidSamlSpValuesCard } from "./ArchLucidSamlSpValuesCard";
 
 describe("ArchLucidSamlSpValuesCard", () => {
   beforeEach(() => {
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, origin: "https://console.example.com" },
-    });
+    stubWindowLocation({ ...window.location, origin: "https://console.example.com" });
     Object.assign(navigator, {
       clipboard: {
         writeText: vi.fn().mockResolvedValue(undefined),

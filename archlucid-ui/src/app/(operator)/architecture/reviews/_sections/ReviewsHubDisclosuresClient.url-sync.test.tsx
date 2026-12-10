@@ -1,36 +1,15 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REVIEWS_HUB_MORE_WAYS_OPEN_PARAM } from "@/lib/reviews/reviews-hub-disclosure-url";
 
 import { ReviewsHubDisclosuresClient } from "./ReviewsHubDisclosuresClient";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 const committedHrefs = vi.hoisted(() => [] as string[]);
 
@@ -67,13 +46,7 @@ vi.mock("./reviews-hub-deferred-chunks", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("ReviewsHubDisclosuresClient URL sync", () => {

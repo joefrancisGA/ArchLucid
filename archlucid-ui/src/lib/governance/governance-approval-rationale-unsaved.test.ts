@@ -7,5 +7,6 @@ describe("governance-approval-rationale-unsaved (LW-072)", () => {
     expect(governanceApprovalRationaleHasUnsavedEdits("")).toBe(false);
     expect(governanceApprovalRationaleHasUnsavedEdits("   ")).toBe(false);
     expect(governanceApprovalRationaleHasUnsavedEdits("Approved with monitoring.")).toBe(true);
+    expect(governanceApprovalRationaleHasUnsavedEdits("  Approved with monitoring.  ")).toBe(true);
   });
 });

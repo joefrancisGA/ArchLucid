@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -19,6 +20,7 @@ internal static class AdaptiveInvestigationReceiptRunner
     internal static async Task RunAsync(string product)
     {
         string? suitePath = Environment.GetEnvironmentVariable("FND162_SUITE");
+
         if (string.IsNullOrWhiteSpace(suitePath))
         {
             throw new InvalidOperationException("FND162_SUITE must point at the reviewed investigation-worlds.json fixture.");
@@ -36,6 +38,7 @@ internal static class AdaptiveInvestigationReceiptRunner
         Dictionary<string, FixtureWorld> fixtures = suite.Worlds.ToDictionary(world => world.Id, StringComparer.Ordinal);
 
         List<WorldReceipt> worldReceipts = [];
+
         foreach (RequestWorld worldRequest in request.Worlds)
         {
             if (!fixtures.TryGetValue(worldRequest.Id, out FixtureWorld? fixture))
@@ -56,7 +59,9 @@ internal static class AdaptiveInvestigationReceiptRunner
             Worlds = worldReceipts,
         };
 
-        Console.WriteLine(JsonSerializer.Serialize(receipt, OutputOptions));
+        string receiptJson = JsonSerializer.Serialize(receipt, OutputOptions);
+        byte[] payload = Encoding.UTF8.GetBytes($"{receiptJson}{Environment.NewLine}");
+        await Console.OpenStandardOutput().WriteAsync(payload);
     }
 
     private static async Task<WorldReceipt> RunWorldAsync(FixtureWorld fixture, string scopeKey)
@@ -101,7 +106,7 @@ internal static class AdaptiveInvestigationReceiptRunner
                 EvidenceAcquisitionInvestigationScheduler.PlanExecutionOrder(
                     candidates,
                     scopeKey,
-                    DateTimeOffset.UtcNow,
+                    TimeProvider.System.GetUtcNow(),
                     remaining,
                     completedProbeIds);
 
@@ -138,6 +143,7 @@ internal static class AdaptiveInvestigationReceiptRunner
 
             FixtureProbe probe = probes[chosen.CandidateId];
             ReviewWorkUnits measured = new(probe.Actual.Api, probe.Actual.Ticks);
+
             if (!await admission.TrySettleAsync(scope, lease, measured))
             {
                 throw new InvalidOperationException($"Settlement failed for probe {chosen.CandidateId}.");
@@ -148,6 +154,7 @@ internal static class AdaptiveInvestigationReceiptRunner
             spent = spent.Plus(probe.Actual);
 
             bool verified = probe.Outcomes.Values.Any(outcome => outcome != "unresolved");
+
             foreach ((string decisionId, string outcome) in probe.Outcomes)
             {
                 if (outcome != "unresolved")
@@ -177,13 +184,13 @@ internal static class AdaptiveInvestigationReceiptRunner
                     EvidenceAcquisitionInvestigationScheduler.ReplanAfterCompletedProbe(
                         candidates,
                         scopeKey,
-                        DateTimeOffset.UtcNow,
+                        TimeProvider.System.GetUtcNow(),
                         new(store.Budget.Remaining.AzureCalls, store.Budget.Remaining.WorkerMilliseconds),
                         chosen.CandidateId,
                         resolvedAssignedQuestion: true,
                         completedWithOutcome);
 
-                candidates = replanned;
+                candidates = replanned.ToList();
             }
         }
 

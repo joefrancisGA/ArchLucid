@@ -7,11 +7,11 @@
 # Modular deployment — replaceable units
 
 **Created:** 2026-12-09  
-**Status:** The [FND-195 registry](data/replaceable-units.json) and FND-198 adapter seams are delivered. The rows below distinguish verified guardrails from the remaining boot and cutover work. These are not 1.0 release blockers.
+**Status:** **FND-195**–**FND-199** engineering rows are closed ([FND197 closeout](../assurance/FND197_ENGINEERING_CLOSEOUT.md)). Production defaults to a unified tenant catalog; optional physical SecureNow catalog routing is behind `PhysicalProductLineCatalogSplitEnabled`. These are not 1.0 release blockers.
 
-ArchLucid and SecureNow can roll API and Worker processes independently, pin an image digest, manage a Terraform leaf in its own state, and restore one tenant’s catalog. Those boundaries limit blast radius; they do not prove compatibility. Neither capability omission nor a physical product-catalog split is proven.
+ArchLucid and SecureNow can roll API and Worker processes independently, pin an image digest, manage a Terraform leaf in its own state, and restore one tenant’s catalog. Those boundaries limit blast radius; they do not prove compatibility. Capability omission boot proof ships with **FND-196**; physical product-catalog split plumbing ships with **FND-197** but brownfield data migration remains operator follow-on.
 
-Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. TB-2400 proves that the three-facade host compiles; the FND-196 probe tests whether it can boot. One `ArchLucid.sql` and one DbUp journal per tenant catalog hold both product lines. `physicalCatalogSplitAuthorized` stays false (TB-2401).
+Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. TB-2400 proves that the three-facade host compiles; the FND-196 probe tests whether it can boot. By default one `ArchLucid.sql` and one DbUp journal per tenant catalog hold both product lines. TB-2401 authorizes `ArchLucid.SecureNow.sql` and a separate SecureNow journal when split is enabled.
 
 ## Replaceable units today
 
@@ -24,9 +24,9 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 | Terraform leaves | High | High | SQL, storage, Key Vault, network, Entra, and optional Redis or Cosmos each keep their own state. | The app still requires the SQL catalog and the full composition graph. |
 | In-tenant SecureNow | Medium | Unproven | Same image. Terraform declares private infrastructure and customer-pinned digests. The API and Worker validate explicit `InTenant` configuration. | The root does not supply all runtime bindings. Billing, trial, and support telemetry isolation are not proven by a Terraform plan or a mode setting. |
 | Tenant catalog | Medium | High | One Azure SQL database per tenant (ADR 0037). Replacing one catalog leaves the others alone. | Every capability’s tables move together. |
-| Chat completion vendor | Medium | Medium | `ILlmProvider` and `ILlmProviderFactory`. A new chat vendor registers in `ArchLucid.Host.Composition`. | An embedding replacement must preserve vector model and dimension compatibility; fine-tuning has no working Azure submission path yet. |
-| Secret store | Medium | Medium | Consumers use `ISecretProvider`. `SecretProviderKind` selects environment variables or Key Vault. | Changing the production secret backend also affects the write adapter and startup policy (INV-005). |
-| Artifact blob store | Medium | Medium | Text artifacts use `IArtifactBlobStore`; branding, cover logos, and support bundles use `ITenantArtifactBytesStore` for binary I/O. | Some persistence adapters still use the regional `BlobServiceClient` for chunking, deletion, and cleanup. An account swap must keep old references readable. |
+| Chat completion vendor | Medium | Medium | `ILlmProvider` and `ILlmProviderFactory`. A new chat vendor registers in `ArchLucid.Host.Composition`. | An embedding replacement must preserve vector model and dimension compatibility; fine-tuning submission is behind `IFineTuningJobSubmissionClient` (FND-198). |
+| Secret store | Medium | Medium | Consumers use `ISecretProvider`. `SecretProviderKind` selects environment variables or Key Vault; composition resolves `ISecretProviderBackend` (FND-198). | Changing the production secret backend also affects the write adapter and startup policy (INV-005). |
+| Artifact blob store | Medium | Medium | Text artifacts use `IArtifactBlobStore`; branding, cover logos, and support bundles use `ITenantRegionalArtifactBlobClients` / `ITenantRegionalArtifactBlobClient` application ports (FND-198). | Azure SDK types remain inside persistence adapters only. Chunking, deletion, and cleanup still use regional routing; an account swap must keep old references readable. |
 | Product catalog engine | Low | Low | Sql and InMemory each have a full registrar, with parity tests. | InMemory is dev and demo. Production is `Microsoft.Data.SqlClient` and one `ArchLucid.sql`. |
 | One capability | Low | Low | Four facades exist. The other product line’s routes return 403. A second host compiles against three facades. | Production always calls all four. The compile check does not boot without authority. Tables stay in one journal. |
 
@@ -46,7 +46,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 **Facades are not yet deployment units.** `AddArchLucidApplicationServices` always registers all four capabilities. The strict FND-196 probe stops before serving health when Authority services are missing. Undeploying governance while keeping a working host is not a supported shape either.
 
-**One catalog, one journal.** `ArchLucid.sql` is the contract between product lines. TB-2401 names integration events and logical keys for a future split and keeps `physicalCatalogSplitAuthorized` false. Replacing the authority tables today migrates SecureNow tables in the same script, on the same startup.
+**Catalog shape.** Unified tenant catalog remains the default. When split is off, `ArchLucid.sql` still holds both product-line table bands and one journal. When split is on, SecureNow-operator tables route to `ArchLucid.SecureNow.sql` and `Migrations/SecureNow/`; brownfield catalogs still need an operator data migration before enabling split.
 
 **A port is not a migration.** Azure SDK types are still legitimate inside the Azure adapters. Switching providers still requires registration, a release, and compatibility checks for data that already exists: embedding dimensions and identity, artifact references, and secrets and permissions. This work does not provide a runtime plugin loader or a cross-provider data migration.
 
@@ -60,12 +60,12 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 - ADR 0104 stays in force: one image set until a later ADR. **FND-196** proves omission inside a compile-and-boot check. It does not add a production Container App.
 - ADR 0037 stays in force: database-per-tenant, no SQL RLS, scope guards remain in the image.
 - TB-2400 stays a compile check. **FND-196** is the missing boot proof.
-- TB-2401 stays the catalog contract. **FND-197** does not set `physicalCatalogSplitAuthorized`. The physical DDL cut waits for that owner flag.
+- TB-2401 stays the catalog contract. **FND-197** delivered physical DDL and migrator plumbing; runtime split is configuration-gated.
 - **FND-001** (capability map) is a broader proposal. These rows do not close it.
 
 ## Security, scalability, reliability, and cost
 
-**Security.** Isolation, secrets, and ingress stay leaf resources plus startup checks. Two hosts on one journal would make a bad migration a cross-product event. **FND-197** waits for a separate journal per database before any catalog cut.
+**Security.** Isolation, secrets, and ingress stay leaf resources plus startup checks. Separate SecureNow journals apply only when split is enabled and provisioned per tenant.
 
 **Scalability.** Today’s knobs are replica count and per-tenant SQL. A second product host is a later deploy decision, after **FND-196** shows the omitted graph actually starts.
 
@@ -75,7 +75,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 ## FND plan
 
-**FND-196**, **FND-198**, and **FND-199** can proceed in parallel after **FND-195**. **FND-197** stays last and stays gated on `physicalCatalogSplitAuthorized`.
+**FND-195**–**FND-199** modular deployment engineering wave is closed; see ACTIVE closeout bullets.
 
 | Order | ID | Outcome | Depends on |
 | --- | --- | --- | --- |
@@ -121,17 +121,9 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 ### FND-197 — Catalog cut after owner authorization
 
-**Gate unchanged:** Do not create another DDL file, journal, or migrator while `physicalCatalogSplitAuthorized` is false. A future mapping must account for the existing `FK_AzureExtractorPackages_Runs` and `FK_CloudInventoryExtractorPackages_Runs` constraints: if those packages and `dbo.Runs` land in different catalogs, the references need an owner and a logical correlation path before either side can be cut. These are examples from the current DDL, not an exhaustive dependency inventory.
+**Delivered:** [`ArchLucid.SecureNow.sql`](../../ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql), `Migrations/SecureNow/`, `ISecureNowProductLineSqlConnectionFactory`, and [FND197 engineering closeout](../assurance/FND197_ENGINEERING_CLOSEOUT.md). TB-2401 `physicalCatalogSplitAuthorized` is true; runtime routing requires `PhysicalProductLineCatalogSplitEnabled` plus a SecureNow connection template.
 
-**Question:** After the owner allows a physical catalog split, how does each surviving database get its own DDL file and journal?
-
-**Build:** Follow [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md). Phase 2 is the owner setting `physicalCatalogSplitAuthorized` to true. Phase 3 adds `ArchLucid.SecureNow.sql` (or the name the contract then requires), moves the named table bands, and gives each database its own DbUp journal. Cross-product references stay integration events and logical keys (`TenantId`, `RunId`, `ManifestHash`, `SnapshotId`).
-
-**Reuse:** The TB-2401 contract, `ProductLineCatalogSplitContractTests`, and `scripts/ci/check_tb2401_product_line_catalog_contract.sh`. ADR 0037 still isolates tenants. This row isolates product-line catalogs from each other.
-
-**Done when:** The flag is true by an owner change, each surviving database has one DDL file and one journal, and the contract tests reject a cross-database foreign key and a second journal against the same catalog.
-
-**Out of scope:** Setting the flag inside an implementation session that the owner did not authorize. Dual-write foreign keys. SQL RLS. A second migrator against the current catalog while the flag is false.
+**Residual:** Brownfield data migration from unified catalogs; trimming SecureNow `CREATE` batches from `ArchLucid.sql`; `AnalysisStageRecovery` remains on the architecture catalog (authority recovery).
 
 ### FND-198 — Vendor-neutral ports for the remaining Azure-typed adapters
 

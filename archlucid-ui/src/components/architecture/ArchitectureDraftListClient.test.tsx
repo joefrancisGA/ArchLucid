@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArchitectureDraftRegistryEntry } from "@/lib/architecture/architecture-draft-registry";
 
 import { ArchitectureDraftListClient } from "./ArchitectureDraftListClient";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const architectureHubSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -28,9 +29,7 @@ const architectureHubSearchParamsHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.query = "";

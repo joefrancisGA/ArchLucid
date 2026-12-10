@@ -349,4 +349,18 @@ regexes = [
   # docs/CHANGELOG.md + tests/golden-cohort/README.md: repository tree SHA recorded at the Simulator
   # baseline lock. A 40-char hex git SHA, not a credential; sourcegraph-access-token false positive.
   "eda94855c62d5a1a91fd189bf2e4b8b4d0546397",
+  # Terraform SecureNow in-tenant plan fixtures: documented non-production SQL admin password literal.
+  "unused-test-password",
+]
+
+[[allowlists]]
+description = "FND-122 remediation timing HTTP tests: synthetic PatternKey fixture, not an API secret"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(?:^|/)ArchLucid\.Api\.Tests/InfraEvidence/Fnd122RemediationInstanceTimingAdvisoryHttpTests\.cs$''',
+]
+regexes = [
+  '''PatternKey = "fnd122\.fixture"''',
 ]
