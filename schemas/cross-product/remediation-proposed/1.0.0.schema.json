@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/cross-product/remediation-proposed/1.0.0.json",
+  "title": "RemediationProposed v1.0.0 (proposed cross-product envelope)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "schemaVersion",
+    "messageId",
+    "tenantId",
+    "occurredAt",
+    "producer",
+    "correlationId",
+    "payload",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "contract": {
+      "const": "remediation.proposed"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "messageId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "securenow"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposalId",
+        "findingRefs",
+        "typedChange",
+        "preconditions",
+        "rollbackPlan",
+        "validationPlan"
+      ],
+      "properties": {
+        "proposalId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "findingRefs": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "typedChange": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["changeKind", "summary"],
+          "properties": {
+            "changeKind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "summary": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "preconditions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "impactSummary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rollbackPlan": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validationPlan": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

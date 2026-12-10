@@ -137,6 +137,7 @@ public sealed class RemediationRiskScoreMathematicsTests
     public void Missing_evidence_does_not_create_an_urgency_or_execution_point_estimate()
     {
         var report = RemediationRiskScoreEvaluator.EvaluateAdvisory(new OperationalSecurityFindingRecord(), [], null, null, null);
+
         foreach (var axis in new[] { report.Urgency, report.ExecutionRisk })
         {
             Assert.Null(axis.Score);
@@ -270,8 +271,12 @@ public sealed class RemediationRiskScoreMathematicsTests
         weights.Setup(repo => repo.TryGetWeightsAsync(second.TenantId, CancellationToken.None))
             .ReturnsAsync((RemediationPrioritizationWeightsRecord?)null);
         var service = new RemediationPrioritizationService(
-            Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(), Mock.Of<IOperationalSecurityExceptionRepository>(),
-            Mock.Of<IRemediationPatternMatchRepository>(), Mock.Of<IRemediationPatternRepository>(), weights.Object);
+            Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(),
+            Mock.Of<ISecurityEvidencePathRepository>(),
+            Mock.Of<IOperationalSecurityExceptionRepository>(),
+            Mock.Of<IRemediationPatternMatchRepository>(),
+            Mock.Of<IRemediationPatternRepository>(),
+            weights.Object);
 
         var custom = Advisory(weights: await service.GetWeightsAsync(first));
         var defaults = Advisory(weights: await service.GetWeightsAsync(second));
@@ -315,6 +320,7 @@ public sealed class RemediationRiskScoreMathematicsTests
         params (RemediationRiskFactor Factor, decimal Weight)[] selected)
     {
         var result = Enum.GetValues<RemediationRiskFactor>().ToDictionary(factor => factor, _ => 0m);
+
         foreach (var (factor, weight) in selected)
             result[factor] = weight;
         return result;

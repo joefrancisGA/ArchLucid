@@ -19,4 +19,12 @@ describe("run-scoped-live-api", () => {
   it("skips live API for curated showcase slugs", () => {
     expect(shouldSkipLiveAuthorityRunScopedApi(CUSTOMER_INTAKE_SAMPLE_RUN_ID)).toBe(true);
   });
+
+  it("does not skip live API for GUID authority keys", () => {
+    expect(shouldSkipLiveAuthorityRunScopedApi("6e8c4a10-2b1f-4c9a-9d3e-10b2a4f0c502")).toBe(false);
+  });
+
+  it("treats blank run ids as non-authority keys", () => {
+    expect(isLiveAuthorityRunId("   ")).toBe(false);
+  });
 });

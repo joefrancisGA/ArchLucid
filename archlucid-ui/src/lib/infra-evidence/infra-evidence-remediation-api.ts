@@ -1,4 +1,5 @@
 import { finiteNonNegativeNumberOrDefault } from "@/lib/parse-finite-number";
+import { mapAttackerSecurityStatePathAuthority } from "@/lib/security-evidence-path-authority-display";
 import { proxyJsonGet, proxyJsonPost } from "@/lib/proxy-json-client";
 import { toApiLoadFailure } from "@/lib/api-load-failure";
 import { remediationInstanceMutationBlockedReason } from "@/lib/infra-evidence/remediation-instance-mutation-blocked-reason";
@@ -328,6 +329,9 @@ export async function fetchRemediationPrioritizedFindings(): Promise<Remediation
       cloudResourceId: mapOptionalTrimmedString(row.cloudResourceId),
       controlId: mapOptionalTrimmedString(row.controlId),
       patternKey: mapOptionalTrimmedString(row.patternKey),
+      stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+        row.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+      ),
     }];
   });
 }

@@ -21,5 +21,10 @@ describe("livelihood-grade-no extraction provenance inventory (LN-003)", () => {
     expect(markdown).toContain("LN-003");
     expect(markdown).toContain("LN-005");
     expect(markdown).toContain("NotVerifiable");
+
+    for (const row of LIVELIHOOD_GRADE_NO_EXTRACTION_PROVENANCE_ROWS) {
+      expect(markdown).toContain(row.surface);
+      expect(markdown).toContain(row.ownerPrompt);
+    }
   });
 });
