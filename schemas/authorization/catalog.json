@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid authorization schema catalog (FND-010)",
+  "description": "Decision envelopes. A valid allow document is not a policy decision point.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "authorization.decision",
+      "schemaVersion": "1.0.0",
+      "directory": "decision",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Allow or deny envelope with actor, tenant scope, action, and approval metadata."
+    }
+  ]
+}
