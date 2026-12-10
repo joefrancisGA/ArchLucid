@@ -9,7 +9,7 @@
 | Reviewed worlds | `tests/assurance/fnd145/systemic-worlds.json`, `optimizer-inputs.json` |
 | Independent Python oracle | `scripts/assurance/evaluate_systemic_remediation.py` |
 | Native optimizer parity | `SystemicRemediationPortfolioAssuranceTests` |
-| CI | `.github/workflows/fnd145-systemic-remediation.yml` (PR + dispatch) |
+| CI | `.github/workflows/fnd145-systemic-remediation.yml` (`workflow_dispatch`); full PR matrix remains `ci.yml` |
 | Contract tests | `scripts/ci/tests/test_evaluate_systemic_remediation.py` |
 
 ## Verification

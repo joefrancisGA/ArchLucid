@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/cross-product/governance-decision-recorded/1.0.0.json",
+  "title": "GovernanceDecisionRecorded v1.0.0 (proposed cross-product envelope)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "schemaVersion",
+    "messageId",
+    "tenantId",
+    "occurredAt",
+    "producer",
+    "correlationId",
+    "payload",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "contract": {
+      "const": "governance.decision.recorded"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "messageId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "governance"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposalId",
+        "policyVersion",
+        "decision",
+        "approver",
+        "scope",
+        "auditRef"
+      ],
+      "properties": {
+        "proposalId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "policyVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$"
+        },
+        "decision": {
+          "type": "string",
+          "enum": ["approved", "rejected", "expired"]
+        },
+        "approver": {
+          "type": "string",
+          "minLength": 1
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scope": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tenantId"],
+          "properties": {
+            "tenantId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "workspaceId": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "projectId": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "auditRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}
