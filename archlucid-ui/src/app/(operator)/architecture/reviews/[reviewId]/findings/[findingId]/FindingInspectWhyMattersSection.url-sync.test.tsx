@@ -1,36 +1,15 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FINDING_INSPECT_TECHNICAL_RULE_OPEN_PARAM } from "@/lib/findings/finding-inspect-technical-rule-disclosure-url";
 
 import { FindingInspectWhyMattersSection } from "./FindingInspectWhyMattersSection";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-1/findings/finding-1",
@@ -39,13 +18,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 const payload = {

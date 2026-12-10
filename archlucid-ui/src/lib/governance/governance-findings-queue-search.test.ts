@@ -34,6 +34,12 @@ describe("policy findings queue search", () => {
     expect(governanceFindingsSearchHrefFromSearch("q=old", "", "/governance/findings")).toBe(
       "/governance/findings",
     );
+    expect(governanceFindingsSearchHrefFromSearch("q=old", "   ", "/governance/findings")).toBe(
+      "/governance/findings",
+    );
+    expect(governanceFindingsSearchHrefFromSearch("", "  payments  ", "/governance/findings")).toBe(
+      "/governance/findings?q=payments",
+    );
   });
 
   it("matches rows by title, review label, and finding id", () => {

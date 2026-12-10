@@ -88,7 +88,7 @@ public sealed class AttackerSecurityStatePathFeasibilityValidatorTests
         result.ReasonCode.Should().Be("conditional");
     }
 
-    private static class SymbolicTraceBuilder
+    internal static class SymbolicTraceBuilder
     {
         public static AttackerSecurityStateTraceResponse Build(
             string initialPrincipal,

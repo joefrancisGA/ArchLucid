@@ -17,5 +17,8 @@ describe("governance-assigned-to-me-queue-copy", () => {
     expect(governanceFindingsQueueRecordColumnLabel("tenant")).toBe("Risk");
     expect(governanceFindingsQueueViewRecordCta("tenant")).toBe("View risk");
     expect(governanceFindingsQueueTableAriaLabel("tenant")).toBe("Findings");
+    expect(governanceFindingsQueueViewRecordCta("tenant")).not.toBe(
+      governanceFindingsQueueViewRecordCta("assigned-to-me"),
+    );
   });
 });
