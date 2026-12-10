@@ -14,9 +14,8 @@
 
 ## Still open
 
-- Live Azure RBAC / effective authorization against inventory role assignments (reuse `CapabilityToFlow` / reachability evaluators).
-- Whole-path feasibility (FND-153), traversal bounds (FND-154), authority gates on findings (FND-155).
-- FND-156 product/mode pipeline receipts.
+- Live Azure RBAC / effective authorization outside the materialized snapshot (Entra / ARM refresh).
+- See [slice 2](FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md) for inventory-backed `ConditionKind` on projected hops.
 
 ## Verification
 

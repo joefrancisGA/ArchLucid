@@ -19,3 +19,4 @@
 
 - `AttackerSecurityStateBoundedReachabilitySearcherTests`
 - Controller budget forwarding test
+- Slice 2 contradiction early-stop: [FND154_SLICE2_CONTRADICTION_EARLY_STOP.md](FND154_SLICE2_CONTRADICTION_EARLY_STOP.md)

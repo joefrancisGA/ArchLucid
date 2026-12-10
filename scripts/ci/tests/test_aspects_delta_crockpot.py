@@ -1,4 +1,4 @@
-"""Policy tests for the four-times-daily Aspects delta launcher."""
+"""Policy tests for the scheduled Aspects delta launcher."""
 from __future__ import annotations
 
 import os
@@ -26,10 +26,10 @@ class AspectsDeltaCrockpotTests(unittest.TestCase):
     def test_idles_at_daily_cap(self) -> None:
         decision = decide(
             branch="master",
-            launches_today=4,
-            max_per_day=4,
+            launches_today=1,
+            max_per_day=1,
             minutes_since_last_launch=None,
-            min_interval_minutes=300,
+            min_interval_minutes=1440,
         )
         self.assertEqual(decision.action, "idle")
         self.assertIn("daily launch cap", decision.reason)

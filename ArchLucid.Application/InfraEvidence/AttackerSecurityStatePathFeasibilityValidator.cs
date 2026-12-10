@@ -111,6 +111,8 @@ public static class AttackerSecurityStatePathFeasibilityValidator
             "from_node_mismatch" => "no-compatible-state",
             "evidence_denied" => "no-compatible-state",
             "condition_not_met" => "no-compatible-state",
+            "transition_outside_validity_window" => "no-compatible-state",
+            "transition_scope_mismatch" => "no-compatible-state",
             _ => "no-compatible-state",
         };
 
