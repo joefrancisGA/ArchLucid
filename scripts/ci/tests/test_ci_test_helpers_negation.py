@@ -48,7 +48,7 @@ class CiTestHelpersNegationTests(unittest.TestCase):
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
         padding = "x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)
-        text = f"{padding}Do not claim BOD 26-04 compliant."
+        text = f"Do not claim {padding}BOD 26-04 compliant."
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)
         self.assertIsNotNone(match)
         self.assertFalse(is_negated_false_claim_before_match(text, match.start()))
