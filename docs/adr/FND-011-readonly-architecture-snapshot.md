@@ -1,6 +1,8 @@
 # ADR FND-011 — Read-only architecture snapshot exchange
 
-Status: Proposed schema-only foundation (2026-11-22). No new HTTP endpoint is implemented.
+**Superseded for acceptance status by** [ADR 0117](../architecture/adrs/0117-fnd-011-readonly-architecture-snapshot.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0117. No new HTTP endpoint is implemented.
 
 ## Source mapping
 - `ArchLucid.Contracts/Persistence/Graph/GraphSnapshot.cs`: persisted run-scoped graph, integer `SchemaVersion=1`, graph/context/run identifiers, created time, nodes/edges/warnings.

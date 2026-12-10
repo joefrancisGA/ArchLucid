@@ -1,6 +1,8 @@
 # ADR FND-014 — Safe dry-run execution abstraction
 
-Status: Proposed schema-only 2.0 foundation. No runtime integration or customer environment mutation.
+**Superseded for acceptance status by** [ADR 0120](../architecture/adrs/0120-fnd-014-safe-dry-run.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0120. No runtime integration or customer environment mutation.
 
 ## Existing source mapping
 IE-13 `docs/library/REMEDIATION_INSTANCE_WORKFLOW.md` already emits advisory artifacts without cloud writes. Agent simulator (`docs/runbooks/AGENT_EXECUTION_FAILURES.md`) is distinct from a side-effect-free remediation simulation.

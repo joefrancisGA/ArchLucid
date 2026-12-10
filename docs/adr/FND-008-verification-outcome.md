@@ -1,6 +1,8 @@
 # ADR FND-008 — Independent remediation verification outcome
 
-Status: Proposed schema-only foundation (2026-11-22); no runtime verifier, authority or customer mutation.
+**Superseded for acceptance status by** [ADR 0114](../architecture/adrs/0114-fnd-008-verification-outcome.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0114. No runtime verifier, authority, or customer mutation.
 
 ## Source mapping
 - `docs/library/REMEDIATION_INSTANCE_WORKFLOW.md` (IE-13): existing instance state machine includes `Verified` and `VerificationFailed`; checks use a later inventory snapshot. Executed is not verified.

@@ -1,6 +1,8 @@
 # ADR FND-010 — Authorization policy interface and decision envelope
 
-Status: Proposed schema-only 2.0 foundation (2026-11-22), not an authorization provider.
+**Superseded for acceptance status by** [ADR 0116](../architecture/adrs/0116-fnd-010-authorization-decision-envelope.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0116. Not an authorization provider.
 
 ## Existing source mapping
 - `ArchLucid.Core/Authorization/ArchLucidPolicies.cs` defines ASP.NET Core policy names such as `ReadAuthority`, `ExecuteAuthority`, `AdminAuthority`, and cross-tenant platform authorities.
