@@ -72,7 +72,8 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 internal sealed record Cohort(int SchemaVersion, string CohortId, string EvidenceClass, Profile[] Profiles);
 internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings,
     ReviewCutoff? ReviewCutoff = null, string? RankedAt = null);
-internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides);
+internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides,
+    decimal? VerifiedReachabilitySensitivityBonus = null);
 internal sealed record Finding(string Id, bool HasActiveException, bool LegacyCompensatingControlsPresent,
     string? Severity = null, string? Exposure = null, string? Exploitability = null, string? BusinessCriticality = null,
     string? BlastRadius = null, string? Automation = null, bool? RollbackDefined = null,
@@ -113,7 +114,10 @@ internal static class Calibration
                 (cutoff.Capacity < 1 || cutoff.Capacity > profile.Findings.Length || cutoff.CandidateWeightOverrides.Count > 32))
                 throw new InvalidDataException("Invalid review cutoff capacity or candidate profile size.");
 
-            HistoricalCalibration.ParseTimestamp(profile.RankedAt);
+            var rankedAt = HistoricalCalibration.ParseTimestamp(profile.RankedAt);
+            if (profile.ReviewCutoff?.VerifiedReachabilitySensitivityBonus is { } bonus &&
+                (!rankedAt.HasValue || bonus is <= 0m or > 1m))
+                throw new InvalidDataException("The interaction requires a ranking timestamp and a bonus in (0, 1].");
             HashSet<string> ids = new(StringComparer.Ordinal);
             foreach (Finding finding in profile.Findings)
             {
@@ -229,11 +233,35 @@ internal static class Calibration
         if (blockers.Count > 0)
             return new { status = "unsupported_candidate_weight_profile", capacity, blockers };
 
+        var bonus = profile.ReviewCutoff?.VerifiedReachabilitySensitivityBonus;
+        var baselineWeights = rows[0].Advisory.EffectiveWeights;
+        if (bonus.HasValue && !baselineWeights.All(weight => candidateWeights[weight.Key] == weight.Value))
+            return new { status = "interaction_requires_matched_weights", capacity };
+
+        // Calibrate a single interaction against the same v1 score. Never modify the baseline or evidence labels.
+        var adjustments = bonus is { } points
+            ? rows.Where(row => row.Finding.Reachability == "verified_reachable" &&
+                row.Advisory.Urgency.Factors.Any(factor => factor.Factor == RemediationRiskFactor.DataSensitivity &&
+                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue >= 0.85m))
+                .Select(row =>
+                {
+                    decimal before = row.Candidate!.Value;
+                    decimal after = Math.Min(1m, before + points);
+                    return new InteractionAdjustment(row.Id, before, after, after - before);
+                }).ToDictionary(row => row.Id, StringComparer.Ordinal)
+            : null;
+        var interactionExperiment = adjustments is null ? null : new
+        {
+            configuredBonus = bonus,
+            adjustments = adjustments.Values.OrderBy(row => row.Id, StringComparer.Ordinal).ToArray(),
+        };
         var baseline = SelectCutoff(legacy, capacity);
-        var candidate = SelectCutoff(Tiers(rows, row => row.Candidate), capacity);
+        var candidate = SelectCutoff(Tiers(rows, row =>
+            adjustments is not null && adjustments.TryGetValue(row.Id, out var adjustment)
+                ? adjustment.ScoreAfter : row.Candidate), capacity);
         if (baseline.BoundaryTie.Length > 0 || candidate.BoundaryTie.Length > 0)
             return new { status = "ambiguous_cutoff_tie", capacity,
-                baselineBoundaryTie = baseline.BoundaryTie, candidateBoundaryTie = candidate.BoundaryTie };
+                baselineBoundaryTie = baseline.BoundaryTie, candidateBoundaryTie = candidate.BoundaryTie, interactionExperiment };
 
         var findings = rows.ToDictionary(row => row.Id, StringComparer.Ordinal);
         object DescribeMovement(string id)
@@ -248,7 +276,7 @@ internal static class Calibration
 
         return new
         {
-            status = "compared", capacity,
+            status = "compared", capacity, interactionExperiment,
             candidateEffectiveWeights = candidateWeights.OrderBy(item => item.Key).ToDictionary(item => item.Key.ToString(), item => item.Value),
             displaced = baseline.Included.Except(candidate.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
             entered = candidate.Included.Except(baseline.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
@@ -327,6 +355,8 @@ internal static class Calibration
     private static bool IsBounded(string? value) => value is null || (value.Length <= 128 && !value.Any(char.IsControl));
     private static bool IsToken(string value) => value.Length is > 0 and <= 64
         && value[0] is >= 'a' and <= 'z' && value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-');
+
+    private sealed record InteractionAdjustment(string Id, decimal ScoreBefore, decimal ScoreAfter, decimal AppliedBonus);
 
     private sealed record Scored(Finding Finding, decimal Legacy, RemediationRiskAdvisoryReport Advisory, decimal? Candidate)
     {

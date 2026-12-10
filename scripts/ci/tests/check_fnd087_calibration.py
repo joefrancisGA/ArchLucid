@@ -363,6 +363,86 @@ class CalibrationCliTests(unittest.TestCase):
         self.assertEqual([{"id": "observed", "stage": "reached_scoring"}],
                          diagnostics["candidate"]["reachabilityMisses"])
 
+    def with_reachability_sensitivity_experiment(self):
+        profile, observed = self.with_historical_cutoff()
+        weights = {"Severity": 0.04, "InternetExposure": 0.1, "DataSensitivity": 0}
+        profile["weightOverrides"] = weights
+        profile["reviewCutoff"]["candidateWeightOverrides"] = weights.copy()
+        profile["reviewCutoff"]["verifiedReachabilitySensitivityBonus"] = 0.15
+        retained, _, entrant = profile["findings"]
+        for finding in (retained, observed):
+            finding["businessCriticality"] = "critical"
+        observed.update(reachabilityObservedAt="2026-12-07T10:00:00Z",
+                        reachabilityAvailableAt="2026-12-07T12:00:00Z")
+        entrant.update(reachability="verified_reachable", reachabilityEvidenceRef="entrant-proof",
+                       reachabilityObservedAt="2026-12-07T10:00:00Z",
+                       reachabilityAvailableAt="2026-12-07T12:00:00Z")
+        entrant["metadata"] = [item for item in entrant["metadata"] if item["key"] != "dataSensitivity"] + [
+            {"key": "dataSensitivity", "value": "high"},
+        ]
+        return profile, entrant
+
+    def test_interaction_changes_only_the_candidate_and_reports_verified_displacement(self):
+        profile, entrant = self.with_reachability_sensitivity_experiment()
+        for token, overrides in (
+            ("no-proof", {"reachabilityEvidenceRef": None}),
+            ("late", {"reachabilityAvailableAt": "2026-12-10T12:00:00Z"}),
+            ("conflict", {"metadata": [*entrant["metadata"], {"key": "data_sensitivity", "value": "none"}]}),
+            ("unknown-sensitivity", {"metadata": [item for item in entrant["metadata"] if item["key"] != "dataSensitivity"]}),
+        ):
+            profile["findings"].append({**entrant, "id": token, **overrides})
+        replay = self.report()["profiles"][0]
+        cutoff = replay["reviewCutoff"]
+        self.assertEqual("compared", cutoff["status"])
+        self.assertEqual([{"id": "observed", "reachability": "verified_reachable"}], cutoff["displaced"])
+        self.assertEqual([{"id": "entrant", "reachability": "verified_reachable"}], cutoff["entered"])
+        self.assertEqual((1, 2), (cutoff["baselineReviewPriorities"], cutoff["candidateReviewPriorities"]))
+        experiment = cutoff["interactionExperiment"]
+        self.assertEqual(Decimal("0.15"), experiment["configuredBonus"])
+        row = next(row for row in replay["findings"] if row["id"] == "entrant")
+        self.assertEqual([{"id": "entrant", "scoreBefore": row["legacyScore"],
+                           "scoreAfter": row["legacyScore"] + Decimal("0.15"),
+                           "appliedBonus": Decimal("0.15")}], experiment["adjustments"])
+        self.assertNotIn("entrant-proof", json.dumps(replay, default=str))
+
+        del profile["reviewCutoff"]["verifiedReachabilitySensitivityBonus"]
+        control = self.report()["profiles"][0]
+        self.assertEqual(replay["findings"], control["findings"])
+        self.assertEqual([], control["reviewCutoff"]["displaced"])
+
+    def test_interaction_caps_the_candidate_at_one_and_refuses_mixed_weight_changes(self):
+        profile, entrant = self.with_reachability_sensitivity_experiment()
+        profile["reviewCutoff"]["verifiedReachabilitySensitivityBonus"] = 1
+        cutoff = self.report()["profiles"][0]["reviewCutoff"]
+        row = cutoff["interactionExperiment"]["adjustments"][0]
+        self.assertEqual(1, row["scoreAfter"])
+        self.assertEqual(1 - row["scoreBefore"], row["appliedBonus"])
+
+        profile["findings"].append({**entrant, "id": "second-entrant", "reachabilityEvidenceRef": "second-proof"})
+        profile["reviewCutoff"]["capacity"] = 1
+        tied = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("ambiguous_cutoff_tie", tied["status"])
+        self.assertEqual(["entrant", "second-entrant"], tied["candidateBoundaryTie"])
+        self.assertEqual(2, len(tied["interactionExperiment"]["adjustments"]))
+        self.assertNotIn("displaced", tied)
+
+        profile["reviewCutoff"]["candidateWeightOverrides"]["Severity"] = 0.1
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("interaction_requires_matched_weights", result["status"])
+        self.assertNotIn("displaced", result)
+
+    def test_interaction_requires_a_bounded_opt_in_and_historical_replay(self):
+        profile, _ = self.with_reachability_sensitivity_experiment()
+        for invalid in (0, -0.1, 1.1):
+            profile["reviewCutoff"]["verifiedReachabilitySensitivityBonus"] = invalid
+            proc, _ = self.run_cli()
+            self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+        self.setUp()
+        untimed = self.with_review_cutoff()
+        untimed["reviewCutoff"]["verifiedReachabilitySensitivityBonus"] = 0.15
+        proc, _ = self.run_cli()
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+
     def test_wrong_pin_fails_before_any_scoring(self):
         proc, _ = self.run_cli(pin="0" * 64)
         self.assertEqual(2, proc.returncode)
