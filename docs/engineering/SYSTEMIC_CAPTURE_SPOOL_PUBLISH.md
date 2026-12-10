@@ -52,3 +52,5 @@ python3 scripts/assurance/mint_systemic_remediation_reviewed_capture_spool.py \
 ```
 
 Use `--dry-run` to print the envelope path and JSON without writing. The writer must still hold the private key and an administrator-approved spool root; the script does not bypass API digest validation during compare.
+
+CI exercises a Python mint → `SignedSystemicRemediationReviewedCaptureSource` round-trip via `scripts/ci/tests/test_fnd143_mint_csharp_round_trip.py` on the FND-145 systemic remediation workflow.

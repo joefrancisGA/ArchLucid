@@ -10,7 +10,14 @@ on:
       - 'scripts/assurance/verify_incremental_equivalence.py'
       - 'scripts/ci/tests/test_evaluate_systemic_remediation.py'
       - 'scripts/ci/tests/test_fnd145_product_receipt.py'
+      - 'scripts/ci/tests/test_fnd143_mint_csharp_round_trip.py'
+      - 'scripts/ci/tests/test_mint_systemic_remediation_reviewed_capture_spool.py'
       - 'scripts/ci/tests/fnd145_receipt_test_support.py'
+      - 'scripts/assurance/mint_systemic_remediation_reviewed_capture_spool.py'
+      - 'ArchLucid.Api.Tests/Security/SystemicRemediationCapturePythonMintRoundTripTests.cs'
+      - 'ArchLucid.Api.Tests/Security/SignedSystemicRemediationReviewedCaptureSourceTests.cs'
+      - 'ArchLucid.Api/Security/SignedSystemicRemediationReviewedCaptureSource.cs'
+      - 'ArchLucid.Api/Security/SignedOperationalScopeSpool.cs'
       - 'scripts/assurance/fnd145-systemic-receipt/**'
       - 'ArchLucid.Application/Assurance/Fnd145/**'
       - 'tests/assurance/fnd145/**'
@@ -32,7 +39,10 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
+      - run: pip install 'cryptography>=42,<45'
       - run: python -m unittest discover -s scripts/ci/tests -p test_evaluate_systemic_remediation.py -v
+      - run: python -m unittest discover -s scripts/ci/tests -p test_mint_systemic_remediation_reviewed_capture_spool.py -v
+      - run: python -m unittest discover -s scripts/ci/tests -p test_fnd143_mint_csharp_round_trip.py -v
       - run: python -m unittest discover -s scripts/ci/tests -p test_fnd145_product_receipt.py -v
       - run: >
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release

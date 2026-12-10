@@ -56,6 +56,10 @@
 - `scripts/assurance/mint_systemic_remediation_reviewed_capture_spool.py` — custodian ECDSA P-256 mint for `{project}.systemic-remediation-capture.json` (`OperationalRouteEvidenceEnvelope`).
 - Runbook: [SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md](../engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md#mint-automation-fnd-143-slice-10).
 
+## Delivered in slice 11
+
+- CI round-trip: `SystemicRemediationCapturePythonMintRoundTripTests` invokes the mint script and asserts `SignedSystemicRemediationReviewedCaptureSource` reads the attachment; wired via `scripts/ci/tests/test_fnd143_mint_csharp_round_trip.py` on the FND-145 systemic remediation workflow.
+
 ## Next slices (ordered)
 
 1. (none listed in this doc).
