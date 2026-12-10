@@ -71,7 +71,7 @@ describe("governance-approval-help-route (GO)", () => {
 
   it("uses the canonical /help/governance-approval path", () => {
     expect(GOVERNANCE_APPROVAL_HELP_PATH).toBe("/help/governance-approval");
-    expect(GOVERNANCE_APPROVAL_HELP_PATH).not.toContain("github.com");
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).not.toMatch(/github\.com/i);
   });
 
   it("marks the specialty guide as noindex with honest metadata", () => {
