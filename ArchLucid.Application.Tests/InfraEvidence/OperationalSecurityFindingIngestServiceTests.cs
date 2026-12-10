@@ -35,6 +35,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
 
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory());
 
@@ -75,6 +76,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
 
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -116,6 +118,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
 
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -148,6 +151,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -180,6 +184,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -214,6 +219,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -241,6 +247,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -292,6 +299,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -322,6 +330,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -348,6 +357,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -391,6 +401,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -421,6 +432,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -470,6 +482,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
             .ReturnsAsync(new SecurityCrosswalkResolveResult { EvaluationEligibleMappings = mappings });
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance,
@@ -495,6 +508,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -518,6 +532,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -542,6 +557,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         InMemoryOperationalSecurityFindingRepository repository = new();
         OperationalSecurityFindingIngestService sut = new(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

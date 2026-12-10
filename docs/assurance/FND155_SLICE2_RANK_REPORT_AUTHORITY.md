@@ -1,4 +1,4 @@
-> **Scope:** Contributor — engineering slice for FND-155 authority on ranked path list/detail and attack-path report rows; finding materialization remains open.
+> **Scope:** Contributor — engineering slice for FND-155 authority on ranked path list/detail and attack-path report rows; finding materialization is slice 3 (`FND155_SLICE3_FINDING_MATERIALIZATION_AUTHORITY.md`).
 
 # FND-155 slice 2 — rank and report authority propagation
 
@@ -10,8 +10,8 @@
 
 ## Still open
 
-- Finding materialization / export surfaces that do not flow through path rank or detail DTOs.
 - UI copy that must respect `SuppressAuthoritativeExposureClaims` on ranked rows.
+- Export bundles outside rank/detail/finding DTOs.
 
 ## Verification
 

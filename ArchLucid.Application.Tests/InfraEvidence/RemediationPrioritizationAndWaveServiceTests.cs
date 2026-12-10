@@ -252,6 +252,7 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
         InMemoryRemediationPrioritizationRepository prioritizationRepository) =>
         new(
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
+            Mock.Of<ISecurityEvidencePathRepository>(),
             exceptionRepository,
             matchRepository,
             patternRepository,

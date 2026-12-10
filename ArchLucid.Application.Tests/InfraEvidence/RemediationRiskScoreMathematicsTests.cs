@@ -270,8 +270,12 @@ public sealed class RemediationRiskScoreMathematicsTests
         weights.Setup(repo => repo.TryGetWeightsAsync(second.TenantId, CancellationToken.None))
             .ReturnsAsync((RemediationPrioritizationWeightsRecord?)null);
         var service = new RemediationPrioritizationService(
-            Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(), Mock.Of<IOperationalSecurityExceptionRepository>(),
-            Mock.Of<IRemediationPatternMatchRepository>(), Mock.Of<IRemediationPatternRepository>(), weights.Object);
+            Mock.Of<IProjectScopedOperationalSecurityFindingRepository>(),
+            Mock.Of<ISecurityEvidencePathRepository>(),
+            Mock.Of<IOperationalSecurityExceptionRepository>(),
+            Mock.Of<IRemediationPatternMatchRepository>(),
+            Mock.Of<IRemediationPatternRepository>(),
+            weights.Object);
 
         var custom = Advisory(weights: await service.GetWeightsAsync(first));
         var defaults = Advisory(weights: await service.GetWeightsAsync(second));

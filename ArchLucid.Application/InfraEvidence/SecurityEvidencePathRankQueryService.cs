@@ -156,7 +156,7 @@ public sealed class SecurityEvidencePathRankQueryService(
                 await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
 
             AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
-                TryResolveStateAwarePathAuthority(path, hops, projectScope);
+                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(path, hops, projectScope);
 
             summaries.Add(MapSummary(
                 rank,
@@ -224,7 +224,7 @@ public sealed class SecurityEvidencePathRankQueryService(
             await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
 
         AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
-            TryResolveStateAwarePathAuthority(path, hops, projectScope);
+            AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(path, hops, projectScope);
 
         return new SecurityEvidencePathRankDetailResponse
         {
@@ -255,19 +255,6 @@ public sealed class SecurityEvidencePathRankQueryService(
             NextStoredPathRankContext = nextStoredPathRankContext,
             StateAwarePathAuthority = stateAwarePathAuthority,
         };
-    }
-
-    private static AttackerSecurityStatePathAuthorityResponse? TryResolveStateAwarePathAuthority(
-        SecurityEvidencePathRecord path,
-        IReadOnlyList<SecurityEvidencePathHopRecord> hops,
-        ProjectScopeKey projectScope)
-    {
-        if (hops.Count == 0)
-        {
-            return null;
-        }
-
-        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope);
     }
 
     private static IReadOnlyCollection<Guid> GetCitedPathIds(SecurityEvidenceCutPointRecord cutPoint)

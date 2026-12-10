@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.Common;
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 
@@ -257,6 +258,13 @@ public sealed class OperationalSecurityFindingDetailResult
         get;
         init;
     } = [];
+
+    /// <summary>FND-155 — authority for the cited evidence path when hops exist (never authorizes execution).</summary>
+    public AttackerSecurityStatePathAuthorityResponse? StateAwarePathAuthority
+    {
+        get;
+        init;
+    }
 
     public string? ErrorMessage
     {

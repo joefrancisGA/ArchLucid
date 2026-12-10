@@ -25355,6 +25355,16 @@
             },
             "type": "array"
           },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
+          },
           "succeeded": {
             "type": "boolean"
           }
@@ -33355,6 +33365,16 @@
           "ruleVersion": {
             "type": "string"
           },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
+          },
           "totalScore": {
             "format": "double",
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -33418,6 +33438,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
             ]
           },
           "totalScore": {
