@@ -37,7 +37,7 @@ describe("enhanceInventoryClusterLabels", () => {
         '  <g class="rg-frames">',
         '    <g class="rg-frame">',
         '      <rect x="20" y="60" width="200" height="100"/>',
-        '      <text x="20" y="56" font-size="11">rg-app-prod</text>',
+        '      <text class="rg-frame-label" x="20" y="56" font-size="11">rg-app-prod</text>',
         "    </g>",
         "  </g>",
         "</svg>",
