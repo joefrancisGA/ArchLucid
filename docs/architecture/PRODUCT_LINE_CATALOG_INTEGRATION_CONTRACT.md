@@ -2,7 +2,7 @@
 
 # Product-line catalog integration contract
 
-**Status:** Published 2026-12-04 (**TB-2401** integration-contract phase).  
+**Status:** Phase 2 authorized 2026-12-10 ([ADR 0113](adrs/0113-tb2401-physical-catalog-split-authorized.md)); phase 1 published 2026-12-04. `physicalCatalogSplitAuthorized` is **true**; phase 3 cutover is in progress under **FND-197**.  
 **Machine-readable:** [`data/product-line-catalog-split-contract.json`](data/product-line-catalog-split-contract.json)  
 **Peers:** [`TECH_BACKLOG_TB2400_INDEX.md`](../library/TECH_BACKLOG_TB2400_INDEX.md), [`OPTION_PRESERVING_API_SPLIT_COMPOSER_PROMPTS.md`](OPTION_PRESERVING_API_SPLIT_COMPOSER_PROMPTS.md), ADR 0037, [`SQL_SCRIPTS.md`](../library/SQL_SCRIPTS.md)
 
@@ -52,8 +52,8 @@ Full band list and examples: contract JSON `tableBands`.
 | Phase | Dual-write FK | Outcome |
 | --- | --- | --- |
 | **1 — Contract (shipped)** | No | This document + JSON + CI guard + architecture tests |
-| **2 — Authorization** | No | Owner sets `physicalCatalogSplitAuthorized: true` after ADR/backlog pickup |
-| **3 — Cutover** | No | Add `ArchLucid.SecureNow.sql`; migrate bands; verify FK removal; separate journals per DB |
+| **2 — Authorization** | No | **Done 2026-12-10** — ADR 0113; `physicalCatalogSplitAuthorized: true` |
+| **3 — Cutover** | No | **In progress** — `ArchLucid.SecureNow.sql` scaffold; band migration + migrator wiring remain |
 
 No phase authorizes “just for now” FKs across catalogs.
 
@@ -64,6 +64,6 @@ No phase authorizes “just for now” FKs across catalogs.
 
 ## What this contract does not do
 
-- It does **not** add `ArchLucid.SecureNow.sql`, split DbUp folders, or change connection strings (`physicalCatalogSplitAuthorized` remains `false` until phase 2).
+- Phase 2 adds **`ArchLucid.SecureNow.sql`** and **`Migrations/SecureNow/`** under CI guardrails. It does **not** by itself change production connection strings or remove SecureNow tables from the unified catalog until phase 3 cutover migrations land.
 - It does **not** deploy a second production API host (**TB-2400** is compile-check only).
 - It does **not** change INV-006 or buyer-facing claims of separate SecureNow data planes.
