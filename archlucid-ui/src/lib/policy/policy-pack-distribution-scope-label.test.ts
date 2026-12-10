@@ -23,5 +23,6 @@ describe("isOrganizationPrivatePolicyPackDistributionScope", () => {
     expect(isOrganizationPrivatePolicyPackDistributionScope(POLICY_PACK_DISTRIBUTION_SCOPE_ORGANIZATION_PRIVATE)).toBe(
       true,
     );
+    expect(isOrganizationPrivatePolicyPackDistributionScope("Platform")).toBe(false);
   });
 });

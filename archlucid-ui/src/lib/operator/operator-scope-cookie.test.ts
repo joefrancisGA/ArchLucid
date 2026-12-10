@@ -45,4 +45,10 @@ describe("operator-scope-cookie", () => {
       }),
     ).toBeNull();
   });
+
+  it("parseOperatorScopeCookieValue_returns_null_for_invalid_payload", () => {
+    expect(parseOperatorScopeCookieValue(null)).toBeNull();
+    expect(parseOperatorScopeCookieValue("{bad-json")).toBeNull();
+    expect(parseOperatorScopeCookieValue(encodeURIComponent(JSON.stringify({ tenantId: "a" })))).toBeNull();
+  });
 });
