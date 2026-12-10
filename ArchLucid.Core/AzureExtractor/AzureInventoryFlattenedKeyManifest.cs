@@ -21,7 +21,7 @@ public sealed class AzureInventoryFlattenedKeyManifest
         JsonElement root = document.RootElement;
 
         if (!root.TryGetProperty("schemaVersion", out JsonElement versionElement)
-            || !versionElement.TryGetInt32(out int schemaVersion))
+            || !AzureInventoryArmTolerantScalarReader.TryReadInt32(versionElement, out int schemaVersion))
         {
             throw new JsonException("Manifest is missing required integer property 'schemaVersion'.");
         }

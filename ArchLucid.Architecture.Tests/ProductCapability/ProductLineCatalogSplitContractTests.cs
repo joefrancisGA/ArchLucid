@@ -21,6 +21,7 @@ public sealed class ProductLineCatalogSplitContractTests
 
         document.Version.Should().BeGreaterThan(0);
         document.ContractId.Should().NotBeNullOrWhiteSpace();
+
         if (document.PhysicalCatalogSplitAuthorized)
             document.Tb2401Phase.Should().NotBe("integration-contract");
         else

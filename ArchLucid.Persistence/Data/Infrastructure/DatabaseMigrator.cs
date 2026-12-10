@@ -287,6 +287,7 @@ public static class DatabaseMigrator
         // An unjournaled 449 would fail before reaching 452. Prepare the corrected tables inside
         // 449's normal per-script transaction, then run its unchanged, guarded resource. DbUp still
         // sees the original resource name. Already-journaled catalogs apply the same repair as 452.
+
         if (string.Equals(resourceName, PostureLedger449, StringComparison.Ordinal))
             body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + System.Environment.NewLine + body;
 
@@ -363,6 +364,7 @@ public static class DatabaseMigrator
     private static string ReadEmbeddedScript(Assembly assembly, string name)
     {
         using Stream? stream = assembly.GetManifestResourceStream(name);
+
         if (stream is null)
             throw new InvalidOperationException($"Missing embedded migration script '{name}'.");
 
