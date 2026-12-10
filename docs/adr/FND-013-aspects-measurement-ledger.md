@@ -1,3 +1,5 @@
+> **Scope:** November 2026 Aspects-ledger draft for contributors. Acceptance lives in ADR 0119; this file does not claim global unique lines of code.
+
 # ADR FND-013 — Aspects measurement ledger exchange
 
 **Superseded for acceptance status by** [ADR 0119](../architecture/adrs/0119-fnd-013-aspects-measurement-ledger.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

@@ -1,3 +1,5 @@
+> **Scope:** November 2026 read-only snapshot draft for contributors. Acceptance lives in ADR 0117; this file does not add a snapshot API.
+
 # ADR FND-011 — Read-only architecture snapshot exchange
 
 **Superseded for acceptance status by** [ADR 0117](../architecture/adrs/0117-fnd-011-readonly-architecture-snapshot.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

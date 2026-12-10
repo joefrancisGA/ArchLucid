@@ -1,3 +1,5 @@
+> **Scope:** November 2026 audit-correlation draft for contributors. Acceptance lives in ADR 0115; this file does not add an audit store.
+
 # ADR FND-009 — Defense workflow audit correlation
 
 **Superseded for acceptance status by** [ADR 0115](../architecture/adrs/0115-fnd-009-audit-trace-correlation.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

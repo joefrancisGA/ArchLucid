@@ -1,3 +1,5 @@
+> **Scope:** November 2026 rollout and rollback draft for contributors. Acceptance lives in ADR 0121; this file does not perform a live rollback.
+
 # ADR FND-015 — Rollout and rollback contract
 
 **Superseded for acceptance status by** [ADR 0121](../architecture/adrs/0121-fnd-015-rollout-rollback.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

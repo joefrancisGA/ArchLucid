@@ -1,3 +1,5 @@
+> **Scope:** Engineering closeout for FND-008 through FND-015 at the existing exchange schemas. This document does not authorize a production verifier, policy engine, or deployment change.
+
 # FND-008 through FND-015 schema engineering closeout
 
 **Closed:** 2026-12-10  

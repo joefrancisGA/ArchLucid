@@ -1,3 +1,5 @@
+> **Scope:** November 2026 verification-outcome draft for contributors. Acceptance lives in ADR 0114; this file does not add a runtime verifier.
+
 # ADR FND-008 — Independent remediation verification outcome
 
 **Superseded for acceptance status by** [ADR 0114](../architecture/adrs/0114-fnd-008-verification-outcome.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

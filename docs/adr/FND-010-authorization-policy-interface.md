@@ -1,3 +1,5 @@
+> **Scope:** November 2026 authorization-decision draft for contributors. Acceptance lives in ADR 0116; this file does not add a policy decision point.
+
 # ADR FND-010 — Authorization policy interface and decision envelope
 
 **Superseded for acceptance status by** [ADR 0116](../architecture/adrs/0116-fnd-010-authorization-decision-envelope.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

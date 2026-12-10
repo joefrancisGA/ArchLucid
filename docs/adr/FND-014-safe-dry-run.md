@@ -1,3 +1,5 @@
+> **Scope:** November 2026 safe dry-run draft for contributors. Acceptance lives in ADR 0120; this file does not add a sandbox.
+
 # ADR FND-014 — Safe dry-run execution abstraction
 
 **Superseded for acceptance status by** [ADR 0120](../architecture/adrs/0120-fnd-014-safe-dry-run.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.

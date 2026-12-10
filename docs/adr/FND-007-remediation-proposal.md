@@ -1,3 +1,5 @@
+> **Scope:** November 2026 remediation-proposal draft for contributors. Acceptance lives in ADR 0113; this file does not add an execution path.
+
 # ADR FND-007 — Typed remediation proposals
 
 **Superseded for acceptance status by** [ADR 0113](../architecture/adrs/0113-fnd-007-remediation-proposal.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
