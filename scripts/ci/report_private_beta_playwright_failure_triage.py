@@ -26,6 +26,8 @@ HEAVY_SPEC = SPEC_ORDER[-1]
 
 LANE_ARTIFACT_PREFIX: dict[str, str] = {
     "full-matrix": "ui-e2e-live-beta-access",
+    "smoke-branch": "ui-e2e-live-beta-access-smoke-branch",
+    "trunk": "ui-e2e-live-beta-access-on-push",
 }
 
 
