@@ -58,7 +58,7 @@ internal static class AdaptiveInvestigationReceiptRunner
             Worlds = worldReceipts,
         };
 
-        Console.WriteLine(JsonSerializer.Serialize(receipt, OutputOptions));
+        await Console.Out.WriteLineAsync(JsonSerializer.Serialize(receipt, OutputOptions));
     }
 
     private static async Task<WorldReceipt> RunWorldAsync(FixtureWorld fixture, string scopeKey)
