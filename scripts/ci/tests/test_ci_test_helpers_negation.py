@@ -48,11 +48,25 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_sentence_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not expose secrets. Vendor lists Article 50 compliant on the RFP.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Labelling | — | Unmapped | later Article 50 compliant rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
         adjacent = "Honesty table | Unmapped: Article 50 compliant rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(adjacent, _SAMPLE_FALSE_CLAIM_RE))
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim | Article 50 compliant without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
         disclaimer = "Do not claim."
