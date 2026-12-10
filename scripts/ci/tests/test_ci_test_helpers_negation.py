@@ -59,6 +59,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_affirmative_claim_after_negated_sentence_still_detected(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim European Commission certified.   \n  Buyer copy says European Commission certified today.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match(
