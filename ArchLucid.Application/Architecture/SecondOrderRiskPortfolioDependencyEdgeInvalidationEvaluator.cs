@@ -3,10 +3,12 @@ using ArchLucid.Contracts.Architecture;
 
 namespace ArchLucid.Application.Architecture;
 
-/// <summary>FND-147 slice 7: operational dependency edges coupling dropped peer resources to recommended scope.</summary>
+/// <summary>FND-147: operational dependency edges coupling dropped peer resources to recommended scope.</summary>
 internal static class SecondOrderRiskPortfolioDependencyEdgeInvalidationEvaluator
 {
     internal const int MaxEdgeTokens = 8;
+
+    internal const int MaxTransitiveTokens = 4;
 
     internal sealed record Result(IReadOnlyList<string> AdvisoryGaps, IReadOnlyList<string> EvidenceGaps);
 
@@ -45,58 +47,161 @@ internal static class SecondOrderRiskPortfolioDependencyEdgeInvalidationEvaluato
             return new Result([], []);
         }
 
-        HashSet<string> scopedCoupledDependencies = BuildScopedCoupledDependencies(graph, scopedResources);
-        List<string> advisoryGaps = [];
-        HashSet<string> droppedWithoutEdge = new(droppedResources, StringComparer.Ordinal);
+        HashSet<string> scopedNodes =
+            SecondOrderRiskPortfolioGraphResourceNodeBinding.ResolveNodesForResources(graph, scopedResources);
 
+        HashSet<string> droppedNodes =
+            SecondOrderRiskPortfolioGraphResourceNodeBinding.ResolveNodesForResources(graph, droppedResources);
+
+        HashSet<string> scopedCoupledNodes = BuildScopedCoupledNodes(graph, scopedNodes);
+        List<string> advisoryGaps = [];
+        HashSet<string> resourcesWithoutNode = new(droppedResources, StringComparer.Ordinal);
+
+        foreach (string droppedResource in droppedResources)
+        {
+            if (SecondOrderRiskPortfolioGraphResourceNodeBinding.ResolveNodeIds(graph, droppedResource).Count > 0)
+            {
+                resourcesWithoutNode.Remove(droppedResource);
+            }
+        }
+
+        AppendDirectEdgeGaps(graph, scopedNodes, droppedNodes, scopedCoupledNodes, advisoryGaps);
+
+        if (advisoryGaps.Count < MaxEdgeTokens)
+        {
+            AppendTransitiveEdgeGaps(graph, droppedNodes, scopedNodes, scopedCoupledNodes, advisoryGaps);
+        }
+
+        return BuildResult(advisoryGaps, resourcesWithoutNode, hadDroppedResources: true);
+    }
+
+    private static void AppendDirectEdgeGaps(
+        OperationalDependencyGraph graph,
+        HashSet<string> scopedNodes,
+        HashSet<string> droppedNodes,
+        HashSet<string> scopedCoupledNodes,
+        List<string> advisoryGaps)
+    {
         foreach (OperationalDependencyEdge edge in graph.Edges)
         {
-            string? dependentResource = TryNormalizeResourceNodeId(edge.DependentId);
-            string? dependencyResource = TryNormalizeResourceNodeId(edge.DependencyId);
-
-            if (dependentResource is not null)
+            if (!droppedNodes.Contains(edge.DependentId))
             {
-                droppedWithoutEdge.Remove(dependentResource);
-            }
+                if (scopedNodes.Contains(edge.DependentId) && droppedNodes.Contains(edge.DependencyId))
+                {
+                    TryAddDirectGap(advisoryGaps, edge.DependentId, edge.DependencyId);
+                }
 
-            if (dependentResource is null || dependencyResource is null)
-            {
                 continue;
             }
 
             bool couplesScopedScope =
-                scopedResources.Contains(dependencyResource)
-                || scopedCoupledDependencies.Contains(dependencyResource);
+                scopedNodes.Contains(edge.DependencyId)
+                || scopedCoupledNodes.Contains(edge.DependencyId);
 
-            if (droppedResources.Contains(dependentResource) && couplesScopedScope)
+            if (couplesScopedScope)
             {
-                advisoryGaps.Add($"portfolio_dependency_edge_invalidation:{dependentResource}:{dependencyResource}");
+                TryAddDirectGap(advisoryGaps, edge.DependentId, edge.DependencyId);
+            }
+        }
+    }
 
-                if (advisoryGaps.Count >= MaxEdgeTokens)
-                {
-                    return BuildResult(advisoryGaps, droppedWithoutEdge);
-                }
+    private static void AppendTransitiveEdgeGaps(
+        OperationalDependencyGraph graph,
+        HashSet<string> droppedNodes,
+        HashSet<string> scopedNodes,
+        HashSet<string> scopedCoupledNodes,
+        List<string> advisoryGaps)
+    {
+        int transitiveCount = 0;
+
+        foreach (string droppedNode in droppedNodes.Order(StringComparer.Ordinal))
+        {
+            IReadOnlyList<OperationalDependencyEdge>? traced =
+                graph.TraceDependencies(droppedNode, CancellationToken.None);
+
+            if (traced is null || traced.Count == 0)
+            {
+                continue;
             }
 
-            if (scopedResources.Contains(dependentResource) && droppedResources.Contains(dependencyResource))
-            {
-                advisoryGaps.Add($"portfolio_dependency_edge_invalidation:{dependentResource}:{dependencyResource}");
+            HashSet<string> seenTargets = new(StringComparer.Ordinal);
 
-                if (advisoryGaps.Count >= MaxEdgeTokens)
+            foreach (OperationalDependencyEdge edge in traced)
+            {
+                if (string.Equals(edge.DependentId, droppedNode, StringComparison.Ordinal))
                 {
-                    return BuildResult(advisoryGaps, droppedWithoutEdge);
+                    continue;
+                }
+
+                if (!scopedNodes.Contains(edge.DependencyId) && !scopedCoupledNodes.Contains(edge.DependencyId))
+                {
+                    continue;
+                }
+
+                if (!seenTargets.Add(edge.DependencyId))
+                {
+                    continue;
+                }
+
+                TryAddTransitiveGap(advisoryGaps, droppedNode, edge.DependencyId);
+                transitiveCount++;
+
+                if (transitiveCount >= MaxTransitiveTokens
+                    || advisoryGaps.Count >= MaxEdgeTokens)
+                {
+                    return;
                 }
             }
         }
-
-        return BuildResult(advisoryGaps, droppedWithoutEdge);
     }
 
-    private static Result BuildResult(List<string> advisoryGaps, HashSet<string> droppedWithoutEdge)
+    private static void TryAddDirectGap(List<string> advisoryGaps, string dependentId, string dependencyId)
+    {
+        if (advisoryGaps.Count >= MaxEdgeTokens)
+        {
+            return;
+        }
+
+        string fromToken = SecondOrderRiskPortfolioGraphResourceNodeBinding.NormalizeNodeToken(dependentId);
+        string toToken = SecondOrderRiskPortfolioGraphResourceNodeBinding.NormalizeNodeToken(dependencyId);
+        string gap = $"portfolio_dependency_edge_invalidation:{fromToken}:{toToken}";
+
+        if (!advisoryGaps.Contains(gap, StringComparer.Ordinal))
+        {
+            advisoryGaps.Add(gap);
+        }
+    }
+
+    private static void TryAddTransitiveGap(List<string> advisoryGaps, string fromNodeId, string toNodeId)
+    {
+        if (advisoryGaps.Count >= MaxEdgeTokens)
+        {
+            return;
+        }
+
+        string fromToken = SecondOrderRiskPortfolioGraphResourceNodeBinding.NormalizeNodeToken(fromNodeId);
+        string toToken = SecondOrderRiskPortfolioGraphResourceNodeBinding.NormalizeNodeToken(toNodeId);
+        string gap = $"portfolio_dependency_edge_invalidation_transitive:{fromToken}:{toToken}";
+
+        if (!advisoryGaps.Contains(gap, StringComparer.Ordinal))
+        {
+            advisoryGaps.Add(gap);
+        }
+    }
+
+    private static Result BuildResult(
+        List<string> advisoryGaps,
+        HashSet<string> resourcesWithoutNode,
+        bool hadDroppedResources)
     {
         List<string> evidenceGaps = [];
 
-        if (advisoryGaps.Count == 0 && droppedWithoutEdge.Count > 0)
+        if (resourcesWithoutNode.Count > 0)
+        {
+            evidenceGaps.Add("portfolio_dependency_graph_resource_unmapped");
+        }
+
+        if (advisoryGaps.Count == 0 && hadDroppedResources)
         {
             evidenceGaps.Add("portfolio_dependency_edge_unmapped_for_dropped_resources");
         }
@@ -104,44 +209,21 @@ internal static class SecondOrderRiskPortfolioDependencyEdgeInvalidationEvaluato
         return new Result(Order(advisoryGaps), Order(evidenceGaps));
     }
 
-    private static HashSet<string> BuildScopedCoupledDependencies(
+    private static HashSet<string> BuildScopedCoupledNodes(
         OperationalDependencyGraph graph,
-        HashSet<string> scopedResources)
+        HashSet<string> scopedNodes)
     {
         HashSet<string> coupled = new(StringComparer.Ordinal);
 
         foreach (OperationalDependencyEdge edge in graph.Edges)
         {
-            string? dependentResource = TryNormalizeResourceNodeId(edge.DependentId);
-            string? dependencyResource = TryNormalizeResourceNodeId(edge.DependencyId);
-
-            if (dependentResource is null || dependencyResource is null)
+            if (scopedNodes.Contains(edge.DependentId))
             {
-                continue;
-            }
-
-            if (scopedResources.Contains(dependentResource))
-            {
-                coupled.Add(dependencyResource);
+                coupled.Add(edge.DependencyId);
             }
         }
 
         return coupled;
-    }
-
-    private static string? TryNormalizeResourceNodeId(string nodeId)
-    {
-        if (string.IsNullOrWhiteSpace(nodeId))
-        {
-            return null;
-        }
-
-        if (!Guid.TryParse(nodeId, out Guid parsed) || parsed == Guid.Empty)
-        {
-            return null;
-        }
-
-        return parsed.ToString("D").ToLowerInvariant();
     }
 
     private static List<string> Order(List<string> gaps) =>

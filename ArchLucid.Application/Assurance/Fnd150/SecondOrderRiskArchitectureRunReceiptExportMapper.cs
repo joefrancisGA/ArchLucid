@@ -157,6 +157,13 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             return;
         }
 
+        if (gap.StartsWith("portfolio_dependency_edge_invalidation_transitive:", StringComparison.Ordinal))
+        {
+            string remainder = gap["portfolio_dependency_edge_invalidation_transitive:".Length..];
+            introduced.Add($"dependency_edge_invalidation_transitive/{remainder}");
+            return;
+        }
+
         if (gap.StartsWith("portfolio_dependency_edge_invalidation:", StringComparison.Ordinal))
         {
             string remainder = gap["portfolio_dependency_edge_invalidation:".Length..];

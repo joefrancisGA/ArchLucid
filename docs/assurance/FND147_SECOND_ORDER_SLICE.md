@@ -45,7 +45,12 @@
 
 - Owner-authorized run export annex: set **`ArchLucid:Assurance:RunExport:AllowFnd147SecondOrderOfflineExport`** and call run ZIP export with **`includeFnd147SecondOrderOfflineExport=true`** and **`releaseSha`** to embed **`assurance/fnd147-second-order-architecture-run-export.json`** (canonical offline harness export).
 
+## Delivered in slice 9
+
+- Graph node binding for cloud resources via raw GUID node ids and **`inventory:{guid}`** inventory joiner ids.
+- Bounded **`portfolio_dependency_edge_invalidation_transitive:{from}:{to}`** when multi-hop traced dependencies reach scoped or coupled nodes beyond the direct dropped dependent edge.
+- Evidence gap **`portfolio_dependency_graph_resource_unmapped`** when dropped `targetCloudResourceId` values do not resolve to any graph node.
+
 ## Next slices (ordered)
 
-1. Non-GUID operational node ids and transitive edge invalidation (full portfolio graph parity).
-2. Blob-push run export parity for optional assurance annex when authorized.
+1. Blob-push run export parity for optional assurance annex when authorized.
