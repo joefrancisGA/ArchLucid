@@ -1,10 +1,10 @@
 [
   {
-    "findingId": "84410c94-ba12-09ab-2678-a8dfa5599b61",
+    "findingId": "117dde00-dbd5-be7b-0cd9-be5b04029d74",
     "findingType": "CostConstraintFinding",
     "category": "Cost",
     "severity": "Info",
-    "title": "Cost constraint: Budget-0",
+    "title": "Cost constraint: Prod",
     "rationale": "A cost constraint node was found and should constrain architecture choices.",
     "relatedNodeIds": [
       "c1"

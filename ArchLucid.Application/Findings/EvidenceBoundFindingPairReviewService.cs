@@ -31,15 +31,51 @@ public sealed class EvidenceBoundFindingPairReviewService(
 
     /// <summary>HTTP-facing disposition name; keeps Decisioning types off the API assembly.</summary>
     public async Task<string?> ReviewDispositionNameAsync(
-        ScopeContext scope, Selection left, Selection right, CancellationToken ct)
+        ScopeContext scope,
+        Selection left,
+        Selection right,
+        FindingDeduplicationProposalBinding? proposal,
+        CancellationToken ct)
     {
         EvidenceBoundFindingDeduplication.Disposition? disposition =
-            await ReviewAsync(scope, left, right, proposal: null, ct);
+            await ReviewCoreAsync(scope, left, right, proposal, ct);
+
         return disposition?.ToString();
     }
 
     /// <summary>Returns null when either selected run or anchor is unavailable to the caller.</summary>
-    public async Task<EvidenceBoundFindingDeduplication.Disposition?> ReviewAsync(
+    public Task<EvidenceBoundFindingDeduplication.Disposition?> ReviewAsync(
+        ScopeContext scope,
+        Selection left,
+        Selection right,
+        FindingDeduplicationProposalBinding? proposal,
+        CancellationToken ct)
+    {
+        return ReviewCoreAsync(scope, left, right, proposal, ct);
+    }
+
+    private async Task<EvidenceBoundFindingDeduplication.Disposition?> ReviewCoreAsync(
+        ScopeContext scope,
+        Selection left,
+        Selection right,
+        FindingDeduplicationProposalBinding? proposal,
+        CancellationToken ct)
+    {
+        EvidenceBoundFindingDeduplication.Proposal? decisioningProposal = proposal is null
+            ? null
+            : new EvidenceBoundFindingDeduplication.Proposal(
+                proposal.LeftSnapshotId,
+                proposal.LeftFindingId,
+                proposal.LeftCitations,
+                proposal.RightSnapshotId,
+                proposal.RightFindingId,
+                proposal.RightCitations);
+
+        return await ReviewWithDecisioningProposalAsync(scope, left, right, decisioningProposal, ct);
+    }
+
+    /// <summary>Returns null when either selected run or anchor is unavailable to the caller.</summary>
+    internal async Task<EvidenceBoundFindingDeduplication.Disposition?> ReviewWithDecisioningProposalAsync(
         ScopeContext scope, Selection left, Selection right, EvidenceBoundFindingDeduplication.Proposal? proposal,
         CancellationToken ct)
     {

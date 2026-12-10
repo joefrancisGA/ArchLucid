@@ -63,8 +63,14 @@ public sealed class DurableBackgroundJobQueue(
         {
             BackgroundJobRow? current = await repository.GetAsync(jobId, cancellationToken);
 
-            if (current is not null
-                && string.Equals(current.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase))
+            if (IsCanceledJobRow(current))
+            {
+                throw;
+            }
+
+            current = await repository.GetAsync(jobId, cancellationToken);
+
+            if (IsCanceledJobRow(current))
             {
                 throw;
             }
@@ -132,4 +138,8 @@ public sealed class DurableBackgroundJobQueue(
             // Best-effort cleanup when the caller canceled enqueue after the SQL insert succeeded.
         }
     }
+
+    private static bool IsCanceledJobRow(BackgroundJobRow? row) =>
+        row is not null
+        && string.Equals(row.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase);
 }
