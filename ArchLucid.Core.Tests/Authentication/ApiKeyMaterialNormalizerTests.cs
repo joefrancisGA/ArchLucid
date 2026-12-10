@@ -9,6 +9,14 @@ namespace ArchLucid.Core.Tests.Authentication;
 public sealed class ApiKeyMaterialNormalizerTests
 {
     [Fact]
+    public void Normalize_null_material_throws()
+    {
+        Action act = () => _ = ApiKeyMaterialNormalizer.Normalize(null!);
+
+        act.Should().Throw<ArgumentNullException>().WithParameterName("value");
+    }
+
+    [Fact]
     public void Normalize_strips_zero_width_space_only_material_to_empty()
     {
         ApiKeyMaterialNormalizer.Normalize("\u200B").Should().BeEmpty();

@@ -31,7 +31,11 @@ public sealed class InventoryDiagramMonitorPrivateLinkScopeRelationshipApplierTe
 
         InventoryDiagramMonitorPrivateLinkScopeRelationshipApplier.Apply(ast);
 
-        ast.Edges.Single().Label.Should().Be(InventoryDiagramMonitorPrivateLinkScopeRelationshipApplier.Label);
-        ast.Edges.Single().ProvenanceKind.Should().Be(ProvenanceKind.DerivedFact.ToString());
+        DiagramEdge edge = ast.Edges.Single();
+        edge.Label.Should().Be(InventoryDiagramMonitorPrivateLinkScopeRelationshipApplier.Label);
+        edge.ProvenanceKind.Should().Be(ProvenanceKind.DerivedFact.ToString());
+        edge.FromNodeId.Should().Be("ampls");
+        edge.ToNodeId.Should().Be("appinsights");
+        edge.InferenceSource.Should().Be(GraphEdgeInferenceSources.InventoryAmplsScopedResource);
     }
 }

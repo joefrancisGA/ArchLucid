@@ -63,6 +63,7 @@ public sealed class CitationIntegrityRunnerTests
 
         CitationIntegrityRunResult result = CitationIntegrityEvaluator.EvaluateRun(bundle, rules);
 
+        result.RunId.Should().Be("pass-run");
         result.Verdict.Should().Be(CitationIntegrityVerdict.Pass);
         result.Issues.Should().BeEmpty();
     }
@@ -97,8 +98,10 @@ public sealed class CitationIntegrityRunnerTests
 
         CitationIntegrityRunResult result = CitationIntegrityEvaluator.EvaluateRun(bundle, rules);
 
+        result.RunId.Should().Be("fail-run");
         result.Verdict.Should().Be(CitationIntegrityVerdict.Fail);
-        result.Issues.Should().Contain(static issue => issue.Verdict == CitationIntegrityVerdict.Fail);
+        result.Issues.Should().NotBeEmpty();
+        result.Issues.Should().OnlyContain(static issue => issue.Verdict == CitationIntegrityVerdict.Fail);
     }
 
     [Fact]
