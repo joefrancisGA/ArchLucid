@@ -67,4 +67,10 @@ describe("resolveGovernanceFindingsQueueDeskSelectionFromSearch", () => {
       resolveGovernanceFindingsQueueDeskSelectionFromSearch("bulkFindings=finding-a", availableFromRows),
     ).toEqual(new Set(["finding-a"]));
   });
+
+  it("ignores bulk ids that are not in the available register", () => {
+    expect(
+      resolveGovernanceFindingsQueueDeskSelectionFromSearch("bulkFindings=unknown-id", available),
+    ).toEqual(new Set());
+  });
 });

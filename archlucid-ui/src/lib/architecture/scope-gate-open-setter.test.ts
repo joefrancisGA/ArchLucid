@@ -15,4 +15,11 @@ describe("resolveScopeGateOpenTransition", () => {
     expect(resolveScopeGateOpenTransition(true, true).shouldSyncUrl).toBe(false);
     expect(resolveScopeGateOpenTransition(true, (open) => !open).shouldSyncUrl).toBe(true);
   });
+
+  it("resolves functional setter transitions to the inverted gate value", () => {
+    const transition = resolveScopeGateOpenTransition(false, (open) => !open);
+
+    expect(transition.resolved).toBe(true);
+    expect(transition.shouldSyncUrl).toBe(true);
+  });
 });

@@ -61,8 +61,11 @@ const model: ArchitectureDiagramModel = {
 
 describe("summarizeArchitectureDiagramProvenance", () => {
   it("counts unaccepted inferred nodes and inferred edges", () => {
-    expect(summarizeArchitectureDiagramProvenance(model).unconfirmedInferredCount).toBe(2);
+    const summary = summarizeArchitectureDiagramProvenance(model);
+
+    expect(summary.unconfirmedInferredCount).toBe(2);
     expect(summarizeArchitectureDiagramProvenance(null).unconfirmedInferredCount).toBe(0);
+    expect(summary.inferredNodeCount + summary.inferredEdgeCount).toBe(2);
   });
 });
 
