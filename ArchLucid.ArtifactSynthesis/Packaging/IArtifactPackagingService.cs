@@ -19,7 +19,8 @@ public interface IArtifactPackagingService
         RunExportReadmeContext? readmeContext = null,
         byte[]? renderedArchitectureDiagramPng = null,
         string? deploymentProvenanceJson = null,
-        string? fnd147SecondOrderOfflineExportJson = null);
+        string? fnd147SecondOrderOfflineExportJson = null,
+        string? fnd149PortfolioCompareOfflineExportJson = null);
 
     /// <summary>
     ///     Advisory Terraform ZIP placeholder (README + stub <c>.tf</c>). Live <c>aztfexport</c> wrapping remains

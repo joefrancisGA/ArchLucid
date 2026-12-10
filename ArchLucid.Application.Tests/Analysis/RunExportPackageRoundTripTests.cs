@@ -56,7 +56,9 @@ public sealed class RunExportPackageRoundTripTests
             artifacts.Object,
             new ArtifactPackagingService(new ArtifactContentTypeResolver()),
             Moq.Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>(),
-            Moq.Mock.Of<ArchLucid.Application.Architecture.ISecondOrderRiskAssuranceReceiptQueryService>());
+            Moq.Mock.Of<ArchLucid.Application.Architecture.ISecondOrderRiskAssuranceReceiptQueryService>(),
+            Moq.Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Moq.Mock.Of<ISystemicRootCauseRemediationPortfolioCompareService>());
         RunExportPackageResult export = await writer.BuildAsync(scope, runId, renderedDiagramPng: null, ct: CancellationToken.None);
         export.Found.Should().BeTrue(export.NotFoundReason);
         export.ZipContent.Should().NotBeNull();

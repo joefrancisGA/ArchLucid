@@ -15,6 +15,12 @@ on:
       - 'scripts/ci/tests/fnd150_receipt_test_support.py'
       - 'scripts/assurance/fnd150-second-order-receipt/**'
       - 'ArchLucid.Application/Assurance/Fnd150/**'
+      - 'ArchLucid.Application/Assurance/Fnd149/**'
+      - 'scripts/assurance/fnd149-portfolio-compare-offline-export/**'
+      - 'scripts/ci/tests/test_fnd149_portfolio_compare_offline_export.py'
+      - 'scripts/assurance/validate_fnd149_portfolio_compare_export.py'
+      - 'scripts/ci/tests/test_validate_fnd149_portfolio_compare_export.py'
+      - 'ArchLucid.Contracts/Architecture/SystemicRootCausePortfolioCompareOfflineExportDocument.cs'
       - 'scripts/ci/tests/verify_second_order_operational_runtime.py'
       - 'tests/assurance/fnd150/**'
       - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
@@ -35,6 +41,8 @@ jobs:
           global-json-file: global.json
       - run: |
           python -m unittest discover -s scripts/ci/tests -p test_evaluate_second_order_risk.py -v
+          python -m unittest discover -s scripts/ci/tests -p test_fnd149_portfolio_compare_offline_export.py -v
+          python -m unittest discover -s scripts/ci/tests -p test_validate_fnd149_portfolio_compare_export.py -v
           python -m unittest discover -s scripts/ci/tests -p test_fnd150_product_receipt.py -v
           dotnet build scripts/assurance/fnd123-runtime/OperationalImpactRuntime.csproj -c Release
           python scripts/ci/tests/verify_second_order_operational_runtime.py \

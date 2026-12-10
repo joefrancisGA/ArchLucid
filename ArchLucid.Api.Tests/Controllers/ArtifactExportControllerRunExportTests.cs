@@ -152,6 +152,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
                 It.IsAny<bool>(),
+                It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
@@ -184,6 +185,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
                 It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -218,6 +220,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
                 It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -623,6 +626,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
                 It.IsAny<bool>(),
+                It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
@@ -678,6 +682,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
                 It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -743,6 +748,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
                 It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -964,6 +970,46 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
                 It.IsAny<bool>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task PushRunExportToBlob_returns_400_when_fnd149_annex_requested_without_owner_config()
+    {
+        Guid runId = Guid.NewGuid();
+        ArtifactExportController sut = CreateController(
+            out _,
+            out _,
+            out Mock<IRunExportBlobPushOutboxRepository> outbox,
+            manifestHashService: SealedManifestHashTestSupport.CreateManifestHashService());
+
+        IActionResult result = await sut.PushRunExportToBlob(
+            runId,
+            new RunExportBlobPushRequest
+            {
+                DestinationSasUrl = ValidDestination,
+                IncludeFnd149PortfolioCompareOfflineExport = true,
+                ReleaseSha = new string('a', 40),
+            },
+            CancellationToken.None);
+
+        BadRequestObjectResult badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        outbox.Verify(
+            o => o.EnqueueAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
@@ -1020,6 +1066,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 ValidDestination,
                 "jwt:" + RequesterObjectId,
                 RequesterId,
+                false,
                 false,
                 null,
                 null,
@@ -1228,6 +1275,7 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
                 It.IsAny<bool>(),
                 It.IsAny<string>(),
                 It.IsAny<string>(),

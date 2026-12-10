@@ -110,6 +110,7 @@ public sealed partial class ArtifactExportController
     public async Task<IActionResult> DownloadRunExport(
         Guid runId,
         [FromQuery] bool includeFnd147SecondOrderOfflineExport = false,
+        [FromQuery] bool includeFnd149PortfolioCompareOfflineExport = false,
         [FromQuery] string? releaseSha = null,
         [FromQuery] string? product = null,
         CancellationToken ct = default)
@@ -192,8 +193,10 @@ public sealed partial class ArtifactExportController
             }
         }
 
-        IActionResult? annexProblem =
-            TryResolveRunExportAssuranceAnnexProblem(includeFnd147SecondOrderOfflineExport, releaseSha);
+        IActionResult? annexProblem = TryResolveRunExportAssuranceAnnexProblem(
+            includeFnd147SecondOrderOfflineExport,
+            includeFnd149PortfolioCompareOfflineExport,
+            releaseSha);
 
         if (annexProblem is not null)
         {
@@ -202,6 +205,7 @@ public sealed partial class ArtifactExportController
 
         RunExportPackageBuildOptions? buildOptions = TryBuildRunExportAssuranceAnnexOptions(
             includeFnd147SecondOrderOfflineExport,
+            includeFnd149PortfolioCompareOfflineExport,
             releaseSha,
             product);
 
@@ -298,13 +302,19 @@ public sealed partial class ArtifactExportController
 
     private IActionResult? TryResolveRunExportAssuranceAnnexProblem(
         bool includeFnd147SecondOrderOfflineExport,
+        bool includeFnd149PortfolioCompareOfflineExport,
         string? releaseSha)
     {
-        bool allow = configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false);
+        bool allowFnd147 = configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false);
+        bool allowFnd149 = configuration.GetValue(
+            RunExportAssuranceAnnexKeys.AllowFnd149PortfolioCompareOfflineExport,
+            false);
         string? error = RunExportAssuranceAnnexSupport.TryGetRequestValidationError(
             includeFnd147SecondOrderOfflineExport,
+            includeFnd149PortfolioCompareOfflineExport,
             releaseSha,
-            allow);
+            allowFnd147,
+            allowFnd149);
 
         if (error is null)
         {
@@ -316,10 +326,12 @@ public sealed partial class ArtifactExportController
 
     private static RunExportPackageBuildOptions? TryBuildRunExportAssuranceAnnexOptions(
         bool includeFnd147SecondOrderOfflineExport,
+        bool includeFnd149PortfolioCompareOfflineExport,
         string? releaseSha,
         string? product) =>
         RunExportAssuranceAnnexSupport.TryBuildPackageOptions(
             includeFnd147SecondOrderOfflineExport,
+            includeFnd149PortfolioCompareOfflineExport,
             releaseSha,
             product);
 }

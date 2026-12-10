@@ -17,6 +17,7 @@ public interface IRunExportBlobPushOutboxRepository : IRecoverableOutboxReposito
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
         bool includeFnd147SecondOrderOfflineExport = false,
+        bool includeFnd149PortfolioCompareOfflineExport = false,
         string? fnd147ReleaseSha = null,
         string? fnd147Product = null,
         CancellationToken ct = default);

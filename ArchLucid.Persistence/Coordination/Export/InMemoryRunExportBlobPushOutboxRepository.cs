@@ -61,6 +61,8 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
 
         public bool IncludeFnd147SecondOrderOfflineExport { get; init; }
 
+        public bool IncludeFnd149PortfolioCompareOfflineExport { get; init; }
+
         public string? Fnd147ReleaseSha { get; init; }
 
         public string? Fnd147Product { get; init; }
@@ -122,6 +124,7 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
         bool includeFnd147SecondOrderOfflineExport = false,
+        bool includeFnd149PortfolioCompareOfflineExport = false,
         string? fnd147ReleaseSha = null,
         string? fnd147Product = null,
         CancellationToken ct = default)
@@ -143,6 +146,7 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
             RequestedByActorKey = requestedByActorKey,
             RequestedByDirectoryUserId = requestedByDirectoryUserId,
             IncludeFnd147SecondOrderOfflineExport = includeFnd147SecondOrderOfflineExport,
+            IncludeFnd149PortfolioCompareOfflineExport = includeFnd149PortfolioCompareOfflineExport,
             Fnd147ReleaseSha = fnd147ReleaseSha,
             Fnd147Product = fnd147Product,
             CreatedUtc = _utcNow()
@@ -297,6 +301,7 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
             RequestedByActorKey = row.RequestedByActorKey,
             RequestedByDirectoryUserId = row.RequestedByDirectoryUserId,
             IncludeFnd147SecondOrderOfflineExport = row.IncludeFnd147SecondOrderOfflineExport,
+            IncludeFnd149PortfolioCompareOfflineExport = row.IncludeFnd149PortfolioCompareOfflineExport,
             Fnd147ReleaseSha = row.Fnd147ReleaseSha,
             Fnd147Product = row.Fnd147Product,
             CreatedUtc = row.CreatedUtc,

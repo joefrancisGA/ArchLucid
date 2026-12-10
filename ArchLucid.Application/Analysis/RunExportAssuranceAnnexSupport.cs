@@ -1,13 +1,16 @@
 namespace ArchLucid.Application.Analysis;
 
-/// <summary>Shared validation and mapping for FND-147 run export assurance annex (sync download + blob push).</summary>
+/// <summary>Shared validation and mapping for assurance annex files on run export ZIPs (sync download + blob push).</summary>
 public static class RunExportAssuranceAnnexSupport
 {
-    public const string AnnexDisabledError =
+    public const string Fnd147AnnexDisabledError =
         "FND-147 second-order offline export annex is disabled. Set ArchLucid:Assurance:RunExport:AllowFnd147SecondOrderOfflineExport to enable.";
 
+    public const string Fnd149AnnexDisabledError =
+        "FND-149 portfolio compare offline export annex is disabled. Set ArchLucid:Assurance:RunExport:AllowFnd149PortfolioCompareOfflineExport to enable.";
+
     public const string ReleaseShaRequiredError =
-        "releaseSha must be a 40-character git revision when includeFnd147SecondOrderOfflineExport is true.";
+        "releaseSha must be a 40-character git revision when an assurance export annex is requested.";
 
     public static bool IsValidReleaseSha(string? releaseSha) =>
         !string.IsNullOrWhiteSpace(releaseSha)
@@ -16,17 +19,24 @@ public static class RunExportAssuranceAnnexSupport
 
     public static string? TryGetRequestValidationError(
         bool includeFnd147SecondOrderOfflineExport,
+        bool includeFnd149PortfolioCompareOfflineExport,
         string? releaseSha,
-        bool allowFnd147SecondOrderOfflineExport)
+        bool allowFnd147SecondOrderOfflineExport,
+        bool allowFnd149PortfolioCompareOfflineExport)
     {
-        if (!includeFnd147SecondOrderOfflineExport)
+        if (!includeFnd147SecondOrderOfflineExport && !includeFnd149PortfolioCompareOfflineExport)
         {
             return null;
         }
 
-        if (!allowFnd147SecondOrderOfflineExport)
+        if (includeFnd147SecondOrderOfflineExport && !allowFnd147SecondOrderOfflineExport)
         {
-            return AnnexDisabledError;
+            return Fnd147AnnexDisabledError;
+        }
+
+        if (includeFnd149PortfolioCompareOfflineExport && !allowFnd149PortfolioCompareOfflineExport)
+        {
+            return Fnd149AnnexDisabledError;
         }
 
         if (!IsValidReleaseSha(releaseSha))
@@ -39,10 +49,12 @@ public static class RunExportAssuranceAnnexSupport
 
     public static RunExportPackageBuildOptions? TryBuildPackageOptions(
         bool includeFnd147SecondOrderOfflineExport,
+        bool includeFnd149PortfolioCompareOfflineExport,
         string? releaseSha,
         string? product)
     {
-        if (!includeFnd147SecondOrderOfflineExport || string.IsNullOrWhiteSpace(releaseSha))
+        if ((!includeFnd147SecondOrderOfflineExport && !includeFnd149PortfolioCompareOfflineExport)
+            || !IsValidReleaseSha(releaseSha))
         {
             return null;
         }
@@ -51,29 +63,39 @@ public static class RunExportAssuranceAnnexSupport
 
         return new RunExportPackageBuildOptions
         {
-            IncludeFnd147SecondOrderOfflineExport = true,
-            ReleaseSha = releaseSha.Trim(),
+            IncludeFnd147SecondOrderOfflineExport = includeFnd147SecondOrderOfflineExport,
+            IncludeFnd149PortfolioCompareOfflineExport = includeFnd149PortfolioCompareOfflineExport,
+            ReleaseSha = releaseSha!.Trim(),
             Product = productName,
         };
     }
 
     public static RunExportPackageBuildOptions? TryBuildWorkerPackageOptions(
         bool includeFnd147SecondOrderOfflineExport,
+        bool includeFnd149PortfolioCompareOfflineExport,
         string? releaseSha,
         string? product,
         bool allowFnd147SecondOrderOfflineExport,
+        bool allowFnd149PortfolioCompareOfflineExport,
         out string? deadLetterReason)
     {
         deadLetterReason = null;
 
-        if (!includeFnd147SecondOrderOfflineExport)
+        if (!includeFnd147SecondOrderOfflineExport && !includeFnd149PortfolioCompareOfflineExport)
         {
             return null;
         }
 
-        if (!allowFnd147SecondOrderOfflineExport)
+        if (includeFnd147SecondOrderOfflineExport && !allowFnd147SecondOrderOfflineExport)
         {
-            deadLetterReason = AnnexDisabledError;
+            deadLetterReason = Fnd147AnnexDisabledError;
+
+            return null;
+        }
+
+        if (includeFnd149PortfolioCompareOfflineExport && !allowFnd149PortfolioCompareOfflineExport)
+        {
+            deadLetterReason = Fnd149AnnexDisabledError;
 
             return null;
         }
@@ -85,6 +107,10 @@ public static class RunExportAssuranceAnnexSupport
             return null;
         }
 
-        return TryBuildPackageOptions(true, releaseSha, product);
+        return TryBuildPackageOptions(
+            includeFnd147SecondOrderOfflineExport,
+            includeFnd149PortfolioCompareOfflineExport,
+            releaseSha,
+            product);
     }
 }

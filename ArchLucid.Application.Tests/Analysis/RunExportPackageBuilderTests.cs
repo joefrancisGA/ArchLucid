@@ -29,7 +29,9 @@ public sealed class RunExportPackageBuilderTests
             Mock.Of<IArtifactQueryService>(),
             Mock.Of<IArtifactPackagingService>(),
             Mock.Of<IDeploymentConfigurationProvenanceQueryService>(),
-            Mock.Of<ISecondOrderRiskAssuranceReceiptQueryService>());
+            Mock.Of<ISecondOrderRiskAssuranceReceiptQueryService>(),
+            Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ISystemicRootCauseRemediationPortfolioCompareService>());
 
         RunExportPackageResult result = await sut.BuildAsync(
             new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() },
@@ -83,6 +85,7 @@ public sealed class RunExportPackageBuilderTests
                 It.IsAny<RunExportReadmeContext?>(),
                 png,
                 null,
+                null,
                 null))
             .Returns(new ArtifactPackage
             {
@@ -101,7 +104,9 @@ public sealed class RunExportPackageBuilderTests
             artifacts.Object,
             packaging.Object,
             provenance.Object,
-            Mock.Of<ISecondOrderRiskAssuranceReceiptQueryService>());
+            Mock.Of<ISecondOrderRiskAssuranceReceiptQueryService>(),
+            Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ISystemicRootCauseRemediationPortfolioCompareService>());
 
         RunExportPackageResult result = await sut.BuildAsync(
             new ScopeContext { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() },
@@ -165,7 +170,8 @@ public sealed class RunExportPackageBuilderTests
                 It.IsAny<RunExportReadmeContext?>(),
                 null,
                 null,
-                expectedJson))
+                expectedJson,
+                null))
             .Returns(new ArtifactPackage { Content = [0x50, 0x4b], ContentType = "application/zip", PackageFileName = "x.zip" });
 
         RunExportPackageBuilder sut = new(
@@ -173,7 +179,9 @@ public sealed class RunExportPackageBuilderTests
             artifacts.Object,
             packaging.Object,
             Mock.Of<IDeploymentConfigurationProvenanceQueryService>(),
-            secondOrder.Object);
+            secondOrder.Object,
+            Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ISystemicRootCauseRemediationPortfolioCompareService>());
 
         RunExportPackageBuildOptions options = new()
         {

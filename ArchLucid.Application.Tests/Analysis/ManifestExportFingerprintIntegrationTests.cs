@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
+using ArchLucid.Application.Architecture;
 using ArchLucid.Application.Exports;
 using ArchLucid.ArtifactSynthesis.Packaging;
 using ArchLucid.Contracts.Architecture;
@@ -91,7 +92,9 @@ public sealed class ManifestExportFingerprintIntegrationTests
             artifacts.Object,
             new ArtifactPackagingService(new ArtifactContentTypeResolver()),
             Mock.Of<ArchLucid.Application.Architecture.IDeploymentConfigurationProvenanceQueryService>(),
-            Mock.Of<ArchLucid.Application.Architecture.ISecondOrderRiskAssuranceReceiptQueryService>());
+            Mock.Of<ArchLucid.Application.Architecture.ISecondOrderRiskAssuranceReceiptQueryService>(),
+            Mock.Of<ISystemicRootCauseRemediationAdvisoryService>(),
+            Mock.Of<ISystemicRootCauseRemediationPortfolioCompareService>());
         RunExportPackageResult package = await exporter.BuildAsync(scope, runId, renderedDiagramPng: null, ct: CancellationToken.None);
 
         package.Found.Should().BeTrue(package.NotFoundReason);

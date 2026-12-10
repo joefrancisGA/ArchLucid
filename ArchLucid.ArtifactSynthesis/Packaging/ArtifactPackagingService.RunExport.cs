@@ -16,7 +16,8 @@ public partial class ArtifactPackagingService
         RunExportReadmeContext? readmeContext = null,
         byte[]? renderedArchitectureDiagramPng = null,
         string? deploymentProvenanceJson = null,
-        string? fnd147SecondOrderOfflineExportJson = null)
+        string? fnd147SecondOrderOfflineExportJson = null,
+        string? fnd149PortfolioCompareOfflineExportJson = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestJson);
@@ -57,6 +58,15 @@ public partial class ArtifactPackagingService
                     recordedEntries,
                     "assurance/fnd147-second-order-architecture-run-export.json",
                     fnd147SecondOrderOfflineExportJson!);
+            }
+
+            if (!string.IsNullOrWhiteSpace(fnd149PortfolioCompareOfflineExportJson))
+            {
+                RecordTextEntry(
+                    archive,
+                    recordedEntries,
+                    "assurance/fnd149-portfolio-compare-per-option-export.json",
+                    fnd149PortfolioCompareOfflineExportJson!);
             }
 
             StringBuilder readme = new StringBuilder()
@@ -109,6 +119,8 @@ public partial class ArtifactPackagingService
             readme.AppendLine("  deployment-provenance.json — FND-141 deployment/configuration lineage when pinned on the run");
             readme.AppendLine(
                 "  assurance/fnd147-second-order-architecture-run-export.json — optional FND-147 offline harness export when owner-authorized annex is requested");
+            readme.AppendLine(
+                "  assurance/fnd149-portfolio-compare-per-option-export.json — optional FND-149 portfolio compare offline export when owner-authorized annex is requested");
             readme.AppendLine("  artifacts/                — synthesized artifact files (UTF-8 text)");
             readme.AppendLine(
                 "  artifacts/architecture-graph.png — optional raster of the bundled Mermaid diagram when Mermaid CLI is enabled");

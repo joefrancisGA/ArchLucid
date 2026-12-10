@@ -92,6 +92,7 @@ public sealed partial class ArtifactExportController
 
         IActionResult? annexProblem = TryResolveRunExportAssuranceAnnexProblem(
             request.IncludeFnd147SecondOrderOfflineExport,
+            request.IncludeFnd149PortfolioCompareOfflineExport,
             request.ReleaseSha);
 
         if (annexProblem is not null)
@@ -101,6 +102,7 @@ public sealed partial class ArtifactExportController
 
         RunExportPackageBuildOptions? buildOptions = TryBuildRunExportAssuranceAnnexOptions(
             request.IncludeFnd147SecondOrderOfflineExport,
+            request.IncludeFnd149PortfolioCompareOfflineExport,
             request.ReleaseSha,
             request.Product);
 
@@ -113,6 +115,7 @@ public sealed partial class ArtifactExportController
             actorKey,
             requesterId,
             buildOptions?.IncludeFnd147SecondOrderOfflineExport == true,
+            buildOptions?.IncludeFnd149PortfolioCompareOfflineExport == true,
             buildOptions?.ReleaseSha,
             buildOptions?.Product,
             ct);

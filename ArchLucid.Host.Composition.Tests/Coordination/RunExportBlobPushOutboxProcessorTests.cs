@@ -756,7 +756,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
         outbox.Verify(
             o => o.RecordDeadLetterAsync(
                 outboxId,
-                RunExportAssuranceAnnexSupport.AnnexDisabledError,
+                RunExportAssuranceAnnexSupport.Fnd147AnnexDisabledError,
                 It.IsAny<CancellationToken>()),
             Times.Once);
     }

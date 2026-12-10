@@ -20,4 +20,10 @@ public sealed class RunExportBlobPushRequest
 
     /// <summary>Optional product label on the export envelope (defaults to ArchLucid).</summary>
     public string? Product { get; init; }
+
+    /// <summary>
+    ///     When true, the pushed ZIP includes <c>assurance/fnd149-portfolio-compare-per-option-export.json</c>
+    ///     (requires owner config <c>ArchLucid:Assurance:RunExport:AllowFnd149PortfolioCompareOfflineExport</c>).
+    /// </summary>
+    public bool IncludeFnd149PortfolioCompareOfflineExport { get; init; }
 }

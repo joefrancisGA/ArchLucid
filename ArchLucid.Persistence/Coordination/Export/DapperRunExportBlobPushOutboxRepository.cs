@@ -31,6 +31,7 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
         bool includeFnd147SecondOrderOfflineExport = false,
+        bool includeFnd149PortfolioCompareOfflineExport = false,
         string? fnd147ReleaseSha = null,
         string? fnd147Product = null,
         CancellationToken ct = default)
@@ -45,11 +46,15 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                            INSERT INTO dbo.RunExportBlobPushOutbox
                            (OutboxId, RunId, TenantId, WorkspaceId, ProjectId, DestinationSasUrl,
                             RequestedByActorKey, RequestedByDirectoryUserId,
-                            IncludeFnd147SecondOrderOfflineExport, Fnd147ReleaseSha, Fnd147Product,
+                            IncludeFnd147SecondOrderOfflineExport,
+                            IncludeFnd149PortfolioCompareOfflineExport,
+                            Fnd147ReleaseSha, Fnd147Product,
                             CreatedUtc)
                            VALUES (@OutboxId, @RunId, @TenantId, @WorkspaceId, @ProjectId, @DestinationSasUrl,
                                    @RequestedByActorKey, @RequestedByDirectoryUserId,
-                                   @IncludeFnd147SecondOrderOfflineExport, @Fnd147ReleaseSha, @Fnd147Product,
+                                   @IncludeFnd147SecondOrderOfflineExport,
+                                   @IncludeFnd149PortfolioCompareOfflineExport,
+                                   @Fnd147ReleaseSha, @Fnd147Product,
                                    SYSUTCDATETIME());
                            """;
 
@@ -68,6 +73,7 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                     RequestedByActorKey = requestedByActorKey,
                     RequestedByDirectoryUserId = requestedByDirectoryUserId,
                     IncludeFnd147SecondOrderOfflineExport = includeFnd147SecondOrderOfflineExport,
+                    IncludeFnd149PortfolioCompareOfflineExport = includeFnd149PortfolioCompareOfflineExport,
                     Fnd147ReleaseSha = fnd147ReleaseSha,
                     Fnd147Product = fnd147Product,
                 },
@@ -106,6 +112,7 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                                   inserted.RequestedByActorKey,
                                   inserted.RequestedByDirectoryUserId,
                                   inserted.IncludeFnd147SecondOrderOfflineExport,
+                                  inserted.IncludeFnd149PortfolioCompareOfflineExport,
                                   inserted.Fnd147ReleaseSha,
                                   inserted.Fnd147Product,
                                   inserted.CreatedUtc,
