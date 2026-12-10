@@ -1,0 +1,89 @@
+using ArchLucid.Application.InfraEvidence;
+using ArchLucid.Contracts.InfraEvidence;
+
+using static ArchLucid.Application.Tests.InfraEvidence.AttackerSecurityStatePathFeasibilityValidatorTests;
+
+using FluentAssertions;
+
+namespace ArchLucid.Application.Tests.InfraEvidence;
+
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
+public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
+{
+    [Fact]
+    public void Search_with_sufficient_budget_completes_and_matches_feasibility()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition(
+                    "handoff",
+                    "start",
+                    "station",
+                    "role-a",
+                    "role-b"),
+                SymbolicTraceBuilder.Transition(
+                    "finish",
+                    "station",
+                    "done",
+                    "role-b",
+                    "role-b"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "done", maxExpansions: 8);
+
+        result.SearchComplete.Should().BeTrue();
+        result.ExpandedStateCount.Should().Be(3);
+        result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
+    }
+
+    [Fact]
+    public void Search_with_exhausted_budget_is_incomplete_and_withholds_feasibility_claim()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition(
+                    "handoff",
+                    "start",
+                    "station",
+                    "role-a",
+                    "role-b"),
+                SymbolicTraceBuilder.Transition(
+                    "finish",
+                    "station",
+                    "done",
+                    "role-b",
+                    "role-b"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "done", maxExpansions: 1);
+
+        result.SearchComplete.Should().BeFalse();
+        result.IncompleteReasonCode.Should().Be("budget");
+        result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Unknown);
+        result.PathFeasibility!.ReasonCode.Should().Be("budget");
+        result.AuthorizesExecution.Should().BeFalse();
+    }
+
+    [Fact]
+    public void Search_clamps_max_expansions_to_supported_bounds()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, maxExpansions: 9999);
+
+        result.MaxExpansions.Should().Be(AttackerSecurityStateBoundedReachabilityResponse.MaximumMaxExpansions);
+    }
+}

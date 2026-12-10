@@ -40,4 +40,14 @@ describe("resolveGovernanceFindingsQueueHeaderNavHref (SG-030 / ADR 0098)", () =
       }),
     ).toBe("/governance/findings");
   });
+
+  it("routes assigned-to-me queue back to assigned list, not platform hub", () => {
+    expect(
+      resolveGovernanceFindingsQueueHeaderNavHref({
+        isAssignedToMe: true,
+        workingMode: true,
+        pathname: "/governance/findings/assigned-to-me",
+      }),
+    ).toBe("/governance/findings/assigned-to-me");
+  });
 });

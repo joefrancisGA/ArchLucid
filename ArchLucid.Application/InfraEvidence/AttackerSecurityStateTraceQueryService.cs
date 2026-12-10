@@ -72,4 +72,46 @@ public sealed class AttackerSecurityStateTraceQueryService(ISecurityEvidencePath
 
         return AttackerSecurityStatePathFeasibilityValidator.Validate(trace, goalNodeId);
     }
+
+    public async Task<AttackerSecurityStateBoundedReachabilityResponse?> TryGetBoundedReachabilityAsync(
+        ScopeContext scope,
+        Guid pathId,
+        string? goalNodeId = null,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        AttackerSecurityStateTraceResponse? trace = await TryGetTraceAsync(scope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (trace is null)
+        {
+            return null;
+        }
+
+        return AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId, maxExpansions);
+    }
+
+    public async Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
+        ScopeContext scope,
+        Guid pathId,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default)
+    {
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+
+        SecurityEvidencePathRecord? path = await _pathRepository
+            .TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (path is null)
+        {
+            return null;
+        }
+
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops = await _pathRepository
+            .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
+            .ConfigureAwait(false);
+
+        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope, maxExpansions);
+    }
 }

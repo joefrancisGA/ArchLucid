@@ -1,6 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
+  AUDIT_EVIDENCE_LOOKUP_IDENTIFIER_DRAFT_STORAGE_KEY,
   clearAuditEvidenceLookupIdentifierDraft,
   fieldsFromDraft,
   parseAuditEvidenceLookupIdentifierDraft,
@@ -9,6 +10,14 @@ import {
 } from "@/lib/governance/audit-evidence-lookup-identifier-draft";
 
 describe("audit-evidence-lookup-identifier-draft", () => {
+  beforeEach(() => {
+    clearAuditEvidenceLookupIdentifierDraft();
+  });
+
+  afterEach(() => {
+    clearAuditEvidenceLookupIdentifierDraft();
+  });
+
   it("round-trips v1 identifier draft through localStorage", () => {
     persistAuditEvidenceLookupIdentifierDraft({
       assessmentId: "a",
@@ -42,5 +51,30 @@ describe("audit-evidence-lookup-identifier-draft", () => {
         JSON.stringify({ schemaVersion: 2, assessmentId: "a", snapshotId: "s", controlId: "c" }),
       ),
     ).toBeNull();
+    expect(parseAuditEvidenceLookupIdentifierDraft("not-json")).toBeNull();
+    expect(parseAuditEvidenceLookupIdentifierDraft("")).toBeNull();
+  });
+
+  it("clears the versioned storage key", () => {
+    persistAuditEvidenceLookupIdentifierDraft({ assessmentId: "a", snapshotId: "s", controlId: "c" });
+
+    expect(window.localStorage.getItem(AUDIT_EVIDENCE_LOOKUP_IDENTIFIER_DRAFT_STORAGE_KEY)).not.toBeNull();
+
+    clearAuditEvidenceLookupIdentifierDraft();
+
+    expect(readAuditEvidenceLookupIdentifierDraft()).toBeNull();
+  });
+
+  it("fieldsFromDraft returns empty strings when no draft exists", () => {
+    const fields = fieldsFromDraft(null);
+
+    expect(fields.assessmentId).toBe("");
+    expect(fields.snapshotId).toBe("");
+    expect(fields.controlId).toBe("");
+  });
+
+  it("returns null for empty persisted draft payloads", () => {
+    expect(parseAuditEvidenceLookupIdentifierDraft("")).toBeNull();
+    expect(parseAuditEvidenceLookupIdentifierDraft("   ")).toBeNull();
   });
 });

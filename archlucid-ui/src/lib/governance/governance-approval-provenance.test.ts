@@ -19,6 +19,7 @@ describe("governance-approval-provenance", () => {
   });
 
   it("requires all provenance fields before the banner may render", () => {
+    expect(hasGovernanceApprovalProvenance(null)).toBe(false);
     expect(
       hasGovernanceApprovalProvenance({
         approverLabel: "Jordan Lee",
@@ -33,6 +34,22 @@ describe("governance-approval-provenance", () => {
         approvedAtUtc: "2026-01-14T22:05:00.000Z",
         scopeLabel: "Claims Intake Demo",
         recordId: "approval-claims-intake-001",
+      }),
+    ).toBe(false);
+    expect(
+      hasGovernanceApprovalProvenance({
+        approverLabel: "Jordan Lee",
+        approvedAtUtc: "   ",
+        scopeLabel: "Claims Intake Demo",
+        recordId: "approval-claims-intake-001",
+      }),
+    ).toBe(false);
+    expect(
+      hasGovernanceApprovalProvenance({
+        approverLabel: "Jordan Lee",
+        approvedAtUtc: "2026-01-14T22:05:00.000Z",
+        scopeLabel: "Claims Intake Demo",
+        recordId: "   ",
       }),
     ).toBe(false);
   });
