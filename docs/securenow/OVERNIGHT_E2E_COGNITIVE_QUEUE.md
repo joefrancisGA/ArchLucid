@@ -52,11 +52,9 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-<<<<<<< HEAD
+| 114 | Aspects-diagram-peel-catalog | #10580 | `cursor/test-aspects-diagram-peel-catalog-deser-577a` |
 | 113 | Aspects-remediation-stream-page | #10577 | `cursor/test-aspects-remediation-stream-page-deser-577a` |
-=======
 | 112 | Aspects-finding-stream-page | #10576 | `cursor/test-aspects-finding-stream-page-deser-577a` |
->>>>>>> origin/master
 | 111 | Aspects-audit-lineage-link | #10574 | `cursor/test-aspects-audit-lineage-link-deser-577a` |
 | 110 | Aspects-insight-signal-status | #10573 | `cursor/test-aspects-insight-signal-status-deser-577a` |
 | 109 | Aspects-sponsor-portfolio-signals | #10572 | `cursor/test-aspects-sponsor-portfolio-signals-deser-577a` |
