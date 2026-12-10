@@ -361,11 +361,16 @@ public sealed partial class RemediationInstanceServiceTests
         InMemorySnapshotRepository snapshots = new();
         snapshots.Snapshots[SnapshotA] = original;
         Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
+        Mock<IOperationalSecurityExceptionRepository> exceptions = new(MockBehavior.Strict);
+        exceptions.Setup(r => r.HasActiveExceptionForFindingInScopeAsync(
+            scope.ToProjectScopeKey(), FindingId, It.IsAny<DateTime>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
         RemediationInstanceService sut = CreateSut(instances, matches, patterns,
-            exceptionRepository: new InMemoryOperationalSecurityExceptionRepository { HasActiveException = true },
-            snapshotRepository: snapshots, advisory: advisory.Object);
+            exceptionRepository: exceptions.Object, snapshotRepository: snapshots, advisory: advisory.Object);
 
-        (await sut.RunPreflightAsync(scope, instanceId, SnapshotA, "operator")).Succeeded.Should().BeTrue();
+        RemediationInstanceOperationResult preflight = await sut.RunPreflightAsync(scope, instanceId, SnapshotA, "operator");
+        preflight.Succeeded.Should().BeTrue("preflight must pass before testing approval reuse (error: {0}, blockers: {1})",
+            preflight.ErrorMessage, string.Join(", ", preflight.Blockers));
         await ApproveAndAssignAsync(sut, scope, instanceId);
         RemediationEvidenceRecord approval = instances.Evidence.Should().ContainSingle().Which;
         approval.Phase.Should().Be(RemediationEvidencePhase.Approval);
