@@ -51,9 +51,23 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_sentence_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not expose secrets. Marketing says ENISA certified our program.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Labelling | — | Unmapped | later ENISA certified rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim | ENISA certified without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
         disclaimer = "Do not claim."
