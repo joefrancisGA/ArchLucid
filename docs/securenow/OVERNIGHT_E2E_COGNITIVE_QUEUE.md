@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 115 | Aspects-inference-questionnaire | #10585 | `cursor/test-aspects-inference-questionnaire-deser-577a` |
 | 101 | Aspects-noise-score-breakdown | #10558 | `cursor/test-aspects-noise-score-breakdown-deser-577a` |
 | 100 | Aspects-run-tool-forensics | #10557 | `cursor/test-aspects-run-tool-forensics-deser-577a` |
 | 99 | Aspects-admin-deployment-status | #10556 | `cursor/test-aspects-admin-deployment-status-deser-577a` |
