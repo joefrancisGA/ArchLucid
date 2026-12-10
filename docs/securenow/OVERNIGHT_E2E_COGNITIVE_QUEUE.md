@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 95 | Aspects-draft-reaper-batch | *(pending push)* | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
+| 95 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
 | 94 | Aspects-effective-pack-set | #10531 | `cursor/test-aspects-effective-pack-set-deser-577a` |
 | 93 | Aspects-coverage-assignments | #10530 | `cursor/test-aspects-coverage-assignments-deser-577a` |
 | 92 | Aspects-findings-registers-bundle | #10528 | `cursor/test-aspects-findings-registers-bundle-deser-577a` |
