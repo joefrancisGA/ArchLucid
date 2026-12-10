@@ -24,7 +24,7 @@ Slice docs: `FND155_SLICE1_PATH_AUTHORITY_GATE.md` through `FND155_SLICE4_UI_AUT
 - `OperationalSecurityFindingDetailAuthorityTests`
 - `RemediationPrioritizationRankBatchTests`
 - `SecurityEvidencePathRankSummaryAuthorityEnricherTests`
-- UI: `security-evidence-path-authority-display.test.ts`, `remediation-priority-reader-surface.test.ts`, `RemediationPriorityReasonCell.test.tsx`
+- UI: `security-evidence-path-authority-display.test.ts`, `remediation-priority-reader-surface.test.ts`, `RemediationPriorityReasonCell.test.tsx`, `RemediationFactoryAttackPathReportSection.test.tsx`, `security-evidence-path-api.test.ts`
 
 ## Owner / follow-on
 
