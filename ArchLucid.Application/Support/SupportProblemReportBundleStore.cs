@@ -2,11 +2,6 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Support;
 using ArchLucid.Persistence.BlobStore;
 
-using Azure;
-using Azure.Core;
-using Azure.Storage.Blobs;
-using Azure.Storage.Blobs.Models;
-
 namespace ArchLucid.Application.Support;
 
 /// <summary>
@@ -14,19 +9,13 @@ namespace ArchLucid.Application.Support;
 /// </summary>
 public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundleStore
 {
-    private readonly IScopeContextProvider _scopeProvider;
-    private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
-    private readonly TokenCredential? _credential;
+    private readonly IScopeContextProvider? _scopeProvider;
+    private readonly ITenantArtifactBytesStore? _bytesStore;
     private readonly string? _localRootPath;
 
-    public SupportProblemReportBundleStore(
-        IScopeContextProvider scopeProvider,
-        ITenantRegionalArtifactBlobClients regionalClients,
-        TokenCredential credential)
+    public SupportProblemReportBundleStore(ITenantArtifactBytesStore bytesStore)
     {
-        _scopeProvider = scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
-        _regionalClients = regionalClients ?? throw new ArgumentNullException(nameof(regionalClients));
-        _credential = credential ?? throw new ArgumentNullException(nameof(credential));
+        _bytesStore = bytesStore ?? throw new ArgumentNullException(nameof(bytesStore));
     }
 
     public SupportProblemReportBundleStore(IScopeContextProvider scopeProvider, string localBlobRootPath)
@@ -57,9 +46,10 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 
         string logicalPath = SupportProblemReportBundleBlobPaths.RelativePath(reportId, fileName);
 
-        if (_regionalClients is not null && _credential is not null)
+        if (_bytesStore is not null)
         {
-            return await TryStoreAzureAsync(logicalPath, zipBytes, cancellationToken).ConfigureAwait(false);
+            return await _bytesStore.WriteAsync(SupportProblemReportBundleBlobPaths.ContainerName, logicalPath,
+                zipBytes, "application/zip", cancellationToken).ConfigureAwait(false);
         }
 
         if (_localRootPath is not null)
@@ -68,26 +58,6 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
         }
 
         return null;
-    }
-
-    private async Task<string?> TryStoreAzureAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
-    {
-        Guid tenantId = _scopeProvider.GetCurrentScope().TenantId;
-        BlobServiceClient serviceClient =
-            await _regionalClients!.GetArtifactsBlobServiceClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
-        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
-        BlobContainerClient container =
-            serviceClient.GetBlobContainerClient(SupportProblemReportBundleBlobPaths.ContainerName.ToLowerInvariant());
-        await container.CreateIfNotExistsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        BlobClient blob = container.GetBlobClient(scopedBlobName);
-
-        await blob.UploadAsync(
-                new BinaryData(zipBytes),
-                new BlobUploadOptions { HttpHeaders = new BlobHttpHeaders { ContentType = "application/zip" } },
-                cancellationToken)
-            .ConfigureAwait(false);
-
-        return blob.Uri.ToString();
     }
 
     private async Task<string?> TryStoreLocalAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
@@ -102,7 +72,7 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
     private string ResolveLocalFullPath(string logicalPath)
     {
         string safeContainer = SanitizeSegment(SupportProblemReportBundleBlobPaths.ContainerName);
-        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+        string scopedLogical = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider!, logicalPath);
         string safeName = SanitizeBlobName(scopedLogical);
 
         return Path.Combine(_localRootPath!, safeContainer, safeName);

@@ -13,6 +13,8 @@ Paste **one** `.cursor/prompts/option-preserving-api-NN-*.md` file per Composer 
 
 **Canonical contract (OP-01):** `docs/architecture/data/product-capability-map.json` — regenerate with `python3 scripts/ci/build_product_capability_map.py`; coverage enforced by `ProductCapabilityMapCoverageTests`.
 
+**Replaceable units (FND-195):** `docs/architecture/data/replaceable-unit-registry.v1.json` — five named swap surfaces beside the capability map; contract enforced by `ReplaceableUnitRegistryContractTests`.
+
 **Namespace ratchet (OP-02):** `docs/architecture/data/product-capability-namespace-allowlist.json` — refresh with `ARCHLUCID_REFRESH_CAPABILITY_ALLOWLIST=1 dotnet test ArchLucid.Architecture.Tests --filter Refresh_namespace_allowlist_snapshot` or `scripts/ci/refresh_product_capability_namespace_allowlist.sh`; enforced by `ProductCapabilityNamespaceRatchetTests`.
 
 **Product-line signal (OP-03):** `ProductLine:Deployment` (default `both`) plus optional `X-ArchLucid-Product-Line`; resolved by `IProductLineRequestAccessor`. SecureNow UI forwards the header on BFF proxy; OpenAPI documents it as optional on `/openapi/v1.json`.
