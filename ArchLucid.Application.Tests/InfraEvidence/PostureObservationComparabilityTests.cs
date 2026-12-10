@@ -5,8 +5,12 @@ using static ArchLucid.Core.InfraEvidence.PostureObservationComparability;
 using SupportRecord = ArchLucid.Core.InfraEvidence.PostureObservationComparability.Support;
 using SpecimenRecord = ArchLucid.Core.InfraEvidence.PostureObservationComparability.Specimen;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class PostureObservationComparabilityTests
 {
     private static readonly SupportRecord FirstPath = new("exposure-a", "asset-a", "high", "path-one");
