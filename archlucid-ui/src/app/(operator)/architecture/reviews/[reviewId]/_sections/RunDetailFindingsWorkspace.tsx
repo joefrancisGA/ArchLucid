@@ -44,6 +44,7 @@ import {
   useReviewFindingsLastVisitPersist,
   useReviewFindingsLastVisitRestore} from "@/hooks/use-review-findings-last-visit";
 import { useReviewFindingsVisibilityState } from "@/hooks/use-review-findings-visibility-state";
+import { applyVerifyHypothesesJobViewSort } from "@/lib/findings/finding-job-view";
 import { isFindingMergeConflictReviewFinding } from "@/lib/review-quality/finding-quality-signals";
 import { deriveFindingsHiddenFilterHonesty } from "@/lib/findings/findings-hidden-filter-honesty";
 import {
@@ -308,10 +309,11 @@ export function RunDetailFindingsWorkspace(props: RunDetailFindingsWorkspaceProp
   const classificationCounts = countFindingsByClassificationBand(densityFilteredFindings);
   const findingsBeforeSort = architectWorkspaceChrome ? bandScopedFindings : confidenceVisibleScoped;
   // Density order is the Working default behind the Trust then severity chip. Any other findingsSort is the order that chip wrote.
-  const listFindings =
+  const listFindingsBase =
     architectWorkspaceChrome && toolbar.sort === DEFAULT_REVIEW_FINDINGS_TOOLBAR_SORT
       ? sortReviewDetailFindingsBySignal(findingsBeforeSort)
       : sortFindingsForToolbar(findingsBeforeSort, toolbar.sort);
+  const listFindings = applyVerifyHypothesesJobViewSort(listFindingsBase, toolbar.jobView);
   const visibleFindingIds = useMemo(() => new Set(listFindings.map((row) => row.findingId)), [listFindings]);
   const hiddenByFilterFindings = useMemo(
     () => toolbarScopedFindings.filter((row) => !visibleFindingIds.has(row.findingId)),
@@ -407,7 +409,8 @@ export function RunDetailFindingsWorkspace(props: RunDetailFindingsWorkspaceProp
       showAdvisory,
       onShowAdvisoryChange: setShowAdvisory,
       managedExternally: true as const},
-    structuralExecutionMode: props.structuralExecutionMode};
+    structuralExecutionMode: props.structuralExecutionMode,
+    activeFindingJobView: toolbar.jobView};
   const scopeEmptyWithoutProof = props.findings.length === 0 && props.analysisStagesComplete !== false
     && !canAssertScopedAbsence(props.analysisCoverage);
   const findingsListEl = scopeEmptyWithoutProof ? (

@@ -1,4 +1,5 @@
 import type { QuickDecisionWorkItemContext } from "@/components/findings/QuickDecisionWorkspaceFindingSupportingDetails";
+import type { FindingJobView } from "@/lib/findings/finding-job-view";
 import type { QuickDecisionFinding } from "@/lib/quick-decision-summary-derive";
 import type { PolicyPackFindingGroup, PolicyPackFindingGroupDetail } from "@/lib/group-findings-by-policy-pack";
 
@@ -38,6 +39,8 @@ export type QuickDecisionSummaryProps = {
   readonly manifestRuleSetVersion?: string | null;
   /** Workspace layout: collapsible finding cards with critical/high expanded by default. */
   readonly workspaceCardMode?: boolean;
+  /** When set to `verify-hypotheses`, eligible investigation rows may show stored next-action copy. */
+  readonly activeFindingJobView?: FindingJobView;
   readonly defaultExpandLowSeverity?: boolean;
   /** Architecture-creation review detail: provider-neutral work item affordance instead of Jira-biased copy controls. */
   readonly providerNeutralWorkItems?: boolean;
