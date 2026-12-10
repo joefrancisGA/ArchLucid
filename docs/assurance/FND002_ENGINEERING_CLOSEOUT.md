@@ -6,7 +6,7 @@
 ## Delivered
 
 - [ADR 0108](../architecture/adrs/0108-fnd-002-versioned-cross-product-contracts.md) (**Accepted**).
-- [`schemas/cross-product/catalog.json`](../schemas/cross-product/catalog.json) — six v1.0.0 contracts aligned to the FND-001 handoff.
+- [`schemas/cross-product/catalog.json`](../../schemas/cross-product/catalog.json) — six v1.0.0 contracts aligned to the FND-001 handoff.
 - `scripts/tests/test_fnd002_contract.py` — catalog resolution, valid/invalid fixtures, architecture-snapshot regressions.
 - Workflow `.github/workflows/fnd002-contract-compatibility.yml` — runs on `schemas/cross-product/**` PR/push paths.
 - [`FND-002_SOURCE_CONTRACT_INVENTORY.md`](../architecture/FND-002_SOURCE_CONTRACT_INVENTORY.md) updated.
