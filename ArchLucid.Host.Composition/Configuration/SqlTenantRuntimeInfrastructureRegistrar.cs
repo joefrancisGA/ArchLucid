@@ -65,6 +65,14 @@ internal static class SqlTenantRuntimeInfrastructureRegistrar
         services.AddScoped<ISqlConnectionFactory>(static sp =>
             sp.GetRequiredService<ResilientSqlConnectionFactory>());
 
+        services.AddScoped<ISecureNowProductLineSqlConnectionFactory>(sp =>
+            new SecureNowProductLineSqlConnectionFactory(
+                sp.GetRequiredService<ResilientSqlConnectionFactory>(),
+                sp.GetRequiredService<ITenantSecureNowCatalogDatabaseResolver>(),
+                sp.GetRequiredService<IScopeContextProvider>(),
+                sp.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>(),
+                enforceServerCertificateTrust));
+
         // Empty ArchLucid:Persistence:ReadOnlyConnectionStringTemplate → ReadOnlyDbConnectionFactory uses primary.
         services.AddScoped<IReadOnlyDbConnectionFactory>(sp => new ReadOnlyDbConnectionFactory(
             sp.GetRequiredService<ResilientSqlConnectionFactory>(),

@@ -61,7 +61,7 @@ public sealed class AgentArchitectureFindingProvenanceValidatorTests
         AgentArchitectureFindingProvenanceValidator.HasKindBProvenance(finding).Should().BeFalse();
         AgentArchitectureFindingProvenanceValidator.GetEmissionViolation(finding)
             .Should()
-            .Be("lacks agent citation provenance");
+            .Be($"Finding '{finding.FindingId}' lacks agent citation provenance.");
     }
 
     [Fact]

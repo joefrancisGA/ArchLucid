@@ -54,7 +54,7 @@ public sealed class DefaultPolicyPackCoverageTests
 
         IReadOnlyList<DefaultPolicyPackBundleDefinition> bundles = DefaultPolicyPackBundledManifest.LoadBundles();
 
-        bundles.Should().HaveCount(49);
+        bundles.Should().HaveCount(50);
 
         foreach (DefaultPolicyPackBundleDefinition bundle in bundles)
         {

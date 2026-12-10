@@ -687,11 +687,13 @@ public sealed class AgentExecutionTraceRecorderReproTests
     private sealed class BlobUploadFailureMeasurementCapture : IDisposable
     {
         private readonly MeterListener _listener = new();
+        private readonly AsyncLocal<bool> _capturesThisFlow = new();
 
         private readonly List<LongMeasurementRecord> _longMeasures = [];
 
         private BlobUploadFailureMeasurementCapture()
         {
+            _capturesThisFlow.Value = true;
             _listener.InstrumentPublished = OnInstrumentPublished;
             _listener.SetMeasurementEventCallback<long>(OnMeasurementLong);
             _listener.Start();
@@ -732,6 +734,12 @@ public sealed class AgentExecutionTraceRecorderReproTests
             object? state)
         {
             _ = state;
+
+            if (!_capturesThisFlow.Value)
+            {
+                return;
+            }
+
             List<KeyValuePair<string, object?>> tagList = [];
 
             foreach (KeyValuePair<string, object?> tag in tags)
