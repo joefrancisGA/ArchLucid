@@ -54,6 +54,8 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 | 116 | Aspects-mermaid-collapse-report | #10587 | `cursor/test-aspects-mermaid-collapse-report-deser-577a` |
+| 111 | Aspects-audit-lineage-link | #10574 | `cursor/test-aspects-audit-lineage-link-deser-577a` |
+| 109 | Aspects-sponsor-portfolio-signals | #10572 | `cursor/test-aspects-sponsor-portfolio-signals-deser-577a` |
 | 108 | Aspects-draft-elicitation-question | #10568 | `cursor/test-aspects-draft-elicitation-question-deser-577a` |
 | 107 | Aspects-km-clarification-answers | #10567 | `cursor/test-aspects-km-clarification-answers-deser-577a` |
 | 106 | Aspects-share-list | #10566 | `cursor/test-aspects-share-list-deser-577a` |
