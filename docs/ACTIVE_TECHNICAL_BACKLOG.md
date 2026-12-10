@@ -19,6 +19,18 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-005 for delivered engineering scope (2026-12-10):** Canonical evidence JSON Schema, [`evidence/catalog.json`](../schemas/evidence/catalog.json), `test_fnd005_*.py` reference verifiers, and [ADR 0111](architecture/adrs/0111-fnd-005-canonical-security-evidence.md) acceptance ([engineering closeout](assurance/FND005_ENGINEERING_CLOSEOUT.md)). No production evidence store wiring. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-002 for delivered engineering scope (2026-12-10):** Six semver cross-product JSON Schema envelopes, [`catalog.json`](../schemas/cross-product/catalog.json), fixture compatibility tests, and [ADR 0108](architecture/adrs/0108-fnd-002-versioned-cross-product-contracts.md) acceptance ([engineering closeout](assurance/FND002_ENGINEERING_CLOSEOUT.md); inventory [`FND-002_SOURCE_CONTRACT_INVENTORY.md`](architecture/FND-002_SOURCE_CONTRACT_INVENTORY.md)). Not wired to transport or .NET producers. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-001 for delivered engineering scope (2026-12-10):** Capability ownership, eight cross-context invariants, OP-01 crosswalk, refreshed source anchors, and [ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) acceptance ([`FND-001_CAPABILITY_BOUNDARIES.md`](architecture/FND-001_CAPABILITY_BOUNDARIES.md); [engineering closeout](assurance/FND001_ENGINEERING_CLOSEOUT.md)). No runtime change. Row removed from the active Medium 2.0 foundations table.
+
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
 - **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** Root-cause slices 1–3, causal advisory slices 1–2 (portfolio binder), durable milestone evaluation API, and offline FND-145 oracle CI (`cursor/fnd-critical-wave-1-7-2916`); see [FND142](assurance/FND142_ENGINEERING_CLOSEOUT.md), [FND143](assurance/FND143_ENGINEERING_CLOSEOUT.md), [FND144](assurance/FND144_ENGINEERING_CLOSEOUT.md), [FND145](assurance/FND145_ENGINEERING_CLOSEOUT.md) closeouts. Rows removed from the active Critical table.
@@ -303,7 +315,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 23 | 39 |
+| Medium | 14 | 2 | 17 | 33 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -754,16 +766,10 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (15)
+#### 2.0 foundations (9)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-001 | Architecture capability map and bounded contexts | New proposal (not implemented); Define ArchLucid intelligence, SecureNow defense, shared platform, evidence, and governance ownership |
-| FND-002 | Versioned cross-product contracts | New proposal (not implemented); Schema-first contracts, semantic versioning, compatibility and deprecation rules |
-| FND-003 | Extension and plugin SDK contracts | New proposal (not implemented); Capability discovery, isolation, quotas, manifest validation, compatibility |
-| FND-004 | Feature flags and experimental isolation | New proposal (not implemented); Disabled-by-default 2.0 experiments; build-time and runtime guards |
-| FND-005 | Security evidence canonical schema | New proposal (not implemented); Evidence identifiers, source provenance, timestamps, confidence, retention |
-| FND-006 | Finding identity and deduplication | New proposal (not implemented); Stable fingerprinting across scans, tenants, runs and code revisions |
 | FND-007 | Remediation proposal schema | New proposal (not implemented); Typed changes, preconditions, blast radius, expected outcome, rollback |
 | FND-008 | Verification outcome schema | New proposal (not implemented); Tests, attestation, regressions, confidence, residual risk and provenance |
 | FND-009 | Audit event and trace correlation | New proposal (not implemented); End-to-end immutable audit correlation from discovery to approval |
@@ -926,7 +932,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [ ] Write minimal ADRs for FND-001 through FND-015 without initiating major 2.0 implementation.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)); FND-002 through FND-015 ADRs remain open without major 2.0 implementation.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

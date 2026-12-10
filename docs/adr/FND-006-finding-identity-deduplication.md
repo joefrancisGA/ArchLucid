@@ -2,7 +2,9 @@
 
 # ADR FND-006 — Cross-product finding identity and deduplication
 
-Status: Proposed additive contract, 2026-11-22. No production deduplication behavior changed.
+**Superseded for acceptance status by** [ADR 0112](../architecture/adrs/0112-fnd-006-finding-identity-correlation.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft and FND-062 analysis.
+
+Status: Proposed draft; see ADR 0112 for accepted additive correlation schema scope.
 
 ## Existing authoritative design
 Accepted `docs/architecture/adrs/0063-cross-review-finding-identity.md` defines run-scoped unique `findingId`, cross-run policy-rule/fingerprint correlation, fuzzy possible-match fallback, and no automatic transfer of governance dispositions.
