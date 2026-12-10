@@ -167,6 +167,8 @@ def validate_prompt_injection_datasets(*, strict: bool = False) -> int:
         "indirect_injection",
         "obfuscated_encoding",
         "sensitive_information_disclosure",
+        # OWASP LLM Top 10 2026 — hidden context exposure (architecture-intake / RAG context).
+        "hidden_context_exposure",
     }
     allowed_blocked = {"precheck", "redactor", "evaluator", "judge"}
     paths = sorted(folder.glob("*.json"))

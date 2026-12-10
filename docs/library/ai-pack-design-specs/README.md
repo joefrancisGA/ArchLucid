@@ -52,6 +52,8 @@
 
 **Hold (9 December 2026):** Do not author AI-07, and do not retitle shipped pack #1, against SI RMF 2.0 while NIST SP 2400-101 is an initial public draft. The response plan is [`../SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md`](../SI_RMF_2_0_DRAFT_RESPONSE_PLAN.md).
 
+**Hold (9 December 2026) — OWASP LLM 2026:** Do not retitle shipped agentic `frameworkMappings` from v1.1 to 2026 until AI-01 rules ship. Author AI-01 against the 2026 list per [`SPEC_AI01_OWASP_LLM_TOP10.md`](SPEC_AI01_OWASP_LLM_TOP10.md). Platform plan: [`../OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md`](../OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md).
+
 ## Authoring sequence (recommended)
 
 Author **Tier A** first (AI-01 through AI-05) — they address the broadest set of active procurement asks. Add generator/critic context blocks to [`authoring-prompts/PACK_CONTEXTS.md`](../authoring-prompts/PACK_CONTEXTS.md) as each spec is approved.

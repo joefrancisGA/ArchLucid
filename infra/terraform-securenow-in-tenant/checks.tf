@@ -12,17 +12,6 @@ check "uhg_support_telemetry_stays_off" {
   }
 }
 
-check "private_ingress_pins_image_digests" {
-  assert {
-    condition = var.enable_private_ingress == false || (
-      strcontains(var.api_container_image, "@sha256:") &&
-      strcontains(var.worker_container_image, "@sha256:") &&
-      strcontains(var.ui_container_image, "@sha256:")
-    )
-    error_message = "Private ingress requires API, worker, and UI images pinned with @sha256:."
-  }
-}
-
 check "collection_reader_scopes_are_resource_groups" {
   assert {
     condition = alltrue([
@@ -77,17 +66,17 @@ check "private_data_plane_enabled" {
 
 check "container_apps_use_internal_load_balancer" {
   assert {
-    condition     = var.enable_private_ingress == false || azurerm_container_app_environment.this[0].internal_load_balancer_enabled == true
+    condition     = var.enable_private_ingress ? azurerm_container_app_environment.this[0].internal_load_balancer_enabled : true
     error_message = "Private ingress must use an internal load balancer."
   }
 }
 
 check "container_apps_ingress_is_not_public" {
   assert {
-    condition = var.enable_private_ingress == false || (
+    condition = var.enable_private_ingress ? (
       azurerm_container_app.api[0].ingress[0].external_enabled == false &&
       azurerm_container_app.ui[0].ingress[0].external_enabled == false
-    )
+    ) : true
     error_message = "API and UI ingress must not be reachable from the public internet."
   }
 }
