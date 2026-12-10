@@ -15,6 +15,7 @@
 - Tenant provisioning applies SecureNow bootstrap + migrator when split flag and template are set (`SqlTenantSqlCatalogProvisioner`).
 - Generator: `scripts/ci/build_archlucid_securenow_schema_sql.py`.
 - CI: `scripts/ci/check_fnd197_product_line_catalog_split.sh`.
+- Disposable proof: static `scripts/ci/check_fnd197_disposable_catalog_contract.py`; live SQL `Fnd197DisposableTwoCatalogSqlIntegrationTests` (SkippableFact when no persistence SQL connection string).
 
 ## Configuration
 
@@ -28,6 +29,10 @@
 
 ```bash
 bash scripts/ci/check_fnd197_product_line_catalog_split.sh
+# Optional live disposable proof (requires SQL Server):
+# export ARCHLUCID_PERSISTENCE_SQL_CONNECTION_STRING='Server=...;...'
+dotnet test ArchLucid.Persistence.Tests/ArchLucid.Persistence.Tests.csproj -c Release -p:NuGetAudit=false \
+  --filter "FullyQualifiedName~Fnd197DisposableTwoCatalogSqlIntegrationTests"
 ```
 
 ## Out of scope / follow-on
