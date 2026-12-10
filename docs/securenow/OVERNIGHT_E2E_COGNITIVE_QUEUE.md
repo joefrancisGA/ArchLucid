@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 123 | Aspects-cut-point-summary | #10652 | `cursor/test-aspects-cut-point-summary-deser-577a` |
 | 122 | Aspects-path-rank-summary | #10624 | `cursor/test-aspects-path-rank-summary-deser-577a` |
 | 121 | Aspects-path-rank-detail | #10613 | `cursor/test-aspects-path-rank-detail-deser-577a` |
 | 120 | Aspects-hypothesis-response | #10608 | `cursor/test-aspects-hypothesis-response-deser-577a` |
