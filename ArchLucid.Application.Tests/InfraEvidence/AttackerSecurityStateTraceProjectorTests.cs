@@ -209,6 +209,37 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         feasibility.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
     }
 
+    [Fact]
+    public void Authority_after_inventory_rbac_chain_allows_model_supported_reporting_only()
+    {
+        Guid pathId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaa1");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "start", to: "station", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:Reader", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "station", to: "resource:vm", edgeType: GraphEdgeTypes.HasRole,
+                evidenceReference: "arm:role-definition:Reader", band: PathConfidenceBand.Confirmed,
+                provenance: ProvenanceKind.DerivedFact,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacAssignment),
+        ];
+
+        AttackerSecurityStateTraceResponse trace =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, maxExpansions: 8);
+
+        AttackerSecurityStatePathAuthorityResponse authority =
+            AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
+
+        authority.AuthorizesExecution.Should().BeFalse();
+        authority.ReportingGate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.ModelSupported);
+        authority.SuppressAuthoritativeExposureClaims.Should().BeFalse();
+        authority.PathFeasibilityStatus.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
+    }
+
     private static SecurityEvidencePathRecord BuildPath(Guid pathId) =>
         new()
         {
