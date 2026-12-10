@@ -297,6 +297,25 @@ public static class RemediationInstanceVerificationEvaluator
         return false;
     }
 
+    public static bool TryEvaluatePathHashAbsentQuery(
+        string canonicalHopHashHex,
+        RemediationPathNarrative pathNarrative,
+        RemediationPathVerificationContext? pathVerificationContext,
+        AzureInventorySnapshotDetailReadModel verificationSnapshot,
+        Guid? cloudResourceId,
+        out string? failure)
+    {
+        string query = $"path:hash-absent={canonicalHopHashHex.Trim()}";
+
+        return EvaluateQuery(
+            query,
+            verificationSnapshot,
+            cloudResourceId,
+            pathNarrative,
+            pathVerificationContext,
+            out failure);
+    }
+
     private static bool EvaluatePathHashAbsentQuery(
         string query,
         RemediationPathNarrative? pathNarrative,

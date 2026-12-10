@@ -79,4 +79,21 @@ describe("fetchTenantTrialStatusCached", () => {
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("refetches after cache invalidation", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ status: "Active", daysRemaining: 3 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchTenantTrialStatusCached();
+    await invalidateTenantTrialStatusCache();
+    await fetchTenantTrialStatusCached();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

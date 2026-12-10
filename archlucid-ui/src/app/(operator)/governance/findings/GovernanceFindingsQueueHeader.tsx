@@ -60,6 +60,7 @@ import {
   resolveSecureNowFindingsQueueOpenGate,
 } from "@/lib/product-line/securenow-findings-queue-open-gate";
 import { FINDINGS_PAGE_SHORTCUTS } from "@/lib/shortcut-registry";
+import { GovernanceFindingsQueueScopedViewSummary } from "@/app/(operator)/governance/findings/_sections/GovernanceFindingsQueueScopedViewSummary";
 
 export type GovernanceFindingsQueueHeaderProps = {
   readonly isAssignedToMe: boolean;
@@ -77,6 +78,7 @@ export type GovernanceFindingsQueueHeaderProps = {
     readonly expiringExceptions: number;
     readonly pendingOwner: number;
     readonly overdueReview: number;
+    readonly criticalFindings: number;
   };
   readonly scopedRunId: string | null;
   readonly loading: boolean;
@@ -89,6 +91,7 @@ export type GovernanceFindingsQueueHeaderProps = {
   readonly onRefresh?: () => void;
   readonly queueRefreshing?: boolean;
   readonly queueLastRefreshedAt?: Date | null;
+  readonly showScopedViewCriticalSummary?: boolean;
 };
 
 export function GovernanceFindingsQueueHeader({
@@ -114,6 +117,7 @@ export function GovernanceFindingsQueueHeader({
   onRefresh,
   queueRefreshing = false,
   queueLastRefreshedAt = null,
+  showScopedViewCriticalSummary = false,
 }: GovernanceFindingsQueueHeaderProps) {
   const { productLine } = useProductLine();
   const operateEnabled = useOperateCapability();
@@ -290,6 +294,13 @@ export function GovernanceFindingsQueueHeader({
                   productLine,
                 })}
               />
+              {showScopedViewCriticalSummary ? (
+                <GovernanceFindingsQueueScopedViewSummary
+                  criticalFindings={registerSummary.criticalFindings}
+                  scopedRunId={scopedRunId}
+                  productLine={productLine}
+                />
+              ) : null}
             </>
           ) : undefined
         }
