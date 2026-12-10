@@ -260,6 +260,22 @@
 - **FND-143 remediation optimizer slice 9 (2026-12-09):** Portfolio-compare `ConcentrationGraphPreviewOptions` binding. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-143 remediation optimizer slices 1–8 (2026-12-08–09):** Through spool read; **[custodian runbook](engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md)**. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
+- **FND-143 remediation optimizer slice 11 (2026-12-09):** Python mint → .NET signed spool reader CI round-trip (`test_fnd143_mint_csharp_round_trip.py`). See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
+- **FND-143 remediation optimizer slice 10 (2026-12-09):** Custodian mint script for systemic reviewed-capture spool envelopes. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
+- **FND-149 portfolio safety slice 9 (2026-12-09):** Per-option FND-148 concentration graph preview on scoped operational subgraphs. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
+- **FND-149 portfolio safety slice 8 (2026-12-09):** Per-option contingency re-simulation via portfolio action→resource binding index. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
+- **FND-150 second-order slice 14 (2026-12-09):** Concentration, privilege, and shared-failure-domain export parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-147 second-order slice 14 (2026-12-09):** Shared-failure-domain harness parity (FND-150 slice 14). See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-150 second-order slice 13 (2026-12-09):** Portfolio hop and dependency-edge invalidation export parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-147 second-order slice 13 (2026-12-09):** Hop and dependency-edge invalidation harness `validate-export` enforcement. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-150 second-order slice 12 (2026-12-09):** Architecture-run export counterfactual path parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-147 second-order slice 12 (2026-12-09):** Counterfactual export harness parity (FND-150 slice 12). See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-150 second-order slice 11 (2026-12-09):** Architecture-run export incremental invalidation parity with offline `validate-export`. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-147 second-order slice 10 (2026-12-09):** Blob-push run export FND-147 assurance annex parity. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-147 second-order slice 9 (2026-12-09):** Inventory node binding and transitive portfolio dependency-edge invalidation. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-147 second-order slice 8 (2026-12-09):** Owner-authorized FND-147 offline export annex on run ZIP export. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-147 second-order slice 7 (2026-12-09):** Portfolio dependency-edge invalidation on second-order receipts. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
+- **FND-147 second-order slice 6 (2026-12-09):** Portfolio action hop invalidation on second-order receipts. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 5 (2026-12-09):** Review API and stdin CLI offline-export for architecture-run second-order receipts. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 4 (2026-12-09):** Incremental attack-path invalidation tokens on second-order receipts. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 3 (2026-12-09):** Architecture-run second-order export parity with offline harness `validate-export`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).

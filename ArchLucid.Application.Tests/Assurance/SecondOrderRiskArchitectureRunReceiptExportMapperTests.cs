@@ -29,6 +29,119 @@ public sealed class SecondOrderRiskArchitectureRunReceiptExportMapperTests
     }
 
     [Fact]
+    public void Map_partitions_incremental_attack_path_gaps_across_harness_deltas()
+    {
+        const string invalidated = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+        const string retained = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string unresolved = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "ArchLucid",
+            RunId = Guid.NewGuid().ToString("D"),
+            SecondOrderAdvisoryGaps =
+            [
+                $"attack_path_incremental:invalidated:{invalidated}",
+                $"attack_path_incremental:retained:{retained}",
+                $"attack_path_incremental:unresolved:{unresolved}",
+            ],
+            EvidenceGaps = ["synthetic_second_order_worlds_not_emulated"],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+        export.OfflineHarnessParity.DeltaRemoved.Should().Contain($"path/{invalidated}");
+        export.OfflineHarnessParity.DeltaRetained.Should().Contain($"path/{retained}");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain($"path/{unresolved}");
+    }
+
+    [Fact]
+    public void Map_partitions_concentration_privilege_and_shared_gaps_into_harness_deltas()
+    {
+        const string pathId = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string resourceId = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "SecureNow",
+            RunId = Guid.NewGuid().ToString("D"),
+            SecondOrderAdvisoryGaps =
+            [
+                "concentration_definite:dns-a:svc-1,svc-2",
+                $"privilege_concentration:resource:{resourceId}",
+                $"privilege_concentration_hypothesis:path:{pathId}",
+                "shared_failure_domain:primary+standby",
+            ],
+            EvidenceGaps = ["synthetic_second_order_worlds_not_emulated"],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("fault/concentration_definite/svc-1");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("fault/concentration_definite/svc-2");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain($"privilege/{resourceId}");
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain("shared/primary+standby");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain($"path_hypothesis/{pathId}");
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+    }
+
+    [Fact]
+    public void Map_partitions_portfolio_invalidation_gaps_into_delta_introduced()
+    {
+        const string resourceId = "cccccccc-cccc-cccc-cccc-cccccccccccc";
+        const string pathId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+        const string dependent = "eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee";
+        const string dependency = "ffffffff-ffff-ffff-ffff-ffffffffffff";
+
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "ArchLucid",
+            RunId = Guid.NewGuid().ToString("D"),
+            SecondOrderAdvisoryGaps =
+            [
+                $"attack_path_hop_invalidation:{resourceId}:{pathId}".ToLowerInvariant(),
+                $"portfolio_dependency_edge_invalidation:{dependent}:{dependency}".ToLowerInvariant(),
+                $"portfolio_dependency_edge_invalidation_transitive:{dependent}:{dependency}".ToLowerInvariant(),
+            ],
+            EvidenceGaps = ["synthetic_second_order_worlds_not_emulated"],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain($"hop_invalidation/{resourceId}:{pathId}".ToLowerInvariant());
+        export.OfflineHarnessParity.DeltaIntroduced.Should().Contain($"dependency_edge_invalidation/{dependent}:{dependency}".ToLowerInvariant());
+        export.OfflineHarnessParity.DeltaIntroduced.Should()
+            .Contain($"dependency_edge_invalidation_transitive/{dependent}:{dependency}".ToLowerInvariant());
+    }
+
+    [Fact]
+    public void Map_maps_portfolio_incremental_evidence_gaps_to_delta_unresolved()
+    {
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "ArchLucid",
+            RunId = Guid.NewGuid().ToString("D"),
+            EvidenceGaps =
+            [
+                "portfolio_dependency_edge_unmapped_for_dropped_resources",
+                "portfolio_dependency_graph_resource_unmapped",
+                "synthetic_second_order_worlds_not_emulated",
+            ],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain("incremental/portfolio_dependency_edges_unmapped");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain("incremental/portfolio_graph_resources_unmapped");
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+    }
+
+    [Fact]
     public void Exported_document_passes_python_validate_export()
     {
         SecondOrderRiskAssuranceReceiptResponse receipt = new()

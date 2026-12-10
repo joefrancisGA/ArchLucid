@@ -40,6 +40,19 @@
 - **`lowerConcentrationReadyOptionIds`** ranks ready resource/guardrail options by fewer hotspot action overlaps when deltas are present.
 - Advisory gap **`second_order_fnd148_contingency_delta_bound`** when deltas are attached.
 
+## Delivered in slice 8
+
+- Portfolio action→cloud resource binding index per `linkedLayerOptionId`.
+- When layer options bind **different** resources and FND-148 contingency deltas exist, **`perOptionConcentrationContingencySimulations`** re-matches global deltas against each option's operational graph touch set.
+- Advisory gap **`second_order_per_option_contingency_simulated`** when distinct per-option simulations are attached.
+- Evidence gap **`portfolio_option_graph_resources_unmapped`** when an option's resources do not resolve to graph nodes.
+
+## Delivered in slice 9
+
+- Induced operational subgraph per layer option (bound resources + one-hop graph touch, capped at 64 nodes).
+- Full **`EvaluateConcentrationGaps`** FND-148 preview on each scoped subgraph when bindings diverge; compare exposes **`perOptionConcentrationGraphPreviews`** with per-option `concentrationAdvisoryGaps`.
+- Advisory gap **`second_order_per_option_concentration_preview_rerun`** when distinct scoped previews attach.
+
 ## Next slices (ordered)
 
-1. Per-option contingency re-simulation when graph bindings differ by layer option (deferred — needs portfolio action→dependency map).
+1. (none listed — continue parent backlog / FND-143 spool envelope automation).

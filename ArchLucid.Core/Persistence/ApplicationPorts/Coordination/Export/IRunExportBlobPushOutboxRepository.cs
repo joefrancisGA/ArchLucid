@@ -16,7 +16,10 @@ public interface IRunExportBlobPushOutboxRepository : IRecoverableOutboxReposito
         string destinationSasUrl,
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
-        CancellationToken ct);
+        bool includeFnd147SecondOrderOfflineExport = false,
+        string? fnd147ReleaseSha = null,
+        string? fnd147Product = null,
+        CancellationToken ct = default);
 
     /// <summary>Count of unprocessed rows excluding dead letters (for observability / admin).</summary>
     Task<long> CountPendingAsync(CancellationToken ct);

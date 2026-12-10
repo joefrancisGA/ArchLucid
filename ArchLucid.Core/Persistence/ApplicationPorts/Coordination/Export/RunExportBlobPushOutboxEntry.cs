@@ -47,6 +47,12 @@ public sealed class RunExportBlobPushOutboxEntry : IRecoverableOutboxEntry
 
     public Guid? RequestedByDirectoryUserId { get; init; }
 
+    public bool IncludeFnd147SecondOrderOfflineExport { get; init; }
+
+    public string? Fnd147ReleaseSha { get; init; }
+
+    public string? Fnd147Product { get; init; }
+
     public DateTime CreatedUtc
     {
         get;

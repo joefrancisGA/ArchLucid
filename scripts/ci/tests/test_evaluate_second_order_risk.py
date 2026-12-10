@@ -301,6 +301,116 @@ class SecondOrderRiskTests(unittest.TestCase):
         with self.assertRaisesRegex(suite.wire.EvaluationError, "receipt digest"):
             suite.compare(self.fixture, PIN, REVISION, [(receipt, "f" * 64)])
 
+    def test_validate_export_rejects_concentration_definite_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["concentration_definite:dns-a:svc-1,svc-2"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": ["fault/concentration_definite/svc-1"],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaIntroduced"):
+            suite.validate_export(document, REVISION)
+
+    def test_validate_export_rejects_shared_failure_domain_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["shared_failure_domain:primary+standby"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "block",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaIntroduced"):
+            suite.validate_export(document, REVISION)
+
+    def test_validate_export_rejects_hop_invalidation_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["attack_path_hop_invalidation:cccccccc-cccc-cccc-cccc-cccccccccccc:dddddddd-dddd-dddd-dddd-dddddddddddd"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaIntroduced"):
+            suite.validate_export(document, REVISION)
+
+    def test_validate_export_rejects_counterfactual_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["attack_path_counterfactual:removed:bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaRemoved"):
+            suite.validate_export(document, REVISION)
+
+    def test_validate_export_rejects_incremental_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["attack_path_incremental:retained:cccccccc-cccc-cccc-cccc-cccccccccccc"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaRetained"):
+            suite.validate_export(document, REVISION)
+
     def test_validate_export_accepts_canonical_architecture_run_envelope(self):
         document = {
             "schemaVersion": 1,

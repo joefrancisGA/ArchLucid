@@ -283,6 +283,99 @@ def validate_result(got, want):
     return got
 
 
+def verify_architecture_run_counterfactual_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    removed = set(parity["deltaRemoved"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("attack_path_counterfactual:removed:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in removed,
+                          "attack_path_counterfactual removed gap missing from deltaRemoved")
+        elif gap.startswith("attack_path_counterfactual:introduced:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in introduced,
+                          "attack_path_counterfactual introduced gap missing from deltaIntroduced")
+
+
+def verify_architecture_run_concentration_privilege_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    unresolved = set(parity["deltaUnresolved"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("concentration_definite:"):
+            parts = gap.split(":", 2)
+            if len(parts) == 3:
+                for service in [s.strip() for s in parts[2].split(",") if s.strip()]:
+                    rules.require(f"fault/concentration_definite/{service}" in introduced,
+                                  "concentration_definite gap missing from deltaIntroduced")
+        elif gap.startswith("privilege_concentration_hypothesis:path:"):
+            path_id = gap[len("privilege_concentration_hypothesis:path:"):]
+            rules.require(f"path_hypothesis/{path_id}" in unresolved,
+                          "privilege_concentration_hypothesis gap missing from deltaUnresolved")
+        elif gap.startswith("privilege_concentration:resource:"):
+            resource_id = gap[len("privilege_concentration:resource:"):]
+            rules.require(f"privilege/{resource_id}" in introduced,
+                          "privilege_concentration resource gap missing from deltaIntroduced")
+        elif gap.startswith("shared_failure_domain:") and not gap.startswith("shared_failure_domain_hypothesis:"):
+            domain = gap[len("shared_failure_domain:"):]
+            rules.require(f"shared/{domain}" in introduced,
+                          "shared_failure_domain gap missing from deltaIntroduced")
+
+
+def verify_architecture_run_portfolio_invalidation_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("attack_path_hop_invalidation:"):
+            remainder = gap[len("attack_path_hop_invalidation:"):]
+            rules.require(f"hop_invalidation/{remainder}" in introduced,
+                          "attack_path_hop_invalidation gap missing from deltaIntroduced")
+        elif gap.startswith("portfolio_dependency_edge_invalidation_transitive:"):
+            remainder = gap[len("portfolio_dependency_edge_invalidation_transitive:"):]
+            rules.require(f"dependency_edge_invalidation_transitive/{remainder}" in introduced,
+                          "portfolio_dependency_edge_invalidation_transitive gap missing from deltaIntroduced")
+        elif gap.startswith("portfolio_dependency_edge_invalidation:"):
+            remainder = gap[len("portfolio_dependency_edge_invalidation:"):]
+            rules.require(f"dependency_edge_invalidation/{remainder}" in introduced,
+                          "portfolio_dependency_edge_invalidation gap missing from deltaIntroduced")
+
+
+def verify_architecture_run_incremental_parity(document):
+    parity = document["offlineHarnessParity"]
+    removed = set(parity["deltaRemoved"])
+    retained = set(parity["deltaRetained"])
+    unresolved = set(parity["deltaUnresolved"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("attack_path_incremental:invalidated:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in removed,
+                          "attack_path_incremental invalidated gap missing from deltaRemoved")
+        elif gap.startswith("attack_path_incremental:retained:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in retained,
+                          "attack_path_incremental retained gap missing from deltaRetained")
+        elif gap.startswith("attack_path_incremental:unresolved:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in unresolved,
+                          "attack_path_incremental unresolved gap missing from deltaUnresolved")
+    evidence_to_unresolved = {
+        "portfolio_dependency_edge_unmapped_for_dropped_resources":
+            "incremental/portfolio_dependency_edges_unmapped",
+        "portfolio_dependency_graph_resource_unmapped":
+            "incremental/portfolio_graph_resources_unmapped",
+        "portfolio_recommended_action_resources_unmapped":
+            "incremental/portfolio_action_resources_unmapped",
+        "attack_path_hop_bodies_unavailable_for_privilege_coupling":
+            "incremental/attack_path_hop_bodies_unavailable",
+    }
+    for gap in document["evidenceGaps"]:
+        claim = evidence_to_unresolved.get(gap)
+        if claim is not None:
+            rules.require(claim in unresolved,
+                          "portfolio incremental evidence gap missing from deltaUnresolved")
+
+
 def validate_export(document, revision):
     rules.fields(document, "schemaVersion scope releaseSha product runId secondOrderBlocksRecommendation "
                    "secondOrderAdvisoryGaps evidenceGaps offlineHarnessParity", "architecture-run export")
@@ -303,6 +396,10 @@ def validate_export(document, revision):
         operations.unique_names(parity[key], 128, key)
     if document["secondOrderBlocksRecommendation"]:
         rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
+    verify_architecture_run_counterfactual_parity(document)
+    verify_architecture_run_concentration_privilege_parity(document)
+    verify_architecture_run_portfolio_invalidation_parity(document)
+    verify_architecture_run_incremental_parity(document)
     return {"status": "pass", "scope": EXPORT_SCOPE, "product": document["product"],
             "runId": document["runId"], "promotionAuthorized": False}
 

@@ -109,6 +109,9 @@ public sealed partial class ArtifactExportController
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DownloadRunExport(
         Guid runId,
+        [FromQuery] bool includeFnd147SecondOrderOfflineExport = false,
+        [FromQuery] string? releaseSha = null,
+        [FromQuery] string? product = null,
         CancellationToken ct = default)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
@@ -189,11 +192,24 @@ public sealed partial class ArtifactExportController
             }
         }
 
+        IActionResult? annexProblem =
+            TryResolveRunExportAssuranceAnnexProblem(includeFnd147SecondOrderOfflineExport, releaseSha);
+
+        if (annexProblem is not null)
+        {
+            return annexProblem;
+        }
+
+        RunExportPackageBuildOptions? buildOptions = TryBuildRunExportAssuranceAnnexOptions(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            product);
+
         RunExportPackageResult packageResult;
 
         try
         {
-            packageResult = await runExportPackageBuilder.BuildAsync(scope, runId, renderedPng, ct);
+            packageResult = await runExportPackageBuilder.BuildAsync(scope, runId, renderedPng, buildOptions, ct);
         }
         catch (ConflictException ex)
         {
@@ -279,4 +295,31 @@ public sealed partial class ArtifactExportController
 
         return File(package.Content, package.ContentType, package.PackageFileName);
     }
+
+    private IActionResult? TryResolveRunExportAssuranceAnnexProblem(
+        bool includeFnd147SecondOrderOfflineExport,
+        string? releaseSha)
+    {
+        bool allow = configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false);
+        string? error = RunExportAssuranceAnnexSupport.TryGetRequestValidationError(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            allow);
+
+        if (error is null)
+        {
+            return null;
+        }
+
+        return BadRequest(new { error });
+    }
+
+    private static RunExportPackageBuildOptions? TryBuildRunExportAssuranceAnnexOptions(
+        bool includeFnd147SecondOrderOfflineExport,
+        string? releaseSha,
+        string? product) =>
+        RunExportAssuranceAnnexSupport.TryBuildPackageOptions(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            product);
 }

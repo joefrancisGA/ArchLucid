@@ -17,6 +17,7 @@ using ArchLucid.Persistence.Queries;
 using FluentAssertions;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -40,6 +41,8 @@ public sealed class RunExportBlobPushOutboxProcessorTests
                 RequesterId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RequesterId);
         services.AddScoped(_ => access.Object);
+        services.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build());
+
         return services;
     }
 
@@ -160,7 +163,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [0x50, 0x4B, 0x03, 0x04],
                 "application/zip",
@@ -430,7 +433,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> packageBuilder = new();
         packageBuilder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.NotFound(
                 "Run no longer exists.",
                 "https://archlucid.example.org/errors#run-not-found"));
@@ -545,7 +548,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.NotFound("missing", "https://archlucid.example.org/errors#run-not-found"));
 
         ServiceCollection services = CreateServices();
@@ -596,7 +599,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Conflict(
                 "blocked",
                 "https://archlucid.example.org/errors#decision-receipt-sealed-hash-mismatch"));
@@ -652,7 +655,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [],
                 "application/zip",
@@ -696,6 +699,69 @@ public sealed class RunExportBlobPushOutboxProcessorTests
     }
 
     [Fact]
+    public async Task ProcessPendingBatchAsync_dead_letters_when_fnd147_annex_requested_but_config_disabled()
+    {
+        Guid outboxId = Guid.NewGuid();
+        Guid runId = Guid.NewGuid();
+        string releaseSha = new('b', 40);
+        Mock<IRunExportBlobPushOutboxRepository> outbox = new();
+        outbox
+            .Setup(o => o.DequeuePendingAsync(25, It.IsAny<int>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+            [
+                new RunExportBlobPushOutboxEntry
+                {
+                    OutboxId = outboxId,
+                    RunId = runId,
+                    TenantId = Guid.NewGuid(),
+                    WorkspaceId = Guid.NewGuid(),
+                    ProjectId = Guid.NewGuid(),
+                    RequestedByActorKey = ActorKey,
+                    RequestedByDirectoryUserId = RequesterId,
+                    DestinationSasUrl = "https://acct.blob.core.windows.net/c/b?sas=token",
+                    IncludeFnd147SecondOrderOfflineExport = true,
+                    Fnd147ReleaseSha = releaseSha,
+                    CreatedUtc = TimeProvider.System.UtcNowDateTime(),
+                },
+            ]);
+        outbox
+            .Setup(o => o.RecordDeadLetterAsync(outboxId, It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .Returns(Task.CompletedTask);
+
+        Mock<IRunExportPackageBuilder> builder = new();
+        ServiceCollection services = CreateServices();
+        services.AddScoped(_ => outbox.Object);
+        services.AddScoped(_ => builder.Object);
+        services.AddScoped(_ => Mock.Of<IRunExportBlobPushService>());
+        services.AddScoped(_ => Mock.Of<IAuditService>());
+        CoordinationOutboxSealedManifestHashGuardTestSupport.RegisterSealedManifestGuardServices(services, runId);
+        ServiceProvider provider = services.BuildServiceProvider();
+
+        RunExportBlobPushOutboxProcessor sut = new(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            Options.Create(new RunExportBlobPushOutboxProcessorOptions()),
+            TimeProvider.System,
+            NullLogger<RunExportBlobPushOutboxProcessor>.Instance);
+
+        await sut.ProcessPendingBatchAsync(CancellationToken.None);
+
+        builder.Verify(
+            b => b.BuildAsync(
+                It.IsAny<ScopeContext>(),
+                runId,
+                null,
+                It.IsAny<RunExportPackageBuildOptions?>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+        outbox.Verify(
+            o => o.RecordDeadLetterAsync(
+                outboxId,
+                RunExportAssuranceAnnexSupport.AnnexDisabledError,
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task ProcessPendingBatchAsync_sets_tenant_and_workspace_activity_tags()
     {
         List<Activity> stopped = [];
@@ -731,7 +797,7 @@ public sealed class RunExportBlobPushOutboxProcessorTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(It.IsAny<ScopeContext>(), runId, null, It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.NotFound("missing", "https://archlucid.example.org/errors#run-not-found"));
 
         ServiceCollection services = CreateServices();

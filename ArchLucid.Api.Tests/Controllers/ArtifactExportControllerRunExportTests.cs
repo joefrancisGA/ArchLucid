@@ -151,6 +151,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -181,6 +184,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -212,6 +218,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
     }
@@ -557,11 +566,11 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<bool>()))
             .ReturnsAsync(runDetail);
 
-        IActionResult result = await sut.DownloadRunExport(runId, CancellationToken.None);
+        IActionResult result = await sut.DownloadRunExport(runId, ct: CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
         builder.Verify(
-            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<CancellationToken>()),
+            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()),
             Times.Never);
         audit.Verify(
             a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
@@ -613,6 +622,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
         audit.Verify(
@@ -666,6 +678,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
         audit.Verify(
@@ -728,6 +743,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
         audit.Verify(
@@ -792,14 +810,14 @@ public sealed class ArtifactExportControllerRunExportTests
             .Setup(q => q.GetRunDetailAsync(scope, runId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(runDetail);
 
-        IActionResult result = await sut.DownloadRunExport(runId, CancellationToken.None);
+        IActionResult result = await sut.DownloadRunExport(runId, ct: CancellationToken.None);
 
         result.Should().BeOfType<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status409Conflict);
         artifacts.Verify(
             q => q.GetArtifactsByManifestIdAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);
         builder.Verify(
-            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<CancellationToken>()),
+            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -884,7 +902,7 @@ public sealed class ArtifactExportControllerRunExportTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [0x50, 0x4b],
                 "application/zip",
@@ -899,7 +917,7 @@ public sealed class ArtifactExportControllerRunExportTests
             builder.Object,
             runDetailQueryService: CreateBlockedSimulatorRunDetails(runId));
 
-        IActionResult result = await sut.DownloadRunExport(runId, CancellationToken.None);
+        IActionResult result = await sut.DownloadRunExport(runId, ct: CancellationToken.None);
 
         ObjectResult blocked = result.Should().BeOfType<ObjectResult>().Subject;
         blocked.StatusCode.Should().Be(StatusCodes.Status409Conflict);
@@ -907,10 +925,48 @@ public sealed class ArtifactExportControllerRunExportTests
             blocked.Value.Should().BeOfType<Microsoft.AspNetCore.Mvc.ProblemDetails>().Subject;
         problem.Extensions["blockReasonCode"].Should().Be(CareerArtifactCompletenessValidator.SimulatorRehearsalCode);
         builder.Verify(
-            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<CancellationToken>()),
+            b => b.BuildAsync(It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<byte[]?>(), It.IsAny<RunExportPackageBuildOptions?>(), It.IsAny<CancellationToken>()),
             Times.Never);
         audit.Verify(
             a => a.LogAsync(It.IsAny<AuditEvent>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task PushRunExportToBlob_returns_400_when_fnd147_annex_requested_without_owner_config()
+    {
+        Guid runId = Guid.NewGuid();
+        ArtifactExportController sut = CreateController(
+            out _,
+            out _,
+            out Mock<IRunExportBlobPushOutboxRepository> outbox,
+            manifestHashService: SealedManifestHashTestSupport.CreateManifestHashService());
+
+        IActionResult result = await sut.PushRunExportToBlob(
+            runId,
+            new RunExportBlobPushRequest
+            {
+                DestinationSasUrl = ValidDestination,
+                IncludeFnd147SecondOrderOfflineExport = true,
+                ReleaseSha = new string('a', 40),
+            },
+            CancellationToken.None);
+
+        BadRequestObjectResult badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+        outbox.Verify(
+            o => o.EnqueueAsync(
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()),
             Times.Never);
     }
 
@@ -964,6 +1020,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 ValidDestination,
                 "jwt:" + RequesterObjectId,
                 RequesterId,
+                false,
+                null,
+                null,
                 It.IsAny<CancellationToken>()),
             Times.Once);
         audit.Verify(
@@ -1002,20 +1061,20 @@ public sealed class ArtifactExportControllerRunExportTests
         var gate = new ArchitectureShareAccessGate(
             new ArchitectureShareAccessService(identities.Object, shares.Object), actor.Object, runs.Object);
         Mock<IRunExportPackageBuilder> builder = new(MockBehavior.Strict);
-        builder.Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+        builder.Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success([0x50, 0x4b], "application/zip", "export.zip", Guid.NewGuid()));
         ArtifactExportController sut = CreateController(out _, out Mock<IAuditService> audit, out _,
             scope, builder.Object, architectureShareAccessGate: gate);
         sut.HttpContext.User = new ClaimsPrincipal(new ClaimsIdentity(
             [new Claim("oid", RequesterObjectId), new Claim(ClaimTypes.Role, ArchLucidRoles.Reader)], "Test"));
 
-        Assert.IsType<FileContentResult>(await sut.DownloadRunExport(runId, CancellationToken.None));
+        Assert.IsType<FileContentResult>(await sut.DownloadRunExport(runId, ct: CancellationToken.None));
         share = null;
-        var denied = Assert.IsAssignableFrom<ObjectResult>(await sut.DownloadRunExport(runId, CancellationToken.None));
+        var denied = Assert.IsAssignableFrom<ObjectResult>(await sut.DownloadRunExport(runId, ct: CancellationToken.None));
 
         Assert.Equal(StatusCodes.Status404NotFound, denied.StatusCode);
         shares.Verify(r => r.TryGetAsync(scope, architectureId, actorId, It.IsAny<CancellationToken>()), Times.AtLeastOnce());
-        builder.Verify(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()), Times.Once);
+        builder.Verify(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()), Times.Once);
         audit.Verify(a => a.LogAsync(It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExported && e.RunId == runId),
             It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -1033,7 +1092,7 @@ public sealed class ArtifactExportControllerRunExportTests
 
         Mock<IRunExportPackageBuilder> builder = new();
         builder
-            .Setup(b => b.BuildAsync(scope, runId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(scope, runId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Success(
                 [0x50, 0x4b],
                 "application/zip",
@@ -1047,7 +1106,7 @@ public sealed class ArtifactExportControllerRunExportTests
             scope,
             builder.Object);
 
-        IActionResult result = await sut.DownloadRunExport(runId, CancellationToken.None);
+        IActionResult result = await sut.DownloadRunExport(runId, ct: CancellationToken.None);
 
         FileContentResult file = result.Should().BeOfType<FileContentResult>().Subject;
         file.ContentType.Should().Be("application/zip");
@@ -1169,6 +1228,9 @@ public sealed class ArtifactExportControllerRunExportTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<Guid>(),
+                It.IsAny<bool>(),
+                It.IsAny<string>(),
+                It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 

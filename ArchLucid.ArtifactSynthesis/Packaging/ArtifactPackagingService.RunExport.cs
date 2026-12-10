@@ -15,7 +15,8 @@ public partial class ArtifactPackagingService
         string? traceJson = null,
         RunExportReadmeContext? readmeContext = null,
         byte[]? renderedArchitectureDiagramPng = null,
-        string? deploymentProvenanceJson = null)
+        string? deploymentProvenanceJson = null,
+        string? fnd147SecondOrderOfflineExportJson = null)
     {
         ArgumentNullException.ThrowIfNull(artifacts);
         ArgumentException.ThrowIfNullOrWhiteSpace(manifestJson);
@@ -48,6 +49,15 @@ public partial class ArtifactPackagingService
 
             if (!string.IsNullOrWhiteSpace(deploymentProvenanceJson))
                 RecordTextEntry(archive, recordedEntries, "deployment-provenance.json", deploymentProvenanceJson!);
+
+            if (!string.IsNullOrWhiteSpace(fnd147SecondOrderOfflineExportJson))
+            {
+                RecordTextEntry(
+                    archive,
+                    recordedEntries,
+                    "assurance/fnd147-second-order-architecture-run-export.json",
+                    fnd147SecondOrderOfflineExportJson!);
+            }
 
             StringBuilder readme = new StringBuilder()
                 .AppendLine("ArchLucid run export package")
@@ -97,6 +107,8 @@ public partial class ArtifactPackagingService
             readme.AppendLine("  manifest.json             — committed GoldenManifest (JSON)");
             readme.AppendLine("  decision-trace.json       — authority decision trace when the API included one");
             readme.AppendLine("  deployment-provenance.json — FND-141 deployment/configuration lineage when pinned on the run");
+            readme.AppendLine(
+                "  assurance/fnd147-second-order-architecture-run-export.json — optional FND-147 offline harness export when owner-authorized annex is requested");
             readme.AppendLine("  artifacts/                — synthesized artifact files (UTF-8 text)");
             readme.AppendLine(
                 "  artifacts/architecture-graph.png — optional raster of the bundled Mermaid diagram when Mermaid CLI is enabled");

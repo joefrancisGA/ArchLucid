@@ -85,8 +85,15 @@ public sealed class RunExportBlobPushRequesterAuthorizationTests
         Guid? verified = await authorization.AuthorizeAsync(scope, runId, actorKey, null, ct);
         verified.Should().Be(requesterId);
         InMemoryRunExportBlobPushOutboxRepository outbox = new();
-        await outbox.EnqueueAsync(runId, scope.TenantId, scope.WorkspaceId, scope.ProjectId,
-            "https://acct.blob.core.windows.net/c/b?sas=fixture", actorKey, requesterId, ct);
+        await outbox.EnqueueAsync(
+            runId,
+            scope.TenantId,
+            scope.WorkspaceId,
+            scope.ProjectId,
+            "https://acct.blob.core.windows.net/c/b?sas=fixture",
+            actorKey,
+            requesterId,
+            ct: ct);
         changed = true;
 
         Mock<IAuthorityQueryService> evidence = new(MockBehavior.Strict);
