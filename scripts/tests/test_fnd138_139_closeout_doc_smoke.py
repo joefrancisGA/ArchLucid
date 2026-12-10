@@ -2,6 +2,7 @@
 """Smoke: FND-138/139 engineering closeout docs reference slice doc and GTM remainders."""
 from __future__ import annotations
 
+import re
 import unittest
 from pathlib import Path
 
@@ -10,6 +11,7 @@ FND138 = ROOT / "docs/assurance/FND138_ENGINEERING_CLOSEOUT.md"
 FND139 = ROOT / "docs/assurance/FND139_ENGINEERING_CLOSEOUT.md"
 SLICE = ROOT / "docs/assurance/FND138_139_ENGINEERING_SLICE.md"
 PANEL = ROOT / "archlucid-ui/src/components/governance/ConditionalRiskAcceptanceLifecyclePanel.tsx"
+ACTIVE = ROOT / "docs/ACTIVE_TECHNICAL_BACKLOG.md"
 
 
 class Fnd138139CloseoutDocSmokeTests(unittest.TestCase):
@@ -31,6 +33,13 @@ class Fnd138139CloseoutDocSmokeTests(unittest.TestCase):
         self.assertIn("458", text138)
         self.assertIn("G-ASSURANCE-31", text139)
         self.assertIn("ConditionalRiskAcceptanceLifecyclePanel", text139)
+
+    def test_active_backlog_has_no_fnd138_or_fnd139_table_rows(self) -> None:
+        text = ACTIVE.read_text(encoding="utf-8")
+        self.assertIn("Reconciled stale Critical table rows for FND-138 and FND-139", text)
+        for fid in ("FND-138", "FND-139"):
+            row = re.search(rf"^\s*\|+\s*{re.escape(fid)}\s*\|", text, re.MULTILINE)
+            self.assertIsNone(row, msg=f"{fid} must not remain in the ACTIVE table")
 
 
 if __name__ == "__main__":

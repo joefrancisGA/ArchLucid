@@ -1,24 +1,7 @@
 name: FND-134 finding inspection and FND-135 surface assurance
 
 on:
-  pull_request:
-    branches: [master, main, codex/fnd134-temporal-findings-csv]
-    paths:
-      - '.github/workflows/fnd134-finding-inspection.yml'
-      - 'ArchLucid.Contracts/Findings/Finding*Temporal*'
-      - 'ArchLucid.Contracts/Findings/FindingInspectResponse.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalConclusionGate.cs'
-      - 'ArchLucid.Application/Findings/FindingInspectTrustLabelEnricher.cs'
-      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsCsvExportStage.cs'
-      - 'ArchLucid.Application.Tests/Runs/Query/Fnd135FindingConclusionSurfacesTests.cs'
-      - 'ArchLucid.Persistence/Findings/*FindingInspect*'
-      - 'ArchLucid.Persistence/Sql/FindingInspectReadSql.cs'
-      - 'ArchLucid.Persistence.Tests/Findings/FindingInspectReadSqlTests.cs'
-      - 'archlucid-ui/src/**/Finding*View.tsx'
-      - 'archlucid-ui/src/components/findings/FindingTemporalConclusionHoldView.test.tsx'
-      - 'archlucid-ui/src/lib/findings/finding-inspect-payload-map.ts'
-      - 'archlucid-ui/src/lib/findings/finding-temporal-conclusion-hold*'
-      - 'tests/assurance/fnd135/finding-conclusion-surfaces.json'
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -47,10 +47,10 @@ public sealed class OnlineFineTuningOrchestrationService(
 
         if (_jobOrchestrator.IsConfigured && export.Records.Count > 0)
         {
-            string jsonl = AzureOpenAiFineTuningJobOrchestrator.SerializeTrainingJsonl(export.Records);
+            string trainingJsonl = AzureOpenAiFineTuningJobOrchestrator.SerializeTrainingJsonl(export.Records);
 
             job = await _jobOrchestrator
-                .SubmitJobAsync(scope.TenantId, jsonl, string.Empty, cancellationToken)
+                .SubmitJobAsync(scope.TenantId, trainingJsonl, string.Empty, cancellationToken)
                 .ConfigureAwait(false);
 
             if (baseSupportRatio is not null && fineTunedSupportRatio is not null)

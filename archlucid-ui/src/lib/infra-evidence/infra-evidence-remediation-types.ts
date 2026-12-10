@@ -112,6 +112,12 @@ export type RemediationPortfolioAdvisory = {
   evidenceGaps: string[];
 };
 
+export type RemediationSecondOrderPlanningAdvisory = {
+  verdict: string;
+  blocksApproval: boolean;
+  reasons: string[];
+};
+
 export type RemediationFactoryWorkbenchSummary = {
   factoryMetrics: {
     openFindings: number;
@@ -124,6 +130,7 @@ export type RemediationFactoryWorkbenchSummary = {
   openInstancesByStatus: Record<string, number>;
   waves: RemediationWaveProgressSummary[];
   portfolioAdvisory?: RemediationPortfolioAdvisory | null;
+  secondOrderPlanningAdvisory?: RemediationSecondOrderPlanningAdvisory | null;
 };
 
 export type RemediationPrioritizedFinding = {

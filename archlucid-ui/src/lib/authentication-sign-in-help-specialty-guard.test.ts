@@ -16,6 +16,14 @@ function readSpecialtyGuardSource(relativePath: string): string {
 }
 
 describe("authentication-sign-in specialty companion guard (TB-1614)", () => {
+  it("lists distinct specialty source files under src/", () => {
+    const files = [...AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_SOURCE_FILES];
+
+    expect(files.length).toBe(3);
+    expect(new Set(files).size).toBe(files.length);
+    expect(files.every((relativePath) => relativePath.startsWith("src/"))).toBe(true);
+  });
+
   it("keeps sign-in help on HelpAuthenticationSignInGuideView with return-to-sign-in CTA chrome", () => {
     const guideViewSource = readSpecialtyGuardSource(AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_SOURCE_FILES[0]!);
     const headerActionsSource = readSpecialtyGuardSource(AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_SOURCE_FILES[1]!);
@@ -30,5 +38,12 @@ describe("authentication-sign-in specialty companion guard (TB-1614)", () => {
   it("documents specialty root and primary CTA test ids for reviewers", () => {
     expect(AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_ROOT_TEST_ID).toBe("help-authentication-sign-in-guide");
     expect(AUTHENTICATION_SIGN_IN_HELP_PRIMARY_ACTION_TEST_ID).toBe("help-authentication-sign-in-return");
+  });
+
+  it("tracks companion wiring across guide, header, and topic dispatch sources", () => {
+    expect(AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_SOURCE_FILES.length).toBeGreaterThanOrEqual(3);
+    expect(
+      AUTHENTICATION_SIGN_IN_HELP_SPECIALTY_SOURCE_FILES.every((relativePath) => relativePath.endsWith(".tsx")),
+    ).toBe(true);
   });
 });

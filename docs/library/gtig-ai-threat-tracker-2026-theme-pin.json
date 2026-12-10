@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.gtigAiThreatTracker.themePin.v1",
+  "publicationTitle": "GTIG AI Threat Tracker: From prompting to autonomy",
+  "publishedDate": "2026-09-08",
+  "sourceUrl": "https://cloud.google.com/blog/topics/threat-intelligence/from-prompting-to-autonomy-the-evolution-of-adversarial-ai",
+  "publisher": "Google Threat Intelligence Group",
+  "h2Rank": 11,
+  "scope": "Five interpretative adversary-evolution themes for SecureNow procurement (rank #11, SECURITY_AI_PUBLICATIONS_2026_H2.md). Industry threat narrative only — not a GTIG or Google endorsement and not live Mandiant telemetry integration.",
+  "themes": [
+    {
+      "id": "prompt-to-autonomy",
+      "gtigTheme": "Adversary TTPs shift from one-shot prompts toward autonomous agent workflows",
+      "secureNowPosture": "Path rank and inspect explain cited privilege and reach on inventory — not prompt strings in isolation."
+    },
+    {
+      "id": "cloud-then-agent-chain",
+      "gtigTheme": "Cloud foothold plus agent tooling accelerates follow-on abuse",
+      "secureNowPosture": "Capability-to-flow and privilege-path engines cite workload identity → sensitive asset hops on a snapshot."
+    },
+    {
+      "id": "credential-harvest-narrative",
+      "gtigTheme": "Agent-enabled credential harvesting after compromise (hours-scale campaign stories)",
+      "secureNowPosture": "Identity depth and cut-point narrative focus on what identities on the path may do — not observed theft timers or dwell SLAs."
+    },
+    {
+      "id": "tool-and-mcp-boundary",
+      "gtigTheme": "Tool use and connectors expand blast radius once an agent is compromised",
+      "secureNowPosture": "Agentic pack (`agentic-ai-mcp`) and honesty copy use may allow / may reach — see bundled manifest, not runtime MCP approval."
+    },
+    {
+      "id": "distinct-from-owasp-llm-rank-3",
+      "gtigTheme": "Operational threat evolution vs application Top 10 categories",
+      "secureNowPosture": "OWASP LLM 2026 slice covers injection families in product gates; GTIG slice stays SecureNow path/evidence only."
+    }
+  ]
+}

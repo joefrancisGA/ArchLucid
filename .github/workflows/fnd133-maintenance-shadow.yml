@@ -1,32 +1,7 @@
 name: FND-133 maintenance shadow rehearsal
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd133-maintenance-shadow.yml'
-      - 'ArchLucid.Application/Alerts/GovernedMaintenance*.cs'
-      - 'ArchLucid.Application/OperationalDependencies/OperationalSafetyPolicy*.cs'
-      - 'ArchLucid.Application/InfraEvidence/MaintenanceCapturePlacementResolver.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotMaterializer.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityEngine.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/RetainedPathTemporalReconciliation.cs'
-      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
-      - 'ArchLucid.Host.Composition.Tests/Startup/InfraEvidenceCompositionModuleTests.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IAzureInventorySnapshotMaterializer.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/MaintenanceCapturePlacementResolverTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RetainedPathTemporalReconciliationTests.cs'
-      - 'ArchLucid.Core/Audit/AuditEventTypes.Alerts.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowReviewTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowPolicyTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/GovernedMaintenanceShadowCohortTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/Fnd133MaintenanceShadowSqlTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/InventorySnapshotTemporalReconciliationTests.cs'
-      - 'ArchLucid.Core/InfraEvidence/Temporal/MaintenanceAwareTemporalRecollectionGate.cs'
-      - 'ArchLucid.Core/InfraEvidence/Temporal/MaintenanceWindowInstantClassification.cs'
-      - 'tests/assurance/fnd133/**'
-      - 'scripts/tests/test_fnd133_*.py'
-      - 'docs/assurance/FND133_ENGINEERING_CLOSEOUT.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

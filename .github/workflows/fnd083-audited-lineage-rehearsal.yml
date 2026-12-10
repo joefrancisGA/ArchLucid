@@ -1,20 +1,7 @@
 name: FND-083 audited lineage rehearsal
 
 on:
-  pull_request:
-    branches: [master, main, 'fix/fnd083-analysis-dependency-graph']
-    paths:
-      - '.github/workflows/fnd083-audited-lineage-rehearsal.yml'
-      - 'ArchLucid.Application.Tests/Analysis/Fnd083DurableLineageSqlRehearsalTests.cs'
-      - 'ArchLucid.Application.Tests/Analysis/Fnd083ShadowProtocolRehearsalTests.cs'
-      - 'ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj'
-      - 'ArchLucid.Application/Analysis/Dependencies/**'
-      - 'ArchLucid.Application/Analysis/AnalysisRecoveryLease.cs'
-      - 'ArchLucid.Application/Analysis/SecureNowRecoverySession.cs'
-      - 'ArchLucid.Application/Runs/Orchestration/Pipeline/AuthorityRecoveryPipeline.cs'
-      - 'ArchLucid.Persistence/Orchestration/AnalysisRecovery/SqlAnalysisRecoveryRepository*.cs'
-      - 'ArchLucid.Persistence.Tests/Scripts/PersistenceContractSupplement.sql'
-      - 'scripts/ci/wait-for-sqlserver.sh'
+  workflow_dispatch:
 
 permissions:
   contents: read

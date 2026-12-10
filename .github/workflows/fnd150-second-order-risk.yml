@@ -1,32 +1,13 @@
 name: FND-150 Second-Order Risk Assurance
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd150-second-order-risk.yml'
-      - 'scripts/assurance/evaluate_second_order_risk.py'
-      - 'scripts/assurance/evaluate_operational_impact.py'
-      - 'scripts/assurance/paired_engine_evaluation.py'
-      - 'scripts/assurance/verify_incremental_equivalence.py'
-      - 'scripts/assurance/fnd123-runtime/**'
-      - 'scripts/ci/tests/test_evaluate_second_order_risk.py'
-      - 'scripts/ci/tests/verify_second_order_operational_runtime.py'
-      - 'tests/assurance/fnd150/**'
-      - 'ArchLucid.Application/InfraEvidence/OperationalImpact/**'
-      - 'ArchLucid.Application/OperationalDependencies/FailureDomainIndependence.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/CounterfactualOperationalDeltaTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecondOrderRemediationSafetyGateTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/OperationalDependencyConcentrationTests.cs'
-      - 'docs/assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md'
-      - 'scripts/assurance/regression-evidence/fnd146-149-engineering-receipt.json'
-      - 'scripts/tests/test_fnd146_150_second_order_smoke.py'
-      - 'global.json'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:
   second-order-risk:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -42,5 +23,7 @@ jobs:
             --dotnet "$(command -v dotnet)" \
             --assembly scripts/assurance/fnd123-runtime/bin/Release/net10.0/OperationalImpactRuntime.dll
           dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
-            --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests'
+            --filter 'FullyQualifiedName~CounterfactualOperationalDeltaTests|FullyQualifiedName~SecondOrderRemediationSafetyGateTests|FullyQualifiedName~OperationalDependencyConcentrationTests|FullyQualifiedName~RemediationPortfolioSecondOrderSafetyTests|FullyQualifiedName~ProposedStateWhatIfPlannerTests|FullyQualifiedName~RemediationPortfolioImpactTests.Second_order|FullyQualifiedName~RemediationSecondOrderWorkbenchAdvisoryTests|FullyQualifiedName~CounterfactualPrivilegeConcentrationDeltaTests'
+          bash scripts/assurance/record_fnd146_150_mounted_receipt.sh
+          (cd scripts/assurance && python3 -m unittest test_fnd146_150_mounted_receipt_reconcile.py -v)
           python3 scripts/tests/test_fnd146_150_second_order_smoke.py

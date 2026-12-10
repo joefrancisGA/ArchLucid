@@ -108,6 +108,8 @@ Starter corpora use **informative thematic mapping** (`frameworkMappings`) to ac
 
 **Operational truth:** Buyers remain responsible for jurisdictional applicability, contractual obligations, auditor evidence breadth, and any certification claims.
 
+**CSA AICM v1.1:** Bundled AI and cloud packs overlap **themes** in CSA’s published ISO 42001 / EU AI Act / NIST AI RMF mappings — not the **247** AICM control IDs. See [`../library/CSA_AICM_PACK_CROSSWALK_ROLLUP.md`](../library/CSA_AICM_PACK_CROSSWALK_ROLLUP.md).
+
 ---
 
 ## 3. Architect workspace — where bundles appear

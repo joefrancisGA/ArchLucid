@@ -1,0 +1,27 @@
+name: FND-157/168/170/172 test governance closeout
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  governance-closeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: |
+          python3 -m unittest discover -s scripts/ci -p test_review_golden_cohort_baseline_change.py -v
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+            --filter 'FullyQualifiedName~EvidenceAcquisitionCandidatePlannerTests'
+          dotnet test ArchLucid.Decisioning.Tests/ArchLucid.Decisioning.Tests.csproj -c Release --no-restore \
+            --filter 'FullyQualifiedName~TopologyAnalyzerMergeMetamorphicTests'
+          bash scripts/assurance/record_fnd170_fnd148_verification_receipt.sh
+          (cd scripts/assurance && python3 -m unittest test_fnd170_fnd148_verification_receipt_reconcile.py -v)
+          python3 -m unittest discover -s scripts/tests -p test_fnd157_168_170_172_governance_closeout_smoke.py -v

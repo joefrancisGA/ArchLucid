@@ -22,5 +22,8 @@ describe("RiskExceptionsContinueLastViewedRow", () => {
       "href",
       "/architecture/reviews/run-1/findings/finding-1",
     );
+    expect(screen.getByText(/finding-1/)).toBeInTheDocument();
+    expect(screen.getByText(/Accepted residual risk/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open finding" })).toBeInTheDocument();
   });
 });

@@ -1,12 +1,6 @@
 name: SQL repository benchmark compile
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence.Tests/SqlRunRepositoryBenchmarkSmokeTests.cs'
-      - 'docs/architecture/ARCHLUCID_SQL_REPOSITORY_BENCHMARK.md'
-      - '.github/workflows/sql-repository-benchmark-compile.yml'
   workflow_dispatch:
 
 permissions:

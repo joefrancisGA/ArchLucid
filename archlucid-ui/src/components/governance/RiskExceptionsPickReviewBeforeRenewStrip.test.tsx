@@ -19,5 +19,6 @@ describe("RiskExceptionsPickReviewBeforeRenewStrip", () => {
 
     expect(screen.getByTestId("risk-exceptions-pick-review-before-renew-strip")).toBeInTheDocument();
     expect(screen.getByText("Pick a review before renew or revoke")).toBeInTheDocument();
+    expect(screen.getByTestId("ask-run-id-picker")).toHaveTextContent("run-risk-1");
   });
 });

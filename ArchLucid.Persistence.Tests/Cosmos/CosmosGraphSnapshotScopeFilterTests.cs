@@ -37,4 +37,23 @@ public sealed class CosmosGraphSnapshotScopeFilterTests
 
         CosmosGraphSnapshotScopeFilter.DocumentMatchesScope(scope, document).Should().BeFalse();
     }
+
+    [SkippableFact]
+    public void DocumentMatchesScope_when_triple_matches_returns_true()
+    {
+        Guid tenant = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid workspace = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Guid project = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
+
+        ScopeContext scope = new() { TenantId = tenant, WorkspaceId = workspace, ProjectId = project };
+
+        GraphSnapshotDocument document = new()
+        {
+            TenantId = tenant.ToString("D"),
+            WorkspaceId = workspace.ToString("D"),
+            ProjectId = project.ToString("D")
+        };
+
+        CosmosGraphSnapshotScopeFilter.DocumentMatchesScope(scope, document).Should().BeTrue();
+    }
 }

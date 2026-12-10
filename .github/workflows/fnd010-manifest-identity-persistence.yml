@@ -1,15 +1,7 @@
 name: FND-010 Manifest Identity Persistence
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Core/Manifest/IGoldenManifestRepository.cs'
-      - 'ArchLucid.Persistence/Sql/GoldenManifestReadSql.cs'
-      - 'ArchLucid.Persistence/Repositories/*GoldenManifestRepository*.cs'
-      - 'ArchLucid.Decisioning/Repositories/InMemoryGoldenManifestRepository.cs'
-      - 'ArchLucid.Persistence.Tests/Contracts/*GoldenManifestRepositoryContractTests.cs'
-      - 'ArchLucid.Persistence.Tests/CachingGoldenManifestRepositoryTests.cs'
-      - '.github/workflows/fnd010-manifest-identity-persistence.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { countDeclaredConnectionsByStatus } from "@/lib/governance/declared-connections-table-filter";
+import {
+  countDeclaredConnectionsByStatus,
+  filterDeclaredConnectionsByStatus,
+  parseDeclaredConnectionsStatusFilter,
+} from "@/lib/governance/declared-connections-table-filter";
 import type { SecurityDeclaredConnectionRow } from "@/lib/security-declared-connection-types";
 
 const activeRow: SecurityDeclaredConnectionRow = {
@@ -29,5 +33,44 @@ describe("declared-connections-table-filter", () => {
       Active: 1,
       Revoked: 1,
     });
+  });
+
+  it("parses unknown status filters as all", () => {
+    expect(parseDeclaredConnectionsStatusFilter(null)).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter(" unknown ")).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter("not-a-status")).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter("  ")).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter("NearExpiry")).toBe("NearExpiry");
+  });
+
+  it("filters rows by resolved display status including NearExpiry", () => {
+    const farRow = {
+      ...activeRow,
+      expirationUtc: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+    const nearExpiryRow = {
+      ...activeRow,
+      connectionId: "connection-near",
+      expirationUtc: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+
+    expect(countDeclaredConnectionsByStatus([farRow, nearExpiryRow])).toMatchObject({
+      all: 2,
+      Active: 1,
+      NearExpiry: 1,
+    });
+
+    expect(filterDeclaredConnectionsByStatus([farRow, nearExpiryRow], "NearExpiry")).toHaveLength(1);
+
+    const filtered = filterDeclaredConnectionsByStatus(
+      [
+        farRow,
+        nearExpiryRow,
+        { ...activeRow, connectionId: "connection-3", status: "Revoked" },
+      ],
+      "NearExpiry",
+    );
+
+    expect(filtered.map((row) => row.connectionId)).toEqual(["connection-near"]);
   });
 });

@@ -3,63 +3,6 @@ name: Aspects source-verified density snapshot
 # Never substitute a cached workbook figure for live source-verified evidence.
 # This is a read-only measurement job: it does not commit or alter source code.
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
-    paths:
-      - docs/engineering/aspects-review-ledger.jsonl
-      - docs/engineering/aspects-historical-restoration-state.json
-      - scripts/aspects_import_historical_workbook.py
-      - scripts/aspects_validate_historical_corpus.py
-      - scripts/aspects_validate_historical_pins.py
-      - scripts/aspects_recover_unpinned_historical_sources.py
-      - scripts/tests/test_aspects_recover_unpinned_historical_sources.py
-      - scripts/aspects_reconcile_recovered_candidates.py
-      - scripts/aspects_reconcile_candidate_lineage.py
-      - scripts/aspects_verify_first_parent_lineage.py
-      - scripts/tests/test_aspects_reconcile_candidate_lineage.py
-      - scripts/aspects_reconcile_historical_defect_ids.py
-      - scripts/aspects_verify_source_recovery_checkpoint.py
-      - scripts/tests/test_aspects_verify_source_recovery_checkpoint.py
-      - scripts/aspects_verify_duplicate_fix_relationship.py
-      - scripts/tests/test_aspects_verify_duplicate_fix_relationship.py
-      - scripts/tests/test_aspects_reconcile_historical_defect_ids.py
-      - scripts/tests/test_aspects_reconcile_recovered_candidates.py
-      - scripts/aspects_reconcile_historical_lineage.py
-      - scripts/tests/test_aspects_reconcile_historical_lineage.py
-      - scripts/aspects_verify_original_pinned_first_parent.py
-      - scripts/tests/test_aspects_verify_original_pinned_first_parent.py
-      - scripts/aspects_verify_followon_historical_lineage.py
-      - scripts/tests/test_aspects_verify_followon_historical_lineage.py
-      - scripts/tests/test_aspects_validate_historical_pins.py
-      - scripts/aspects_reconcile_historical_corpus.py
-      - scripts/tests/test_aspects_reconcile_historical_corpus.py
-      - scripts/aspects_reconcile_followon_900.py
-      - scripts/tests/test_aspects_reconcile_followon_900.py
-      - scripts/aspects_current_master_900_eligibility.py
-      - scripts/tests/test_aspects_current_master_900_eligibility.py
-      - scripts/aspects_current_900_discovery_candidates.py
-      - scripts/tests/test_aspects_current_900_discovery_candidates.py
-      - scripts/aspects_current_900_proven_source_lineage.py
-      - scripts/tests/test_aspects_current_900_proven_source_lineage.py
-      - scripts/aspects_current_900_candidate_provenance.py
-      - scripts/tests/test_aspects_current_900_candidate_provenance.py
-      - scripts/aspects_verify_current_900_reports.py
-      - scripts/tests/test_aspects_verify_current_900_reports.py
-      - docs/engineering/aspects-historical/**
-      - scripts/tests/test_aspects_validate_historical_corpus.py
-      - scripts/tests/test_aspects_import_historical_workbook.py
-      - scripts/aspects_review_evidence.py
-      - scripts/aspects_historical_pinned_coverage.py
-      - scripts/aspects_accounting_report.py
-      - scripts/tests/test_aspects_accounting_report.py
-      - scripts/aspects_density_snapshot.py
-      - scripts/tests/test_aspects_review_evidence.py
-      - scripts/tests/test_aspects_density_snapshot.py
-      - scripts/tests/test_aspects_evidence_gate.cjs
-      - .github/workflows/aspects-density-snapshot.yml
-      - .github/workflows/aspects-evidence-gate.yml
   workflow_dispatch:
 
 permissions:

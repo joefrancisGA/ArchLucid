@@ -24,5 +24,7 @@ describe("CG-016 chooser keyboard", () => {
     expect(resolveWorkingCareerRehearsalDoorFromSegmentKeyboard("career", "Home")).toBe("career");
     expect(resolveWorkingCareerRehearsalDoorFromSegmentKeyboard("career", "End")).toBe("rehearsal");
     expect(resolveWorkingCareerRehearsalDoorFromSegmentKeyboard("career", "a")).toBeNull();
+    expect(resolveWorkingCareerRehearsalDoorFromSegmentKeyboard("career", "ArrowLeft")).toBe("rehearsal");
+    expect(resolveWorkingCareerRehearsalDoorFromSegmentKeyboard("rehearsal", "ArrowUp")).toBeNull();
   });
 });

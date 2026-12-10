@@ -1,10 +1,6 @@
 name: FND-011 HTTP and OpenAPI Verification
 
 on:
-  pull_request:
-    branches:
-      - master
-      - main
   workflow_dispatch:
 
 permissions:

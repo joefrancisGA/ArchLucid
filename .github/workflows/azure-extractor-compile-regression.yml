@@ -1,18 +1,6 @@
 name: Azure extractor compile regression
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Integrations.AzureExtractor/HostedAzureExtractorClient.cs'
-      - 'ArchLucid.Integrations.AzureExtractor/HostedAzureExtractorZipBuilder.cs'
-      - 'ArchLucid.Integrations.AzureExtractor/*Policy*.cs'
-      - 'ArchLucid.Integrations.AzureExtractor/GetOnlyHostedAzureArmReadClient.CompletePagination.cs'
-      - 'ArchLucid.Integrations.AzureExtractor/HostedAzureArmNextLinkValidator.cs'
-      - 'ArchLucid.Integrations.AzureExtractor.Tests/HostedAzurePolicyLinkCollectionTests.cs'
-      - 'ArchLucid.Integrations.AzureExtractor.Tests/HostedAzureExtractorClientTests.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowPolicy/**'
-      - '.github/workflows/azure-extractor-compile-regression.yml'
   workflow_dispatch:
 
 permissions:

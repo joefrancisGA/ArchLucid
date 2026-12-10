@@ -20,4 +20,19 @@ public sealed class NoopFirstTenantFunnelEventStoreTests
 
         await act.Should().NotThrowAsync();
     }
+
+    [Fact]
+    public async Task AppendAsync_returns_completed_task_without_mutation_semantics()
+    {
+        NoopFirstTenantFunnelEventStore sut = new();
+        Guid tenantId = Guid.NewGuid();
+
+        Task first = sut.AppendAsync("tenant.created", tenantId, DateTime.UtcNow, CancellationToken.None);
+        Task second = sut.AppendAsync("tenant.activated", tenantId, DateTime.UtcNow.AddMinutes(1), CancellationToken.None);
+
+        await Task.WhenAll(first, second);
+
+        first.IsCompletedSuccessfully.Should().BeTrue();
+        second.IsCompletedSuccessfully.Should().BeTrue();
+    }
 }

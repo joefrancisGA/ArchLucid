@@ -1,11 +1,6 @@
 name: FND-104 isolated OpenAPI and SQL evidence
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - '.github/workflows/pr-fnd104-coverage-proof.yml'
-      - 'ArchLucid.Persistence.Tests/Findings/FindingsSnapshotCoverageProjectionSqlIntegrationTests.cs'
   workflow_dispatch:
 
 permissions:

@@ -15,6 +15,7 @@ from assert_golden_cohort_job_names import (  # noqa: E402
     AUTHORITY_CONTRACT_CASES,
     check_authority_contract_job,
     check_workflow_text,
+    nightly_trigger_errors,
 )
 
 
@@ -55,8 +56,17 @@ jobs:
 class GoldenCohortJobNamesTests(unittest.TestCase):
     def test_real_repo_workflow_passes(self) -> None:
         path = REPO_ROOT / ".github" / "workflows" / "golden-cohort-nightly.yml"
-        errors = check_workflow_text(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        errors = check_workflow_text(text)
+        errors.extend(nightly_trigger_errors(text))
         self.assertEqual(errors, [])
+        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("\n  cohort-real-llm-gate:\n", f"\n{ci}")
+
+    def test_nightly_pull_request_trigger_fails(self) -> None:
+        text = "name: golden\non:\n  pull_request:\n    branches: [master]\n  schedule:\n    - cron: '0 6 * * *'\n"
+        errors = nightly_trigger_errors(text)
+        self.assertTrue(any("must not register pull_request" in error for error in errors))
 
     def test_fixture_with_pr_skip_on_heavy_jobs_passes(self) -> None:
         errors = check_workflow_text(VALID_WORKFLOW)

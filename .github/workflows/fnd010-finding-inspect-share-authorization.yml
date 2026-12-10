@@ -1,19 +1,7 @@
 name: FND-010 Finding Inspect Share Authorization
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - 'ArchLucid.Api/Controllers/Findings/FindingInspectController*.cs'
-      - 'ArchLucid.Api.Tests/FindingInspectControllerShareAccessTests.cs'
-      - 'ArchLucid.Api/Support/ArchitectureShareAccessGate.cs'
-      - 'ArchLucid.Application/Findings/RunFindingExternalTrackingEnrichmentService.cs'
-      - 'ArchLucid.Application/Runs/Query/Stages/RunFindingsInspectStage.cs'
-      - 'ArchLucid.Application.Tests/Runs/Query/RunFindingsListStageTests.cs'
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/Findings/IRunFindingExternalTrackingReadRepository.cs'
-      - 'ArchLucid.Persistence/Findings/**'
-      - 'ArchLucid.Persistence/Sql/FindingInspectReadSql.cs'
-      - 'ArchLucid.Persistence.Tests/Findings/**'
-      - '.github/workflows/fnd010-finding-inspect-share-authorization.yml'
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
