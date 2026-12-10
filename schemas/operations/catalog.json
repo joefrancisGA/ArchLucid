@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid operations schema catalog (FND-014, FND-015)",
+  "description": "Dry-run and rollout plan documents. They do not authorize execution or prove a tested rollback.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "operations.safe-dry-run",
+      "schemaVersion": "1.0.0",
+      "directory": "safe-dry-run",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Simulated remediation plan. The schema cannot prevent writes."
+    },
+    {
+      "kind": "operations.rollout-rollback",
+      "schemaVersion": "1.0.0",
+      "directory": "rollout-rollback",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Rollout and rollback plan. Undefined rollback blocks later execution."
+    }
+  ]
+}

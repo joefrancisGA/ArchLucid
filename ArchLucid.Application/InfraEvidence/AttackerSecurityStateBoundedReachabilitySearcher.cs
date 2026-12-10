@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence;
 
@@ -8,12 +9,30 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
     public static AttackerSecurityStateBoundedReachabilityResponse Search(
         AttackerSecurityStateTraceResponse trace,
         string? goalNodeId = null,
-        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions)
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        ProjectScopeKey? scopeKey = null)
     {
         ArgumentNullException.ThrowIfNull(trace);
 
         int boundedMaxExpansions = ClampMaxExpansions(maxExpansions);
         string resolvedGoal = ResolveGoalNodeId(trace, goalNodeId);
+
+        if (incrementalContext is not null)
+        {
+            string executionDigest =
+                AttackerSecurityStateBoundedReachabilityExecutionDigest.Build(trace, resolvedGoal, boundedMaxExpansions);
+
+            if (TryReuseIncrementalExecution(
+                    incrementalContext,
+                    scopeKey,
+                    trace.PathId,
+                    executionDigest,
+                    out AttackerSecurityStateBoundedReachabilityResponse? reused))
+            {
+                return reused;
+            }
+        }
 
         AttackerSecurityStateBoundedReachabilityResponse response = new()
         {
@@ -42,13 +61,110 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
 
         AttackerSecurityStateSnapshot initialState = trace.InitialState;
 
+        AttackerSecurityStateBoundedReachabilityResponse completed;
+
         if (trace.AlternateTransitions.Count > 0)
         {
-            return SearchBranchingGraph(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
+            completed = SearchBranchingGraph(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
+        }
+        else
+        {
+            completed = SearchLinearWitness(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
         }
 
-        return SearchLinearWitness(trace, initialState, resolvedGoal, boundedMaxExpansions, response);
+        if (incrementalContext is not null)
+        {
+            string executionDigest =
+                AttackerSecurityStateBoundedReachabilityExecutionDigest.Build(trace, resolvedGoal, boundedMaxExpansions);
+
+            if (scopeKey is not null)
+            {
+                incrementalContext.RememberExecution(
+                    scopeKey,
+                    trace.PathId,
+                    executionDigest,
+                    completed);
+            }
+            else
+            {
+                incrementalContext.LastExecutionDigest = executionDigest;
+                incrementalContext.LastResponse = CloneForIncrementalStorage(completed);
+            }
+        }
+
+        return completed;
     }
+
+    internal static AttackerSecurityStateBoundedReachabilityResponse CloneForIncrementalStorage(
+        AttackerSecurityStateBoundedReachabilityResponse source) =>
+        CloneForStorage(source);
+
+    private static bool TryReuseIncrementalExecution(
+        AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext,
+        ProjectScopeKey? scopeKey,
+        Guid pathId,
+        string executionDigest,
+        out AttackerSecurityStateBoundedReachabilityResponse reused)
+    {
+        if (string.Equals(executionDigest, incrementalContext.LastExecutionDigest, StringComparison.Ordinal)
+            && incrementalContext.LastResponse is not null)
+        {
+            reused = CloneForPriorExecutionReuse(incrementalContext.LastResponse);
+
+            return true;
+        }
+
+        if (scopeKey is not null
+            && incrementalContext.TryRestoreFromCache(scopeKey, pathId, executionDigest, out AttackerSecurityStateBoundedReachabilityResponse? cached)
+            && cached is not null)
+        {
+            incrementalContext.LastExecutionDigest = executionDigest;
+            incrementalContext.LastResponse = cached;
+            reused = CloneForPriorExecutionReuse(cached);
+
+            return true;
+        }
+
+        reused = null!;
+
+        return false;
+    }
+
+    private static AttackerSecurityStateBoundedReachabilityResponse CloneForPriorExecutionReuse(
+        AttackerSecurityStateBoundedReachabilityResponse source)
+    {
+        AttackerSecurityStateBoundedReachabilityResponse cloned = CloneForStorage(source);
+        cloned.PriorExecutionReused = true;
+
+        return cloned;
+    }
+
+    private static AttackerSecurityStateBoundedReachabilityResponse CloneForStorage(
+        AttackerSecurityStateBoundedReachabilityResponse source) =>
+        new()
+        {
+            PathId = source.PathId,
+            SnapshotId = source.SnapshotId,
+            GoalNodeId = source.GoalNodeId,
+            MaxExpansions = source.MaxExpansions,
+            SearchComplete = source.SearchComplete,
+            ExpandedStateCount = source.ExpandedStateCount,
+            ReusedStateCount = source.ReusedStateCount,
+            IncompleteReasonCode = source.IncompleteReasonCode,
+            AuthorizesExecution = source.AuthorizesExecution,
+            PathFeasibility = source.PathFeasibility is null
+                ? null
+                : new AttackerSecurityStatePathFeasibilityResponse
+                {
+                    PathId = source.PathFeasibility.PathId,
+                    SnapshotId = source.PathFeasibility.SnapshotId,
+                    GoalNodeId = source.PathFeasibility.GoalNodeId,
+                    Status = source.PathFeasibility.Status,
+                    ReasonCode = source.PathFeasibility.ReasonCode,
+                    Gate = source.PathFeasibility.Gate,
+                    AuthorizesExecution = source.PathFeasibility.AuthorizesExecution,
+                },
+        };
 
     private static AttackerSecurityStateBoundedReachabilityResponse SearchLinearWitness(
         AttackerSecurityStateTraceResponse trace,

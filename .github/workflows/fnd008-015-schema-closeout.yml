@@ -1,0 +1,32 @@
+name: FND-008 through FND-015 schema closeout
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  schema-closeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python -m unittest discover -s scripts/tests -p 'test_fnd008_verification_outcome.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd009_audit_correlation.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd010_authorization_decision.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd011_readonly_snapshot.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd012_risk_semantics.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd013_aspects_ledger.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd014_safe_dry_run.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd015_rollout_rollback.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd008_015_engineering_closeout_smoke.py' -v

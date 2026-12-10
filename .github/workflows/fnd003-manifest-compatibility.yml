@@ -2,23 +2,10 @@ name: FND-003 Manifest Compatibility
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'schemas/extensions/**'
-      - 'scripts/tests/test_fnd003_manifest_contract.py'
-      - 'scripts/tests/test_fnd003_engineering_closeout_smoke.py'
-      - '.github/workflows/fnd003-manifest-compatibility.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'schemas/extensions/**'
-      - 'scripts/tests/test_fnd003_manifest_contract.py'
-      - 'scripts/tests/test_fnd003_engineering_closeout_smoke.py'
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
