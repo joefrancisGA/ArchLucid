@@ -23,6 +23,7 @@ locals {
   ]
 
   # Authoritative leaf ordering for the advanced path - keep in sync with $multiRootSequence.
+  # pilot_essential is also the required/optional classification for ArchLucidHosted.
   nested_infrastructure_roots = [
     {
       order            = 1
@@ -168,5 +169,20 @@ locals {
       notes            = "Optional automation root; hosted 3-wave path omits this. Use apply-saas.ps1 -LegacyLeafRoots."
       consumes_from    = []
     },
+  ]
+
+  hosted_required_leaves = [
+    for leaf in local.nested_infrastructure_roots : leaf.path
+    if leaf.composition_wave != "legacy" && leaf.pilot_essential
+  ]
+  hosted_optional_leaves = [
+    for leaf in local.nested_infrastructure_roots : leaf.path
+    if leaf.composition_wave != "legacy" && !leaf.pilot_essential
+  ]
+
+  selected_hosted_leaves = var.hosted_leaf_paths_csv == null ? [] : split(",", var.hosted_leaf_paths_csv)
+  missing_hosted_leaves = var.hosted_leaf_paths_csv == null ? [] : [
+    for leaf in local.hosted_required_leaves : leaf
+    if !contains(local.selected_hosted_leaves, leaf) || length(fileset("${path.module}/../../${leaf}", "*.tf")) == 0
   ]
 }

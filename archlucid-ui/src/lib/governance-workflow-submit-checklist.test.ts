@@ -49,4 +49,14 @@ describe("governance-workflow-submit-checklist", () => {
       }),
     ).toBe("submit");
   });
+
+  it("emphasizes submit when every checklist step is complete", () => {
+    expect(
+      resolveGovernanceWorkflowSubmitEmphasizedStepId({
+        reviewPicked: true,
+        requiredFieldsComplete: true,
+        submitComplete: true,
+      }),
+    ).toBe("submit");
+  });
 });
