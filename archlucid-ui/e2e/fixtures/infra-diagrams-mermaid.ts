@@ -312,7 +312,7 @@ export function adjacentRgFramesForestLayoutSvg(): string {
   const nodeHeight = 36;
   const frameWidth = 360;
   const frameHeight = 180;
-  const labelBaselineOffset = 14;
+  const labelBaselineOffset = 16;
   const componentGap = 48;
   const pad = 16;
   const viewWidth = pad * 2 + frameWidth * 2 + componentGap;

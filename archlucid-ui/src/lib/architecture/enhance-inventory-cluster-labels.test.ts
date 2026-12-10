@@ -50,6 +50,7 @@ describe("enhanceInventoryClusterLabels", () => {
     const text = parsed.querySelector("g.rg-frame text.clusterLabelText");
 
     expect(text).not.toBeNull();
+    expect(text?.getAttribute("class")).toBe("rg-frame-label clusterLabelText");
     expect(text?.getAttribute("font-weight")).toBe("700");
     expect(text?.textContent).toBe("rg-app-prod");
   });
