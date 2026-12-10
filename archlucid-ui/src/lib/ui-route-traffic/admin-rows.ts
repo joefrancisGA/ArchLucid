@@ -74,7 +74,7 @@ export const ADMIN_TRAFFIC_ROWS: readonly UiRouteTrafficRow[] = [
   {
     rowId: "ADR",
     path: ACCOUNT_PREFERENCES_PATH,
-    section: "Admin",
+    section: "Marketing",
     note: "Preferences (Settings) - PreferencesSettingsPageView with PageContextualHelpButton (topic map getting-started; Category-1 registry), Learn more / claim-discipline (Sources follow-up removed TB-2092) orientation strip, appearance / theme. Sibling ADS = account-security; HGX = getting-started help. Personal account settings - not a signed-record Sources trail.admin hub at SET/ADY Evidence band; hard-caps higher Evidence without sealed-record diligence Sources trail. Owner pass: Evidence chrome shipped; cannot improve further toward 80 without turning this into a sealed-record diligence Sources trail.",
     noteMustContain: ["PreferencesSettingsPageView", "cannot improve further toward 80"],
   },
@@ -82,7 +82,7 @@ export const ADMIN_TRAFFIC_ROWS: readonly UiRouteTrafficRow[] = [
   {
     rowId: "ADS",
     path: ACCOUNT_SECURITY_PATH,
-    section: "Admin",
+    section: "Marketing",
     note: "Account security (Settings) - AccountSecurityPageClient with PageContextualHelpButton (topic map security-trust; Category-1 registry), Learn more / claim-discipline (Sources follow-up removed TB-2092) orientation strip, sign-in methods / link flows. Sibling ADR = preferences; WSX = security-trust settings; HSE = security-trust help. Personal sign-in controls - not a signed-record Sources trail.admin hub at SET/ADY Evidence band; hard-caps higher Evidence without sealed-record diligence Sources trail. Owner pass: Evidence chrome shipped; cannot improve further toward 80 without turning this into a sealed-record diligence Sources trail.",
     noteMustContain: ["AccountSecurityPageClient", "cannot improve further toward 80"],
   },

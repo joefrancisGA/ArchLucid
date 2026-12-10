@@ -13,6 +13,7 @@ const { signedInState } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews",
   useRouter: () => ({ replace }),
+  useSearchParams: () => new URLSearchParams(),
 }));
 
 vi.mock("@/lib/auth-config", () => ({

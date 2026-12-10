@@ -10,7 +10,6 @@ export const TIMESTAMP_TIMEZONE_BASELINE: readonly string[] = [
   "app/(operator)/administration/users/_sections/roles-matrix-constants.ts",
   "app/(operator)/architecture/reviews/_sections/reviews-hub-package-display.ts",
   "app/(operator)/architecture/reviews/runs-list-row-presentation.ts",
-  "app/(operator)/architecture/sponsor-dashboard/_sections/SponsorRoiEnvironmentSavingsSection.tsx",
   "app/(operator)/architecture/sponsor-dashboard/_sections/SponsorRoiSavingsTrendSvgChart.tsx",
   "app/(operator)/auth/signin/SessionExpiredView.tsx",
   "app/(operator)/governance/_sections/governance-workflow-helpers.ts",

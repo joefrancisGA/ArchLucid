@@ -90,7 +90,10 @@ describe("CoverageChecklistPanel", () => {
     access.lookup.mockResolvedValueOnce(null);
     const { rerender } = render(<CoverageChecklistPanel items={[contradiction]} runId="run-a" />);
     const link = { name: "Open engineering case impacts" };
-    expect(await screen.findByRole("link", link)).toHaveAttribute("href", `/api/proxy${impactsPath}`);
+    expect(await screen.findByRole("link", link)).toHaveAttribute(
+      "href",
+      "/governance/infrastructure/engineering-coverage-impacts?caseId=11111111-1111-4111-8111-111111111111&runId=run-a&findingId=scoped-finding",
+    );
     expect(access.lookup).toHaveBeenNthCalledWith(1, "run-a", contradiction.findingId);
     expect(screen.getByRole("list", { name: "Competing observations" })).toHaveTextContent("receipt-a");
 

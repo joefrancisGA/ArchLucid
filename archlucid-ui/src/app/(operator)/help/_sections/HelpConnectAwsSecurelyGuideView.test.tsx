@@ -28,8 +28,11 @@ describe("HelpConnectAwsSecurelyGuideView claim discipline TOC", () => {
 
     const toc = screen.getByTestId("help-topic-toc");
     expect(within(toc).queryByRole("link", { name: CONNECT_AWS_SECURELY_CLAIM_DISCIPLINE_HEADING })).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("heading", { name: CONNECT_AWS_SECURELY_CLAIM_DISCIPLINE_HEADING }),
-    ).not.toBeInTheDocument();
+
+    const strip = screen.getByTestId("help-connect-aws-securely-claim-discipline-strip");
+    const disciplineHeadings = within(strip).getAllByRole("heading", {
+      name: CONNECT_AWS_SECURELY_CLAIM_DISCIPLINE_HEADING,
+    });
+    expect(disciplineHeadings).toHaveLength(1);
   });
 });

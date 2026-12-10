@@ -194,7 +194,7 @@ describe("HelpBillingAndPlansGuideView", () => {
     expect(screen.getByTestId("help-billing-claim-discipline-strip").textContent).toContain(
       BILLING_AND_PLANS_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
-    expect(screen.queryByRole("heading", { name: BILLING_AND_PLANS_HELP_CLAIM_DISCIPLINE_HEADING })).toBeNull();
+    expect(screen.getAllByRole("heading", { name: BILLING_AND_PLANS_HELP_CLAIM_DISCIPLINE_HEADING })).toHaveLength(1);
 
     const sourcesSection = screen.getByTestId("help-billing-and-plans-sources");
     const visibleSources = filterWhereToGoNextFollowUpLinks(BILLING_AND_PLANS_HELP_SOURCES);

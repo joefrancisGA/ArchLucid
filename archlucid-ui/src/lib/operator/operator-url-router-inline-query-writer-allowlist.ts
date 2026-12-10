@@ -8,6 +8,7 @@ export const OPERATOR_URL_ROUTER_INLINE_QUERY_WRITER_ALLOWLIST = new Set<string>
   "app/(operator)/governance/audit/_sections/use-audit-page-url-state.ts",
   "app/(operator)/governance/decision-register/use-decision-register-page.ts",
   "app/(operator)/governance/findings/use-governance-findings-queue-triage-targets.ts",
+  "app/(operator)/governance/_sections/use-governance-workflow-page-mutations.ts",
   "app/(operator)/governance/policy-packs/_sections/use-policy-packs-authoring.ts",
   "app/(operator)/governance/remediation-factory/RemediationFactoryClient.tsx",
   "app/(operator)/governance/remediation-patterns/RemediationPatternsClient.tsx",

@@ -15,6 +15,7 @@ import {
 } from "@/lib/review-workspace-evidence-copy";
 import { REVIEW_DETAIL_WORKSPACE_TABS_TEST_ID } from "@/components/reviews/ReviewWorkspaceTabStrip";
 import { buildRunDetailPresentation } from "./run-detail-page-presentation";
+import { RunDetailBuyerChrome } from "./RunDetailBuyerChrome";
 import {
   resolveRunDetailPageViewChrome,
   RunDetailPageViewShell,
@@ -62,30 +63,38 @@ vi.mock("@/hooks/useProductionDeskChrome", () => ({
   useProductionEvalChrome: () => true,
 }));
 
-vi.mock("./run-detail-page-view-deferred-chunks", () => ({
-  RunDetailCtoDemoReviewRouteGuardDeferred: () => null,
-  HelpPageSituationRegistrarDeferred: () => null,
-  ReviewGenerationCreatedNoticeDeferred: () => null,
-  RunDetailDemoMarketingChromeDeferred: () => null,
-  RunDetailWorkspaceHeaderDeferred: () => (
-    <div data-testid="run-detail-workspace-header">
-      <h1>Claims intake modernization</h1>
-      <div data-testid="review-detail-claim-discipline">{REVIEW_WORKSPACE_CLAIM_DISCIPLINE}</div>
-    </div>
-  ),
-  RunDetailSampleReviewPackageSummaryDeferred: () => null,
-  RunDetailGovernanceAlertsDeferred: () => null,
-  RunDetailOutcomeCardsDeferred: () => null,
-  RunDetailSectionNavDeferred: () => null,
-  RunDetailGovernanceCtaDeferred: () => null,
-  RunDetailStalledReviewGuidanceCalloutDeferred: () => null,
-  RunDetailCommitBlockingFindingsBannerDeferred: () => null,
-  RunDetailBuyerModeFallbackBannerDeferred: () => null,
-  RunDetailBuyerPilotConversionSectionDeferred: () => null,
-  RunDetailFirstWeekRouteGuidanceDeferred: () => <div data-testid="first-week-route-guidance" />,
-  OperatorWelcomeOnboardingDeferred: () => null,
-  RunDetailWorkspaceStickyActionsResolvedDeferred: () => null,
-}));
+vi.mock("./run-detail-page-view-deferred-chunks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./run-detail-page-view-deferred-chunks")>();
+
+  return {
+    ...actual,
+    RunDetailCtoDemoReviewRouteGuardDeferred: () => null,
+    HelpPageSituationRegistrarDeferred: () => null,
+    ReviewGenerationCreatedNoticeDeferred: () => null,
+    RunDetailDemoMarketingChromeDeferred: () => null,
+    RunDetailWorkspaceHeaderDeferred: () => (
+      <div data-testid="run-detail-workspace-header">
+        <h1>Claims intake modernization</h1>
+        <div data-testid="review-detail-claim-discipline">{REVIEW_WORKSPACE_CLAIM_DISCIPLINE}</div>
+      </div>
+    ),
+    RunDetailSampleReviewPackageSummaryDeferred: () => null,
+    RunDetailGovernanceAlertsDeferred: () => null,
+    RunDetailOutcomeCardsDeferred: () => null,
+    RunDetailSectionNavDeferred: () => null,
+    RunDetailGovernanceCtaDeferred: () => null,
+    RunDetailStalledReviewGuidanceCalloutDeferred: () => null,
+    RunDetailCommitBlockingFindingsBannerDeferred: () => null,
+    RunDetailBuyerModeFallbackBannerDeferred: () => null,
+    RunDetailBuyerPilotConversionSectionDeferred: () => null,
+    RunDetailFirstWeekRouteGuidanceDeferred: () => <div data-testid="first-week-route-guidance" />,
+    RunDetailWorkspaceStickyActionsResolvedDeferred: () => null,
+    RunDetailWorkingArchitectureIdentityChromeDeferred: () => null,
+    RunDetailBuyerChromeDeferred: (props: { readonly runId: string; readonly architectureId?: string | null }) => (
+      <RunDetailBuyerChrome runId={props.runId} architectureId={props.architectureId} />
+    ),
+  };
+});
 
 vi.mock("@/components/architecture/WorkingNestedArchitectureIdentityChromeMount", () => ({
   WorkingNestedArchitectureIdentityChromeMount: () => null,

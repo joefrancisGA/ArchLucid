@@ -111,7 +111,7 @@ describe("first-review-guide-route (ARF)", () => {
 
     expect(FIRST_REVIEW_GUIDE_ROUTE_METADATA.title).toBe("First review guide");
 
-    expect(FIRST_REVIEW_GUIDE_ROUTE_METADATA.description?.toLowerCase()).toContain("architecture review");
+    expect(FIRST_REVIEW_GUIDE_ROUTE_METADATA.description?.toLowerCase()).toContain("evidence-backed review");
 
   });
 

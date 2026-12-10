@@ -55,6 +55,10 @@ vi.mock("@/components/product-line/SecureNowHomeWorkspaceStatus", () => ({
   SecureNowHomeWorkspaceStatus: () => <section data-testid="securenow-home-workspace-status" />,
 }));
 
+vi.mock("@/components/product-line/SecureNowHomeEvidencePanels", () => ({
+  SecureNowHomeEvidencePanels: () => null,
+}));
+
 import {
   SECURENOW_FINDINGS_PATH,
   SECURENOW_POLICY_PACKS_PATH,

@@ -33,9 +33,10 @@ describe("ArchitectureDiagramVisionInterpretDialog (DAU-11)", () => {
     postArchitectureDiagramVisionIngestMock.mockReset();
     ingestArchitectureDiagramMock.mockReset().mockResolvedValue(undefined);
 
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      new Response(new Blob(["pixels"], { type: "image/png" }), { status: 200 }),
-    );
+    vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      blob: async () => new Blob([new Uint8Array([137, 80, 78, 71])], { type: "image/png" }),
+    } as Response);
 
     postArchitectureDiagramVisionIngestMock.mockResolvedValue({
       interpretationHonestyLabel: VISION_DIAGRAM_HONESTY_LABEL,

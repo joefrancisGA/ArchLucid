@@ -93,6 +93,20 @@ import {
 import { AlertsHubChrome } from "./AlertsHubChrome";
 import { AlertsHubClient } from "./AlertsHubClient";
 
+vi.mock("@/components/alerts/alerts-inbox-deferred-chunks", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/components/alerts/alerts-inbox-deferred-chunks")>();
+  const { ALERTS_INBOX_FOLLOW_UPS_TITLE } = await import("@/lib/alerts-inbox-evidence-copy");
+
+  return {
+    ...actual,
+    AlertsHubBuyerChromeDeferred: () => (
+      <div className="mb-4 text-left" data-testid="alerts-inbox-orientation-bottom">
+        <h2>{ALERTS_INBOX_FOLLOW_UPS_TITLE}</h2>
+      </div>
+    ),
+  };
+});
+
 describe("AlertsHubClient buyer-polished chrome (AL)", () => {
   it("renders skip link, breadcrumb, and orientation after the inbox body", () => {
     render(<AlertsHubClient />);

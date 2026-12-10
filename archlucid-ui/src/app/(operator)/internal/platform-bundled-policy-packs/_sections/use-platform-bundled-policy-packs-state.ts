@@ -184,7 +184,7 @@ export function usePlatformBundledPolicyPacksState() {
 
       return true;
     } catch (cause) {
-      setRows([]);
+      // Keep the last successful registry when a refresh fails so post-mutation rows stay visible.
       setLoadError(platformBundledPolicyPackListLoadFailureMessage(cause instanceof Error ? cause.message : String(cause)));
 
       return false;

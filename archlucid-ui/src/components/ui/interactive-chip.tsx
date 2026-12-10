@@ -41,7 +41,14 @@ export function InteractiveChip(props: InteractiveChipProps): ReactElement {
     }
 
     return (
-      <Link {...linkProps} href={props.href} scroll={props.scroll} onClick={props.onClick} tabIndex={props.tabIndex}>
+      <Link
+        {...linkProps}
+        className={cn(linkProps.className, "text-al-link hover:underline")}
+        href={props.href}
+        scroll={props.scroll}
+        onClick={props.onClick}
+        tabIndex={props.tabIndex}
+      >
         {props.children}
       </Link>
     );

@@ -51,7 +51,7 @@ export function AzureCloudConnectionRolesTable(props: AzureCloudConnectionRolesT
     setOpenRoleKeyState(resolvedKey);
 
     if (
-      helpAzureRoleDetailsKeyParam !== null &&
+      typeof helpAzureRoleDetailsKeyParam === "string" &&
       helpAzureRoleDetailsKeyParam.trim().length > 0 &&
       resolvedKey.length === 0
     ) {

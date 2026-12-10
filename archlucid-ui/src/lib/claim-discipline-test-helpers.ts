@@ -52,7 +52,12 @@ export function expectClaimDisciplineHeading(
   headingId: string,
 ): void {
   if (shouldOmitClaimDisciplineBand(stripSlug)) {
-    expect(screen.queryByRole("heading", { name: headingName })).not.toBeInTheDocument();
+    // TB-2092: folded surfaces render one claim-discipline heading in the header strip, not a duplicate band.
+    const headings = screen.queryAllByRole("heading", { name: headingName });
+
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveAttribute("id", headingId);
+
     return;
   }
 

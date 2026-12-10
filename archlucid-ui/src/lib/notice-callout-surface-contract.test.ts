@@ -27,6 +27,7 @@ const TINTED_CALLOUT_SURFACE_BASELINE: ReadonlySet<string> = new Set([
   "app/(operator)/architecture/reviews/[reviewId]/_sections/ReviewPackageSponsorHandoffStrip.tsx",
   "app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailFeasibilityVerdictSection.tsx",
   "app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailRunExplanationCollapsible.tsx",
+  "app/(operator)/architecture/reviews/[reviewId]/findings/[findingId]/FindingInspectConditionalRiskSuppressionCallout.tsx",
   "app/(operator)/architecture/reviews/[reviewId]/findings/[findingId]/FindingInspectFindingBody.tsx",
   "app/(operator)/architecture/reviews/[reviewId]/findings/[findingId]/FindingInspectItsmWorkflowPanel.tsx",
   "app/(operator)/architecture/reviews/[reviewId]/print/_sections/PackagePrintRehearsalHonestyStrip.tsx",
@@ -66,6 +67,7 @@ const TINTED_CALLOUT_SURFACE_BASELINE: ReadonlySet<string> = new Set([
   "components/usability/SimulatorRunRehearsalCaption.tsx",
   "components/usability/SponsorConfidenceLabel.tsx",
   "components/wizard/WizardPolicyPackCloudMismatchCallout.tsx",
+  "components/runs/RunDetailDeploymentProvenanceSection.tsx",
 ]);
 
 const TINTED_CALLOUT_SURFACE = /\bbg-(?:amber|emerald|rose|green|sky)-(?:50|100)\b/;

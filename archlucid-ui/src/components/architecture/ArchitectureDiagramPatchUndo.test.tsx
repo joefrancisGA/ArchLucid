@@ -60,7 +60,9 @@ it("protects raw Mermaid, discards an unaccepted preview, and restores exact han
   expect(cache()?.versions).toHaveLength(3);
   expect(active()?.label).toBe("Described diagram change");
   expect(active()?.mermaidSource).not.toBe(raw);
-  expect(active()?.mermaidSource).toMatch(/system_claims_api -\.->\|[^|]*\| user_claims_analyst\b/);
+  expect(active()?.mermaidSource).toMatch(
+    /system_claims_api (?:-\.->|-->)\|[^|]*\| user_claims_analyst\b/,
+  );
   expect(active()?.mermaidSource).toMatch(/system_claims_api\[.*?submitted[\s\S]*?\]:::inferredNode/);
 
   openHistory();

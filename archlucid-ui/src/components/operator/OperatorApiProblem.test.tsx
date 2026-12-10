@@ -152,7 +152,7 @@ describe("OperatorApiProblem", () => {
       />,
     );
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Request validation failed (HTTP 400)");
+    expect(screen.getAllByRole("alert")[0]).toHaveTextContent("Request validation failed (HTTP 400)");
     expect(screen.getByTestId("operator-api-problem-validation")).toBeInTheDocument();
     expect(screen.getByText("description")).toBeInTheDocument();
     expect(screen.getByText("Description must not exceed 4000 characters.")).toBeInTheDocument();

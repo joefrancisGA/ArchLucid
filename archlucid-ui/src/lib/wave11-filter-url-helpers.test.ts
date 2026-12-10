@@ -5946,11 +5946,17 @@ describe("wave74 filter url helpers", () => {
     expect(
       platformBundledPolicyPackFileDisclosureHrefFromSearch("q=waf", "bundles/foo.json", "/internal/platform-bundled-policy-packs"),
     ).toBe("/internal/platform-bundled-policy-packs?q=waf&platformBundledPolicyPackFileKey=bundles%2Ffoo.json");
-    expect(parseReportProblemSurfaceTechKeyFromSearch("reviews-hub-fatal")).toBe("reviews-hub-fatal");
+    expect(parseReportProblemSurfaceTechKeyFromSearch("reviews-hub-unexpected-response")).toBe(
+      "reviews-hub-unexpected-response",
+    );
     expect(parseReportProblemSurfaceTechKeyFromSearch("not-a-real-surface")).toBe("");
     expect(
-      reportProblemSurfaceTechDisclosureHrefFromSearch("", "reviews-hub-fatal", "/help/report-a-problem"),
-    ).toBe("/help/report-a-problem?reportProblemSurfaceTechKey=reviews-hub-fatal");
+      reportProblemSurfaceTechDisclosureHrefFromSearch(
+        "",
+        "reviews-hub-unexpected-response",
+        "/help/report-a-problem",
+      ),
+    ).toBe("/help/report-a-problem?reportProblemSurfaceTechKey=reviews-hub-unexpected-response");
     expect(parseDemoExplainExplanationTechnicalOpenFromSearch("true")).toBe(true);
     expect(
       demoExplainExplanationTechnicalDisclosureHrefFromSearch("reviewId=r1", true, "/demo/explain"),

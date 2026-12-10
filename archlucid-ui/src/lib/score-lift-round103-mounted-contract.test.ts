@@ -17,7 +17,7 @@ describe("score-lift round103 mounted contract", () => {
 
     expect(hub).toContain('data-testid="resource-hub-findings-stored-empty-not-load-failure"');
     expect(extract).toContain('data-testid="extract-upload-evaluation-pending-not-load-failure"');
-    expect(reviews).toContain("ReviewsHubOpenGateCollectionBlockerHost");
+    expect(reviews).toContain("OperatorHomeWorkingOpenGateStripDeferred");
     expect(reviewsHost).toContain("reviews-hub-open-gate-collection-blocker-not-load-failure");
     expect(gov).toContain('data-testid="governance-findings-empty-collection-blocker-not-load-failure"');
   });

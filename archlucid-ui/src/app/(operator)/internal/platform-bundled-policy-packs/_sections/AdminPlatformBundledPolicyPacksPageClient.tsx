@@ -119,7 +119,7 @@ export function AdminPlatformBundledPolicyPacksPageClient() {
         </p>
       ) : null}
 
-      {model.loadError === null ? (
+      {model.loadError === null || model.rows.length > 0 ? (
         <PlatformBundledPolicyPacksTableShell
           rows={model.rows}
           loading={model.loading}
