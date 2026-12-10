@@ -8,6 +8,7 @@ using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Transactions;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -163,6 +164,8 @@ public sealed class OperationalSecurityFindingIngestServiceSameTxAuditTests
 
         OperationalSecurityFindingIngestService sut = new(
             repository.Object,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             audit.Object,
             factory.Object,
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

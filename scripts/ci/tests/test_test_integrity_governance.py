@@ -115,6 +115,7 @@ class TestIntegrityGovernanceTests(TestCase):
         with self.assertRaisesRegex(ValueError, "unconditionally"):
             cursor_target(drifted)
 
-    def test_review_standard_does_not_claim_the_followup_guard(self) -> None:
-        self.assertIn("does not add automated diff enforcement (FND-165)", self.section)
-        self.assertIn("traceability work (FND-171)", self.section)
+    def test_review_standard_does_not_claim_merge_blocking_guard(self) -> None:
+        self.assertIn("engineering-closed under **FND-165**", self.section)
+        self.assertIn("does not add automated merge enforcement", self.section)
+        self.assertIn("G-ASSURANCE-48", self.section)

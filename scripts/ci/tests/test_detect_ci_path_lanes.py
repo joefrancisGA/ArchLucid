@@ -38,6 +38,9 @@ class DetectCiPathLanesTests(unittest.TestCase):
         self.assertFalse(lanes["run_dotnet"])
         self.assertFalse(lanes["run_terraform"])
         self.assertFalse(lanes["run_infra_diagrams_layout"])
+        self.assertFalse(lanes["run_fnd167_reconciliation"])
+        self.assertFalse(lanes["run_fnd195_registry"])
+        self.assertFalse(lanes["run_fnd199_hosting_leaves"])
         self.assertFalse(lanes["force_all"])
 
     def test_ui_component_only_skips_dotnet_and_openapi(self) -> None:
@@ -83,6 +86,26 @@ class DetectCiPathLanesTests(unittest.TestCase):
         self.assertFalse(lanes["run_openapi"])
         self.assertFalse(lanes["run_dotnet"])
         self.assertTrue(lanes["run_terraform"])
+
+    def test_fnd167_reconcile_paths_trigger_lane(self) -> None:
+        lanes = DETECT.classify_paths(["scripts/ci/reconcile_test_scope.py"])
+
+        self.assertTrue(lanes["run_fnd167_reconciliation"])
+        self.assertFalse(lanes["run_fnd195_registry"])
+        self.assertFalse(lanes["force_all"])
+
+    def test_fnd195_registry_paths_trigger_lane(self) -> None:
+        lanes = DETECT.classify_paths(
+            ["docs/architecture/data/replaceable-unit-registry.v1.json"]
+        )
+
+        self.assertTrue(lanes["run_fnd195_registry"])
+        self.assertFalse(lanes["run_fnd167_reconciliation"])
+
+    def test_fnd199_hosting_leaves_paths_trigger_lane(self) -> None:
+        lanes = DETECT.classify_paths(["ArchLucid.Core/Hosting/SecureNowHostingModes.cs"])
+
+        self.assertTrue(lanes["run_fnd199_hosting_leaves"])
 
     def test_workflow_change_forces_all_lanes(self) -> None:
         lanes = DETECT.classify_paths([".github/workflows/ci.yml"])

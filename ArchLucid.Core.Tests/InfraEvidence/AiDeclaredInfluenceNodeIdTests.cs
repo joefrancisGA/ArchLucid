@@ -4,6 +4,8 @@ using Xunit;
 
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AiDeclaredInfluenceNodeIdTests
 {
     [Fact]

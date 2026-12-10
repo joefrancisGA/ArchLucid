@@ -94,11 +94,11 @@ public static class DatabaseMigrator
             cancellationToken);
 
     /// <summary>
-    ///     Applies <c>Migrations/SecureNow/*.sql</c> only (separate product-line catalog journal). Does not run
+    ///     Applies only <c>Migrations/SecureNow/*.sql</c> scripts (SecureNow product-line catalog). Does not run
     ///     greenfield baseline <c>001</c>–<c>050</c> repair — SecureNow catalogs bootstrap from
     ///     <c>Scripts/ArchLucid.SecureNow.sql</c>.
     /// </summary>
-    public static void RunSecureNow(string connectionString)
+    public static void RunSecureNowProductLineCatalog(string connectionString)
     {
         string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
         using (MigrationCatalogMutexScope.Acquire(secured, MigrationRunMutexWait))
@@ -108,12 +108,19 @@ public static class DatabaseMigrator
         }
     }
 
-    /// <inheritdoc cref="RunSecureNow(string)" />
-    public static Task RunSecureNow(string connectionString, CancellationToken cancellationToken) =>
+    /// <inheritdoc cref="RunSecureNowProductLineCatalog(string)" />
+    public static Task RunSecureNowProductLineCatalog(string connectionString, CancellationToken cancellationToken) =>
         RunWithCancellationAsync(
             connectionString,
-            static connection => RunSecureNow(connection),
+            static connection => RunSecureNowProductLineCatalog(connection),
             cancellationToken);
+
+    /// <summary>Alias for phase-3 cutover call sites; prefer <see cref="RunSecureNowProductLineCatalog" />.</summary>
+    public static void RunSecureNow(string connectionString) => RunSecureNowProductLineCatalog(connectionString);
+
+    /// <inheritdoc cref="RunSecureNow(string)" />
+    public static Task RunSecureNow(string connectionString, CancellationToken cancellationToken) =>
+        RunSecureNowProductLineCatalog(connectionString, cancellationToken);
 
     private static Task RunWithCancellationAsync(
         string connectionString,
@@ -291,6 +298,7 @@ public static class DatabaseMigrator
         // An unjournaled 449 would fail before reaching 452. Prepare the corrected tables inside
         // 449's normal per-script transaction, then run its unchanged, guarded resource. DbUp still
         // sees the original resource name. Already-journaled catalogs apply the same repair as 452.
+
         if (string.Equals(resourceName, PostureLedger449, StringComparison.Ordinal))
             body = ReadEmbeddedScript(assembly, PostureLedgerRepair452) + System.Environment.NewLine + body;
 
@@ -337,17 +345,8 @@ public static class DatabaseMigrator
             object? scalar = checkCommand.ExecuteScalar();
 
             if (scalar is bool isOn && isOn)
-            {
-                Console.WriteLine(
-                    $"Startup: READ_COMMITTED_SNAPSHOT already enabled on database [{catalogName}].");
-
                 return;
-            }
         }
-
-        Console.WriteLine(
-            $"Startup: enabling READ_COMMITTED_SNAPSHOT on database [{catalogName}] "
-            + "(exclusive access; other connections to this catalog may delay startup).");
 
         const string alterSql = """
                                 DECLARE @quoted sysname = QUOTENAME(@catalogName);
@@ -360,13 +359,12 @@ public static class DatabaseMigrator
         alterCommand.CommandTimeout = SqlCommandTimeouts.ExtendedSeconds;
         alterCommand.Parameters.AddWithValue("@catalogName", catalogName);
         alterCommand.ExecuteNonQuery();
-
-        Console.WriteLine($"Startup: READ_COMMITTED_SNAPSHOT enabled on database [{catalogName}].");
     }
 
     private static string ReadEmbeddedScript(Assembly assembly, string name)
     {
         using Stream? stream = assembly.GetManifestResourceStream(name);
+
         if (stream is null)
             throw new InvalidOperationException($"Missing embedded migration script '{name}'.");
 

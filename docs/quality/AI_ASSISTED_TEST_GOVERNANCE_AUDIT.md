@@ -25,7 +25,7 @@ Identifiers TG-AUD-01 through TG-AUD-08 are stable audit finding labels. The own
 | --- | --- | --- | --- |
 | TG-AUD-01 | FND-163 | Critical | Closed — procedure shipped [#8328](https://github.com/joefrancisGA/ArchLucid/pull/8328) |
 | TG-AUD-02 | FND-164 | Critical | Closed — scoped PersistenceCoordination closeout |
-| TG-AUD-03 | FND-165 | Critical | Closed changelog; PR diff guard remains long-form |
+| TG-AUD-03 | FND-165 | Critical | Closed — advisory diff reporting ([FND165_ENGINEERING_CLOSEOUT.md](../assurance/FND165_ENGINEERING_CLOSEOUT.md)); blocking → G-ASSURANCE-48 |
 | TG-AUD-04 | FND-166 | Critical | Closed — Critical regression intake |
 | TG-AUD-05 | FND-167 | High | Closed — bounded inventory/TRX reconciliation ([FND167_ENGINEERING_CLOSEOUT.md](../assurance/FND167_ENGINEERING_CLOSEOUT.md)) |
 | TG-AUD-06 | FND-168 | High | Closed — bounded golden-cohort review slice |

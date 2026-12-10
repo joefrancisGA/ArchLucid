@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid remediation schema catalog (FND-007, FND-008)",
+  "description": "Exchange records only. A valid proposal or verification outcome does not approve, execute, or prove a change.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "remediation.proposal",
+      "schemaVersion": "1.0.0",
+      "directory": "proposal",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Typed remediation proposal with preconditions, blast radius, expected outcome, and rollback. Status is always proposed."
+    },
+    {
+      "kind": "remediation.verification-outcome",
+      "schemaVersion": "1.0.0",
+      "directory": "verification-outcome",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Independent verification outcome. Passed requires every check passed and zero regressions."
+    }
+  ]
+}

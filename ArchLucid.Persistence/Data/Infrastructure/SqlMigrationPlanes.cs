@@ -18,9 +18,14 @@ internal static class SqlMigrationPlanes
 
     public static bool IsTenantPlaneScript(string embeddedResourceName)
     {
-        if (string.IsNullOrWhiteSpace(embeddedResourceName)) return false;
-        if (!embeddedResourceName.Contains(".Migrations.", StringComparison.OrdinalIgnoreCase)) return false;
-        if (embeddedResourceName.Contains(BaselineToken, StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(embeddedResourceName))
+            return false;
+
+        if (!embeddedResourceName.Contains(".Migrations.", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (embeddedResourceName.Contains(BaselineToken, StringComparison.OrdinalIgnoreCase))
+            return false;
 
         if (IsSystemPlaneScript(embeddedResourceName))
             return false;

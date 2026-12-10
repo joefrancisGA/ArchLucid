@@ -40,6 +40,9 @@ for key in required_top:
         raise SystemExit(f"TB-2401: contract JSON missing required key: {key}")
 
 authorized = bool(doc["physicalCatalogSplitAuthorized"])
+if not isinstance(doc["physicalCatalogSplitAuthorized"], bool):
+    raise SystemExit("TB-2401: physicalCatalogSplitAuthorized must be a JSON boolean")
+
 phase = doc.get("tb2401Phase")
 if authorized:
     if phase != "physical-split-authorized":
@@ -49,8 +52,6 @@ if authorized:
 else:
     if phase != "integration-contract":
         raise SystemExit("TB-2401: tb2401Phase must be integration-contract until physical split is authorized")
-if not isinstance(authorized, bool):
-    raise SystemExit("TB-2401: physicalCatalogSplitAuthorized must be a JSON boolean")
 
 prohibited = doc["prohibitedWithoutAuthorization"]
 ddl_files = prohibited.get("ddlFiles") or []
@@ -85,7 +86,7 @@ if authorized:
         path = repo_root / rel
         if not path.is_dir():
             raise SystemExit(f"TB-2401: {rel} required when physicalCatalogSplitAuthorized is true")
-    print("TB-2401: contract JSON validated; physical split authorized (phase 2).")
+    print("TB-2401: contract JSON validated; physical split authorized.")
 else:
     print("TB-2401: contract JSON validated; physical split not authorized (expected).")
 PY

@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -12,8 +13,15 @@ public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidencePathRepository pathRepository,
     ISecurityEvidencePathRankRepository rankRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
-    IProjectScopedOperationalSecurityFindingRepository findingRepository) : ISecurityEvidencePathRankQueryService
+    IProjectScopedOperationalSecurityFindingRepository findingRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : ISecurityEvidencePathRankQueryService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
         ScopeContext scope,
         Guid? snapshotId,
@@ -26,6 +34,7 @@ public sealed class SecurityEvidencePathRankQueryService(
         // ASP.NET binds an omitted snapshot filter as null and `0000...` as Guid.Empty.
         // Cut-point loading below already treats empty as unset; ranks must match or the
         // inspector returns no paths for the same request.
+
         if (snapshotId == Guid.Empty)
         {
             snapshotId = null;
@@ -96,11 +105,13 @@ public sealed class SecurityEvidencePathRankQueryService(
         // by (snapshot, path). The previous loop parsed every JSON list again
         // for every ranked path, producing O(paths * cutPoints) work.
         Dictionary<(Guid SnapshotId, Guid PathId), List<SecurityEvidenceCutPointRecord>> cutPointsByPath = [];
+
         foreach (SecurityEvidenceCutPointRecord cutPoint in cutPointPool)
         {
             foreach (Guid citedPathId in GetCitedPathIds(cutPoint))
             {
                 (Guid SnapshotId, Guid PathId) key = (cutPoint.SnapshotId, citedPathId);
+
                 if (!cutPointsByPath.TryGetValue(key, out List<SecurityEvidenceCutPointRecord>? matches))
                 {
                     matches = [];
@@ -141,6 +152,33 @@ public sealed class SecurityEvidencePathRankQueryService(
                 findingRepository,
                 cancellationToken);
 
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows = [];
+
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (snapshotId is not null && snapshotId != Guid.Empty)
+        {
+            searchCoverageRows = await searchCoverageRepository
+                .ListBySnapshotAsync(scope, snapshotId.Value, cancellationToken)
+                .ConfigureAwait(false);
+
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, snapshotId.Value);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            snapshotId is not null && snapshotId != Guid.Empty
+                ? await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                    _inventorySnapshotRepository,
+                    scope,
+                    snapshotId.Value,
+                    cancellationToken).ConfigureAwait(false)
+                : null;
+
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
         foreach (SecurityEvidencePathRankRecord rank in ranks)
@@ -151,6 +189,20 @@ public sealed class SecurityEvidencePathRankQueryService(
             }
 
             cutPointsByPath.TryGetValue((path.SnapshotId, path.PathId), out List<SecurityEvidenceCutPointRecord>? relatedCutPoints);
+
+            IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+                await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
+
+            AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
+                    path,
+                    hops,
+                    projectScope,
+                    searchCoverageRows,
+                    incrementalContext: _boundedReachabilityIncrementalContext,
+                    snapshotSearchPaths: snapshotSearchPaths,
+                    inventoryPrivilegeGraph: inventoryPrivilegeGraph);
+
             summaries.Add(MapSummary(
                 rank,
                 path,
@@ -158,7 +210,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                 aiAgentExposurePathIds.Contains(rank.PathId),
                 retrievalWriteExposurePathIds.Contains(rank.PathId),
                 aiEgressExposurePathIds.Contains(rank.PathId),
-                aiDeclaredInfluenceExposurePathIds.Contains(rank.PathId)));
+                aiDeclaredInfluenceExposurePathIds.Contains(rank.PathId),
+                stateAwarePathAuthority));
         }
 
         return new SecurityEvidencePathRankedPageResponse
@@ -211,6 +264,43 @@ public sealed class SecurityEvidencePathRankQueryService(
         string nextStoredPathRankContext =
             SecurityEvidencePathRankContextBuilder.BuildNextStoredPathRankContext(path.PathId, snapshotRanks);
 
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+            await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
+
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows =
+            await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                .ConfigureAwait(false);
+
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                _inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+            AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
+                path,
+                hops,
+                projectScope,
+                searchCoverageRows,
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                snapshotSearchPaths: snapshotSearchPaths,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
+
         return new SecurityEvidencePathRankDetailResponse
         {
             PathId = rank.PathId,
@@ -238,6 +328,7 @@ public sealed class SecurityEvidencePathRankQueryService(
             },
             ComputedUtc = rank.ComputedUtc,
             NextStoredPathRankContext = nextStoredPathRankContext,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
     }
 
@@ -268,7 +359,8 @@ public sealed class SecurityEvidencePathRankQueryService(
         bool aiAgentExposure,
         bool aiRetrievalStoreWriteExposure,
         bool aiEgressExposure,
-        bool aiDeclaredInfluenceExposure) =>
+        bool aiDeclaredInfluenceExposure,
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority) =>
         new()
         {
             PathId = rank.PathId,
@@ -292,5 +384,6 @@ public sealed class SecurityEvidencePathRankQueryService(
             AiRetrievalStoreWriteExposure = aiRetrievalStoreWriteExposure,
             AiEgressExposure = aiEgressExposure,
             AiDeclaredInfluenceExposure = aiDeclaredInfluenceExposure,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
 }

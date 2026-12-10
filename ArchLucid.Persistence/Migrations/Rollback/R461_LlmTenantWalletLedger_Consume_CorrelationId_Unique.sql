@@ -1,4 +1,4 @@
--- Rollback for 455_LlmTenantWalletLedger_Consume_CorrelationId_Unique.sql
+-- Rollback for 461_LlmTenantWalletLedger_Consume_CorrelationId_Unique.sql
 IF EXISTS (
     SELECT 1
     FROM sys.indexes

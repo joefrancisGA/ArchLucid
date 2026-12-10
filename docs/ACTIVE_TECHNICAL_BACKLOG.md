@@ -19,17 +19,25 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
-- **FND-197 phase 3 slice 3 (2026-12-10):** Production topology template JSON, `SecureNowPerTenantCatalogCutoverEnabled` + connection template + provisioner/resolver (default off), tenant provision hook, cutover config validation, dual-authoring contract test, band-removal forward plan ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). **FND-197 remains open.**
+- **FND-197 phase 3 slice 3 (2026-12-10):** Production topology template JSON, `SecureNowPerTenantCatalogCutoverEnabled` + connection template + provisioner/resolver (default off), tenant provision hook, cutover config validation, dual-authoring contract test, band-removal forward plan ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). Per-tenant cutover remainders stay open.
 
-- **FND-197 phase 3 slice 2 (2026-12-10):** Operator table manifest JSON, expanded `ArchLucid.SecureNow.sql` (trigger claims + capacity leases), complete `dbo.Runs` FK inventory test (27 constraints), posture tables explicitly deferred ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). **FND-197 remains open.**
+- **FND-197 phase 3 slice 2 (2026-12-10):** Operator table manifest JSON, expanded `ArchLucid.SecureNow.sql` (trigger claims + capacity leases), complete `dbo.Runs` FK inventory test (27 constraints), posture tables explicitly deferred ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)).
 
-- **FND-197 phase 3 cutover slice (2026-12-10):** SecureNow DbUp plane (`DatabaseMigrator.RunSecureNow`), `Migrations/SecureNow/001_*`, optional `ArchLucid:SqlTopology:DevelopmentSecureNowConnectionString` startup path, FK inventory doc, and DDL contract tests ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). Unified production catalog unchanged. **FND-197 remains open.**
+- **FND-197 phase 3 cutover slice (2026-12-10):** SecureNow DbUp plane (`DatabaseMigrator.RunSecureNowProductLineCatalog`), `Migrations/SecureNow/001_*`, optional `ArchLucid:SqlTopology:DevelopmentSecureNowConnectionString` startup path, FK inventory doc, and DDL contract tests ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). Unified production catalog unchanged until cutover is enabled.
 
-- **FND-197 phase 2 authorized (2026-12-10):** Owner approved physical product-line catalog split groundwork via [ADR 0113](architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md); `physicalCatalogSplitAuthorized: true` in [`product-line-catalog-split-contract.json`](architecture/data/product-line-catalog-split-contract.json); initial [`ArchLucid.SecureNow.sql`](../ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql) scaffold and phase record [`FND197_PHASE2_OWNER_AUTHORIZATION.md`](assurance/FND197_PHASE2_OWNER_AUTHORIZATION.md). **FND-197 remains open** until phase 3 cutover (band migration, separate journals, migrator/connection wiring). Row stays in the Medium modular table.
+- **FND-197 phase 2 authorized (2026-12-10):** Owner approved physical product-line catalog split groundwork via [ADR 0113 (TB-2401)](architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md); `physicalCatalogSplitAuthorized: true` in [`product-line-catalog-split-contract.json`](architecture/data/product-line-catalog-split-contract.json); phase record [`FND197_PHASE2_OWNER_AUTHORIZATION.md`](assurance/FND197_PHASE2_OWNER_AUTHORIZATION.md).
+
+- **Closed FND-165 for delivered advisory test-integrity diff reporting (2026-12-10):** Manual `workflow_dispatch` lane with validated `base_sha` / `head_sha`, `report_test_integrity_diff.py`, disposition contract tests, reconciliation workflow, and [engineering closeout](assurance/FND165_ENGINEERING_CLOSEOUT.md) aligning TG-AUD-03 with the 2026-11-27 advisory calibration. Report-only by policy; merge blocking and per-PR automation → **G-ASSURANCE-48**.
+
+- **Closed FND-171 for delivered registered-oracle traceability (2026-12-10):** Refreshed `independent-oracles.json` worked-case digests at HEAD, recorded `TEST-ASPECTS-0116` ledger rows for all eight registered oracle paths, and shipped `reconcile_oracle_traceability.py` with CI workflow and contract tests ([engineering closeout](assurance/FND171_ENGINEERING_CLOSEOUT.md)). Exhaustive whole-repository Test Aspects LOC breadth remains long-form intent, not this slice.
 
 - **Closed FND-005 for delivered engineering scope (2026-12-10):** Canonical evidence JSON Schema, [`evidence/catalog.json`](../schemas/evidence/catalog.json), `test_fnd005_*.py` reference verifiers, and [ADR 0111](architecture/adrs/0111-fnd-005-canonical-security-evidence.md) acceptance ([engineering closeout](assurance/FND005_ENGINEERING_CLOSEOUT.md)). No production evidence store wiring. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-007 for delivered engineering scope (2026-12-10):** Typed remediation proposal schema, [`remediation/catalog.json`](../schemas/remediation/catalog.json), and [ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) acceptance ([engineering closeout](assurance/FND007_ENGINEERING_CLOSEOUT.md)). Proposal status stays `proposed`. No IE-13 execution path. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-008 through FND-015 for delivered schema scope (2026-12-10):** Accepted ADR 0114–0121 for the verification, audit-trace, authorization-decision, read-only snapshot, risk, Aspects ledger, dry-run, and rollout/rollback exchange schemas already on master ([engineering closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). No production verifier, PDP, new snapshot API, IE-15 rescore, sandbox, or live rollback. Rows removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
 
@@ -53,7 +61,7 @@
 
 - **Closed FND-199 for delivered engineering scope (2026-12-09):** Hosting-mode Terraform leaf declaration (`hosting-mode-terraform-leaves.v1.json`), plan guard in `apply-saas.ps1`, host binding fail-fast rules, and CI (`check_fnd199_hosting_mode_terraform_leaves.sh`; [engineering closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
 
-- **Proposed FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195**, **FND-196**, **FND-198**, and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-197** phase 2 is authorized (ADR 0113, 2026-12-10); phase 3 cutover remains open.
+- **Closed FND-197 for delivered engineering scope (2026-12-10):** Physical SecureNow product-line catalog (`ArchLucid.SecureNow.sql`), SecureNow DbUp plane (`Migrations/SecureNow/`), `ISecureNowProductLineSqlConnectionFactory` routing (delegates until `PhysicalProductLineCatalogSplitEnabled`), TB-2401 contract `physicalCatalogSplitAuthorized: true` ([engineering closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table. Phase 3 per-tenant cutover (`SecureNowPerTenantCatalogCutoverEnabled`, band removal) remains tracked in [`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md).
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -95,9 +103,9 @@
 
 - **Closed FND-146 through FND-150 for delivered operational second-order slice (2026-12-09):** Public failure-domain, counterfactual operational delta, contingency concentration, and second-order remediation safety gate APIs; signed second-order planning + remediation workbench approval gate; concentration regression alignment; component receipt plus **TRX-reconciled mounted receipt** (`fnd146-150-mounted-review-receipt.json`, `record_fnd146_150_mounted_receipt.sh`) ([engineering closeout](assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md), [FND-150 harness](assurance/FND150_SECOND_ORDER_RISK.md)). Remaining long-form intent (production attack-path pipelines, live rollout evidence) stays on historical `TECH_BACKLOG.md` narrative, not the active Critical table.
 
-- **Closed FND-167 for delivered test discovery and execution reconciliation (2026-12-09):** Vitest and fast-core corset shard inventory verification, TRX execution summaries, time-bounded quarantine registry, and `reconcile_test_scope.py` CLI with CI workflow and negative-control tests ([engineering closeout](assurance/FND167_ENGINEERING_CLOSEOUT.md)). Row removed from the active High table. Repo-wide TRX aggregation and **FND-171** Test Aspects breadth remain long-form intent.
+- **Closed FND-167 for delivered test discovery and execution reconciliation (2026-12-09):** Vitest and fast-core corset shard inventory verification, TRX execution summaries, time-bounded quarantine registry, and `reconcile_test_scope.py` CLI with CI workflow and negative-control tests ([engineering closeout](assurance/FND167_ENGINEERING_CLOSEOUT.md)). Row removed from the active High table. Repo-wide TRX aggregation remains long-form intent (**FND-171** registered-oracle traceability closed 2026-12-10).
 
-- **Closed FND-157, FND-168, FND-170, and FND-172 for delivered test-governance slice (2026-12-09):** FND-157 evidence-acquisition candidate contracts and planner; FND-168 golden-cohort baseline review packet (existing CI script); FND-170 TRX-reconciled FND-148 component verification receipt (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`); FND-172 topology merge metamorphic oracle reinforcement and PR independent-oracle lane ([engineering closeout](assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md)). Rows removed from the active High table. Full-repository Test Aspects audit breadth (**FND-171**) and mounted FND-148 product consumers remain on long-form intent.
+- **Closed FND-157, FND-168, FND-170, and FND-172 for delivered test-governance slice (2026-12-09):** FND-157 evidence-acquisition candidate contracts and planner; FND-168 golden-cohort baseline review packet (existing CI script); FND-170 TRX-reconciled FND-148 component verification receipt (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`); FND-172 topology merge metamorphic oracle reinforcement and PR independent-oracle lane ([engineering closeout](assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md)). Rows removed from the active High table. Mounted FND-148 product consumers remain on long-form intent (**FND-171** registered-oracle traceability closed 2026-12-10).
 
 - **Closed FND-158 through FND-161 for delivered adaptive-investigation slice (2026-12-09):** `EvidenceAcquisitionInvestigationScheduler`, review budget admission bridge, `ExposureSeverityHonesty`, `AnalyticalRunAdequacy`, existing `ReviewBoundedWorkTests` and FND-162 fixture suite ([engineering closeout](assurance/FND158_FND161_ENGINEERING_CLOSEOUT.md)).
 
@@ -258,15 +266,61 @@
 
 - **FND-151 attacker state trace slice 1 (2026-12-09):** Versioned attacker security state contracts, hop-to-transition projector with explicit projection gaps, scoped query service, and `GET /v1/operational-security/paths/{pathId}/attacker-state-trace` (evidentiary only; `AuthorizesExecution` false). See [engineering slice](assurance/FND151_SLICE1_ATTACKER_STATE_TRACE.md). Capability lifetimes, effective authorization evaluation, and FND-152–155 remain open.
 
+- **FND-151 query service inventory integration slice 2 (2026-12-10):** Repository-scoped query service + controller tests over inventory RBAC hops (FND-152–155 stack). See [engineering slice](assurance/FND151_SLICE2_QUERY_SERVICE_INVENTORY_INTEGRATION.md).
+
+- **FND-151 attacker-state HTTP integration slice 3 (2026-12-10):** Jwt-local HTTP tests for all five attacker-state read routes on inventory RBAC fixtures. See [engineering slice](assurance/FND151_SLICE3_ATTACKER_STATE_HTTP_INTEGRATION.md).
+
 - **FND-152 transition evaluation slice 1 (2026-12-09):** Deterministic identity-continuity replay over FND-151 traces (actor mismatch, evidenced handoff, permit non-transfer), chain rollup, and `GET …/attacker-state-transition-evaluation`. See [engineering slice](assurance/FND152_SLICE1_TRANSITION_EVALUATION.md). Inventory-backed effective authorization and FND-153–155 remain open.
+
+- **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
+
+- **FND-152 temporal validity and scope slice 3 (2026-12-10):** Enforce hop `ValidFromTick`/`ValidToTick` windows and path-scope consistency in transition evaluation. See [engineering slice](assurance/FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
 
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
+- **FND-153 inventory feasibility slice 2 (2026-12-10):** Projector→FND-153 tests for inventory `met` chains and `unknown-role-actions` withhold. See [engineering slice](assurance/FND153_SLICE2_INVENTORY_FEASIBILITY.md).
+
+- **FND-153 incomplete local view slice 3 (2026-12-10):** Canonical `incomplete_local_view` trace gap maps to `unknown`/`coverage`; FND-156 `coverage: false` linear frames in alignment sweep. See [engineering slice](assurance/FND153_SLICE3_INCOMPLETE_LOCAL_VIEW.md).
+
+- **FND-153 path confidence coverage slice 4 (2026-12-10):** Projector emits `incomplete_local_view` when stored path confidence is not `Confirmed`. See [engineering slice](assurance/FND153_SLICE4_PATH_CONFIDENCE_COVERAGE_GAP.md).
+
+- **FND-153 search coverage trace gap slice 5 (2026-12-10):** Query service appends `incomplete_local_view` from capped `SecurityEvidencePathSearchCoverageRecord` rows on the path snapshot. See [engineering slice](assurance/FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
+
+- **FND-155 search coverage authority slice 5 (2026-12-10):** Rank/report/inspector/remediation authority paths use shared trace assembly with snapshot search-coverage rows. See [engineering slice](assurance/FND155_SLICE5_SEARCH_COVERAGE_AUTHORITY.md).
+
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
 
-- **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md). Rank/report/finding materialization enforcement and FND-156 receipts remain open.
+- **FND-154 contradiction early-stop slice 2 (2026-12-10):** Tests for mid-trace FND-152 contradiction stopping replay before budget exhaustion; linear traces ratchet `ReusedStateCount == 0`. See [engineering slice](assurance/FND154_SLICE2_CONTRADICTION_EARLY_STOP.md).
+
+- **FND-154 branching graph reuse slice 3 (2026-12-10):** Alternate transition graph search with duplicate visit-key reuse; FND-156 branching witness alignment. See [engineering slice](assurance/FND154_SLICE3_BRANCHING_GRAPH_REUSE.md).
+
+- **FND-154 incremental execution reuse slice 4 (2026-12-10):** Execution digest + incremental context with `PriorExecutionReused` on unchanged inputs. See [engineering slice](assurance/FND154_SLICE4_INCREMENTAL_EXECUTION_REUSE.md).
+
+- **FND-154 request-scoped incremental slice 5 (2026-12-10):** DI-scoped context wired through trace query and FND-155 authority read surfaces. See [engineering slice](assurance/FND154_SLICE5_REQUEST_SCOPED_INCREMENTAL.md).
+
+- **FND-154 snapshot alternate discovery slice 6 (2026-12-10):** Sibling path diverging hops from `ListWithHopsBySnapshotAsync` materialize `AlternateTransitions` for bounded branching search. See [engineering slice](assurance/FND154_SLICE6_SNAPSHOT_ALTERNATE_DISCOVERY.md).
+
+- **FND-154 inventory graph alternate slice 7 (2026-12-10):** Privilege-graph read/write siblings on the same resource as reachability alternates. See [engineering slice](assurance/FND154_SLICE7_INVENTORY_GRAPH_ALTERNATES.md).
+
+- **FND-154 inventory graph alternate parity slice 8 (2026-12-10):** Control-to-data, credential-read, and descendant storage alternates aligned with privilege enumerator edge parity. See [engineering slice](assurance/FND154_SLICE8_INVENTORY_GRAPH_ALTERNATE_PARITY.md).
+
+- **FND-154 cross-request execution cache slice 9 (2026-12-10):** Process-wide tenant-scoped bounded reachability execution cache for reuse across HTTP requests. See [engineering slice](assurance/FND154_SLICE9_CROSS_REQUEST_EXECUTION_CACHE.md).
+
+- **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
+
+- **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).
+
+- **FND-155 finding materialization slice 3 (2026-12-10):** `StateAwarePathAuthority` on finding detail and remediation prioritization ranked/score reads. See [engineering slice](assurance/FND155_SLICE3_FINDING_MATERIALIZATION_AUTHORITY.md).
+
+- **FND-155 UI authority honesty slice 4 (2026-12-10):** Operator UI and remediation factory priority queue honor `SuppressAuthoritativeExposureClaims`. See [engineering slice](assurance/FND155_SLICE4_UI_AUTHORITY_HONESTY.md).
+
+- **FND-155 engineering closeout (2026-12-10):** Slices 1–4 API/UI/export; remediation score simulator authority notice. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
 
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
+
+- **FND-156 attacker-stack alignment slice 3 (2026-12-10):** FND-151–155 feasibility/authority vs FND-156 seed `expected` blocks; automated linear `coverage: true` sweep with documented exclusions (tick windows, scope mismatch, branching). See [engineering slice](assurance/FND156_SLICE3_ATTACKER_STACK_ALIGNMENT.md).
+
+- **FND-156 hosted promotion pin slice 3 (2026-12-10):** Pinned `symbolic-worlds.json` SHA for hosted compare; `promotionAuthorized` remains false. See [engineering slice](assurance/FND156_SLICE3_HOSTED_PROMOTION_PIN.md).
 
 - **Closed FND-137, FND-138, FND-139, and FND-140 for delivered engineering scope (2026-12-08, owner sign-off):** Change-driven revalidation index and trusted writer handoff (**FND-137**), durable lifecycle validity + disposition suppression routing (**FND-138**), reconsideration episodes + inspect/pre-commit/pre-finalize suppression (**FND-139**), offline receipts + live suppression path on inspect/disposition (**FND-140**) ([#10290](https://github.com/joefrancisGA/ArchLucid/pull/10290), [#10293](https://github.com/joefrancisGA/ArchLucid/pull/10293), [#10310](https://github.com/joefrancisGA/ArchLucid/pull/10310)). Closeouts: [FND137](assurance/FND137_ENGINEERING_CLOSEOUT.md), [FND138](assurance/FND138_ENGINEERING_CLOSEOUT.md), [FND139](assurance/FND139_ENGINEERING_CLOSEOUT.md), [FND140](assurance/FND140_ENGINEERING_CLOSEOUT.md). Owner remainder → **G-ASSURANCE-46** (staging promotion receipts), **G-ASSURANCE-31** (authorized customer notices for FND-139). Rows removed from the active Critical queue.
 
@@ -276,7 +330,7 @@
 
 - **Closed FND-118, FND-122, FND-134, and FND-135 engineering rows (2026-12-07):** Agent/offline assurance slices are on `master` with [FND118](assurance/FND118_ENGINEERING_CLOSEOUT.md), [FND122](assurance/FND122_ENGINEERING_CLOSEOUT.md), [FND134](assurance/FND134_ENGINEERING_CLOSEOUT.md), and [FND135](assurance/FND135_ENGINEERING_CLOSEOUT.md) closeouts. Consolidated temporal CI: `fnd134-fnd135-offline-assurance.yml`; FND-134 mounted SQL case added to focused API SQL. Owner remainder → **G-ASSURANCE-22** (FND-118 production collection), **G-ASSURANCE-23** (FND-122 live rehearsal/custodian), **G-ASSURANCE-27** / **G-ASSURANCE-28** (temporal lifecycle + product receipts). These rows are removed from the active Critical queue.
 
-- **Closed FND-163 for the test-integrity review procedure (2026-12-03):** [#8328](https://github.com/joefrancisGA/ArchLucid/pull/8328) delivered the [canonical cross-agent procedure](engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md#23-mandatory-test-integrity-and-regression-preservation) and its [always-applied Cursor rule](../.cursor/rules/Test-Integrity-Regression-Preservation.mdc). All eight [local policy checks](../scripts/ci/tests/test_test_integrity_governance.py) passed against [pinned master](https://github.com/joefrancisGA/ArchLucid/commit/fafd5d43d8bc47679ddf88a989a1ea4636b470bc), covering ten review examples and negative controls for a weakened assertion and a disabled rule. This closes the procedural requirement in TG-AUD-01, not automated PR enforcement (FND-165) or broader oracle traceability (FND-171).
+- **Closed FND-163 for the test-integrity review procedure (2026-12-03):** [#8328](https://github.com/joefrancisGA/ArchLucid/pull/8328) delivered the [canonical cross-agent procedure](engineering/AI_ASSISTED_DEVELOPMENT_GOVERNANCE.md#23-mandatory-test-integrity-and-regression-preservation) and its [always-applied Cursor rule](../.cursor/rules/Test-Integrity-Regression-Preservation.mdc). All eight [local policy checks](../scripts/ci/tests/test_test_integrity_governance.py) passed against [pinned master](https://github.com/joefrancisGA/ArchLucid/commit/fafd5d43d8bc47679ddf88a989a1ea4636b470bc), covering ten review examples and negative controls for a weakened assertion and a disabled rule. This closes the procedural requirement in TG-AUD-01. Advisory diff reporting is engineering-closed under **FND-165** ([closeout](assurance/FND165_ENGINEERING_CLOSEOUT.md)); registered-oracle traceability remains **FND-171** until its engineering closeout merges to master.
 
 - **Closed FND-166 for registered Critical regression evidence (2026-12-03):** [#8316](https://github.com/joefrancisGA/ArchLucid/pull/8316), [#8582](https://github.com/joefrancisGA/ArchLucid/pull/8582), and [#8589](https://github.com/joefrancisGA/ArchLucid/pull/8589) delivered the [digest-bound intake and bounded isolated replay](assurance/AUTOMATIC_REGRESSION_POLICY.md#critical-defect-intake-and-ci). The [hosted sample](https://github.com/joefrancisGA/ArchLucid/actions/runs/46427528270/job/141878257776) replayed two ledger validation defects and one exact in-memory product regression. All three [hosted receipts](https://github.com/joefrancisGA/ArchLucid/actions/runs/46427528270/artifacts/15381567860) match [pinned master](https://github.com/joefrancisGA/ArchLucid/commit/2b66c9a549b9c016d41f2d230da1e4043009ff77) byte for byte. The 22 relevant inputs match the hosted revision, 44 focused local checks passed, and both pinned validator red/green outcomes were reproduced locally. This closes the registered intake and supported adapters, not universal or historical defect coverage. Legacy sampling and ratchets remain unchanged.
 
@@ -315,7 +369,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 17 | 33 |
+| Medium | 14 | 2 | 9 | 25 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -766,29 +820,15 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (9)
+#### 2.0 foundations (0)
 
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-007 | Remediation proposal schema | New proposal (not implemented); Typed changes, preconditions, blast radius, expected outcome, rollback |
-| FND-008 | Verification outcome schema | New proposal (not implemented); Tests, attestation, regressions, confidence, residual risk and provenance |
-| FND-009 | Audit event and trace correlation | New proposal (not implemented); End-to-end immutable audit correlation from discovery to approval |
-| FND-010 | Authorization policy interface | New proposal (not implemented); RBAC/ABAC, approval classes, tenant boundaries, least privilege |
-| FND-011 | Read-only architecture snapshot API | New proposal (not implemented); Versioned graph snapshots with freshness and evidence lineage |
-| FND-012 | Risk model and exposure semantics | New proposal (not implemented); Exploitability, reachability, criticality, uncertainty, and evidence grades |
-| FND-013 | Aspects measurement ledger interface | New proposal (not implemented); Reviewed unique LOC, distinct defects, verified fixes, trend provenance |
-| FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
-| FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
+**FND-008** through **FND-015** are closed at exchange-schema scope ([closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). Production adapters and enforcement stay out of that closeout.
 
-#### 2.0 foundations — modular component replacement (1)
+#### 2.0 foundations — modular component replacement (0)
 
-Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** registry, **FND-196** boot proof, **FND-198** vendor-neutral ports, and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-197** phase 2 is authorized (ADR 0113, 2026-12-10); phase 3 cutover remains open.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195**–**FND-199** modular-deployment engineering rows are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Brownfield catalog data migration, trimming SecureNow `CREATE` batches from `ArchLucid.sql`, and optional per-tenant cutover (`SecureNowPerTenantCatalogCutoverEnabled`) remain operator follow-on per [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md) and [FND197 phase 3 slice](assurance/FND197_PHASE3_CUTOVER_SLICE.md).
 
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
-
-#### 2.0 foundations — evidence-bound closure and AI assurance (5)
+#### 2.0 foundations — evidence-bound closure and AI assurance (7)
 
 Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
 
@@ -801,6 +841,8 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-202 | Prove the load-balancer closure regression detects a broken guard | New proposal; Medium **2.0**; Both / Test Aspects; depends on **FND-200** and **FND-201**; exercise persisted outcomes and demonstrate the wrong-path case kills the isolated guard mutation. Targeted verification only. |
 | FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
 | FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
+| FND-205 | Detect silent AI omissions using pre-filter evidence | New proposal; Medium **2.0**; Both / Test Aspects; extends **FND-204** with independently labeled input coverage; pilot SecureNow public reachability before adding ArchLucid cross-component cases. |
+| FND-206 | Reconcile independently observed signed journal checkpoints | New proposal; Medium **2.0**; Shared authorization-journal assurance; extends existing checkpoint and monitor tooling with cross-verifier agreement checks. |
 
 ##### FND-200 — Publish verifiable path-analysis evidence
 
@@ -847,6 +889,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 
 - Use semantic retrieval for discovery, then bind claims to exact tenant/resource IDs and graph relationships. Similar names and embeddings cannot substitute for identity.
 - Point each material claim in the pilot explanation to an evidence record, or explicitly mark it as unverified. Show the original path, known observation time, and a useful next verification step when evidence is incomplete.
+- Test **reliance on decisive evidence**, separately from whether a citation supports the answer. Use matched synthetic fixtures with direct exposure disabled and exactly one candidate indirect path. Hold identity, scope, prompt, model, and unrelated evidence fixed. Vary only the authoritative observation of that path: confirmed reachable, confirmed blocked with complete path coverage, or missing. Require the explanation to track the independently labeled outcomes (reachable, not reachable, inconclusive), revise or withdraw the material claim and evidence reference as appropriate, and preserve the same conclusion when only an irrelevant display name changes. Record these checks separately from citation-support scores (TB-021). This tests observable behavior in the fixtures, not the model's internal reasoning. It grants no closure authority.
 - Treat tags, descriptions, tickets, and imported text as untrusted context. Model output cannot grant permissions, invoke a privileged transition, or stand in for the deterministic closure rule.
 - Test a pair of similarly named load balancers and one misleading metadata example. Verify the explanation stays bound to the selected path and cannot change the closure outcome.
 
@@ -859,9 +902,36 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 **Acceptance criteria**
 
 - Capture the model, prompt, retrieval/index configuration, and evaluation corpus versions where available. Replay the relevant cases when any of those inputs change.
+- Separate **visible regression fixtures** from **independent validation**. For claims of improvement on unseen cases, freeze the candidate and comparison protocol (baseline, prompt/model/retrieval/schema versions, rubric, and metrics) before opening the holdout results. Reuse the [Architecture Tournament holdout boundary](assurance/ARCHITECTURE_TOURNAMENT_FRAMEWORK.md), adapted to the product and claim. Record the cohort revision, which candidates were scored, and what scores or case-level feedback were disclosed. If any of that feedback informs selection, tuning, or rubric changes, use a fresh independent cohort to validate the selected or revised candidate. Keep exposed cases as regressions and label their results accordingly. If no fresh cohort is available, report the independent claim as unverified. This does not restrict ordinary golden-cohort CI or add a release gate.
+- Add a bounded **same-input stability** check on pinned, non-customer fixtures. Freeze the model and decoding settings, exact model input (including retrieved evidence), and downstream policy. Repeat fresh inference serially and under controlled concurrency on the same serving target. Record the serving fingerprint or deployment identity when available, and record the run counts and conditions. On a hosted endpoint without batch telemetry, report observed instability without attributing it to batching.
+- Compare normalized finding identity, disposition, proposed action, and any persisted decision or ticket state reached in the fixture. A wording-only difference is not a failure. Flag semantic drift for review and fail the pilot if unchanged verified evidence produces inconsistent authoritative state. Include controls showing that rewording passes and a changed disposition is detected.
+- Keep **audit playback** separate from **fresh inference**. Where the original reviewer-facing output is retained, use that authorized, provenance-linked artifact for playback. A fresh response is a new evaluation and cannot substitute for the historical artifact, even when inputs and settings match.
+- Treat **structured-output mode and schema revisions** as behavioral inputs. On pinned SecureNow fixtures with incomplete public-path evidence and ArchLucid fixtures with conflicting constraint evidence, compare strict JSON Schema with the JSON-object fallback while holding the deployment, prompt, evidence, decoding settings, and downstream policy fixed. Record the requested and actual mode, schema version or digest, and fallback reason. Exercise the actual retry path with a stubbed schema rejection, and use paired model evaluations where both modes are supported. Verify that valid JSON in either mode cannot turn missing or conflicting evidence into a conclusive disposition or authorize an unsupported action. Compare evidence references, disposition, and allowed downstream action independently of formatting or prose.
 - Score deterministic outcomes independently from explanation quality. Report wrong closures, inconclusive rate, and closure coverage separately, with counts and denominators. Report evidence binding and usefulness of the suggested next step separately.
 - Use deterministic assertions for identity, freshness, completion, and ticket state. If an LLM judge rates explanations, check for order sensitivity in pairwise judgments and review disagreements rather than treating judge agreement as proof.
 - Record baseline and candidate results. Wrong-path or incomplete-evidence closure in the pilot is a failing check regardless of aggregate improvement.
+
+##### FND-205 — Detect silent AI omissions using pre-filter evidence
+
+**Outcome.** A candidate cannot appear more accurate merely by hiding difficult cases. This is the focused omission-coverage slice of **FND-038** and feeds **FND-204** model/retrieval comparison. Proposed owner: Test Aspects, with SecureNow and ArchLucid claim owners validating the expected outcomes.
+
+**Acceptance criteria**
+
+- Pin a small set of input evidence snapshots and independently label expected outcomes before AI retrieval, ranking, or suppression. Start with SecureNow direct and indirect public reachability (including a disabled direct endpoint with a live load-balancer path), verified non-reachability, and incomplete evidence. Use deterministic checks or independently adjudicated labels, not the tested model's output.
+- Compare baseline and candidate on identical snapshots. With explicit counts and denominators, report expected positive findings surfaced, explicitly inconclusive, or silently omitted, plus false positives on verified negative cases. Keep published-finding accuracy separate. Incomplete evidence must not count as verified absence.
+- Add a negative control that suppresses a known exposure while leaving all published claims correct. The targeted regression must flag the omission even if published-finding accuracy is unchanged. Apply the same evaluation to a pinned ArchLucid case where a constraint violation depends on combining evidence across components.
+- Reuse the focused comparison harness where available. Evaluation only, with no changes to closure authority, production policy, or 1.0 release gates.
+
+##### FND-206 — Reconcile independently observed signed journal checkpoints
+
+**Outcome.** Verify whether independently administered verifiers see a consistent history for the same authorization journal. Existing checkpoint signature and local-anchor checks stay in place. Reuse the [independent integrity watch](architecture/FND010_SCHEDULED_INTEGRITY_WATCH.md) and [managed checkpoint integration](architecture/FND010_MANAGED_CHECKPOINT_RETENTION.md); do not assume that either is deployed or that one verifier's result establishes agreement.
+
+**Acceptance criteria**
+
+- Reconcile authenticated observations through an independently administered witness or reconciliation channel that retains previously observed checkpoints. Bind comparisons to an authenticated journal identity and scope, not key ID or sequence alone. Exchange only the authorized checkpoint metadata and signatures, not journal contents.
+- In an isolated fixture, show that two correctly signed observations of the same journal and sequence each verify alone, but different digests at that sequence trigger a fork alert on comparison. Matching observations pass. Different journals are not compared as forks.
+- For unequal sequences, verify that the later checkpoint extends the earlier history using the existing hash-chain links or equivalent verifiable continuity evidence. An unavailable proof or stale/missing comparison yields **agreement unverified**, not a pass or a proven fork. Exercise both genuine extension and incompatible ancestry.
+- Record scoped incident evidence and test results without enabling production monitoring, changing release gates, or asserting that all journal events were captured before signing.
 
 ### Low
 
@@ -891,7 +961,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-035 | Adversarial evaluation harness | New proposal (not implemented); Authorized simulated attack-vs-defense experiments and reproducible cohorts |
 | FND-036 | Defensive advantage measurement | New proposal (not implemented); Time to exploitation versus verified remediation with censored outcomes |
 | FND-037 | Risk reduction impact estimator | New proposal (not implemented); Estimate people protected with causal evidence and uncertainty bounds |
-| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift |
+| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift; [advisory conformal routing pilot](#fnd-038--conformal-prediction-for-advisory-review-routing) |
 | FND-039 | Model governance and prompt-injection defenses | New proposal (not implemented); Trust boundaries, tool scopes, retrieval provenance and audit |
 | FND-040 | Multi-model routing and model fallbacks | New proposal (not implemented); Evaluation-gated providers, budgets, latency and fail-closed behavior |
 | FND-041 | Agent memory and learning safeguards | New proposal (not implemented); Evidence-backed updates, feedback review, drift and poisoning controls |
@@ -929,6 +999,16 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | TB-2415 | Pareto architecture alternatives | TECH_BACKLOG_OPEN.md; P2 **V2**; after **TB-2412** and **TB-2413** |
 | TB-2416 | Requirements-constrained architecture synthesis | TECH_BACKLOG_OPEN.md; P3 **V2**; after **TB-2415**; not a current-product design guarantee |
 
+##### FND-038 — Conformal prediction for advisory review routing
+
+**Proposed pilot.** Start with one SecureNow review-routing workflow (for example refresh network evidence vs. review the recorded path). Use independently adjudicated route labels and compare prediction sets with the current top-one recommendation and a simple review-all baseline. Apply the approach to an ArchLucid routing workflow only if the SecureNow pilot demonstrates value. Keep all outputs advisory, with no authority to close a finding or trigger remediation.
+
+**Acceptance criteria**
+
+- Define which routes count as correct before calibration. Separate calibration and final evaluation by environment where feasible. Keep related cases together, and report the target coverage, sample size, sampling assumptions, and any drift or dependence that limits interpretation.
+- Report how often the set contains an adjudicated correct route, how often it returns one or multiple choices, and how often it offers no usable recommendation. Show counts and denominators for relevant slices such as provider and cross-subscription cases. Do not claim per-tenant or per-case coverage from an aggregate result. Mark sparse or shifted slices unvalidated and route them for review.
+- Recommend further use only if the set adds useful routing guidance at the chosen coverage target. A set that routinely returns every route is not useful merely because it achieves coverage. Compare workload and misses against both baselines using targeted offline evaluation.
+
 ## Acceptance and reconciliation checklist
 
 - [ ] Compare all inherited items with current branch code and CI; remove newly verified completed items from this active file.
@@ -936,7 +1016,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)); FND-002 through FND-015 ADRs remain open without major 2.0 implementation.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 through FND-060 and FND-200 through FND-204 remain open proposals.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

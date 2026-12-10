@@ -9,6 +9,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -634,6 +635,8 @@ public sealed class AiAgentExposureFnd193RegressionGateTests
 
         return new OperationalSecurityFindingIngestService(
             repository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

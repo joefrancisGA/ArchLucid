@@ -37,6 +37,7 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
 
         result.SearchComplete.Should().BeTrue();
         result.ExpandedStateCount.Should().Be(3);
+        result.ReusedStateCount.Should().Be(0);
         result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
     }
 
@@ -85,5 +86,79 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
             AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, maxExpansions: 9999);
 
         result.MaxExpansions.Should().Be(AttackerSecurityStateBoundedReachabilityResponse.MaximumMaxExpansions);
+    }
+
+    [Fact]
+    public void Search_stops_on_contradicted_transition_without_exceeding_budget()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
+                SymbolicTraceBuilder.Transition("finish", "station", "done", "role-b", "role-b"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "done", maxExpansions: 8);
+
+        result.SearchComplete.Should().BeTrue();
+        result.ExpandedStateCount.Should().Be(2);
+        result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Infeasible);
+        result.PathFeasibility!.ReasonCode.Should().Be("no-compatible-state");
+    }
+
+    [Fact]
+    public void Search_branching_graph_counts_state_reuse_when_parallel_edges_reach_same_snapshot()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("witness", "start", "station", "role-a", "role-a"),
+            ]);
+
+        trace.AlternateTransitions.Add(
+            SymbolicTraceBuilder.Transition("parallel", "start", "station", "role-a", "role-a"));
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "station", maxExpansions: 8);
+
+        result.SearchComplete.Should().BeTrue();
+        result.ReusedStateCount.Should().BeGreaterThan(0);
+        result.ExpandedStateCount.Should().Be(2);
+    }
+
+    [Fact]
+    public void Search_incremental_context_reuses_prior_execution_when_inputs_unchanged()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
+                SymbolicTraceBuilder.Transition("finish", "station", "done", "role-a", "role-a"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext = new();
+
+        AttackerSecurityStateBoundedReachabilityResponse first =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: "done",
+                maxExpansions: 8,
+                incrementalContext);
+
+        AttackerSecurityStateBoundedReachabilityResponse second =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: "done",
+                maxExpansions: 8,
+                incrementalContext);
+
+        first.PriorExecutionReused.Should().BeFalse();
+        second.PriorExecutionReused.Should().BeTrue();
+        second.PathFeasibility!.Status.Should().Be(first.PathFeasibility!.Status);
+        second.PathFeasibility!.ReasonCode.Should().Be(first.PathFeasibility!.ReasonCode);
     }
 }

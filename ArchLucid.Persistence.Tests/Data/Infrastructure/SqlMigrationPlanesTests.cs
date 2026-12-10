@@ -28,7 +28,7 @@ public sealed class SqlMigrationPlanesTests
     [Fact]
     public void IsSecureNowPlaneScript_detects_embedded_folder_and_excludes_tenant_plane()
     {
-        const string name = "ArchLucid.Persistence.Migrations.SecureNow.001_SecureNowCatalog_JournalAnchor.sql";
+        const string name = "ArchLucid.Persistence.Migrations.SecureNow.002_SecureNowAnalysisRecoveryJobs.sql";
 
         SqlMigrationPlanes.IsSecureNowPlaneScript(name).Should().BeTrue();
         SqlMigrationPlanes.IsTenantPlaneScript(name).Should().BeFalse();

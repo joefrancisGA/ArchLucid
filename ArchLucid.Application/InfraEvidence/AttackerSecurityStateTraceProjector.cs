@@ -32,8 +32,13 @@ public static class AttackerSecurityStateTraceProjector
 
         if (ordered.Count == 0)
         {
-            response.TraceGaps.Add("path_has_no_hops");
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.PathHasNoHops);
             return response;
+        }
+
+        if (path.PathConfidenceBand != PathConfidenceBand.Confirmed)
+        {
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
         }
 
         SecurityEvidencePathHopRecord first = ordered[0];
@@ -50,7 +55,7 @@ public static class AttackerSecurityStateTraceProjector
 
         if (string.Equals(principal, UnresolvedPrincipal, StringComparison.Ordinal))
         {
-            response.TraceGaps.Add("initial_principal_unresolved");
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.InitialPrincipalUnresolved);
         }
 
         int tick = 0;
@@ -72,7 +77,10 @@ public static class AttackerSecurityStateTraceProjector
                 NextPrincipalId = nextPrincipal,
                 ScopeKey = scopeKey,
                 EvidenceKind = MapEvidenceKind(hop),
-                ConditionKind = MapConditionKind(hop, hopPrincipal, nextPrincipal),
+                ConditionKind = AttackerSecurityStateTransitionInventoryConditionResolver.ResolveConditionKind(
+                    hop,
+                    hopPrincipal,
+                    nextPrincipal),
                 ValidFromTick = tick - 1,
                 ValidToTick = tick + 5,
                 RequiresPermit = false,
@@ -154,27 +162,4 @@ public static class AttackerSecurityStateTraceProjector
             _ => AttackerSecurityStateEvidenceKind.Missing,
         };
 
-    private static string MapConditionKind(
-        SecurityEvidencePathHopRecord hop,
-        string principal,
-        string nextPrincipal)
-    {
-        if (hop.HopConfidenceBand == PathConfidenceBand.InsufficientEvidence)
-        {
-            return AttackerSecurityStateConditionKind.Unknown;
-        }
-
-        if (string.Equals(principal, UnresolvedPrincipal, StringComparison.Ordinal)
-            || string.Equals(nextPrincipal, UnresolvedPrincipal, StringComparison.Ordinal))
-        {
-            return AttackerSecurityStateConditionKind.Unknown;
-        }
-
-        if (hop.ProvenanceKind == ProvenanceKind.AiInference)
-        {
-            return AttackerSecurityStateConditionKind.Unknown;
-        }
-
-        return AttackerSecurityStateConditionKind.Met;
-    }
 }

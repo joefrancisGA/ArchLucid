@@ -30,6 +30,7 @@ public sealed class RemediationRiskRankingCohortTests(ITestOutputHelper output)
         {
             var rows = runs[profile.Id];
             Assert.Equal(profile.Expected.Keys.Order(StringComparer.Ordinal), rows.Keys.Order(StringComparer.Ordinal));
+
             foreach (var (id, expected) in profile.Expected)
             {
                 Observed measured = rows[id];
@@ -57,11 +58,13 @@ public sealed class RemediationRiskRankingCohortTests(ITestOutputHelper output)
         foreach (Profile profile in cohort.Profiles)
         {
             var rows = forward[profile.Id];
+
             foreach (Finding finding in cohort.Findings)
                 Assert.Equal(rows[finding.Id], reverse[profile.Id][finding.Id]);
         }
 
         // The two tenant overrides exercise different advisory axes on the same inputs.
+
         foreach (Finding finding in cohort.Findings)
         {
             Observed baseline = forward["default"][finding.Id];
@@ -89,6 +92,7 @@ public sealed class RemediationRiskRankingCohortTests(ITestOutputHelper output)
         Cohort cohort, IEnumerable<Profile> profiles, IReadOnlyList<Finding> findings)
     {
         Mock<IRemediationPrioritizationRepository> repository = new(MockBehavior.Strict);
+
         foreach (Profile profile in cohort.Profiles)
         {
             RemediationPrioritizationWeightsRecord? record = profile.WeightOverrides is null
@@ -99,11 +103,14 @@ public sealed class RemediationRiskRankingCohortTests(ITestOutputHelper output)
 
         var reader = new RemediationPrioritizationService(
             new Mock<IProjectScopedOperationalSecurityFindingRepository>(MockBehavior.Strict).Object,
+            new Mock<ISecurityEvidencePathRepository>(MockBehavior.Strict).Object,
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             new Mock<IOperationalSecurityExceptionRepository>(MockBehavior.Strict).Object,
             new Mock<IRemediationPatternMatchRepository>(MockBehavior.Strict).Object,
             new Mock<IRemediationPatternRepository>(MockBehavior.Strict).Object,
             repository.Object);
         Dictionary<string, Dictionary<string, Observed>> result = new(StringComparer.Ordinal);
+
         foreach (Profile profile in profiles)
         {
             var weights = await reader.GetWeightsAsync(new ScopeContext { TenantId = profile.TenantId });

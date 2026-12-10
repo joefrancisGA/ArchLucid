@@ -108,7 +108,16 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0110](0110-fnd-004-experimental-capability-isolation.md) | FND-004 inert ExperimentalCapabilityGate + static guards (**Status: Accepted** 2026-12-10) |
 | [0111](0111-fnd-005-canonical-security-evidence.md) | FND-005 canonical evidence schema + reference verifier modules (**Status: Accepted** 2026-12-10) |
 | [0112](0112-fnd-006-finding-identity-correlation.md) | FND-006 additive finding correlation record (**Status: Accepted** 2026-12-10) |
-| [0113](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
+| [0113](0113-fnd-007-remediation-proposal.md) | FND-007 typed remediation proposal schema (**Status: Accepted** 2026-12-10) |
+| [0114](0114-fnd-008-verification-outcome.md) | FND-008 verification outcome schema (**Status: Accepted** 2026-12-10) |
+| [0115](0115-fnd-009-audit-trace-correlation.md) | FND-009 defense-trace correlation schema (**Status: Accepted** 2026-12-10) |
+| [0116](0116-fnd-010-authorization-decision-envelope.md) | FND-010 authorization decision envelope (**Status: Accepted** 2026-12-10) |
+| [0117](0117-fnd-011-readonly-architecture-snapshot.md) | FND-011 read-only snapshot exchange (**Status: Accepted** 2026-12-10) |
+| [0118](0118-fnd-012-risk-exposure-semantics.md) | FND-012 risk and exposure description (**Status: Accepted** 2026-12-10) |
+| [0119](0119-fnd-013-aspects-measurement-ledger.md) | FND-013 Aspects measurement ledger envelope (**Status: Accepted** 2026-12-10) |
+| [0120](0120-fnd-014-safe-dry-run.md) | FND-014 safe dry-run exchange (**Status: Accepted** 2026-12-10) |
+| [0121](0121-fnd-015-rollout-rollback.md) | FND-015 rollout and rollback exchange (**Status: Accepted** 2026-12-10) |
+| [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
 

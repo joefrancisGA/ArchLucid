@@ -1,6 +1,7 @@
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using System.Text.Json;
 
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.InfraEvidence;
@@ -24,13 +25,27 @@ namespace ArchLucid.Application.InfraEvidence.OperationalSecurityFindings;
 /// </remarks>
 public sealed class OperationalSecurityFindingIngestService(
     IOperationalSecurityFindingRepository repository,
+    ISecurityEvidencePathRepository pathRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperationalSecurityFindingIngestService>? logger = null,
-    ISecurityCrosswalkService? crosswalk = null) : IOperationalSecurityFindingIngestService
+    ISecurityCrosswalkService? crosswalk = null,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : IOperationalSecurityFindingIngestService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly IOperationalSecurityFindingRepository _repository =
         repository ?? throw new ArgumentNullException(nameof(repository));
+
+    private readonly ISecurityEvidencePathRepository _pathRepository =
+        pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
+
+    private readonly ISecurityEvidencePathSearchCoverageRepository _searchCoverageRepository =
+        searchCoverageRepository ?? throw new ArgumentNullException(nameof(searchCoverageRepository));
 
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
@@ -139,12 +154,28 @@ public sealed class OperationalSecurityFindingIngestService(
         IReadOnlyList<OperationalSecurityFindingObservationRecord> observations =
             await _repository.ListObservationsByFindingAsync(scope.TenantId, findingId, cancellationToken);
 
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority = null;
+
+        if (finding.PathId is { } pathId && pathId != Guid.Empty)
+        {
+            stateAwarePathAuthority =
+                await AttackerSecurityStatePathAuthorityResolver.TryResolveForPathAsync(
+                    _pathRepository,
+                    _searchCoverageRepository,
+                    scope,
+                    pathId,
+                    cancellationToken,
+                    incrementalContext: _boundedReachabilityIncrementalContext,
+                    inventorySnapshotRepository: _inventorySnapshotRepository);
+        }
+
         return new OperationalSecurityFindingDetailResult
         {
             Succeeded = true,
             Finding = finding,
             Metadata = metadata,
             Observations = observations,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
     }
 

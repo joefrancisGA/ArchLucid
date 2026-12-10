@@ -4,7 +4,7 @@
   "publishedUtc": "2026-12-04",
   "tb2401Phase": "physical-split-authorized",
   "physicalCatalogSplitAuthorized": true,
-  "authorizationNote": "Owner approved physical split groundwork 2026-12-10 (ADR 0113). Phase 3 cutover (table moves, second journal, migrator wiring) remains FND-197 engineering work. Unified ArchLucid.sql production catalogs unchanged until cutover migrations ship.",
+  "authorizationNote": "Owner approved physical split groundwork 2026-12-10 (ADR 0113-tb2401). ArchLucid.SecureNow.sql and Migrations/SecureNow/* are permitted. Runtime split is gated by ArchLucid:SqlTopology:PhysicalProductLineCatalogSplitEnabled; phase 3 per-tenant cutover uses SecureNowPerTenantCatalogCutoverEnabled.",
   "authorizedUtc": "2026-12-10",
   "authorizingAdr": "docs/architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md",
   "currentTopology": {
@@ -13,6 +13,7 @@
     "productLineBoundary": "composition-capability and route-gate only until physical split",
     "authoritativeDdlFiles": [
       "ArchLucid.Persistence/Scripts/ArchLucid.sql",
+      "ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql",
       "ArchLucid.Persistence/Scripts/ArchLucid.System.sql"
     ],
     "singleDbUpJournalPerDatabase": true

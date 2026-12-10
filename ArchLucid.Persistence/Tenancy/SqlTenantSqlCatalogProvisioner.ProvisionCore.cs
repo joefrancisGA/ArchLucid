@@ -1,6 +1,7 @@
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Tenancy;
 using ArchLucid.Persistence.Data.Infrastructure;
+using ArchLucid.Persistence.Sql;
 
 using Microsoft.Extensions.Logging;
 
@@ -51,6 +52,12 @@ public sealed partial class SqlTenantSqlCatalogProvisioner
                     "Skipping RunTenant for tenant {TenantId}; warm catalog schema is current ({Database}).",
                     tenantId,
                     effectiveLogicalName);
+
+            await ProvisionSecureNowProductLineCatalogIfEnabledAsync(
+                snapshot,
+                effectiveLogicalName,
+                tenantId,
+                cancellationToken);
 
             await MirrorTenantRowFromSystemAsync(tenantId, tenantConnectionString, cancellationToken);
             await _bindingRepository.MarkActiveAsync(tenantId, cancellationToken);

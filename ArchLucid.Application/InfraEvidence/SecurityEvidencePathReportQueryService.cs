@@ -1,3 +1,4 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.Findings;
 
 using ArchLucid.Contracts.Analysis;
@@ -24,8 +25,11 @@ public sealed class SecurityEvidencePathReportQueryService(
     IOptionsMonitor<AnalysisStageExecutionOptions>? executionOptions = null,
     TimeProvider? clock = null,
     SecureNowResourceCoverageArtifact? coverageArtifact = null,
-    SecureNowCoverageReceiptReader? receiptReader = null) : ISecurityEvidencePathReportQueryService
+    SecureNowCoverageReceiptReader? receiptReader = null,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathReportQueryService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly SecureNowCoverageReceiptReader _receiptReader =
         receiptReader ?? new(recoveryJobs, checkpoints, dependencyInputs, coverageArtifact);
 
@@ -64,12 +68,43 @@ public sealed class SecurityEvidencePathReportQueryService(
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
             await searchCoverageRepository.ListBySnapshotAsync(scope, snapshotId, cancellationToken);
 
-        SecurityEvidencePathReportResponse report = SecurityEvidencePathReportAssembler.Assemble(
+        SecurityEvidencePathReportResponse assembled = SecurityEvidencePathReportAssembler.Assemble(
             snapshotId,
             paths,
             hopEdgeTypes,
             ranks,
             searchCoverage);
+
+        Dictionary<Guid, SecurityEvidencePathRecord> pathsById = paths.ToDictionary(path => path.PathId);
+        IReadOnlyList<SecurityEvidencePathWithHops> snapshotSearchPaths =
+            await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                .ConfigureAwait(false);
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                snapshotRepository,
+                scope,
+                snapshotId,
+                cancellationToken).ConfigureAwait(false);
+
+        IReadOnlyList<SecurityEvidencePathRankSummaryResponse> vulnerableWithAuthority =
+            await SecurityEvidencePathRankSummaryAuthorityEnricher.EnrichAsync(
+                scope.ToProjectScopeKey(),
+                pathsById,
+                assembled.VulnerableAttackPaths,
+                pathRepository,
+                searchCoverage,
+                cancellationToken,
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                snapshotSearchPaths: snapshotSearchPaths,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
+
+        SecurityEvidencePathReportResponse report = new()
+        {
+            SnapshotId = assembled.SnapshotId,
+            VulnerableAttackPaths = vulnerableWithAuthority,
+            UnevaluatedGroups = assembled.UnevaluatedGroups,
+        };
 
         AnalysisCoverageSummary coverage = await ReadCoverageAsync(scope, snapshot, report, searchCoverage.Count > 0,
             cancellationToken);

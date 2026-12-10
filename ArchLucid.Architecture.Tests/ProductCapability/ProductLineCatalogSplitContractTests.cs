@@ -52,11 +52,11 @@ public sealed class ProductLineCatalogSplitContractTests
         {
             File.Exists(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowDdlPath)
                 .Should()
-                .BeTrue("ArchLucid.SecureNow.sql required after physicalCatalogSplitAuthorized");
+                .BeTrue("FND-197 requires ArchLucid.SecureNow.sql after authorization");
 
             Directory.Exists(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowMigrationsRoot)
                 .Should()
-                .BeTrue("Migrations/SecureNow required after physicalCatalogSplitAuthorized");
+                .BeTrue("FND-197 requires Migrations/SecureNow after authorization");
 
             return;
         }
@@ -68,5 +68,19 @@ public sealed class ProductLineCatalogSplitContractTests
         Directory.Exists(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowMigrationsRoot)
             .Should()
             .BeFalse("Migrations/SecureNow requires physicalCatalogSplitAuthorized");
+    }
+
+    [Fact]
+    public void Authorized_split_securenow_ddl_has_no_cross_catalog_foreign_keys()
+    {
+        ProductLineCatalogSplitContractDocument document = ProductLineCatalogSplitContractLoader.Load();
+
+        if (!document.PhysicalCatalogSplitAuthorized)
+            return;
+
+        string ddl = File.ReadAllText(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowDdlPath);
+        ddl.Should().NotContain("REFERENCES dbo.Runs", "cross-catalog FK");
+        ddl.Should().NotContain("REFERENCES dbo.AzureInventorySnapshots", "cross-catalog FK");
+        ddl.Should().NotContain("REFERENCES dbo.AzureInventoryBaselines", "cross-catalog FK");
     }
 }

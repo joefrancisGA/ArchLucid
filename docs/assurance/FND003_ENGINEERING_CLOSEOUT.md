@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for **FND-003** disabled-only extension manifest schema on `main`. Not buyer copy. Runtime plugin loading, signatures, and workers stay on authorized follow-up batches.
+
 # FND-003 engineering closeout
 
 **Closed:** 2026-12-10  
@@ -6,7 +8,7 @@
 ## Delivered
 
 - [ADR 0109](../architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) (**Accepted**).
-- `schemas/extensions/manifest/1.0.0.schema.json` and [`catalog.json`](../schemas/extensions/catalog.json).
+- `schemas/extensions/manifest/1.0.0.schema.json` and [`catalog.json`](../../schemas/extensions/catalog.json).
 - `scripts/tests/test_fnd003_manifest_contract.py` and `.github/workflows/fnd003-manifest-compatibility.yml` (PR/push paths).
 
 ## Not claimed

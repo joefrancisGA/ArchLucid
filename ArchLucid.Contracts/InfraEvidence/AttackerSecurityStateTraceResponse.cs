@@ -46,6 +46,18 @@ public sealed class AttackerSecurityStateTraceResponse
         set => traceGaps = ContractCollectionDefaults.Coalesce(value);
     }
 
+    private List<AttackerSecurityStateTransition> alternateTransitions = [];
+
+    /// <summary>
+    /// FND-154 branching-search edges not on the stored witness path (reachability only; feasibility uses
+    /// <see cref="Transitions"/>).
+    /// </summary>
+    public List<AttackerSecurityStateTransition> AlternateTransitions
+    {
+        get => alternateTransitions;
+        set => alternateTransitions = ContractCollectionDefaults.Coalesce(value);
+    }
+
     /// <summary>False — FND-151 trace is evidentiary only.</summary>
     public bool AuthorizesExecution
     {

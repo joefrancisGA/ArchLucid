@@ -45,7 +45,8 @@ public sealed class AzureInventoryDataFlowFloorOracleAssuranceCase
                         ? armType.GetString()
                         : null,
                     IsExternalSource = resourceElement.TryGetProperty("isExternalSource", out JsonElement external)
-                        && external.ValueKind == JsonValueKind.True,
+                        && AzureInventoryArmTolerantScalarReader.TryReadBooleanLiteral(external, out bool isExternal)
+                        && isExternal,
                 });
         }
 
@@ -78,9 +79,9 @@ public sealed class AzureInventoryDataFlowFloorOracleAssuranceCase
         int? expectedGapCount = null;
 
         if (root.TryGetProperty("expectedGapCount", out JsonElement expectedCountElement)
-            && expectedCountElement.ValueKind == JsonValueKind.Number)
+            && AzureInventoryArmTolerantScalarReader.TryReadInt32(expectedCountElement, out int parsedGapCount))
         {
-            expectedGapCount = expectedCountElement.GetInt32();
+            expectedGapCount = parsedGapCount;
         }
 
         return new AzureInventoryDataFlowFloorOracleAssuranceCase

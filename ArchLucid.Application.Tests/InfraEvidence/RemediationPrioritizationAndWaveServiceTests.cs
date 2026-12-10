@@ -252,6 +252,8 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
         InMemoryRemediationPrioritizationRepository prioritizationRepository) =>
         new(
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(findingRepository),
+            Mock.Of<ISecurityEvidencePathRepository>(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             exceptionRepository,
             matchRepository,
             patternRepository,
@@ -512,6 +514,7 @@ public sealed class RemediationPrioritizationAndWaveServiceTests
             int index = Instances.FindIndex(row =>
                 row.InstanceId == mutation.InstanceId
                 && scope.Matches(row.TenantId, row.WorkspaceId, row.ProjectId));
+
             if (index < 0)
                 throw new InvalidOperationException("Scoped remediation instance was not found.");
             Instances[index] = mutation.ApplyTo(Instances[index]);

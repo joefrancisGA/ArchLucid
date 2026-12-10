@@ -99,6 +99,64 @@ INFRA_DIAGRAMS_LAYOUT_EXACT_FILES: frozenset[str] = frozenset(
     }
 )
 
+# FND satellite proofs moved from standalone pull_request workflows into ci.yml path lanes.
+FND167_RECONCILIATION_EXACT_FILES: frozenset[str] = frozenset(
+    {
+        "scripts/ci/ui_unit_vitest_inventory.py",
+        "scripts/ci/fast_core_corset_inventory.py",
+        "scripts/ci/vstest_trx_summary.py",
+        "scripts/ci/reconcile_test_scope.py",
+        "scripts/ci/test_runner_scopes.v1.json",
+        "scripts/ci/test_scope_quarantines.v1.json",
+        "scripts/ci/ui_unit_vitest_shards.json",
+        "scripts/ci/fast_core_corset_shards.json",
+        "scripts/ci/tests/test_test_runner_reconciliation.py",
+        "scripts/ci/tests/test_ui_unit_vitest_shards.py",
+        ".github/workflows/fnd167-test-governance-reconciliation.yml",
+    }
+)
+
+FND195_REGISTRY_PREFIXES: tuple[str, ...] = (
+    "ArchLucid.Architecture.Tests/ModularDeployment/",
+)
+
+FND195_REGISTRY_EXACT_FILES: frozenset[str] = frozenset(
+    {
+        "docs/architecture/data/replaceable-unit-registry.v1.json",
+        "docs/architecture/MODULAR_DEPLOYMENT_REVIEW.md",
+        "scripts/tests/test_fnd195_engineering_closeout_smoke.py",
+        ".github/workflows/fnd195-replaceable-unit-registry.yml",
+    }
+)
+
+FND199_HOSTING_LEAVES_PREFIXES: tuple[str, ...] = (
+    "ArchLucid.Core/Hosting/",
+    "ArchLucid.Host.Core/Startup/Validation/",
+    "ArchLucid.Architecture.Tests/ModularDeployment/",
+    "ArchLucid.Host.Core.Tests/Startup/Validation/",
+)
+
+FND199_HOSTING_LEAVES_EXACT_FILES: frozenset[str] = frozenset(
+    {
+        "docs/architecture/data/hosting-mode-terraform-leaves.v1.json",
+        "infra/apply-saas.ps1",
+        "scripts/ci/validate_hosting_mode_terraform_leaves.py",
+        "scripts/ci/check_fnd199_hosting_mode_terraform_leaves.sh",
+        "scripts/tests/test_hosting_mode_terraform_leaves.py",
+        "ArchLucid.Architecture.Tests/ModularDeployment/Fnd199HostingModeTerraformLeavesTests.cs",
+        "ArchLucid.Host.Core.Tests/Startup/Validation/HostingModeTerraformLeafBindingRulesTests.cs",
+        ".github/workflows/fnd199-hosting-mode-terraform-leaves.yml",
+    }
+)
+
+# These exact files sit under FORCE_ALL prefixes. They own a narrow lane and must not
+# turn every other lane on.
+DEDICATED_LANE_EXACT_FILES: frozenset[str] = frozenset(
+    FND167_RECONCILIATION_EXACT_FILES
+    | FND195_REGISTRY_EXACT_FILES
+    | FND199_HOSTING_LEAVES_EXACT_FILES
+)
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -128,6 +186,9 @@ def git_diff_name_only(base_ref: str, root: Path) -> list[str]:
 
 def path_matches_force_all(path: str) -> bool:
     normalized = normalize_git_path(path)
+
+    if normalized in DEDICATED_LANE_EXACT_FILES:
+        return False
 
     if normalized in FORCE_ALL_EXACT_FILES:
         return True
@@ -196,6 +257,48 @@ def path_matches_infra_diagrams_layout(path: str) -> bool:
     return False
 
 
+def _path_matches_prefix_or_exact(
+    path: str,
+    *,
+    prefixes: tuple[str, ...],
+    exact_files: frozenset[str],
+) -> bool:
+    normalized = normalize_git_path(path)
+
+    if normalized in exact_files:
+        return True
+
+    for prefix in prefixes:
+        if normalized.startswith(prefix):
+            return True
+
+    return False
+
+
+def path_matches_fnd167_reconciliation(path: str) -> bool:
+    return _path_matches_prefix_or_exact(
+        path,
+        prefixes=(),
+        exact_files=FND167_RECONCILIATION_EXACT_FILES,
+    )
+
+
+def path_matches_fnd195_registry(path: str) -> bool:
+    return _path_matches_prefix_or_exact(
+        path,
+        prefixes=FND195_REGISTRY_PREFIXES,
+        exact_files=FND195_REGISTRY_EXACT_FILES,
+    )
+
+
+def path_matches_fnd199_hosting_leaves(path: str) -> bool:
+    return _path_matches_prefix_or_exact(
+        path,
+        prefixes=FND199_HOSTING_LEAVES_PREFIXES,
+        exact_files=FND199_HOSTING_LEAVES_EXACT_FILES,
+    )
+
+
 def classify_paths(changed_paths: list[str]) -> dict[str, object]:
     """Return lane flags. Empty/unknown diffs fail open (run all lanes)."""
     normalized = [normalize_git_path(path) for path in changed_paths if path.strip()]
@@ -206,12 +309,18 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "run_dotnet": True,
             "run_terraform": True,
             "run_infra_diagrams_layout": True,
+            "run_fnd167_reconciliation": True,
+            "run_fnd195_registry": True,
+            "run_fnd199_hosting_leaves": True,
             "force_all": True,
             "reason": "empty_or_unknown_diff_fail_open",
             "matched_openapi": [],
             "matched_dotnet": [],
             "matched_terraform": [],
             "matched_infra_diagrams_layout": [],
+            "matched_fnd167_reconciliation": [],
+            "matched_fnd195_registry": [],
+            "matched_fnd199_hosting_leaves": [],
         }
 
     force_all = any(path_matches_force_all(path) for path in normalized)
@@ -222,6 +331,9 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "run_dotnet": True,
             "run_terraform": True,
             "run_infra_diagrams_layout": True,
+            "run_fnd167_reconciliation": True,
+            "run_fnd195_registry": True,
+            "run_fnd199_hosting_leaves": True,
             "force_all": True,
             "reason": "ci_or_packaging_paths",
             "matched_openapi": sorted({path for path in normalized if path_matches_openapi(path)}),
@@ -229,6 +341,15 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "matched_terraform": sorted({path for path in normalized if path_matches_terraform(path)}),
             "matched_infra_diagrams_layout": sorted(
                 {path for path in normalized if path_matches_infra_diagrams_layout(path)}
+            ),
+            "matched_fnd167_reconciliation": sorted(
+                {path for path in normalized if path_matches_fnd167_reconciliation(path)}
+            ),
+            "matched_fnd195_registry": sorted(
+                {path for path in normalized if path_matches_fnd195_registry(path)}
+            ),
+            "matched_fnd199_hosting_leaves": sorted(
+                {path for path in normalized if path_matches_fnd199_hosting_leaves(path)}
             ),
         }
 
@@ -238,18 +359,33 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
     matched_infra_diagrams_layout = sorted(
         {path for path in normalized if path_matches_infra_diagrams_layout(path)}
     )
+    matched_fnd167_reconciliation = sorted(
+        {path for path in normalized if path_matches_fnd167_reconciliation(path)}
+    )
+    matched_fnd195_registry = sorted(
+        {path for path in normalized if path_matches_fnd195_registry(path)}
+    )
+    matched_fnd199_hosting_leaves = sorted(
+        {path for path in normalized if path_matches_fnd199_hosting_leaves(path)}
+    )
 
     return {
         "run_openapi": len(matched_openapi) > 0,
         "run_dotnet": len(matched_dotnet) > 0,
         "run_terraform": len(matched_terraform) > 0,
         "run_infra_diagrams_layout": len(matched_infra_diagrams_layout) > 0,
+        "run_fnd167_reconciliation": len(matched_fnd167_reconciliation) > 0,
+        "run_fnd195_registry": len(matched_fnd195_registry) > 0,
+        "run_fnd199_hosting_leaves": len(matched_fnd199_hosting_leaves) > 0,
         "force_all": False,
         "reason": "path_lanes",
         "matched_openapi": matched_openapi,
         "matched_dotnet": matched_dotnet,
         "matched_terraform": matched_terraform,
         "matched_infra_diagrams_layout": matched_infra_diagrams_layout,
+        "matched_fnd167_reconciliation": matched_fnd167_reconciliation,
+        "matched_fnd195_registry": matched_fnd195_registry,
+        "matched_fnd199_hosting_leaves": matched_fnd199_hosting_leaves,
     }
 
 
@@ -272,6 +408,9 @@ def detect_ci_path_lanes(
             "run_dotnet": True,
             "run_terraform": True,
             "run_infra_diagrams_layout": True,
+            "run_fnd167_reconciliation": True,
+            "run_fnd195_registry": True,
+            "run_fnd199_hosting_leaves": True,
             "force_all": True,
             "reason": "merge_group_semantic_conflict_guard",
             "changedPaths": [],
@@ -279,6 +418,9 @@ def detect_ci_path_lanes(
             "matched_dotnet": [],
             "matched_terraform": [],
             "matched_infra_diagrams_layout": [],
+            "matched_fnd167_reconciliation": [],
+            "matched_fnd195_registry": [],
+            "matched_fnd199_hosting_leaves": [],
         }
 
     if event_name != "pull_request":
@@ -291,6 +433,9 @@ def detect_ci_path_lanes(
             "run_dotnet": True,
             "run_terraform": True,
             "run_infra_diagrams_layout": True,
+            "run_fnd167_reconciliation": True,
+            "run_fnd195_registry": True,
+            "run_fnd199_hosting_leaves": True,
             "force_all": True,
             "reason": "non_pull_request_full_lanes",
             "changedPaths": [],
@@ -298,6 +443,9 @@ def detect_ci_path_lanes(
             "matched_dotnet": [],
             "matched_terraform": [],
             "matched_infra_diagrams_layout": [],
+            "matched_fnd167_reconciliation": [],
+            "matched_fnd195_registry": [],
+            "matched_fnd199_hosting_leaves": [],
         }
 
     changed = git_diff_name_only(base_ref, root_path)
@@ -334,6 +482,9 @@ def write_github_output(payload: dict[str, object], output_path: Path | None = N
         f"run_dotnet={flag('run_dotnet')}",
         f"run_terraform={flag('run_terraform')}",
         f"run_infra_diagrams_layout={flag('run_infra_diagrams_layout')}",
+        f"run_fnd167_reconciliation={flag('run_fnd167_reconciliation')}",
+        f"run_fnd195_registry={flag('run_fnd195_registry')}",
+        f"run_fnd199_hosting_leaves={flag('run_fnd199_hosting_leaves')}",
         f"force_all={flag('force_all')}",
         f"reason={payload.get('reason', '')}",
     ]
@@ -375,6 +526,9 @@ def main(argv: list[str] | None = None) -> int:
         f" dotnet={payload.get('run_dotnet')}"
         f" terraform={payload.get('run_terraform')}"
         f" infra_diagrams_layout={payload.get('run_infra_diagrams_layout')}"
+        f" fnd167={payload.get('run_fnd167_reconciliation')}"
+        f" fnd195={payload.get('run_fnd195_registry')}"
+        f" fnd199={payload.get('run_fnd199_hosting_leaves')}"
         f" reason={payload.get('reason')}"
     )
 

@@ -8,6 +8,7 @@ public static class PersistenceScriptPaths
     private const string ScriptsFolderName = "Scripts";
     private const string TenantScriptFileName = "ArchLucid.sql";
     private const string SystemScriptFileName = "ArchLucid.System.sql";
+    private const string SecureNowScriptFileName = "ArchLucid.SecureNow.sql";
     private const string MasterScriptFileName = "ArchLucid.Master.sql";
     private const string SecureNowScriptFileName = "ArchLucid.SecureNow.sql";
 
@@ -19,6 +20,11 @@ public static class PersistenceScriptPaths
     public static string ResolveSystemScriptPath()
     {
         return ResolveScriptPath(SystemScriptFileName);
+    }
+
+    public static string ResolveSecureNowProductLineScriptPath()
+    {
+        return ResolveScriptPath(SecureNowScriptFileName);
     }
 
     public static string ResolveMasterScriptPath()

@@ -26,10 +26,12 @@ public static class AttackerSecurityStateTransitionEvaluator
         }
 
         AttackerSecurityStateSnapshot current = CloneSnapshot(trace.InitialState);
+        string? pathScopeKey = trace.Transitions.Count > 0 ? trace.Transitions[0].ScopeKey : null;
 
         foreach (AttackerSecurityStateTransition transition in trace.Transitions)
         {
-            AttackerSecurityStateTransitionEvaluation evaluation = EvaluateSingleTransition(current, transition);
+            AttackerSecurityStateTransitionEvaluation evaluation =
+                EvaluateSingleTransition(current, transition, pathScopeKey);
             response.TransitionEvaluations.Add(evaluation);
 
             if (evaluation.StateAfter is not null)
@@ -62,7 +64,8 @@ public static class AttackerSecurityStateTransitionEvaluator
 
     public static AttackerSecurityStateTransitionEvaluation EvaluateSingleTransition(
         AttackerSecurityStateSnapshot current,
-        AttackerSecurityStateTransition transition)
+        AttackerSecurityStateTransition transition,
+        string? pathScopeKey = null)
     {
         AttackerSecurityStateTransitionEvaluation evaluation = new()
         {
@@ -70,9 +73,21 @@ public static class AttackerSecurityStateTransitionEvaluator
             StateBefore = CloneSnapshot(current),
         };
 
+        if (!string.IsNullOrWhiteSpace(pathScopeKey)
+            && !string.Equals(transition.ScopeKey, pathScopeKey, StringComparison.Ordinal))
+        {
+            return Finish(evaluation, AttackerSecurityStateTransitionOutcomeKind.Contradicted, "transition_scope_mismatch");
+        }
+
         if (!string.Equals(transition.FromNodeId, current.NodeId, StringComparison.Ordinal))
         {
             return Finish(evaluation, AttackerSecurityStateTransitionOutcomeKind.Contradicted, "from_node_mismatch");
+        }
+
+        if (HasExplicitValidityWindow(transition)
+            && (current.Tick < transition.ValidFromTick || current.Tick >= transition.ValidToTick))
+        {
+            return Finish(evaluation, AttackerSecurityStateTransitionOutcomeKind.Contradicted, "transition_outside_validity_window");
         }
 
         if (string.Equals(transition.EvidenceKind, AttackerSecurityStateEvidenceKind.Denied, StringComparison.Ordinal))
@@ -159,6 +174,9 @@ public static class AttackerSecurityStateTransitionEvaluator
     private static bool IsTerminalFailure(string outcomeKind) =>
         string.Equals(outcomeKind, AttackerSecurityStateTransitionOutcomeKind.Contradicted, StringComparison.Ordinal)
         || string.Equals(outcomeKind, AttackerSecurityStateTransitionOutcomeKind.Unsupported, StringComparison.Ordinal);
+
+    private static bool HasExplicitValidityWindow(AttackerSecurityStateTransition transition) =>
+        transition.ValidToTick > transition.ValidFromTick;
 
     private static AttackerSecurityStateSnapshot CloneSnapshot(AttackerSecurityStateSnapshot snapshot) =>
         new()
