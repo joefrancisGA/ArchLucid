@@ -11790,6 +11790,13 @@ IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'Fnd147Product') IS NULL
 
 GO
 
+IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'IncludeFnd149PortfolioCompareOfflineExport') IS NULL
+    ALTER TABLE dbo.RunExportBlobPushOutbox
+        ADD IncludeFnd149PortfolioCompareOfflineExport BIT NOT NULL
+            CONSTRAINT DF_RunExportBlobPushOutbox_IncludeFnd149PortfolioCompareOfflineExport DEFAULT ((0));
+
+GO
+
 IF OBJECT_ID(N'dbo.RuntimeAttestationWatermarks', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.RuntimeAttestationWatermarks

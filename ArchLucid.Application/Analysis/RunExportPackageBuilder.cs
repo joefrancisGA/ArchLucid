@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text;
 
 using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Assurance.Fnd149;
 using ArchLucid.Application.Assurance.Fnd150;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Packaging;
@@ -18,7 +19,10 @@ public sealed class RunExportPackageBuilder(
     IArtifactQueryService artifactQueryService,
     IArtifactPackagingService artifactPackagingService,
     IDeploymentConfigurationProvenanceQueryService deploymentProvenanceQueryService,
-    ISecondOrderRiskAssuranceReceiptQueryService secondOrderRiskAssuranceReceiptQueryService) : IRunExportPackageBuilder
+    ISecondOrderRiskAssuranceReceiptQueryService secondOrderRiskAssuranceReceiptQueryService,
+    ISystemicRootCauseRemediationAdvisoryService systemicRootCauseRemediationAdvisoryService,
+    ISystemicRootCauseRemediationPortfolioCompareService systemicRootCauseRemediationPortfolioCompareService)
+    : IRunExportPackageBuilder
 {
     private const string RunNotFoundProblemType = "https://archlucid.example.org/errors#run-not-found";
     private const string ManifestNotFoundProblemType = "https://archlucid.example.org/errors#manifest-not-found";
@@ -43,6 +47,14 @@ public sealed class RunExportPackageBuilder(
     private readonly ISecondOrderRiskAssuranceReceiptQueryService _secondOrderRiskAssuranceReceiptQueryService =
         secondOrderRiskAssuranceReceiptQueryService
         ?? throw new ArgumentNullException(nameof(secondOrderRiskAssuranceReceiptQueryService));
+
+    private readonly ISystemicRootCauseRemediationAdvisoryService _systemicRootCauseRemediationAdvisoryService =
+        systemicRootCauseRemediationAdvisoryService
+        ?? throw new ArgumentNullException(nameof(systemicRootCauseRemediationAdvisoryService));
+
+    private readonly ISystemicRootCauseRemediationPortfolioCompareService _systemicRootCauseRemediationPortfolioCompareService =
+        systemicRootCauseRemediationPortfolioCompareService
+        ?? throw new ArgumentNullException(nameof(systemicRootCauseRemediationPortfolioCompareService));
 
     private static readonly JsonSerializerOptions DeploymentProvenanceExportJsonOptions = new()
     {
@@ -96,6 +108,9 @@ public sealed class RunExportPackageBuilder(
         string? secondOrderOfflineExportJson =
             await TrySerializeSecondOrderOfflineExportAsync(runId, buildOptions, ct).ConfigureAwait(false);
 
+        string? fnd149PortfolioCompareOfflineExportJson =
+            await TrySerializeFnd149PortfolioCompareOfflineExportAsync(runId, buildOptions, ct).ConfigureAwait(false);
+
         ArtifactPackage package = _artifactPackagingService.BuildRunExportPackage(
             runId,
             material.ManifestId,
@@ -105,7 +120,8 @@ public sealed class RunExportPackageBuilder(
             material.ReadmeContext,
             renderedArchitectureDiagramPng: renderedDiagramPng,
             deploymentProvenanceJson: deploymentProvenanceJson,
-            fnd147SecondOrderOfflineExportJson: secondOrderOfflineExportJson);
+            fnd147SecondOrderOfflineExportJson: secondOrderOfflineExportJson,
+            fnd149PortfolioCompareOfflineExportJson: fnd149PortfolioCompareOfflineExportJson);
 
         return RunExportPackageResult.Success(
             package.Content,
@@ -163,6 +179,59 @@ public sealed class RunExportPackageBuilder(
             SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, releaseSha);
 
         byte[] canonical = SecondOrderRiskArchitectureRunReceiptExportMapper.CanonicalExportBytes(export);
+
+        return Encoding.UTF8.GetString(canonical);
+    }
+
+    private async Task<string?> TrySerializeFnd149PortfolioCompareOfflineExportAsync(
+        Guid runId,
+        RunExportPackageBuildOptions? buildOptions,
+        CancellationToken cancellationToken)
+    {
+        if (buildOptions is not { IncludeFnd149PortfolioCompareOfflineExport: true })
+        {
+            return null;
+        }
+
+        string releaseSha = buildOptions.ReleaseSha ?? string.Empty;
+
+        if (releaseSha.Length != 40 || !releaseSha.All(Uri.IsHexDigit))
+        {
+            return null;
+        }
+
+        string runIdText = runId.ToString("D");
+        SystemicRootCauseRemediationAdvisoryResponse? advisory =
+            await _systemicRootCauseRemediationAdvisoryService
+                .TryGetByRunIdAsync(runIdText, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (advisory?.SuggestedPortfolioCompareBindings is not { Count: >= 1 and <= 12 })
+        {
+            return null;
+        }
+
+        SystemicRootCausePortfolioCompareRequest request = new()
+        {
+            OptionActionBindings = advisory.SuggestedPortfolioCompareBindings,
+            ReviewedCaptureAttachment = advisory.ReviewedCaptureAttachment,
+            IncludeRecordedConcentrationPreview = true,
+        };
+
+        SystemicRootCausePortfolioCompareResponse? compare =
+            await _systemicRootCauseRemediationPortfolioCompareService
+                .TryCompareAsync(runIdText, request, cancellationToken)
+                .ConfigureAwait(false);
+
+        if (compare is null)
+        {
+            return null;
+        }
+
+        SystemicRootCausePortfolioCompareOfflineExportDocument export =
+            SystemicRootCausePortfolioCompareExportMapper.Map(runIdText, releaseSha, compare);
+
+        byte[] canonical = SystemicRootCausePortfolioCompareExportMapper.CanonicalExportBytes(export);
 
         return Encoding.UTF8.GetString(canonical);
     }

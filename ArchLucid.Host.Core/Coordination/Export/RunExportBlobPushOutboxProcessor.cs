@@ -202,11 +202,16 @@ public sealed class RunExportBlobPushOutboxProcessor(
         bool allowFnd147Annex = configuration.GetValue(
             RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport,
             false);
+        bool allowFnd149Annex = configuration.GetValue(
+            RunExportAssuranceAnnexKeys.AllowFnd149PortfolioCompareOfflineExport,
+            false);
         RunExportPackageBuildOptions? buildOptions = RunExportAssuranceAnnexSupport.TryBuildWorkerPackageOptions(
             entry.IncludeFnd147SecondOrderOfflineExport,
+            entry.IncludeFnd149PortfolioCompareOfflineExport,
             entry.Fnd147ReleaseSha,
             entry.Fnd147Product,
             allowFnd147Annex,
+            allowFnd149Annex,
             out string? annexDeadLetterReason);
 
         if (annexDeadLetterReason is not null)

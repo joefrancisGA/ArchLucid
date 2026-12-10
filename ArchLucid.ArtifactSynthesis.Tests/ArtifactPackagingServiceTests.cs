@@ -233,6 +233,30 @@ public sealed class ArtifactPackagingServiceTests
     }
 
     [Fact]
+    public void BuildRunExportPackage_embeds_optional_fnd149_portfolio_compare_offline_export_annex()
+    {
+        ArtifactPackagingService sut = new(new FixedContentTypeResolver());
+        Guid runId = Guid.NewGuid();
+        Guid manifestId = Guid.NewGuid();
+        const string manifestJson = "{}";
+        const string annexJson = """{"scope":"fnd149-portfolio-compare-per-option-export"}""";
+
+        ArtifactPackage package = sut.BuildRunExportPackage(
+            runId,
+            manifestId,
+            [],
+            manifestJson,
+            fnd149PortfolioCompareOfflineExportJson: annexJson);
+
+        using MemoryStream stream = new(package.Content);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        ZipArchiveEntry? annex = archive.GetEntry("assurance/fnd149-portfolio-compare-per-option-export.json");
+        annex.Should().NotBeNull();
+        using StreamReader reader = new(annex!.Open(), Encoding.UTF8);
+        reader.ReadToEnd().Should().Be(annexJson);
+    }
+
+    [Fact]
     public void BuildTerraformAdvisoryPlaceholderExport_writes_zip_with_disclaimer_and_stub()
     {
         ArtifactPackagingService sut = new(new FixedContentTypeResolver());

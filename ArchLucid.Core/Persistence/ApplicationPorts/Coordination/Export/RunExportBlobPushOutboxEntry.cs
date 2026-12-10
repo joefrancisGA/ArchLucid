@@ -49,6 +49,8 @@ public sealed class RunExportBlobPushOutboxEntry : IRecoverableOutboxEntry
 
     public bool IncludeFnd147SecondOrderOfflineExport { get; init; }
 
+    public bool IncludeFnd149PortfolioCompareOfflineExport { get; init; }
+
     public string? Fnd147ReleaseSha { get; init; }
 
     public string? Fnd147Product { get; init; }
