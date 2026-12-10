@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "productionCompositionRoot": "ArchLucid.Host.Composition",
+  "units": [
+    {
+      "id": "chat-completion",
+      "kind": "adapter",
+      "entryPoints": [
+        "IAgentCompletionClient",
+        "ILlmProvider",
+        "ILlmProviderFactory"
+      ],
+      "replacementBoundary": "Registration and provider configuration. Does not replace embeddings, fine-tuning, or the AI budget and execution-mode pipeline."
+    },
+    {
+      "id": "secret-provider",
+      "kind": "adapter",
+      "entryPoints": [
+        "ISecretProvider",
+        "SecretProviderKind"
+      ],
+      "replacementBoundary": "EnvironmentVariable and KeyVault are the existing choices. Production startup validation and secret-source policy still apply."
+    },
+    {
+      "id": "object-store",
+      "kind": "adapter",
+      "entryPoints": [
+        "IArtifactBlobStore",
+        "ITenantArtifactBytesStore"
+      ],
+      "replacementBoundary": "Text and binary artifact consumers use provider-neutral ports. The lower-level regional client still exposes Azure BlobServiceClient to Azure persistence adapters; an object-store replacement also needs a strategy for old references and persistence-specific I/O."
+    },
+    {
+      "id": "catalog-engine",
+      "kind": "persistence",
+      "entryPoints": [
+        "ArchLucid:StorageProvider"
+      ],
+      "replacementBoundary": "Sql is the production path. InMemory is a non-production alternative, not a durable migration target. Replacing the engine is distinct from restoring or moving a tenant SQL catalog."
+    },
+    {
+      "id": "product-line-host",
+      "kind": "composition",
+      "entryPoints": [
+        "ProductLine:Deployment",
+        "AddPlatformCapability",
+        "AddAuthorityCapability",
+        "AddInfraEvidenceCapability",
+        "AddGovernanceCapability"
+      ],
+      "replacementBoundary": "Product-line configuration gates routes. The production composition root still registers all four capabilities. TB-2400 is a compile boundary, not a runtime or deployment boundary."
+    }
+  ],
+  "outOfScope": [
+    "runtime-plugin-loader",
+    "second-product-image",
+    "second-production-container-app"
+  ]
+}

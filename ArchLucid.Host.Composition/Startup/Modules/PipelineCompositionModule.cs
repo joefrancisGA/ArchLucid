@@ -13,11 +13,13 @@ using ArchLucid.Application.Integrations;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagrams;
 using ArchLucid.Core.Http;
+using ArchLucid.Host.Composition.Composition;
 using ArchLucid.Host.Core.Configuration;
 using ArchLucid.Host.Core.Http;
 using ArchLucid.Host.Core.Services;
 using ArchLucid.Persistence.Data.Repositories;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace ArchLucid.Host.Composition.Startup.Modules;
 
@@ -30,6 +32,19 @@ public static class PipelineCompositionModule
     /// <summary>
     /// Registers application pipeline services: run export, replay, comparison, and context ingestion.
     /// </summary>
+    internal static void RegisterAuthorityOmissionBootProofPipelinePorts(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        ArchLucidOptions exportStorage = ArchLucidConfigurationBridge.ResolveArchLucidOptions(configuration);
+
+        if (ArchLucidOptions.EffectiveIsInMemory(exportStorage.StorageProvider))
+            services.TryAddSingleton<IRunExportRecordRepository, InMemoryRunExportRecordRepository>();
+
+        services.TryAddScoped<IDiagramImageRenderer, NullDiagramImageRenderer>();
+        services.TryAddScoped<IArchitectureAnalysisService, AuthorityOmissionBootProofArchitectureAnalysisService>();
+    }
+
     public static void Register(IServiceCollection services, IConfiguration configuration)
     {
         RegisterRunExportAndArchitectureAnalysis(services, configuration);
