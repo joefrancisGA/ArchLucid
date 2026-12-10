@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/cross-product/remediation-verification-recorded/1.0.0.json",
+  "title": "RemediationVerificationRecorded v1.0.0 (proposed cross-product envelope)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "schemaVersion",
+    "messageId",
+    "tenantId",
+    "occurredAt",
+    "producer",
+    "correlationId",
+    "payload",
+    "evidenceRefs"
+  ],
+  "properties": {
+    "contract": {
+      "const": "remediation.verification.recorded"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "messageId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "producer": {
+      "const": "securenow"
+    },
+    "correlationId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evidenceRefs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "payload": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "proposalId",
+        "executionRef",
+        "testEvidenceRefs",
+        "result",
+        "verifiedAt"
+      ],
+      "properties": {
+        "proposalId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "executionRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "testEvidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "result": {
+          "type": "string",
+          "enum": ["passed", "failed", "inconclusive"]
+        },
+        "residualRisk": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verifiedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    }
+  }
+}
