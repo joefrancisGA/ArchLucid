@@ -90,8 +90,14 @@ else:
     print("TB-2401: contract JSON validated; physical split not authorized (expected).")
 PY
 
+inventory="$root/docs/architecture/data/fnd197-securenow-operator-tables.v1.json"
+if [[ ! -f "$inventory" ]]; then
+  echo "TB-2401/FND-197: missing operator table inventory: $inventory" >&2
+  exit 1
+fi
+
 dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj \
-  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests" \
-  -c Release --nologo --tl:off
+  --filter "FullyQualifiedName~ProductLineCatalogSplitContractTests|FullyQualifiedName~SecureNowCatalogDdlContractTests|FullyQualifiedName~SecureNowOperatorTableInventoryTests|FullyQualifiedName~ArchLucidRunsForeignKeyInventoryTests" \
+  -c Release -p:NuGetAudit=false --nologo --tl:off
 
 echo "TB-2401: integration contract checks passed."

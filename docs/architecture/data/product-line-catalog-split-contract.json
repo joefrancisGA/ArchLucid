@@ -76,7 +76,13 @@
       "survivesSplit": "securenow-catalog-when-authorized",
       "capabilities": ["infra-evidence", "governance"],
       "productLine": "security",
-      "examples": ["SecureNowPostureCaptures", "MaintenanceShadowEvidence", "OperationalSecurityFindingIngest"],
+      "examples": [
+        "SecureNowCollectionRuns",
+        "SecureNowCollectionTriggerClaims",
+        "SecureNowCapacityLeases",
+        "SecureNowAnalysisRecoveryJobs"
+      ],
+      "inventoryJson": "docs/architecture/data/fnd197-securenow-operator-tables.v1.json",
       "crossBandRule": "no FK to dbo.Runs; use snapshot ids + integration contract ports"
     }
   ],

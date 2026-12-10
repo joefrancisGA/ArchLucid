@@ -64,3 +64,42 @@ BEGIN
         ON dbo.SecureNowAnalysisRecoveryJobs (TenantId, AdmittedUtc, SnapshotId) WHERE Outcome IS NULL;
 END;
 GO
+
+IF OBJECT_ID(N'dbo.SecureNowCollectionTriggerClaims', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SecureNowCollectionTriggerClaims
+    (
+        TenantId       UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId    UNIQUEIDENTIFIER NOT NULL,
+        ProjectId      UNIQUEIDENTIFIER NOT NULL,
+        IdempotencyKey NVARCHAR(256) NOT NULL,
+        RunId          UNIQUEIDENTIFIER NOT NULL,
+        ClaimState     TINYINT NOT NULL,
+        CreatedUtc     DATETIME2 NOT NULL CONSTRAINT DF_SecureNowTriggerClaims_Created DEFAULT SYSUTCDATETIME(),
+        UpdatedUtc     DATETIME2 NOT NULL CONSTRAINT DF_SecureNowTriggerClaims_Updated DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT PK_SecureNowCollectionTriggerClaims PRIMARY KEY CLUSTERED
+            (TenantId, WorkspaceId, ProjectId, IdempotencyKey),
+        CONSTRAINT CK_SecureNowCollectionTriggerClaims_State CHECK (ClaimState IN (0, 1, 2))
+    );
+
+    CREATE NONCLUSTERED INDEX IX_SecureNowCollectionTriggerClaims_Run
+        ON dbo.SecureNowCollectionTriggerClaims (TenantId, WorkspaceId, ProjectId, RunId);
+END;
+GO
+
+IF OBJECT_ID(N'dbo.SecureNowCapacityLeases', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SecureNowCapacityLeases
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkloadKey NVARCHAR(64) NOT NULL,
+        SlotNumber INT NOT NULL,
+        OwnerId UNIQUEIDENTIFIER NULL,
+        FencingToken BIGINT NOT NULL CONSTRAINT DF_SecureNowCapacityLeases_Fence DEFAULT (0),
+        ExpiresUtc DATETIME2 NOT NULL CONSTRAINT DF_SecureNowCapacityLeases_Expiry DEFAULT ('19000101'),
+        CONSTRAINT PK_SecureNowCapacityLeases PRIMARY KEY CLUSTERED (TenantId, WorkloadKey, SlotNumber),
+        CONSTRAINT CK_SecureNowCapacityLeases_Slot CHECK (SlotNumber >= 0),
+        CONSTRAINT CK_SecureNowCapacityLeases_Fence CHECK (FencingToken >= 0)
+    );
+END;
+GO

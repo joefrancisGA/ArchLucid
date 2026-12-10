@@ -13,6 +13,12 @@
 - **Tests:** `SqlMigrationPlanesTests`, `SecureNowCatalogDdlContractTests`.
 - **Inventory:** [`FND197_CATALOG_FK_INVENTORY.md`](../architecture/FND197_CATALOG_FK_INVENTORY.md).
 
+### Slice 2 (2026-12-10)
+
+- **Operator manifest:** [`fnd197-securenow-operator-tables.v1.json`](../architecture/data/fnd197-securenow-operator-tables.v1.json) — four greenfield bootstrap tables; posture tables deferred (shared inventory FKs).
+- **`ArchLucid.SecureNow.sql`:** parity for `SecureNowCollectionTriggerClaims` and `SecureNowCapacityLeases` (migrations `417` / `419` definitions).
+- **Tests:** `SecureNowOperatorTableInventoryTests`, `ArchLucidRunsForeignKeyInventoryTests` (27 `dbo.Runs` FK names pinned).
+
 ## Not claimed
 
 - Production topology still uses unified `ArchLucid.sql` when `DevelopmentSecureNowConnectionString` is unset.

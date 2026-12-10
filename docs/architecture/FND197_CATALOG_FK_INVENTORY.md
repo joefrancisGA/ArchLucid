@@ -1,21 +1,54 @@
 # FND-197 — cross-catalog foreign-key inventory (working)
 
 **Status:** Phase 3 in progress (2026-12-10).  
-**Contract:** [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md)
+**Contract:** [`PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md`](PRODUCT_LINE_CATALOG_INTEGRATION_CONTRACT.md)  
+**Operator tables (bootstrap):** [`data/fnd197-securenow-operator-tables.v1.json`](data/fnd197-securenow-operator-tables.v1.json)
 
-## Confirmed examples (must become logical keys before band cut)
+## `dbo.Runs` foreign keys in unified `ArchLucid.sql`
 
-| Child (today) | Parent | Notes |
-| --- | --- | --- |
-| `dbo.AzureExtractorPackages` | `dbo.Runs` | `FK_AzureExtractorPackages_Runs` — cited in modular deployment review |
-| `dbo.CloudInventoryExtractorPackages` | `dbo.Runs` | `FK_CloudInventoryExtractorPackages_Runs` |
+Enforced against drift: `ArchLucidRunsForeignKeyInventoryTests` (27 constraints).
 
-## SecureNow consolidated DDL (`ArchLucid.SecureNow.sql`)
+| Constraint | Split impact |
+| --- | --- |
+| `FK_ComparisonRecords_Runs_LeftRunIdGuid` | Authority band — stays on architecture catalog |
+| `FK_ComparisonRecords_Runs_RightRunIdGuid` | Authority band |
+| `FK_AzureExtractorPackages_Runs` | **Split blocker example** — package band vs `Runs` if catalogs diverge |
+| `FK_CloudInventoryExtractorPackages_Runs` | **Split blocker example** |
+| `FK_ContextSnapshots_Runs_RunId` | Authority band |
+| `FK_GraphSnapshots_Runs_RunId` | Authority band |
+| `FK_FindingsSnapshots_Runs_RunId` | Authority band |
+| `FK_DecisioningTraces_Runs_RunId` | Authority band |
+| `FK_AgentTasks_Runs_RunId` | Authority band |
+| `FK_AgentResults_Runs_RunId` | Authority band |
+| `FK_AgentEvidencePackages_Runs_RunId` | Authority band |
+| `FK_AgentExecutionTraces_Runs_RunId` | Authority band |
+| `FK_GoldenManifests_Runs_RunId` | Authority band |
+| `FK_ArtifactBundles_Runs_RunId` | Authority band |
+| `FK_ArchitectureRunIdempotency_Runs_RunId` | Authority band |
+| `FK_CommitRunIdempotency_Runs_RunId` | Authority band |
+| `FK_IntegrationEventOutbox_Runs_RunId` | Shared catalog / events |
+| `FK_RetrievalIndexingOutbox_Runs_RunId` | Authority-adjacent outbox |
+| `FK_AuthorityPipelineWorkOutbox_Runs_RunId` | Authority-adjacent outbox |
+| `FK_AlertRecords_Runs_RunId` | Governance / shared |
+| `FK_AlertRecords_Runs_ComparedToRunId` | Governance / shared |
+| `FK_AuditEvents_Runs_RunId` | Platform identity / shared |
+| `FK_RecommendationRecords_Runs_RunId` | Governance / shared |
+| `FK_RecommendationRecords_Runs_ComparedToRunId` | Governance / shared |
+| `FK_ProvenanceSnapshots_Runs` | Authority band |
+| `FK_RunTelemetry_Runs` | Authority band |
+| `FK_RunStageOutcomes_Runs_RunId` | Authority band |
 
-Current scaffold tables (`SecureNowCollectionRuns`, `SecureNowAnalysisRecoveryJobs`) use scoped PKs only — **no FK to `dbo.Runs`**. Architecture test: `SecureNowCatalogDdlContractTests`.
+SecureNow **operator** tables (`SecureNowCollectionRuns`, trigger claims, capacity leases, analysis recovery jobs) store `RunId` / `SnapshotId` as **logical keys** — no `REFERENCES dbo.Runs` in `ArchLucid.SecureNow.sql`.
+
+## Deferred (not in SecureNow-only bootstrap)
+
+| Table | Reason |
+| --- | --- |
+| `dbo.PostureObservations` | FK to `dbo.AzureInventorySnapshots` (infra-evidence-shared) |
+| `dbo.PostureBaselineBindings` | FK to posture observations and `dbo.AzureInventoryBaselines` |
 
 ## Remaining engineering
 
-1. Enumerate all `REFERENCES dbo.Runs` (and other authority-band tables) in unified `ArchLucid.sql` for `securenow-operator` band candidates.
-2. For each: choose integration-event or logical-key replacement before removing rows from unified catalog.
-3. Disposable-SQL proof: two journals, zero cross-DB FK, tenant isolation preserved (ADR 0037).
+1. Band-removal migration: stop authoring new SecureNow-operator DDL in unified `ArchLucid.sql` once production uses second catalog.
+2. Logical-key validation at write boundaries for `RunId` / `SnapshotId` on SecureNow catalog.
+3. Disposable-SQL proof: two empty databases, two journals, zero cross-DB FK (ADR 0037 tenant isolation unchanged).
