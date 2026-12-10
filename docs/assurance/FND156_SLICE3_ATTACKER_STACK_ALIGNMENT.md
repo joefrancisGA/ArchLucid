@@ -10,8 +10,13 @@
 
 ## Still open
 
-- Full-world automated alignment for every frame (today: representative seed subset).
+- Hop **begin/end** tick windows (`temporal-and-expiry` / `non-overlapping-validity`) and **scope mismatch** frames remain excluded until FND-151 temporal/scope enforcement lands.
+- Branching-graph and `coverage: false` frames remain on the symbolic oracle only.
 - Live inventory hop projection receipts (distinct from symbolic JSON).
+
+## Automated linear coverage sweep
+
+`MemberData` enumerates every `coverage: true` linear-chain frame in `symbolic-worlds.json` (minus documented exclusions) for path feasibility and budget reachability checks.
 
 ## Verification
 

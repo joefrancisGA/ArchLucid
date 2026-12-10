@@ -24,12 +24,27 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
         "fnd156",
         "symbolic-worlds.json");
 
+    public static IEnumerable<object[]> LinearCoveragePathFeasibilityFrames()
+    {
+        foreach (SeedFrameRef frame in EnumerateLinearCoverageFrames(includeBudgetFrames: false))
+        {
+            yield return [frame.WorldId, frame.FrameId];
+        }
+    }
+
+    public static IEnumerable<object[]> LinearCoverageBudgetFrames()
+    {
+        foreach (SeedFrameRef frame in EnumerateLinearCoverageFrames(includeBudgetFrames: true))
+        {
+            if (frame.Budget is int budget)
+            {
+                yield return [frame.WorldId, frame.FrameId, budget];
+            }
+        }
+    }
+
     [Theory]
-    [InlineData("incompatible-identity", "all-hops-individually-confirmed")]
-    [InlineData("verified-handoff", "known-handoff")]
-    [InlineData("verified-handoff", "permit-not-transferable")]
-    [InlineData("conditional-or-denied", "unchecked-condition")]
-    [InlineData("conditional-or-denied", "negative-condition")]
+    [MemberData(nameof(LinearCoveragePathFeasibilityFrames))]
     public void Path_feasibility_matches_fnd156_seed_frame_expected(string worldId, string frameId)
     {
         (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
@@ -70,7 +85,7 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     }
 
     [Theory]
-    [InlineData("bounded-search", "truncated", 1)]
+    [MemberData(nameof(LinearCoverageBudgetFrames))]
     public void Bounded_reachability_matches_fnd156_budget_seed_frame(
         string worldId,
         string frameId,
@@ -126,6 +141,102 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     }
 
     private readonly record struct Fnd156ExpectedFrame(string Status, string Reason, string Gate);
+
+    private readonly record struct SeedFrameRef(string WorldId, string FrameId, int? Budget);
+
+    /// <summary>
+    /// Frames excluded from automated linear alignment (branching graph, coverage-off, or known vocabulary drift).
+    /// </summary>
+    private static readonly HashSet<string> ExcludedFrameKeys =
+    [
+        // FND-152 does not yet enforce hop begin/end tick windows (FND-156 symbolic oracle does).
+        "temporal-and-expiry|non-overlapping-validity",
+        // Scope mismatch is not evaluated on evidence-path transitions today.
+        "scope-and-coverage|wrong-scope",
+    ];
+
+    private static IEnumerable<SeedFrameRef> EnumerateLinearCoverageFrames(bool includeBudgetFrames)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(FixturePath));
+
+        foreach (JsonElement world in document.RootElement.GetProperty("worlds").EnumerateArray())
+        {
+            string worldId = world.GetProperty("id").GetString() ?? string.Empty;
+            JsonElement initial = world.GetProperty("initial");
+            string initialNode = initial.GetProperty("node").GetString() ?? string.Empty;
+
+            foreach (JsonElement frame in world.GetProperty("frames").EnumerateArray())
+            {
+                string frameId = frame.GetProperty("id").GetString() ?? string.Empty;
+                string frameKey = $"{worldId}|{frameId}";
+
+                if (ExcludedFrameKeys.Contains(frameKey))
+                {
+                    continue;
+                }
+
+                if (!frame.GetProperty("coverage").GetBoolean())
+                {
+                    continue;
+                }
+
+                if (!IsLinearTransitionChain(frame, initialNode))
+                {
+                    continue;
+                }
+
+                JsonElement expected = frame.GetProperty("expected");
+                string reason = expected.GetProperty("reason").GetString() ?? string.Empty;
+                bool isBudget = string.Equals(reason, "budget", StringComparison.Ordinal);
+
+                if (isBudget)
+                {
+                    if (includeBudgetFrames)
+                    {
+                        yield return new SeedFrameRef(worldId, frameId, frame.GetProperty("budget").GetInt32());
+                    }
+
+                    continue;
+                }
+
+                if (!includeBudgetFrames)
+                {
+                    yield return new SeedFrameRef(worldId, frameId, null);
+                }
+            }
+        }
+    }
+
+    private static bool IsLinearTransitionChain(JsonElement frame, string initialNode)
+    {
+        string node = initialNode;
+        Dictionary<(string From, string Principal), int> edgeCounts = [];
+
+        foreach (JsonElement transition in frame.GetProperty("transitions").EnumerateArray())
+        {
+            string from = transition.GetProperty("from").GetString() ?? string.Empty;
+            string principal = transition.GetProperty("principal").GetString() ?? string.Empty;
+
+            if (!string.Equals(from, node, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            (string, string) key = (from, principal);
+            edgeCounts.TryGetValue(key, out int count);
+            count++;
+
+            if (count > 1)
+            {
+                return false;
+            }
+
+            edgeCounts[key] = count;
+            node = transition.GetProperty("to").GetString() ?? string.Empty;
+        }
+
+        return true;
+    }
 
     private static Fnd156ExpectedFrame LoadExpectedFrame(string worldId, string frameId)
     {
