@@ -189,4 +189,23 @@ public sealed class PolicyPackAssignmentOutcomeRecorderTests
 
         parsed!.PackAssignments[0].EvaluationOutcome.Should().Be(PolicyPackEvaluationOutcomes.Skipped);
     }
+
+    [Fact]
+    public void ApplyOutcomes_preserves_scope_json_when_no_pack_assignments()
+    {
+        ExecutedEffectiveGovernanceSnapshotDescriptor descriptor = new()
+        {
+            PackAssignments = [],
+        };
+
+        string scopeJson = ExecutedEffectiveGovernanceSnapshotJson.Serialize(descriptor);
+        FindingsSnapshot snapshot = new()
+        {
+            GenerationStatus = FindingsSnapshotGenerationStatus.Complete,
+        };
+
+        string updated = PolicyPackAssignmentOutcomeRecorder.ApplyOutcomes(scopeJson, [], snapshot);
+
+        updated.Should().Be(scopeJson);
+    }
 }

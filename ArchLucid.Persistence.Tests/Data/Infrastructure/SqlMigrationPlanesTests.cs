@@ -26,12 +26,20 @@ public sealed class SqlMigrationPlanesTests
     }
 
     [Fact]
-    public void IsSecureNowPlaneScript_detects_embedded_securenow_folder()
+    public void IsSecureNowPlaneScript_detects_embedded_folder_and_excludes_tenant_plane()
     {
         const string name = "ArchLucid.Persistence.Migrations.SecureNow.002_SecureNowAnalysisRecoveryJobs.sql";
 
         SqlMigrationPlanes.IsSecureNowPlaneScript(name).Should().BeTrue();
         SqlMigrationPlanes.IsTenantPlaneScript(name).Should().BeFalse();
         SqlMigrationPlanes.IsSystemPlaneScript(name).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Get_ordered_tenant_migrations_exclude_securenow_plane()
+    {
+        IReadOnlyList<string> tenant = DatabaseMigrator.GetOrderedTenantMigrationResourceNames();
+
+        tenant.Should().NotContain(n => n.Contains(".Migrations.SecureNow.", StringComparison.OrdinalIgnoreCase));
     }
 }

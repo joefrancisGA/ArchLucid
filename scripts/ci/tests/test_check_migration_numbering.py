@@ -28,7 +28,8 @@ class MigrationNumberingCompatibilityTests(unittest.TestCase):
     def test_existing_repository_duplicates_match_frozen_git_blobs(self) -> None:
         status, output = self.run_guard(ROOT / "ArchLucid.Persistence" / "Migrations")
         self.assertEqual(0, status, output)
-        self.assertEqual(16, output.count("[HISTORICAL R2]"), output)
+        # 455 and 458 are unique again after those collisions moved to 461 and 462.
+        self.assertEqual(14, output.count("[HISTORICAL R2]"), output)
 
     def test_new_duplicate_prefix_is_rejected(self) -> None:
         with tempfile.TemporaryDirectory() as tempdir:

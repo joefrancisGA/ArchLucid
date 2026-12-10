@@ -23,7 +23,8 @@ public static partial class GreenfieldBaselineMigrationRunner
                 n.Contains(".Migrations.", StringComparison.OrdinalIgnoreCase) &&
                 n.EndsWith(".sql", StringComparison.OrdinalIgnoreCase) &&
                 !n.Contains(BaselineResourceSubstring, StringComparison.OrdinalIgnoreCase) &&
-                !SqlMigrationPlanes.IsSystemPlaneScript(n))
+                !SqlMigrationPlanes.IsSystemPlaneScript(n) &&
+                !SqlMigrationPlanes.IsSecureNowPlaneScript(n))
             .OrderBy(static n => n, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }

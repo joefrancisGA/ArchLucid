@@ -33,6 +33,35 @@ internal static class SqlCatalogRoutingGuard
             throw new TenantIsolationException("Tenant-scoped SQL resolved to the control-plane catalog; refusing to open.");
     }
 
+    /// <summary>SecureNow product-line catalog must not alias control-plane or architecture tenant catalogs.</summary>
+    internal static void RequireSecureNowProductLineCatalog(
+        string secureNowConnectionString,
+        string tenantArchitectureConnectionString,
+        string systemConnectionString)
+    {
+        if (string.IsNullOrWhiteSpace(secureNowConnectionString)
+            || !TryGetInitialCatalog(secureNowConnectionString, out string secureNowCatalog))
+        {
+            throw new TenantIsolationException("SecureNow product-line SQL requires an explicit catalog.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(systemConnectionString)
+            && TryGetInitialCatalog(systemConnectionString, out string systemCatalog)
+            && string.Equals(secureNowCatalog, systemCatalog, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TenantIsolationException(
+                "SecureNow product-line SQL resolved to the control-plane catalog; refusing to open.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(tenantArchitectureConnectionString)
+            && TryGetInitialCatalog(tenantArchitectureConnectionString, out string tenantCatalog)
+            && string.Equals(secureNowCatalog, tenantCatalog, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new TenantIsolationException(
+                "SecureNow product-line SQL resolved to the architecture tenant catalog; refusing to open.");
+        }
+    }
+
     private static bool TryGetInitialCatalog(string connectionString, out string initialCatalog)
     {
         initialCatalog = string.Empty;

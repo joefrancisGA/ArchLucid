@@ -7,6 +7,7 @@ describe("provenance-evidence-copy (RRP help routing)", () => {
   it("detects run provenance paths", () => {
     expect(pathIsRunProvenance("/reviews/demo-run/provenance")).toBe(true);
     expect(pathIsRunProvenance("/architecture/reviews/demo-run/provenance")).toBe(true);
+    expect(pathIsRunProvenance("/architecture/reviews/demo-run/provenance?tab=graph")).toBe(true);
     expect(pathIsRunProvenance("/reviews/demo-run")).toBe(false);
   });
 

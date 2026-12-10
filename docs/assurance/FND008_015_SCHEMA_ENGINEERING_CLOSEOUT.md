@@ -18,7 +18,7 @@
 
 Catalogs: `schemas/remediation/catalog.json`, `schemas/audit/catalog.json`, `schemas/authorization/catalog.json`, `schemas/architecture/catalog.json`, `schemas/risk/catalog.json`, `schemas/aspects/catalog.json`, `schemas/operations/catalog.json`.
 
-CI: `.github/workflows/fnd008-015-schema-closeout.yml`.
+CI: `.github/workflows/fnd008-015-schema-closeout.yml` (`workflow_dispatch` only; PR and push triggers stay in `ci.yml`).
 
 ## Not claimed
 

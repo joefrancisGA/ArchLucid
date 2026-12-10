@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -13,8 +14,14 @@ public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidencePathRankRepository rankRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : ISecurityEvidencePathRankQueryService
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null) : ISecurityEvidencePathRankQueryService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
         ScopeContext scope,
         Guid? snapshotId,
@@ -147,12 +154,30 @@ public sealed class SecurityEvidencePathRankQueryService(
 
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows = [];
 
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
         if (snapshotId is not null && snapshotId != Guid.Empty)
         {
             searchCoverageRows = await searchCoverageRepository
                 .ListBySnapshotAsync(scope, snapshotId.Value, cancellationToken)
                 .ConfigureAwait(false);
+
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, snapshotId.Value);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
         }
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            snapshotId is not null && snapshotId != Guid.Empty
+                ? await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                    _inventorySnapshotRepository,
+                    scope,
+                    snapshotId.Value,
+                    cancellationToken).ConfigureAwait(false)
+                : null;
 
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
 
@@ -173,7 +198,10 @@ public sealed class SecurityEvidencePathRankQueryService(
                     path,
                     hops,
                     projectScope,
-                    searchCoverageRows);
+                    searchCoverageRows,
+                    incrementalContext: _boundedReachabilityIncrementalContext,
+                    snapshotSearchPaths: snapshotSearchPaths,
+                    inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
             summaries.Add(MapSummary(
                 rank,
@@ -244,12 +272,34 @@ public sealed class SecurityEvidencePathRankQueryService(
             await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                 .ConfigureAwait(false);
 
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                _inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
         AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
             AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
                 path,
                 hops,
                 projectScope,
-                searchCoverageRows);
+                searchCoverageRows,
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                snapshotSearchPaths: snapshotSearchPaths,
+                inventoryPrivilegeGraph: inventoryPrivilegeGraph);
 
         return new SecurityEvidencePathRankDetailResponse
         {

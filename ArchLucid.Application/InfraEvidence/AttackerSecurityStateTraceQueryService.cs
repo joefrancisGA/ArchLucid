@@ -1,4 +1,6 @@
+using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -7,9 +9,14 @@ namespace ArchLucid.Application.InfraEvidence;
 
 public sealed class AttackerSecurityStateTraceQueryService(
     ISecurityEvidencePathRepository pathRepository,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository)
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null,
+    IAzureInventorySnapshotRepository? inventorySnapshotRepository = null)
     : IAttackerSecurityStateTraceQueryService
 {
+    private readonly IAzureInventorySnapshotRepository? _inventorySnapshotRepository = inventorySnapshotRepository;
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
 
@@ -72,7 +79,12 @@ public sealed class AttackerSecurityStateTraceQueryService(
             return null;
         }
 
-        return AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId, maxExpansions);
+        return AttackerSecurityStateBoundedReachabilitySearcher.Search(
+            trace,
+            goalNodeId,
+            maxExpansions,
+            _boundedReachabilityIncrementalContext,
+            scopeKey: scope.ToProjectScopeKey());
     }
 
     public async Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
@@ -90,7 +102,12 @@ public sealed class AttackerSecurityStateTraceQueryService(
         }
 
         AttackerSecurityStateBoundedReachabilityResponse reachability =
-            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: null, maxExpansions);
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: null,
+                maxExpansions,
+                _boundedReachabilityIncrementalContext,
+                scopeKey: scope.ToProjectScopeKey());
 
         return AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
     }
@@ -128,6 +145,31 @@ public sealed class AttackerSecurityStateTraceQueryService(
                     .ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                     .ConfigureAwait(false);
 
-        return AttackerSecurityStateTraceAssembly.Build(path, hops, projectScope, searchCoverage);
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await _pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        InventoryPrivilegePathGraphSnapshot? inventoryPrivilegeGraph =
+            await AttackerSecurityStateInventoryPrivilegeGraphLoader.TryLoadForSnapshotAsync(
+                _inventorySnapshotRepository,
+                scope,
+                path.SnapshotId,
+                cancellationToken).ConfigureAwait(false);
+
+        return AttackerSecurityStateTraceAssembly.Build(
+            path,
+            hops,
+            projectScope,
+            searchCoverage,
+            snapshotSearchPaths,
+            inventoryPrivilegeGraph);
     }
 }

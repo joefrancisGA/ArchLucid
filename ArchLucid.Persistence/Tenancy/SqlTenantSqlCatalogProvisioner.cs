@@ -13,6 +13,7 @@ public sealed partial class SqlTenantSqlCatalogProvisioner(
     ISystemSqlConnectionFactory systemSqlConnectionFactory,
     ITenantDatabaseBindingRepository bindingRepository,
     ITenantDatabaseResolver tenantDatabaseResolver,
+    ISqlSecureNowCatalogProvisioner secureNowCatalogProvisioner,
     IWarmTenantCatalogStandbyRepository warmStandbyRepository,
     IOptionsMonitor<SqlTopologyOptions> topologyOptions,
     IOptionsMonitor<WarmTenantCatalogOptions> warmCatalogOptions,
@@ -26,6 +27,9 @@ public sealed partial class SqlTenantSqlCatalogProvisioner(
 
     private readonly ITenantDatabaseResolver _tenantDatabaseResolver =
         tenantDatabaseResolver ?? throw new ArgumentNullException(nameof(tenantDatabaseResolver));
+
+    private readonly ISqlSecureNowCatalogProvisioner _secureNowCatalogProvisioner =
+        secureNowCatalogProvisioner ?? throw new ArgumentNullException(nameof(secureNowCatalogProvisioner));
 
     private readonly IWarmTenantCatalogStandbyRepository _warmStandbyRepository =
         warmStandbyRepository ?? throw new ArgumentNullException(nameof(warmStandbyRepository));

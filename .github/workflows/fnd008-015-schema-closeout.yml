@@ -2,49 +2,10 @@ name: FND-008 through FND-015 schema closeout
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'schemas/remediation/**'
-      - 'schemas/audit/**'
-      - 'schemas/authorization/decision/**'
-      - 'schemas/authorization/catalog.json'
-      - 'schemas/architecture/read-only-snapshot/**'
-      - 'schemas/architecture/catalog.json'
-      - 'schemas/risk/**'
-      - 'schemas/aspects/**'
-      - 'schemas/operations/**'
-      - 'scripts/tests/test_fnd008_verification_outcome.py'
-      - 'scripts/tests/test_fnd009_audit_correlation.py'
-      - 'scripts/tests/test_fnd010_authorization_decision.py'
-      - 'scripts/tests/test_fnd011_readonly_snapshot.py'
-      - 'scripts/tests/test_fnd012_risk_semantics.py'
-      - 'scripts/tests/test_fnd013_aspects_ledger.py'
-      - 'scripts/tests/test_fnd014_safe_dry_run.py'
-      - 'scripts/tests/test_fnd015_rollout_rollback.py'
-      - 'scripts/tests/test_fnd008_015_engineering_closeout_smoke.py'
-      - '.github/workflows/fnd008-015-schema-closeout.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'schemas/remediation/**'
-      - 'schemas/audit/**'
-      - 'schemas/authorization/decision/**'
-      - 'schemas/authorization/catalog.json'
-      - 'schemas/architecture/read-only-snapshot/**'
-      - 'schemas/architecture/catalog.json'
-      - 'schemas/risk/**'
-      - 'schemas/aspects/**'
-      - 'schemas/operations/**'
-      - 'scripts/tests/test_fnd008_verification_outcome.py'
-      - 'scripts/tests/test_fnd009_audit_correlation.py'
-      - 'scripts/tests/test_fnd010_authorization_decision.py'
-      - 'scripts/tests/test_fnd011_readonly_snapshot.py'
-      - 'scripts/tests/test_fnd012_risk_semantics.py'
-      - 'scripts/tests/test_fnd013_aspects_ledger.py'
-      - 'scripts/tests/test_fnd014_safe_dry_run.py'
-      - 'scripts/tests/test_fnd015_rollout_rollback.py'
-      - 'scripts/tests/test_fnd008_015_engineering_closeout_smoke.py'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
