@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 111 | Aspects-audit-lineage-link | #10574 | `cursor/test-aspects-audit-lineage-link-deser-577a` |
 | 109 | Aspects-sponsor-portfolio-signals | #10572 | `cursor/test-aspects-sponsor-portfolio-signals-deser-577a` |
 | 108 | Aspects-draft-elicitation-question | #10568 | `cursor/test-aspects-draft-elicitation-question-deser-577a` |
 | 107 | Aspects-km-clarification-answers | #10567 | `cursor/test-aspects-km-clarification-answers-deser-577a` |
