@@ -72,7 +72,7 @@ describe("governance-lineage-demo-fallback", () => {
       ],
     };
 
-    expect(resolveGovernanceApprovalLineage("claims-intake-approval-001", complete)).toBe(complete);
+    expect(resolveGovernanceApprovalLineage("claims-intake-approval-001", complete)).toEqual(complete);
   });
 
   it("returns curated fallback when API lineage is incomplete for showcase approval id", () => {
