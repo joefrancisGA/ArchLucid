@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
 
@@ -43,7 +44,25 @@ public static class AttackerSecurityStatePathAuthorityResolver
             await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                 .ConfigureAwait(false);
 
-        return TryResolveForPath(path, hops, projectScope, searchCoverage, incrementalContext: incrementalContext);
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        return TryResolveForPath(
+            path,
+            hops,
+            projectScope,
+            searchCoverage,
+            incrementalContext: incrementalContext,
+            snapshotSearchPaths: snapshotSearchPaths);
     }
 
     public static AttackerSecurityStatePathAuthorityResponse? TryResolveForPath(
@@ -51,7 +70,8 @@ public static class AttackerSecurityStatePathAuthorityResolver
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey projectScope,
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
-        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -67,6 +87,7 @@ public static class AttackerSecurityStatePathAuthorityResolver
             hops,
             projectScope,
             searchCoverageRows: searchCoverageRows,
-            incrementalContext: incrementalContext);
+            incrementalContext: incrementalContext,
+            snapshotSearchPaths: snapshotSearchPaths);
     }
 }

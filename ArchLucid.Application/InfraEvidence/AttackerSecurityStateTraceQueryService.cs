@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -139,6 +140,23 @@ public sealed class AttackerSecurityStateTraceQueryService(
                     .ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                     .ConfigureAwait(false);
 
-        return AttackerSecurityStateTraceAssembly.Build(path, hops, projectScope, searchCoverage);
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await _pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
+        return AttackerSecurityStateTraceAssembly.Build(
+            path,
+            hops,
+            projectScope,
+            searchCoverage,
+            snapshotSearchPaths);
     }
 }

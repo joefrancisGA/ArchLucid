@@ -11,7 +11,8 @@ public static class AttackerSecurityStateTraceAssembly
         SecurityEvidencePathRecord path,
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey scope,
-        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null)
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -19,6 +20,15 @@ public static class AttackerSecurityStateTraceAssembly
 
         AttackerSecurityStateTraceResponse trace =
             AttackerSecurityStateTraceProjector.Project(path, hops, scope);
+
+        if (snapshotSearchPaths is not null)
+        {
+            AttackerSecurityStateTraceAlternateTransitionDiscoverer.ApplyFromSnapshotSearchGraph(
+                trace,
+                path.PathId,
+                scope,
+                snapshotSearchPaths);
+        }
 
         if (searchCoverageRows is not null)
         {

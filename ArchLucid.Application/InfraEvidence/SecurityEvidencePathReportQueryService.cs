@@ -75,6 +75,10 @@ public sealed class SecurityEvidencePathReportQueryService(
             searchCoverage);
 
         Dictionary<Guid, SecurityEvidencePathRecord> pathsById = paths.ToDictionary(path => path.PathId);
+        IReadOnlyList<SecurityEvidencePathWithHops> snapshotSearchPaths =
+            await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                .ConfigureAwait(false);
+
         IReadOnlyList<SecurityEvidencePathRankSummaryResponse> vulnerableWithAuthority =
             await SecurityEvidencePathRankSummaryAuthorityEnricher.EnrichAsync(
                 scope.ToProjectScopeKey(),
@@ -83,7 +87,8 @@ public sealed class SecurityEvidencePathReportQueryService(
                 pathRepository,
                 searchCoverage,
                 cancellationToken,
-                incrementalContext: _boundedReachabilityIncrementalContext);
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                snapshotSearchPaths: snapshotSearchPaths);
 
         SecurityEvidencePathReportResponse report = new()
         {

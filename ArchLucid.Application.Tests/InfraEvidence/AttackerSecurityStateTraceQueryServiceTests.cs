@@ -338,8 +338,18 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
 
         public Task<IReadOnlyList<SecurityEvidencePathRecord>> ListBySnapshotAsync(
             ProjectSnapshotScopeKey scope,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+            CancellationToken cancellationToken = default)
+        {
+            if (StoredPath.SnapshotId != scope.SnapshotId
+                || StoredPath.TenantId != scope.Project.TenantId
+                || StoredPath.WorkspaceId != scope.Project.WorkspaceId
+                || StoredPath.ProjectId != scope.Project.ProjectId)
+            {
+                return Task.FromResult<IReadOnlyList<SecurityEvidencePathRecord>>([]);
+            }
+
+            return Task.FromResult<IReadOnlyList<SecurityEvidencePathRecord>>([StoredPath]);
+        }
 
         public Task<IReadOnlyList<SecurityEvidencePathWithHops>> ListSharedControlFanOutHopsBySnapshotAsync(
             ProjectSnapshotScopeKey scope,

@@ -2,6 +2,7 @@ using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.SecureNowArchitect;
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Pagination;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
@@ -150,11 +151,20 @@ public sealed class SecurityEvidencePathRankQueryService(
 
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows = [];
 
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
         if (snapshotId is not null && snapshotId != Guid.Empty)
         {
             searchCoverageRows = await searchCoverageRepository
                 .ListBySnapshotAsync(scope, snapshotId.Value, cancellationToken)
                 .ConfigureAwait(false);
+
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, snapshotId.Value);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
         }
 
         List<SecurityEvidencePathRankSummaryResponse> summaries = [];
@@ -177,7 +187,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                     hops,
                     projectScope,
                     searchCoverageRows,
-                    incrementalContext: _boundedReachabilityIncrementalContext);
+                    incrementalContext: _boundedReachabilityIncrementalContext,
+                    snapshotSearchPaths: snapshotSearchPaths);
 
             summaries.Add(MapSummary(
                 rank,
@@ -248,13 +259,26 @@ public sealed class SecurityEvidencePathRankQueryService(
             await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                 .ConfigureAwait(false);
 
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null;
+
+        if (path.SnapshotId != Guid.Empty)
+        {
+            ProjectSnapshotScopeKey snapshotScope =
+                ProjectSnapshotScopeKey.Create(projectScope, path.SnapshotId);
+
+            snapshotSearchPaths =
+                await pathRepository.ListWithHopsBySnapshotAsync(snapshotScope, cancellationToken)
+                    .ConfigureAwait(false);
+        }
+
         AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
             AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
                 path,
                 hops,
                 projectScope,
                 searchCoverageRows,
-                incrementalContext: _boundedReachabilityIncrementalContext);
+                incrementalContext: _boundedReachabilityIncrementalContext,
+                snapshotSearchPaths: snapshotSearchPaths);
 
         return new SecurityEvidencePathRankDetailResponse
         {

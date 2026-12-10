@@ -14,7 +14,8 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
         ISecurityEvidencePathRepository pathRepository,
         IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRowsForSnapshot = null,
         CancellationToken cancellationToken = default,
-        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        IReadOnlyList<SecurityEvidencePathWithHops>? snapshotSearchPaths = null)
     {
         ArgumentNullException.ThrowIfNull(projectScope);
         ArgumentNullException.ThrowIfNull(pathsById);
@@ -45,7 +46,8 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
                     hops,
                     projectScope,
                     searchCoverageRowsForSnapshot,
-                    incrementalContext: incrementalContext);
+                    incrementalContext: incrementalContext,
+                    snapshotSearchPaths: snapshotSearchPaths);
 
             enriched.Add(CopyWithAuthority(summary, authority));
         }
