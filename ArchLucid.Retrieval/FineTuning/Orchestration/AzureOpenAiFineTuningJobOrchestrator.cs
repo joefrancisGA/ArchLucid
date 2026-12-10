@@ -28,8 +28,8 @@ public sealed class AzureOpenAiFineTuningJobOrchestrator(
     /// <inheritdoc />
     public Task<FineTunedModelRegistryEntry> SubmitJobAsync(
         Guid tenantId,
-        string trainingJsonl,
-        string baseModelDeploymentName,
+        IReadOnlyList<FineTuningTrainingRecord> trainingRecords,
+        string baseModel,
         CancellationToken cancellationToken)
     {
         if (!IsConfigured)
@@ -38,12 +38,13 @@ public sealed class AzureOpenAiFineTuningJobOrchestrator(
                 "Azure OpenAI fine-tuning orchestrator is not configured.");
         }
 
-        if (string.IsNullOrWhiteSpace(trainingJsonl))
-            throw new ArgumentException("Training JSONL is required.", nameof(trainingJsonl));
+        ArgumentNullException.ThrowIfNull(trainingRecords);
+
+        if (trainingRecords.Count == 0)
+            throw new ArgumentException("Training records are required.", nameof(trainingRecords));
 
         _ = tenantId;
-        _ = trainingJsonl;
-        _ = baseModelDeploymentName;
+        _ = baseModel;
         _ = cancellationToken;
 
         throw new InvalidOperationException(
