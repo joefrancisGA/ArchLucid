@@ -140,7 +140,10 @@ export function GovernanceFindingsQueueScopeSection(
         />
       ) : null}
 
-      {!props.isAssignedToMe && !props.buyerPolishedShell && !props.loadFailed ? (
+      {!props.isAssignedToMe
+      && !props.buyerPolishedShell
+      && !props.loadFailed
+      && !(!props.loading && props.rows.length === 0) ? (
         <ArchitecturePosturePillarOverview projectId={props.scopeRecordProjectId} enabled />
       ) : null}
     </>

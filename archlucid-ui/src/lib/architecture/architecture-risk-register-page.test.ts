@@ -71,7 +71,19 @@ describe("architecture-risk-register-page", () => {
       expiringExceptions: 1,
       pendingOwner: 1,
       overdueReview: 1,
+      criticalFindings: 0,
     });
+  });
+
+  it("counts critical findings in the scoped register summary", () => {
+    const summary = computeArchitectureRiskRegisterSummary([
+      sampleRow({ severity: "Critical", findingId: "finding-critical-1" }),
+      sampleRow({ severity: "critical", findingId: "finding-critical-2" }),
+      sampleRow({ severity: "Error", findingId: "finding-error-1" }),
+      sampleRow({ severity: "High", findingId: "finding-high-1" }),
+    ]);
+
+    expect(summary.criticalFindings).toBe(3);
   });
 
   it("counts and filters only exceptions that have yet to expire within the next 14 days", () => {

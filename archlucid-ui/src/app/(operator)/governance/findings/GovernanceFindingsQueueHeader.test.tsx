@@ -32,6 +32,7 @@ const defaultHeaderProps = {
     expiringExceptions: 0,
     pendingOwner: 0,
     overdueReview: 0,
+    criticalFindings: 0,
   },
   scopedRunId: null,
   loading: false,

@@ -15,10 +15,7 @@ import { ROUTE_TITLES } from "@/lib/route-static-titles";
 import { routeViewExplanationForPathname } from "@/lib/usability/route-view-explanations";
 import { BUYER_GOVERNANCE_FINDINGS_PAGE_TITLE, BUYER_SCOPE_SAMPLE_WORKSPACE_COMPACT_LABEL } from "@/lib/buyer/buyer-polish-copy";
 import { DEV_SCOPE_PROJECT_ID, DEV_SCOPE_TENANT_ID, DEV_SCOPE_WORKSPACE_ID } from "@/lib/scope";
-import {
-  ARCHITECTURE_RISK_REGISTER_EMPTY_BODY,
-  ARCHITECTURE_RISK_REGISTER_EMPTY_TITLE,
-} from "@/lib/architecture/architecture-risk-register-page";
+import { ARCHITECTURE_RISK_REGISTER_EMPTY_BODY } from "@/lib/architecture/architecture-risk-register-page";
 import { GOVERNANCE_FINDINGS_FOLLOW_UPS_TITLE } from "@/lib/governance/governance-findings-evidence-copy";
 import {
   SYSTEM_NOT_JOB_WORKING_GOVERNANCE_FINDINGS_CLAIM_DISCIPLINE,
@@ -305,7 +302,9 @@ describe("GovernanceFindingsQueueClient", () => {
     );
   });
 
-  it("renders architecture posture overview above the findings filter bar (TB-2378)", async () => {
+  it("renders architecture posture overview when the scoped queue has loaded rows (TB-2378)", async () => {
+    vi.mocked(governanceApi.getArchitectureRiskRegister).mockResolvedValue({ entries: [loadedRiskRow] });
+
     renderGovernanceFindingsQueue();
 
     expect(await screen.findByTestId("architecture-posture-pillar-overview")).toBeInTheDocument();
@@ -324,7 +323,9 @@ describe("GovernanceFindingsQueueClient", () => {
     renderGovernanceFindingsQueue();
 
     expect(await screen.findByTestId("governance-findings-empty-state")).toBeInTheDocument();
-    expect(screen.getByText(ARCHITECTURE_RISK_REGISTER_EMPTY_TITLE)).toBeInTheDocument();
+    expect(screen.getByText("No findings in this view.")).toBeInTheDocument();
+    expect(screen.queryByTestId("architecture-posture-pillar-overview")).not.toBeInTheDocument();
+    expect(screen.getByTestId("governance-findings-scoped-critical-count-value")).toHaveTextContent("0");
     expect(screen.getByText(new RegExp(ARCHITECTURE_RISK_REGISTER_EMPTY_BODY.slice(0, 40)))).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open reviews" })).toHaveAttribute(
       "href",
@@ -469,6 +470,34 @@ describe("GovernanceFindingsQueueClient", () => {
     expect(banner).toHaveTextContent(/\bshowing findings for\b/i);
     expect(within(banner).getByText("run-1", { exact: true })).toBeInTheDocument();
     expect(banner).not.toHaveTextContent(/\bshowing risks\b/i);
+  });
+
+  it("scopes empty and critical summaries to authorized register rows in this view", async () => {
+    resetOperatorQueryClientForTests();
+    const criticalRows = [1, 2, 3].map((index) => ({
+      ...loadedRiskRow,
+      findingId: `finding-critical-${index}`,
+      title: `Critical risk ${index}`,
+      severity: "Critical",
+      statusLabel: "Open",
+    }));
+
+    vi.mocked(governanceApi.getArchitectureRiskRegister).mockResolvedValue({ entries: criticalRows });
+    vi.spyOn(facetsStorage, "readGovernanceFindingsQueueFacets").mockReturnValue({
+      registerFilter: "all",
+      jobView: "needs-governance",
+      nlFacets: { severity: null, status: null, titleKeywords: [] },
+      searchQuery: "",
+    });
+
+    renderGovernanceFindingsQueue();
+
+    const desktopRegion = await screen.findByTestId("governance-findings-queue-keyboard-region");
+
+    expect(within(desktopRegion).getAllByRole("link", { name: /Critical risk/ })).toHaveLength(3);
+    expect(screen.getByTestId("governance-findings-scoped-critical-count-value")).toHaveTextContent("3");
+    expect(screen.queryByTestId("governance-findings-empty-state")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("findings-hidden-filter-honesty-band")).not.toBeInTheDocument();
   });
 });
 

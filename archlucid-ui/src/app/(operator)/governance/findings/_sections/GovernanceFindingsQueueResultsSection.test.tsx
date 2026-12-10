@@ -75,6 +75,7 @@ function buildProps(
       expiringExceptions: 0,
       pendingOwner: 0,
       overdueReview: 0,
+      criticalFindings: 0,
     },
     findingsSearchQuery: "",
     onNaturalLanguageFilterApply: () => undefined,

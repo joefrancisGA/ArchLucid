@@ -6,6 +6,7 @@ export type ArchitectureRiskRegisterSummary = {
   readonly expiringExceptions: number;
   readonly pendingOwner: number;
   readonly overdueReview: number;
+  readonly criticalFindings: number;
 };
 
 const WAIVER_EXPIRING_WINDOW_MS = 14 * 24 * 60 * 60 * 1000;
@@ -58,6 +59,16 @@ function hasPendingOwner(row: GovernanceFindingQueueRow): boolean {
   return (row.ownerUserId?.trim() ?? "").length === 0;
 }
 
+function isScopedViewCriticalFinding(row: GovernanceFindingQueueRow): boolean {
+  if (!isFindingRow(row)) {
+    return false;
+  }
+
+  const normalized = row.severity.trim().toLowerCase();
+
+  return normalized === "critical" || normalized === "error";
+}
+
 export function computeArchitectureRiskRegisterSummary(
   rows: readonly GovernanceFindingQueueRow[],
   nowMs: number = Date.now(),
@@ -67,5 +78,6 @@ export function computeArchitectureRiskRegisterSummary(
     expiringExceptions: rows.filter((row) => hasExpiringRiskException(row, nowMs)).length,
     pendingOwner: rows.filter((row) => hasPendingOwner(row)).length,
     overdueReview: rows.filter((row) => isOverdueReview(row, nowMs)).length,
+    criticalFindings: rows.filter((row) => isScopedViewCriticalFinding(row)).length,
   };
 }
