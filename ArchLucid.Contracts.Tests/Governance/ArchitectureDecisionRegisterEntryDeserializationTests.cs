@@ -93,7 +93,7 @@ public sealed class ArchitectureDecisionRegisterEntryDeserializationTests
     }
 
     [Fact]
-    public void Deserialize_round_trips_supporting_and_temporally_held_finding_ids()
+    public void Deserialize_round_trips_finding_ids_and_confidence_fields()
     {
         const string json = """
             {
