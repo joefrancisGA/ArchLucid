@@ -41,7 +41,7 @@ internal sealed class PortfolioPlanExplanation(RemediationPortfolioGraph graph, 
             if (Contains(chosen, bit))
                 selected.Add(Selected(action, chosen, bit, plan.ModeledCoveragePoints, covered));
             else
-                excluded.Add(Excluded(action, chosen, bit, plan.ModeledCoveragePoints));
+                excluded.Add(Excluded(action, chosen, bit, plan.ModeledCoveragePoints, covered));
         }
 
         return new(alternative, scenarios, Freeze(selected), Freeze(excluded));
@@ -71,7 +71,8 @@ internal sealed class PortfolioPlanExplanation(RemediationPortfolioGraph graph, 
             estimates[action.Id], Ids(removed), originalScore - model.Score(chosen & ~removed));
     }
 
-    private PortfolioExplanation.ExcludedAction Excluded(PortfolioActionNode action, UInt128 chosen, UInt128 bit, long originalScore)
+    private PortfolioExplanation.ExcludedAction Excluded(PortfolioActionNode action, UInt128 chosen, UInt128 bit, long originalScore,
+        IReadOnlySet<string> planCoveredScenarioIds)
     {
         UInt128 closure = model.Closure(bit);
         UInt128 augmented = chosen | closure;
@@ -107,9 +108,41 @@ internal sealed class PortfolioPlanExplanation(RemediationPortfolioGraph graph, 
             0 => PortfolioExplanation.AddFinding.NoAdditionalModeledPoints,
             _ => PortfolioExplanation.AddFinding.FeasibleAddNotSelected,
         };
+        (IReadOnlyList<string> alreadyCovered, IReadOnlyList<string> addedToPlan) = MarginalScenarioContribution(
+            bit, augmented, additional, planCoveredScenarioIds);
         var related = Ids(closure).ToHashSet(StringComparer.Ordinal);
         return new(action.Id, action.ActionKind, estimates.GetValueOrDefault(action.Id), Ids(closure & ~bit), unavailable, Findings(action), conflicts, exceeded,
-            Freeze(blockers), finding, additional, Freeze(model.Issues.Where(issue => related.Contains(issue.SubjectId))));
+            Freeze(blockers), finding, additional, alreadyCovered, addedToPlan,
+            Freeze(model.Issues.Where(issue => related.Contains(issue.SubjectId))));
+    }
+
+    private (IReadOnlyList<string> AlreadyCovered, IReadOnlyList<string> AddedToPlan) MarginalScenarioContribution(UInt128 bit,
+        UInt128 augmented, long? additionalPoints, IReadOnlySet<string> planCoveredScenarioIds)
+    {
+        if (additionalPoints is null || !model.IsFeasible(augmented))
+            return ([], []);
+
+        var planCovered = planCoveredScenarioIds;
+        var augmentedSelection = graph.EvaluateSelection(Ids(augmented));
+
+        if (!augmentedSelection.Feasible)
+            return ([], []);
+
+        List<string> added = augmentedSelection.CoveredScenarioIds
+            .Where(id => !planCovered.Contains(id))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+        HashSet<string> participates = graph.Coverage
+            .Where(row => row.AllActionIds.Any(id => Contains(model.Closure(bit), Bit(indices[id]))))
+            .Select(row => row.ScenarioId)
+            .ToHashSet(StringComparer.Ordinal);
+        List<string> already = planCovered
+            .Where(participates.Contains)
+            .Where(id => !added.Contains(id, StringComparer.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        return (Freeze(already), Freeze(added));
     }
 
     private IReadOnlyList<PortfolioExplanation.FindingLink> Findings(PortfolioActionNode action) =>

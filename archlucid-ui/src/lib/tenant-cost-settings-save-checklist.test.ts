@@ -61,5 +61,15 @@ describe("tenant-cost-settings-save-checklist", () => {
         saveComplete: false,
       }),
     ).toBe("fields");
+
+    expect(
+      resolveTenantCostSettingsSaveEmphasizedStepId({
+        isTenantConfigured: true,
+        ratesValid: true,
+        eaDiscountValid: true,
+        fieldsValid: false,
+        saveComplete: true,
+      }),
+    ).toBe("fields");
   });
 });

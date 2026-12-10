@@ -18,6 +18,9 @@ describe("validateMandatoryWizardBaselineReviewCycleHours", () => {
     expect(validateMandatoryWizardBaselineReviewCycleHours("-1")).toBe(
       "Review cycle time must be between 0 and 10,000 (exclusive of zero).",
     );
+    expect(validateMandatoryWizardBaselineReviewCycleHours("0")).toBe(
+      "Review cycle time must be between 0 and 10,000 (exclusive of zero).",
+    );
   });
 });
 

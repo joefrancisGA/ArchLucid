@@ -63,6 +63,38 @@ public sealed class RemediationPortfolioExplanationTests
     }
 
     [Fact]
+    public void Excluded_action_reports_modeled_scenarios_already_covered_and_added_to_the_current_plan()
+    {
+        var fixture = new Fixture([new("A", 1), new("B", 1)],
+        [
+            new("shared1", 5, [["A"], ["B"]]),
+            new("shared2", 5, [["A"], ["B"]]),
+            new("shared3", 5, [["A"], ["B"]]),
+            new("only-b", 5, [["B"]]),
+        ],
+        budget: 2, mandatory: ["A"]);
+        PortfolioPareto.Alternative onlyA = new BoundedRemediationPortfolioOptimizer(new TestClock())
+            .OptimizeAlternatives(fixture.Pin, fixture.Graph, new(fixture.Request, 8), CancellationToken.None)
+            .Alternatives.First(alternative => alternative.Plan.SelectedActionIds.SequenceEqual(["A"]));
+        PortfolioExplanation.Plan explained = new RemediationPortfolioExplanationService(new TestClock())
+            .ExplainRecommendedPortfolio(fixture.Graph, fixture.Request, onlyA, [], CancellationToken.None)!;
+        var b = Excluded(explained, "B");
+
+        Assert.Equal(["shared1", "shared2", "shared3"], b.ModeledScenariosAlreadyCoveredByPlan);
+        Assert.Equal(["only-b"], b.ModeledScenariosAddedToPlan);
+        Assert.Equal(5, b.AdditionalModeledPoints);
+
+        string html = PortfolioExplanationView.RenderHtml(new(PortfolioExplanation.SchemaVersion, PortfolioExplanation.Status.Built,
+            fixture.Pin, fixture.Graph.Version, fixture.Request.ObjectiveVersion, fixture.Request.ConstraintVersion,
+            fixture.Request.TopN.RankingVersion, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            fixture.Request.Limits, fixture.Request.Search, null, [explained], [], [], null));
+
+        Assert.Contains("id=\"excluded-action-B\"", html, StringComparison.Ordinal);
+        Assert.Contains("Modeled scenarios already covered by the current plan", html, StringComparison.Ordinal);
+        Assert.Contains("Modeled scenarios this action adds to the current plan: only-b", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Marginal_removal_preserves_shared_coverage_when_another_selected_action_still_covers_it()
     {
         var fixture = WorkedExample();
