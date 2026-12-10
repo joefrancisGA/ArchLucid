@@ -16,10 +16,11 @@ public sealed class DatabaseMigrationScriptTests
 {
     /// <summary>
     /// Tenant-plane scripts embed as <c>...Migrations.###_Name.sql</c>;
-    /// system-plane scripts use <c>...Migrations.System.###_Name.sql</c> (see <c>Migrations/System</c> in csproj).
+    /// system-plane scripts use <c>...Migrations.System.###_Name.sql</c> (see <c>Migrations/System</c> in csproj);
+    /// SecureNow product-line scripts use <c>...Migrations.SecureNow.###_Name.sql</c> (FND-197).
     /// </summary>
     private static readonly Regex MigrationFileNameRegex = new(
-        @"^(?:System\.)?\d{3}_[^.]+\.sql$",
+        @"^(?:System\.|SecureNow\.)?\d{3}_[^.]+\.sql$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
         TimeSpan.FromMilliseconds(100));
 
@@ -48,7 +49,7 @@ public sealed class DatabaseMigrationScriptTests
             }
 
             MigrationFileNameRegex.IsMatch(tail).Should().BeTrue(
-                $"migration embedded name should end with Migrations.(System.)###_Name.sql (got tail '{tail}' from '{n}')");
+                $"migration embedded name should end with Migrations.[System.|SecureNow.]###_Name.sql (got tail '{tail}' from '{n}')");
 
             bool dbUpWouldInclude = n.Contains(".Migrations.", StringComparison.OrdinalIgnoreCase) &&
                                     n.EndsWith(".sql", StringComparison.OrdinalIgnoreCase);
