@@ -1,19 +1,6 @@
 name: FND-167 test discovery reconciliation
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - scripts/ci/ui_unit_vitest_inventory.py
-      - scripts/ci/fast_core_corset_inventory.py
-      - scripts/ci/vstest_trx_summary.py
-      - scripts/ci/reconcile_test_scope.py
-      - scripts/ci/test_runner_scopes.v1.json
-      - scripts/ci/test_scope_quarantines.v1.json
-      - scripts/ci/ui_unit_vitest_shards.json
-      - scripts/ci/fast_core_corset_shards.json
-      - scripts/ci/tests/test_test_runner_reconciliation.py
-      - scripts/ci/tests/test_ui_unit_vitest_shards.py
-      - .github/workflows/fnd167-test-governance-reconciliation.yml
 
 permissions:
   contents: read

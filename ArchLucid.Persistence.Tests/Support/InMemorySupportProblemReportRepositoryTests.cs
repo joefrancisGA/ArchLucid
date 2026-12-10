@@ -48,4 +48,14 @@ public sealed class InMemorySupportProblemReportRepositoryTests
 
         otherTenant.Should().BeNull();
     }
+
+    [Fact]
+    public async Task InsertAsync_rejects_null_insert()
+    {
+        InMemorySupportProblemReportRepository sut = new();
+
+        Func<Task> action = async () => await sut.InsertAsync(null!, CancellationToken.None);
+
+        await action.Should().ThrowAsync<ArgumentNullException>();
+    }
 }
