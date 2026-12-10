@@ -81,7 +81,14 @@ export function commandPaletteTooltipLine(primaryLabel: string): string {
   return `${primaryLabel} — ${COMMAND_PALETTE_DISPLAY_SHORTCUT}.`;
 }
 
-/** Accessible name for the palette button — omits the combo so OS tooltips do not substitute ⌘. */
-export function commandPaletteOpenAriaLabel(fallback: string): string {
-  return fallback;
+/**
+ * Accessible name for palette triggers that show a visible shortcut chip.
+ * WCAG 2.5.3 requires visible shortcut text to be part of the accessible name.
+ */
+export function commandPaletteOpenAriaLabel(fallback: string, visibleShortcut?: string): string {
+  if (visibleShortcut === undefined || visibleShortcut.length === 0) {
+    return fallback;
+  }
+
+  return `${fallback}, ${visibleShortcut}`;
 }

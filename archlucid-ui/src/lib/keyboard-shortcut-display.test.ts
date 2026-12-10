@@ -38,9 +38,13 @@ describe("keyboard-shortcut-display", () => {
     expect(commandPaletteTooltipLine("Search reviews")).not.toContain("⌘");
   });
 
-  it("keeps aria labels free of embedded shortcut glyphs", () => {
+  it("keeps palette aria labels without a visible shortcut chip unchanged", () => {
     expect(commandPaletteOpenAriaLabel("Open command palette")).toBe("Open command palette");
-    expect(commandPaletteOpenAriaLabel("Open command palette")).not.toMatch(/Ctrl|⌘/);
+  });
+
+  it("includes the visible shortcut chip text in palette aria labels when provided", () => {
+    expect(commandPaletteOpenAriaLabel("Open command palette", "Ctrl+K")).toBe("Open command palette, Ctrl+K");
+    expect(commandPaletteOpenAriaLabel("Open command palette", "Cmd+K")).toBe("Open command palette, Cmd+K");
   });
 
   it("exposes operator help aria label and shortcuts", () => {

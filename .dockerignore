@@ -56,6 +56,7 @@ docs/
 !docs/onboarding/
 !docs/trust-center.md
 !docs/architecture/data/product-capability-map.json
+!docs/architecture/data/hosting-mode-terraform-leaves.v1.json
 
 # CI
 .github/

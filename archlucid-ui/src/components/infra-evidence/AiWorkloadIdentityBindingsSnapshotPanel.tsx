@@ -129,9 +129,11 @@ export function AiWorkloadIdentityBindingsSnapshotPanel(
                     selected={highlighted}
                   >
                     <EnterpriseTableCell>
-                      <span className="font-mono text-xs" title={row.azureResourceId}>
-                        {formatArmTail(row.azureResourceId)}
-                        {highlighted ? " (this resource)" : ""}
+                      <span className="font-mono text-xs" aria-label={row.azureResourceId}>
+                        <span aria-hidden="true">
+                          {formatArmTail(row.azureResourceId)}
+                          {highlighted ? " (this resource)" : ""}
+                        </span>
                       </span>
                     </EnterpriseTableCell>
                     <EnterpriseTableCell>

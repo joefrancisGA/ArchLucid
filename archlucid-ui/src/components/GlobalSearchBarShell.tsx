@@ -4,6 +4,7 @@ import {
   COMMAND_PALETTE_ARIA_KEYSHORTCUTS,
   commandPaletteOpenAriaLabel,
   globalSearchInputTitle,
+  resolveCommandPaletteDisplayShortcut,
 } from "@/lib/keyboard-shortcut-display";
 import { useWorkspaceMode } from "@/components/WorkspaceModeProvider";
 import { SYSTEM_NOT_JOB_WORKING_GLOBAL_FIND_PAGE_SEARCH_HELPER } from "@/lib/system-not-job-search-bound-to-open-package";
@@ -125,7 +126,10 @@ export function GlobalSearchBarShell(props: GlobalSearchBarShellProps) {
             <button
               type="button"
               className="rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--al-accent-border-focus)]"
-              aria-label={commandPaletteOpenAriaLabel("Open command palette")}
+              aria-label={commandPaletteOpenAriaLabel(
+                "Open command palette",
+                resolveCommandPaletteDisplayShortcut(),
+              )}
               aria-keyshortcuts={COMMAND_PALETTE_ARIA_KEYSHORTCUTS}
               data-testid="global-search-command-palette-shortcut"
               onClick={() => {
