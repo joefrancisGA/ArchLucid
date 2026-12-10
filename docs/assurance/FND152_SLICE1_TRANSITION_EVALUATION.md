@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-152 transition evaluation over FND-151 traces; inventory-backed RBAC remainder is out of scope here.
+
 # FND-152 slice 1 — deterministic transition evaluation
 
 ## Scope delivered

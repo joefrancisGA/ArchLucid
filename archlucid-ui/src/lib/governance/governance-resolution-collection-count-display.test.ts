@@ -41,5 +41,13 @@ describe("governance-resolution-collection-count-display", () => {
     } as EffectiveGovernanceResolutionResult;
 
     expect(formatGovernanceResolutionWorkingResultsLabel(false, data)).toBe("1 decisions · 0 conflicts");
+    expect(governanceResolutionSectionCountHeading("conflicts", data)).toBe("Policy pack conflicts (0)");
+  });
+
+  it("reports zero when collections are empty arrays", () => {
+    const data = { ...baseResolution, decisions: [], conflicts: [] } as EffectiveGovernanceResolutionResult;
+
+    expect(presentGovernanceResolutionCollectionCount(data, "decisions")).toBe("0");
+    expect(presentGovernanceResolutionCollectionCount(data, "conflicts")).toBe("0");
   });
 });

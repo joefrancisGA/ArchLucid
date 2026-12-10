@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-151 attacker state trace contracts and read API; does not authorize promotion or live exposure claims.
+
 # FND-151 slice 1 — attacker security state trace (evidentiary projection)
 
 ## Scope delivered

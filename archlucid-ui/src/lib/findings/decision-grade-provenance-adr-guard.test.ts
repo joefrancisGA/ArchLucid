@@ -34,6 +34,9 @@ describe("decision-grade-provenance ADR guard (LP-01 / ADR 0082)", () => {
 
     expect(statusMatch, "ADR 0082 must declare Proposed or Accepted status").not.toBeNull();
     expect(DECISION_GRADE_PROVENANCE_ADR_0082_ACCEPTED_STATUSES).toContain(statusMatch![1]);
+    expect(DECISION_GRADE_PROVENANCE_ADR_0082_ACCEPTED_STATUSES).toEqual(
+      expect.arrayContaining(["Proposed", "Accepted"]),
+    );
 
     expect(adr).toMatch(/semantic faithfulness/i);
     expect(adr).not.toMatch(/semantic faithfulness (is|as) (structural )?provenance/i);

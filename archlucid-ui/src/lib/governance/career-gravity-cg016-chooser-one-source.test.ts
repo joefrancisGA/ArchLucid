@@ -57,5 +57,6 @@ describe("CG-016 chooser one source of truth", () => {
     expect(canonical).toContain("WORKING_CAREER_REHEARSAL_CHOOSER_TEST_ID");
     expect(canonical).toContain("data-chooser-source");
     expect(as077).toContain("As077_top_bar_mounts_working_door_chooser");
+    expect(canonical).toContain("data-chooser-source={source}");
   });
 });

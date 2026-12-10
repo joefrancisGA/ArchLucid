@@ -20,4 +20,17 @@ public interface IAttackerSecurityStateTraceQueryService
         Guid pathId,
         string? goalNodeId = null,
         CancellationToken cancellationToken = default);
+
+    Task<AttackerSecurityStateBoundedReachabilityResponse?> TryGetBoundedReachabilityAsync(
+        ScopeContext scope,
+        Guid pathId,
+        string? goalNodeId = null,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default);
+
+    Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
+        ScopeContext scope,
+        Guid pathId,
+        int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
+        CancellationToken cancellationToken = default);
 }
