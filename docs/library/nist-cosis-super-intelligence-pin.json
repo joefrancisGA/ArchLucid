@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nist.cosisSuperIntelligence.pin.v1",
+  "publication": "COSIS — SP 800-53 control overlays for super intelligence systems (project status)",
+  "publishedDate": "2026-10-20",
+  "source": "https://csrc.nist.gov/projects/cosis",
+  "h2Rank": 34,
+  "scope": "Contributor pin for honesty when buyers cite the October 2026 NIST COSIS project page. Not NIST attestation, not an SP 800-53 overlay conformity assessment, and not in-product COSIS or ATO control baselines.",
+  "themes": [
+    {
+      "id": "cosis-project-renamed-oct-2026",
+      "nistTheme": "COSIS project renamed 20 October 2026; super intelligence system overlays",
+      "productPosture": "Treat as watch-list procurement context until NIST publishes overlay baselines."
+    },
+    {
+      "id": "predictive-ai-overlay-outline-only",
+      "nistTheme": "Predictive-AI overlay documented as annotated outline",
+      "productPosture": "No overlay control IDs in sealed packages; do not claim predictive-AI overlay coverage."
+    },
+    {
+      "id": "no-sp800-53-overlay-baseline-yet",
+      "nistTheme": "No COSIS control baseline available to map yet",
+      "productPosture": "Architecture evidence and path rank remain orthogonal to SP 800-53 overlay satisfaction."
+    },
+    {
+      "id": "separate-from-eo-14434-rank-24",
+      "nistTheme": "COSIS technical overlays distinct from EO 14434 terminology",
+      "productPosture": "Rank #24 EO slice owns executive-branch Super Intelligence wording; this pin does not."
+    },
+    {
+      "id": "separate-from-si-rmf-draft-rank-1",
+      "nistTheme": "COSIS overlays distinct from SI RMF 2.0 framework draft",
+      "productPosture": "Rank #1 SI RMF hold gates framework string bumps; COSIS does not authorize SI RMF 2.0 claims."
+    }
+  ]
+}
