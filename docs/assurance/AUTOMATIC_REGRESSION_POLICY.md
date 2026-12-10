@@ -54,6 +54,8 @@ The current adapter checks one cited Core .NET test through its TRX result. A fi
 
 ## Critical-defect intake and CI
 
+Engineering closeout for the delivered intake and replay slice: [FND166_ENGINEERING_CLOSEOUT.md](FND166_ENGINEERING_CLOSEOUT.md).
+
 Register newly confirmed critical defects in [the structured intake](../../scripts/assurance/regression-evidence/critical-defects.json) when the defect is confirmed. Each entry needs an explicit `severity` and `confirmed` flag and must supply an evidence receipt, a structural proof, or an approved nonautomatable disposition. The [path-scoped PR check](../../.github/workflows/pr-regression-evidence.yml) validates every confirmed critical entry, compares the intake against the PR base, and rejects removal or downgrading of previously confirmed critical entries.
 
 The same check exercises up to five registered replay cases, prioritizing new and changed registrations. The two ledger-validator cases extract the validator at the original and corrected Git revisions and run the same negative fixture on both.
