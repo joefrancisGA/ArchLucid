@@ -18,6 +18,19 @@ describe("auditEvidenceSealedManifestConflictMessage", () => {
     expect(message).toBe("Sealed manifest hash verification failed.");
   });
 
+  it("falls back to default copy for 409 without problem detail", () => {
+    const message = auditEvidenceSealedManifestConflictMessage({
+      message: "  ",
+      problem: null,
+      correlationId: null,
+      httpStatus: 409,
+      retryAfterSeconds: null,
+    });
+
+    expect(message).toContain("sealed manifest");
+    expect(message?.length).toBeGreaterThan(20);
+  });
+
   it("returns null for non-409 failures", () => {
     const message = auditEvidenceSealedManifestConflictMessage({
       message: "Not found",

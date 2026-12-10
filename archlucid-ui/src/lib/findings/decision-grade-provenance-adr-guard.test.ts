@@ -41,5 +41,6 @@ describe("decision-grade-provenance ADR guard (LP-01 / ADR 0082)", () => {
     expect(adr).toMatch(/semantic faithfulness/i);
     expect(adr).not.toMatch(/semantic faithfulness (is|as) (structural )?provenance/i);
     expect(adr).not.toMatch(/proves semantic faithfulness/i);
+    expect(DECISION_GRADE_PROVENANCE_ADR_0082_RELATIVE_PATH).toContain("docs/architecture/adrs/");
   });
 });
