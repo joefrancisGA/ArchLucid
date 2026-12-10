@@ -62,6 +62,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_affirmative_claim_after_negated_sentence_still_detected(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim EO 14434 compliant.   \n  Buyer copy says EO 14434 compliant today.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
         self.assertIsNotNone(
             first_non_negated_pattern_match(

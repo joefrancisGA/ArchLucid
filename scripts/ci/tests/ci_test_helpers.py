@@ -81,9 +81,9 @@ def join_honesty_corpus(*parts: str) -> str:
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip(" \t\f\v")
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start]
 
-    if not prefix:
+    if not prefix.strip():
         return False
 
     scoped_prefix = sentence_scoped_honesty_prefix(prefix)
