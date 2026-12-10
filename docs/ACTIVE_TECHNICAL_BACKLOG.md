@@ -320,7 +320,9 @@
 
 - **FND-155 UI authority honesty slice 4 (2026-12-10):** Operator UI and remediation factory priority queue honor `SuppressAuthoritativeExposureClaims`. See [engineering slice](assurance/FND155_SLICE4_UI_AUTHORITY_HONESTY.md).
 
-- **FND-155 engineering closeout (2026-12-10):** Slices 1–4 API/UI/export; remediation score simulator authority notice. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
+- **Closed FND-155 slice 5 engineering closeout (2026-12-10):** Closeout extended to slices 1–5; snapshot search-coverage on rank/report/inspector/remediation authority paths. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
+
+- **FND-155 engineering closeout (2026-12-10):** Slices 1–5 API/UI/export and search-coverage authority wiring; remediation score simulator authority notice. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
 
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
 
