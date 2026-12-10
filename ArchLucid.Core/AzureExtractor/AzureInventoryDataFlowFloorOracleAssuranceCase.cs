@@ -45,7 +45,8 @@ public sealed class AzureInventoryDataFlowFloorOracleAssuranceCase
                         ? armType.GetString()
                         : null,
                     IsExternalSource = resourceElement.TryGetProperty("isExternalSource", out JsonElement external)
-                        && external.ValueKind == JsonValueKind.True,
+                        && AzureInventoryArmTolerantScalarReader.TryReadBooleanLiteral(external, out bool isExternal)
+                        && isExternal,
                 });
         }
 
