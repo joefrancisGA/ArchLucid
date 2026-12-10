@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunSummary } from "@/types/authority";
@@ -7,6 +7,7 @@ import type { RunSummary } from "@/types/authority";
 import { REVIEWS_HUB_FILTER_FINALIZED_LABEL } from "./reviews-hub-copy";
 import { ReviewsHubReviewInventory } from "./ReviewsHubReviewInventory";
 import { deriveReviewsWorkspaceSummary } from "./reviews-workspace-summary";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 const sampleRun = {
   runId: "review-url-sync-001",
@@ -20,31 +21,9 @@ const sampleRun = {
 const sampleRuns = [sampleRun] as const;
 const sampleSummary = deriveReviewsWorkspaceSummary([...sampleRuns]);
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 const committedHrefs = vi.hoisted(() => [] as string[]);
 
@@ -137,13 +116,7 @@ vi.mock("./ReviewsHubSummaryRow", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("ReviewsHubReviewInventory URL sync", () => {

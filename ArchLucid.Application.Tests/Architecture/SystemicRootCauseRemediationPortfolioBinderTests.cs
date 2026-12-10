@@ -11,11 +11,11 @@ namespace ArchLucid.Application.Tests.Architecture;
 public sealed class SystemicRootCauseRemediationPortfolioBinderTests
 {
     [Fact]
-    public void AttachPortfolioBindings_links_causes_by_parsed_finding_guid()
+    public void Apply_links_causes_by_parsed_finding_guid()
     {
         Guid finding = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
         ProjectScopeKey project = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
-        var proposal = new RemediationPortfolioProposal(
+        RemediationPortfolioProposal proposal = new(
             new PortfolioBinding(
                 ProjectSnapshotScopeKey.Create(project, Guid.NewGuid()),
                 new string('a', 32),
@@ -36,19 +36,23 @@ public sealed class SystemicRootCauseRemediationPortfolioBinderTests
             Relationships: [],
             Coverage: []);
 
-        var option = new SystemicRootCauseRemediationLayerOption
+        SystemicRootCauseRemediationLayerOption option = new()
         {
             OptionId = "resource:test",
             Layer = RemediationCausalLayerKind.Resource,
             AffectedFindingIds = [finding.ToString("D")],
         };
 
-        SystemicRootCauseRemediationPortfolioBinder.AttachPortfolioBindings(
-            [option],
+        SystemicRootCauseRemediationAdvisoryResponse response = new()
+        {
+            LayerOptions = [option],
+        };
+
+        SystemicRootCauseRemediationPortfolioBinder.Apply(
+            response,
             proposal,
             new string('c', 64));
-
-        option.PortfolioLinkedCauseKeys.Should().ContainSingle().Which.Should().Be("11111111-1111-1111-1111-111111111111");
-        option.PortfolioEvidenceSha256Pins.Should().ContainSingle();
+        option.LinkedPortfolioCauseKeys.Should().ContainSingle().Which.Should().Be("11111111-1111-1111-1111-111111111111");
+        option.PortfolioEvidenceSha256.Should().ContainSingle();
     }
 }
