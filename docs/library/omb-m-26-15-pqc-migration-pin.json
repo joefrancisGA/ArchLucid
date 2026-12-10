@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ombPqc.migrationPin.v1",
+  "memoTitle": "OMB M-26-15: Execution of the migration to post-quantum cryptography",
+  "publishedDate": "2026-06-24",
+  "sourcePdf": "https://www.whitehouse.gov/wp-content/uploads/2026/06/M-26-15-Execution-of-the-Migration-to-Post-Quantum-Cryptography.pdf",
+  "relatedPolicy": "Executive Order 14412 (June 2026)",
+  "h2Rank": 12,
+  "scope": "Customer workload and architecture-review themes for federal PQC migration planning (rank #12). Not an OMB conformity assessment, not OMB compliance attestation, not ArchLucid-operated FedRAMP ATO evidence, and not automated discovery of every cryptographic implementation.",
+  "themes": [
+    {
+      "id": "hi-impact-hva-migration-plan",
+      "ombTheme": "High-impact systems and high-value assets need a documented PQC migration path",
+      "archlucidPosture": "Sealed architecture reviews capture customer-declared components, dependencies, and risk narratives — the customer's plan lives outside ArchLucid."
+    },
+    {
+      "id": "cryptography-inventory-in-review",
+      "ombTheme": "Agencies must know where public-key cryptography is used",
+      "archlucidPosture": "Committed manifests, diagrams, and TLS/certificate references in intake become citable inventory rows — not a live CMDB or passive network scan."
+    },
+    {
+      "id": "algorithm-agility",
+      "ombTheme": "Migration requires ability to change algorithms and protocols over time",
+      "archlucidPosture": "Review compare/drift highlights when declared crypto protocols or Key Vault/certificate posture changes between package versions."
+    },
+    {
+      "id": "separate-from-platform-ir-8587",
+      "ombTheme": "Token and assertion protection at cloud providers",
+      "archlucidPosture": "Hosted platform token/JWT posture is rank #8 IR 8587 slice — OMB M-26-15 here is customer workload architecture only."
+    },
+    {
+      "id": "nist-ir-8547-horizon",
+      "ombTheme": "NIST transition guidance for deprecating quantum-vulnerable algorithms",
+      "archlucidPosture": "Procurement may cross-reference IR 8547 timelines (H2 rank #23); this pin does not duplicate NIST schedule tables in product."
+    }
+  ]
+}
