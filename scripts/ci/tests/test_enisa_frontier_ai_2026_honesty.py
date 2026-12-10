@@ -12,7 +12,7 @@ try:
         first_non_negated_pattern_match,
         join_honesty_corpus,
     )
-except ModuleNotFoundError:
+except ImportError:
     from ci_test_helpers import (
         REPO_ROOT,
         first_non_negated_pattern_match,
