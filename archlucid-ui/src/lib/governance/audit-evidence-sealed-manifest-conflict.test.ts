@@ -26,4 +26,16 @@ describe("auditEvidenceSealedManifestConflictMessage", () => {
 
     expect(message).toBeNull();
   });
+
+  it("falls back to default sealed-manifest copy when 409 has no detail", () => {
+    const message = auditEvidenceSealedManifestConflictMessage({
+      message: " ",
+      problem: null,
+      correlationId: null,
+      httpStatus: 409,
+      retryAfterSeconds: null,
+    });
+
+    expect(message).toContain("sealed manifest");
+  });
 });
