@@ -1,3 +1,4 @@
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.InfraEvidence.RemediationInstances;
 using ArchLucid.Core.Audit;
 using ArchLucid.Contracts.InfraEvidence;
@@ -44,11 +45,7 @@ public sealed partial class RunQueryController
         }
         catch (ArgumentException ex)
         {
-            return BadRequest(new Microsoft.AspNetCore.Mvc.ProblemDetails
-            {
-                Title = "Invalid milestone evidence.",
-                Detail = ex.Message,
-            });
+            return this.BadRequestProblem(ex.Message, ProblemTypes.ValidationFailed);
         }
     }
 }

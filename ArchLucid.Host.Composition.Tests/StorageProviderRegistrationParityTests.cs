@@ -14,11 +14,11 @@ using ArchLucid.Core.Evidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Tenancy;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Host.Composition.Configuration;
 using ArchLucid.Host.Composition.Startup;
 using ArchLucid.Host.Core.Hosting;
 using ArchLucid.Persistence.Audit;
-using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Coordination.Diagnostics;
 using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.Data.Repositories;
@@ -50,30 +50,20 @@ namespace ArchLucid.Host.Composition.Tests;
 [Trait("Category", "Unit")]
 public sealed class StorageProviderRegistrationParityTests
 {
-    // The durable recovery path needs SQL transactions, unlike the in-memory inline executor.
+    // SQL-only durability: transactions, campaign coordinator, or durable recovery not mirrored on InMemory.
     private static readonly Type[] SqlDurabilityServiceTypes =
     [
         typeof(IProviderQualityStateStore),
-        typeof(AuthorityPipelineStagesExecutor), // SQL also exposes its executor under the interface.
-        typeof(IAnalysisRecoveryRepository),
         typeof(AuthorityRecoveryPipeline),
-        typeof(AuthorityTopologyRuntimeShadow), // Observes checkpoints from the durable recovery path.
-        typeof(AnalysisDependencyConfiguration),
-        typeof(SecureNowDependencyInputs),
         typeof(SecureNowRelationshipRemovalShadow),
         typeof(HistoricalCampaignCoordinator),
-        typeof(ISecureNowAnalysisRecoveryJobs),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
 
-    // Capture and trend rely on verified, persisted posture observations and acceptance designations.
+    // Posture baseline history/overview and SQL ledger ports beyond the shared in-memory observation ledger.
     private static readonly Type[] SqlPostureEvidenceServiceTypes =
     [
-        typeof(IPostureObservationLedger),
-        typeof(IPostureBaselineAdoption),
         typeof(IPostureBaselineHistory),
-        typeof(SecureNowPostureCapture),
-        typeof(SecureNowPostureTrend),
         typeof(SecureNowPostureOverview),
     ];
 
@@ -103,6 +93,10 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(SqlConnectionFactory),
         typeof(ResilientSqlConnectionFactory),
         typeof(IBackgroundWorkerSqlConnectionFactory),
+        typeof(ISecureNowProductLineSqlConnectionFactory),
+        typeof(ITenantSecureNowCatalogDatabaseResolver),
+        typeof(AuthorityPipelineStagesExecutor),
+        typeof(SqlScopedInventoryChangeDeliveryCheckpoint),
         typeof(SqlResilientOperationExecutor),
         typeof(IWarmTenantCatalogReplenishService),
         typeof(IAuditSqlRetryPolicyProvider),
@@ -128,6 +122,7 @@ public sealed class StorageProviderRegistrationParityTests
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =
     [
+        typeof(InMemoryPostureObservationLedger),
         typeof(InMemoryAuditRepository),
         typeof(InMemoryRetrievalGroundingTraceWriter),
         typeof(RunRepositoryCommittedArchitectureReviewFlagReader),

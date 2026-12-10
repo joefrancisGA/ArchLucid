@@ -62,8 +62,13 @@ export function enhanceInventoryClusterLabels(svg: Element): void {
 
     const labelX = readFiniteAttribute(text, "x", 0);
     const labelY = readFiniteAttribute(text, "y", 0);
+    const preserveRgFrameLabel = (text.getAttribute("class") ?? "").includes("rg-frame-label");
 
     boldResourceGroupLabelText(text, labelX, labelY);
+
+    if (preserveRgFrameLabel) {
+      text.setAttribute("class", "rg-frame-label clusterLabelText");
+    }
   }
 
   const clusters = svg.querySelectorAll("g.cluster");
