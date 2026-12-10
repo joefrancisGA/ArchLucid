@@ -58,4 +58,12 @@ partial class AgentExecutionCompositionModule
         services.AddScoped<IQuickScanService, QuickScanService>();
         services.AddScoped<IRegisteredAgentHandlersInspector, RegisteredAgentHandlersInspector>();
     }
+
+    internal static void RegisterAuthorityOmissionBootProofQuickScan(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        RegisterExecutorWiring(services, configuration);
+        RegisterQuickScan(services, configuration);
+    }
 }
