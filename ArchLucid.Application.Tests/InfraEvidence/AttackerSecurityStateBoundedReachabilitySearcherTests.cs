@@ -37,6 +37,7 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
 
         result.SearchComplete.Should().BeTrue();
         result.ExpandedStateCount.Should().Be(3);
+        result.ReusedStateCount.Should().Be(0);
         result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
     }
 
@@ -85,5 +86,25 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
             AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, maxExpansions: 9999);
 
         result.MaxExpansions.Should().Be(AttackerSecurityStateBoundedReachabilityResponse.MaximumMaxExpansions);
+    }
+
+    [Fact]
+    public void Search_stops_on_contradicted_transition_without_exceeding_budget()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
+                SymbolicTraceBuilder.Transition("finish", "station", "done", "role-b", "role-b"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "done", maxExpansions: 8);
+
+        result.SearchComplete.Should().BeTrue();
+        result.ExpandedStateCount.Should().Be(2);
+        result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Infeasible);
+        result.PathFeasibility!.ReasonCode.Should().Be("no-compatible-state");
     }
 }
