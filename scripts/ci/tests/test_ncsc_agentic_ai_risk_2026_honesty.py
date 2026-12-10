@@ -90,7 +90,19 @@ class NcscAgenticAiRisk2026HonestyTests(unittest.TestCase):
             CROSSWALK.read_text(encoding="utf-8"),
             PIN.read_text(encoding="utf-8"),
         )
-        self.assertIsNone(_first_false_ncsc_claim(combined))
+        match = _first_false_ncsc_claim(combined)
+        if match is not None:
+            start, end = match.span()
+            window = 80
+            snippet_start = max(0, start - window)
+            snippet_end = min(len(combined), end + window)
+            context = combined[snippet_start:snippet_end].replace("\n", "\\n")
+            self.fail(
+                "False NCSC certification/endorsement-style wording detected. "
+                f"Matched: {match.group(0)!r} at span=({start}, {end}). "
+                f"Context: {context!r}"
+            )
+        self.assertIsNone(match)
         plan_plain = _markdown_plain(RESPONSE_PLAN.read_text(encoding="utf-8"))
         self.assertIn(PLAN_SCOPE_NOT_NCSC_ATTESTATION, plan_plain)
         self.assertIn("agentic-ai-mcp", CROSSWALK.read_text(encoding="utf-8"))
