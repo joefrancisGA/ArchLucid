@@ -618,7 +618,6 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(inferredMatch).toHaveCount(0);
   expect(writes).toEqual([confirmPath, answerPath]);
 
-  await bar.getByTestId("infra-diagrams-question-details").locator("summary").click();
   const filterGroup = bar.getByRole("group", { name: "Question filters" });
   await expect(filterGroup).toBeVisible({ timeout: 30_000 });
   await filterGroup.getByRole("button", { name: "Open", exact: true }).click();

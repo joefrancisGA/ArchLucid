@@ -19,6 +19,7 @@ internal static class AdaptiveInvestigationReceiptRunner
     internal static async Task RunAsync(string product)
     {
         string? suitePath = Environment.GetEnvironmentVariable("FND162_SUITE");
+
         if (string.IsNullOrWhiteSpace(suitePath))
         {
             throw new InvalidOperationException("FND162_SUITE must point at the reviewed investigation-worlds.json fixture.");
@@ -36,6 +37,7 @@ internal static class AdaptiveInvestigationReceiptRunner
         Dictionary<string, FixtureWorld> fixtures = suite.Worlds.ToDictionary(world => world.Id, StringComparer.Ordinal);
 
         List<WorldReceipt> worldReceipts = [];
+
         foreach (RequestWorld worldRequest in request.Worlds)
         {
             if (!fixtures.TryGetValue(worldRequest.Id, out FixtureWorld? fixture))
@@ -138,6 +140,7 @@ internal static class AdaptiveInvestigationReceiptRunner
 
             FixtureProbe probe = probes[chosen.CandidateId];
             ReviewWorkUnits measured = new(probe.Actual.Api, probe.Actual.Ticks);
+
             if (!await admission.TrySettleAsync(scope, lease, measured))
             {
                 throw new InvalidOperationException($"Settlement failed for probe {chosen.CandidateId}.");
@@ -148,6 +151,7 @@ internal static class AdaptiveInvestigationReceiptRunner
             spent = spent.Plus(probe.Actual);
 
             bool verified = probe.Outcomes.Values.Any(outcome => outcome != "unresolved");
+
             foreach ((string decisionId, string outcome) in probe.Outcomes)
             {
                 if (outcome != "unresolved")
