@@ -108,6 +108,8 @@ public sealed class PolicyPackGovernanceDryRunServiceTests
         result.Should().NotBeNull();
         result.GateResult.Blocked.Should().BeTrue();
         result.FailedChecks.Should().ContainSingle();
+        result.FailedChecks.Should().Contain(check =>
+            check.Contains("pre_commit_severity_gate", StringComparison.Ordinal));
 
         fixture.Audit.Verify(
             a => a.LogAsync(

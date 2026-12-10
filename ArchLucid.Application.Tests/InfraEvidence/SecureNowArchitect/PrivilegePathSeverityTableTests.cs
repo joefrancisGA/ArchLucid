@@ -37,4 +37,17 @@ public sealed class PrivilegePathSeverityTableTests
 
         result.Severity.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Resolve_owner_role_assigns_critical_severity_when_evidence_is_complete()
+    {
+        PrivilegePathSeverityResult result = PrivilegePathSeverityTable.Resolve(
+            "Owner",
+            hasInsufficientEvidenceHop: false,
+            scopeTaggedProduction: true);
+
+        result.Severity.Should().Be("Critical");
+        result.BusinessCriticality.Should().Be("Production");
+        result.BlastRadius.Should().Be("Elevated");
+    }
 }

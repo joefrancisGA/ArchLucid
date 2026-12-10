@@ -61,6 +61,40 @@ public sealed class PolicyPackHttpFacadeGetVersionScopeTests
         PolicyPackVersionHttpResult result = await sut.GetVersionAsync(packId, "1.0.0", CancellationToken.None);
 
         result.Outcome.Should().Be(PolicyPackVersionLookupOutcome.ScopeNotFound);
+        result.Version.Should().BeNull();
+        result.PackVersion.Should().BeNull();
+        workflow.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetVersionAsync_returns_scope_not_found_when_tenant_has_no_workspaces()
+    {
+        Guid packId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(p => p.GetCurrentScope()).Returns(CallerScope);
+
+        Mock<ITenantRepository> tenants = new();
+        tenants
+            .Setup(t => t.GetByIdAsync(CallerScope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new TenantRecord { Id = CallerScope.TenantId, Name = "tenant" });
+        tenants
+            .Setup(t => t.ListWorkspacesAsync(CallerScope.TenantId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+
+        Mock<IPolicyPackWorkflowFacade> workflow = new(MockBehavior.Strict);
+
+        PolicyPackHttpFacade sut = new(
+            workflow.Object,
+            scopeProvider.Object,
+            tenants.Object,
+            SealedManifestHashTestSupport.CreateRunDetailQueryServiceWithoutCommittedRuns(),
+            SealedManifestHashTestSupport.CreateAuthorityQueryServiceForAnyRun(),
+            SealedManifestHashTestSupport.CreateManifestHashService());
+
+        PolicyPackVersionHttpResult result = await sut.GetVersionAsync(packId, "1.0.0", CancellationToken.None);
+
+        result.Outcome.Should().Be(PolicyPackVersionLookupOutcome.ScopeNotFound);
         workflow.VerifyNoOtherCalls();
     }
 }
