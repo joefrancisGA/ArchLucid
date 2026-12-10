@@ -180,5 +180,29 @@ public sealed class RemediationPortfolioExplanationService(TimeProvider clock)
     private static PortfolioExplanation.Result Empty(PortfolioExplanation.Status status, string detail) =>
         new(PortfolioExplanation.SchemaVersion, status, null, null, null, null, null, null, null, null, null, [], [], [], detail);
 
+    /// <summary>Explains one already validated portfolio without re-running the uncertainty optimizer.</summary>
+    public PortfolioExplanation.Plan? ExplainRecommendedPortfolio(RemediationPortfolioGraph graph, PortfolioOptimizationRequest planning,
+        PortfolioPareto.Alternative alternative, IReadOnlyList<string> criticalScenarioIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(graph);
+        ArgumentNullException.ThrowIfNull(planning);
+        ArgumentNullException.ThrowIfNull(alternative);
+
+        var pin = new PortfolioOptimizationPin(graph.Binding, graph.GraphSha256);
+
+        if (planning.Pin != pin || planning.TopN?.Pin != pin)
+            return null;
+
+        PortfolioOptimizationRequest? input = PortfolioOptimizationInput.Snapshot(graph, planning);
+
+        if (input is null)
+            return null;
+
+        HashSet<string> critical = criticalScenarioIds?.ToHashSet(StringComparer.Ordinal) ?? new(StringComparer.Ordinal);
+        var context = new PortfolioPlanExplanation(graph, input, critical);
+        cancellationToken.ThrowIfCancellationRequested();
+        return context.Explain(alternative, cancellationToken);
+    }
+
     private sealed record Variant(PortfolioExplanation.ApprovedSensitivityCase Assumptions, PortfolioOptimizationRequest Input);
 }

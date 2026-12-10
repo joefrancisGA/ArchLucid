@@ -268,6 +268,33 @@ public sealed class ItsmTenantConnectorCredentialResolverTests
     }
 
     [Fact]
+    public async Task TryResolveOutboundAsync_returns_null_when_tenant_scoped_credentials_required_and_row_missing()
+    {
+        IntegrationsItsmOutboundOptions deployment = new()
+        {
+            RequireTenantScopedCredentials = true,
+            Jira = new JiraItsmOutboundOptions
+            {
+                CloudBaseUrl = "https://shared.atlassian.net",
+                ServiceAccountEmail = "shared@example.com",
+                ApiToken = "shared-token",
+            },
+        };
+
+        ItsmTenantConnectorCredentialResolver sut = CreateSut(
+            new InMemoryTenantItsmConnectorConnectionRepository(),
+            new DictionarySecretProvider(),
+            deployment);
+
+        ResolvedItsmOutboundCredentials? resolved = await sut.TryResolveOutboundAsync(
+            TenantId,
+            TenantItsmConnectorProvider.Jira,
+            CancellationToken.None);
+
+        resolved.Should().BeNull();
+    }
+
+    [Fact]
     public async Task TryResolveOutboundAsync_resolves_deployment_oauth_jira_when_tenant_row_missing()
     {
         IntegrationsItsmOutboundOptions deployment = new()

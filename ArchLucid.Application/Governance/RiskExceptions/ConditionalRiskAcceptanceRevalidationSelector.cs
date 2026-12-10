@@ -22,7 +22,8 @@ public static class ConditionalRiskAcceptanceRevalidationSelector
         IReadOnlyList<string> TouchedSurfaceTokens,
         string? CurrentPolicyRevision,
         int AtTick,
-        bool IncompleteLineage);
+        bool IncompleteLineage,
+        IReadOnlyList<string>? ConfirmedResourceReplacements = null);
 
     public static IReadOnlyList<string> Select(IReadOnlyList<Binding> bindings, ChangeSet changes)
     {
@@ -33,6 +34,7 @@ public static class ConditionalRiskAcceptanceRevalidationSelector
         HashSet<string> controls = ToSet(changes.TouchedControls);
         HashSet<string> resources = ToSet(changes.TouchedResources);
         HashSet<string> surfaces = ToSet(changes.TouchedSurfaceTokens);
+        HashSet<string> replacements = ToSet(changes.ConfirmedResourceReplacements ?? []);
 
         List<string> selected = new();
         foreach (Binding binding in bindings)
@@ -43,6 +45,7 @@ public static class ConditionalRiskAcceptanceRevalidationSelector
                 || findings.Contains(binding.FindingId)
                 || controls.Contains(binding.ControlId)
                 || resources.Contains(binding.ResourceId)
+                || replacements.Contains(binding.ResourceId)
                 || binding.SurfaceTokens.Any(surfaces.Contains))
             {
                 selected.Add(binding.AcceptanceId);

@@ -18,4 +18,9 @@ describe("standards-rules-policy-pack-provenance", () => {
     );
     expect(resolveBundledPolicyPackProvenanceLabel("tenant-custom-pack")).toBeNull();
   });
+
+  it("treats blank pack ids as non-bundled", () => {
+    expect(isFocusedPilotBundledPolicyPackId("   ")).toBe(false);
+    expect(resolveBundledPolicyPackProvenanceLabel("")).toBeNull();
+  });
 });

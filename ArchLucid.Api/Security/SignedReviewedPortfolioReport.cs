@@ -15,7 +15,8 @@ internal sealed record ReviewedPortfolioAttestation(string Purpose, int SchemaVe
 
 /// <summary>Reads one current, independently reviewed project portfolio. Advisory report only.</summary>
 public sealed class SignedReviewedPortfolioReport(IConfiguration configuration, TimeProvider clock,
-    RemediationPortfolioGraphReader graphs, PortfolioUncertainty.IOptimizer optimizer, OperationalSafetyPolicySettings policies)
+    RemediationPortfolioGraphReader graphs, PortfolioUncertainty.IOptimizer optimizer, OperationalSafetyPolicySettings policies,
+    RemediationPortfolioExplanationService explanations)
 {
     internal const string Section = "InfraEvidence:ReviewedRemediationPortfolio";
     internal const string Purpose = "archlucid.infra-evidence.reviewed-remediation-portfolio";
@@ -59,8 +60,14 @@ public sealed class SignedReviewedPortfolioReport(IConfiguration configuration, 
 
             var currentProof = await SignedOperationalScopeSpool.ReadAsync(configuration, Section, Suffix,
                 project.TenantId, project.WorkspaceId, project.ProjectId, project.ProjectId, cancellationToken);
-            return currentProof?.Digest == verified.Digest && IsCurrent(proof, clock.GetUtcNow())
-                ? PortfolioExplanationView.RenderUncertaintyHtml(result) : null;
+            if (currentProof?.Digest != verified.Digest || !IsCurrent(proof, clock.GetUtcNow()))
+                return null;
+
+            PortfolioExplanation.Plan? reviewedPlan = result.Recommended is { Portfolio: { } recommended }
+                ? explanations.ExplainRecommendedPortfolio(graph, proof.Request.Planning, recommended, [], cancellationToken)
+                : null;
+
+            return PortfolioExplanationView.RenderUncertaintyHtml(result, reviewedPlan);
         }
         catch (Exception ex) when (ex is JsonException or ArgumentException or InvalidOperationException
             or FormatException or CryptographicException or NotSupportedException)
