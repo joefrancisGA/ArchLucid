@@ -117,6 +117,9 @@ internal sealed class AgentCompletionFallbackChain
                 }
                 catch (Exception ex) when (i < _fallbacks.Count - 1 && AgentCompletionFallbackEligibility.IsFallbackEligible(ex))
                 {
+                    if (cancellationToken.IsCancellationRequested)
+                        throw new OperationCanceledException(cancellationToken);
+
                     cancellationToken.ThrowIfCancellationRequested();
                     // Once output is visible, another generation cannot replace it.
                     if (emittedChunk)
