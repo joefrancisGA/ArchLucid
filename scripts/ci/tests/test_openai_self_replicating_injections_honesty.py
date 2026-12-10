@@ -34,7 +34,7 @@ FALSE_OPENAI_CLAIM_RE = re.compile(
 )
 FALSE_SELF_REPLICATION_ENGINE_RE = re.compile(
     r"\bArchLucid\s+(?:detects|disinfects|prevents|blocks)\s+"
-    r"(?:self[\s-]replicating\s+)?(?:prompt\s+)?injections?\b",
+    r"(?:(?:self[\s-]replicating\s+)(?:prompt\s+)?|(?:prompt\s+)(?:self[\s-]replicating\s+)?)injections?\b",
     re.IGNORECASE,
 )
 EXPECTED_THEME_IDS = (
