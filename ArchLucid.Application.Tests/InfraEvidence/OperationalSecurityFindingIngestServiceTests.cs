@@ -36,6 +36,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory());
 
@@ -77,6 +78,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -119,6 +121,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -152,6 +155,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -185,6 +189,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -220,6 +225,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -248,6 +254,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -300,6 +307,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -331,6 +339,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -358,6 +367,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -402,6 +412,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -433,6 +444,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -483,6 +495,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance,
@@ -509,6 +522,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -533,6 +547,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);
@@ -558,6 +573,7 @@ public sealed class OperationalSecurityFindingIngestServiceTests
         OperationalSecurityFindingIngestService sut = new(
             repository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             Mock.Of<IAuditService>(),
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

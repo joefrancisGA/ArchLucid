@@ -20,6 +20,7 @@ public static class OperationalSecurityFindingIngestTestFactory
     public static OperationalSecurityFindingIngestService Create(
         IOperationalSecurityFindingRepository repository,
         ISecurityEvidencePathRepository? pathRepository = null,
+        ISecurityEvidencePathSearchCoverageRepository? searchCoverageRepository = null,
         IAuditService? auditService = null,
         IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
         ILogger<OperationalSecurityFindingIngestService>? logger = null,
@@ -32,6 +33,7 @@ public static class OperationalSecurityFindingIngestTestFactory
         return new OperationalSecurityFindingIngestService(
             repository,
             pathRepository ?? EmptyPathRepository(),
+            searchCoverageRepository ?? SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             resolvedAudit,
             unitOfWorkFactory ?? ArchLucidUnitOfWorkTestDoubles.InMemoryModeFactory(),
             logger ?? NullLogger<OperationalSecurityFindingIngestService>.Instance,

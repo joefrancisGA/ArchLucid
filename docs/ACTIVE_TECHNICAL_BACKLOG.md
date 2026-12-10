@@ -27,6 +27,8 @@
 
 - **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
 
+- **Closed FND-007 for delivered engineering scope (2026-12-10):** Typed remediation proposal schema, [`remediation/catalog.json`](../schemas/remediation/catalog.json), and [ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) acceptance ([engineering closeout](assurance/FND007_ENGINEERING_CLOSEOUT.md)). Proposal status stays `proposed`. No IE-13 execution path. Row removed from the active Medium 2.0 foundations table.
+
 - **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
@@ -271,6 +273,10 @@
 - **FND-153 incomplete local view slice 3 (2026-12-10):** Canonical `incomplete_local_view` trace gap maps to `unknown`/`coverage`; FND-156 `coverage: false` linear frames in alignment sweep. See [engineering slice](assurance/FND153_SLICE3_INCOMPLETE_LOCAL_VIEW.md).
 
 - **FND-153 path confidence coverage slice 4 (2026-12-10):** Projector emits `incomplete_local_view` when stored path confidence is not `Confirmed`. See [engineering slice](assurance/FND153_SLICE4_PATH_CONFIDENCE_COVERAGE_GAP.md).
+
+- **FND-153 search coverage trace gap slice 5 (2026-12-10):** Query service appends `incomplete_local_view` from capped `SecurityEvidencePathSearchCoverageRecord` rows on the path snapshot. See [engineering slice](assurance/FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
+
+- **FND-155 search coverage authority slice 5 (2026-12-10):** Rank/report/inspector/remediation authority paths use shared trace assembly with snapshot search-coverage rows. See [engineering slice](assurance/FND155_SLICE5_SEARCH_COVERAGE_AUTHORITY.md).
 
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
 
@@ -790,11 +796,10 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (9)
+#### 2.0 foundations (8)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-007 | Remediation proposal schema | New proposal (not implemented); Typed changes, preconditions, blast radius, expected outcome, rollback |
 | FND-008 | Verification outcome schema | New proposal (not implemented); Tests, attestation, regressions, confidence, residual risk and provenance |
 | FND-009 | Audit event and trace correlation | New proposal (not implemented); End-to-end immutable audit correlation from discovery to approval |
 | FND-010 | Authorization policy interface | New proposal (not implemented); RBAC/ABAC, approval classes, tenant boundaries, least privilege |
@@ -808,7 +813,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195**–**FND-199** modular-deployment engineering rows are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Brownfield catalog data migration and trimming SecureNow `CREATE` batches from `ArchLucid.sql` remain operator follow-on per [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md).
 
-#### 2.0 foundations — evidence-bound closure and AI assurance (5)
+#### 2.0 foundations — evidence-bound closure and AI assurance (6)
 
 Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
 
@@ -821,6 +826,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-202 | Prove the load-balancer closure regression detects a broken guard | New proposal; Medium **2.0**; Both / Test Aspects; depends on **FND-200** and **FND-201**; exercise persisted outcomes and demonstrate the wrong-path case kills the isolated guard mutation. Targeted verification only. |
 | FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
 | FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
+| FND-205 | Detect silent AI omissions using pre-filter evidence | New proposal; Medium **2.0**; Both / Test Aspects; extends **FND-204** with independently labeled input coverage; pilot SecureNow public reachability before adding ArchLucid cross-component cases. |
 
 ##### FND-200 — Publish verifiable path-analysis evidence
 
@@ -867,6 +873,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 
 - Use semantic retrieval for discovery, then bind claims to exact tenant/resource IDs and graph relationships. Similar names and embeddings cannot substitute for identity.
 - Point each material claim in the pilot explanation to an evidence record, or explicitly mark it as unverified. Show the original path, known observation time, and a useful next verification step when evidence is incomplete.
+- Test **reliance on decisive evidence**, separately from whether a citation supports the answer. Use matched synthetic fixtures with direct exposure disabled and exactly one candidate indirect path. Hold identity, scope, prompt, model, and unrelated evidence fixed. Vary only the authoritative observation of that path: confirmed reachable, confirmed blocked with complete path coverage, or missing. Require the explanation to track the independently labeled outcomes (reachable, not reachable, inconclusive), revise or withdraw the material claim and evidence reference as appropriate, and preserve the same conclusion when only an irrelevant display name changes. Record these checks separately from citation-support scores (TB-021). This tests observable behavior in the fixtures, not the model's internal reasoning. It grants no closure authority.
 - Treat tags, descriptions, tickets, and imported text as untrusted context. Model output cannot grant permissions, invoke a privileged transition, or stand in for the deterministic closure rule.
 - Test a pair of similarly named load balancers and one misleading metadata example. Verify the explanation stays bound to the selected path and cannot change the closure outcome.
 
@@ -879,9 +886,25 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 **Acceptance criteria**
 
 - Capture the model, prompt, retrieval/index configuration, and evaluation corpus versions where available. Replay the relevant cases when any of those inputs change.
+- Separate **visible regression fixtures** from **independent validation**. For claims of improvement on unseen cases, freeze the candidate and comparison protocol (baseline, prompt/model/retrieval/schema versions, rubric, and metrics) before opening the holdout results. Reuse the [Architecture Tournament holdout boundary](assurance/ARCHITECTURE_TOURNAMENT_FRAMEWORK.md), adapted to the product and claim. Record the cohort revision, which candidates were scored, and what scores or case-level feedback were disclosed. If any of that feedback informs selection, tuning, or rubric changes, use a fresh independent cohort to validate the selected or revised candidate. Keep exposed cases as regressions and label their results accordingly. If no fresh cohort is available, report the independent claim as unverified. This does not restrict ordinary golden-cohort CI or add a release gate.
+- Add a bounded **same-input stability** check on pinned, non-customer fixtures. Freeze the model and decoding settings, exact model input (including retrieved evidence), and downstream policy. Repeat fresh inference serially and under controlled concurrency on the same serving target. Record the serving fingerprint or deployment identity when available, and record the run counts and conditions. On a hosted endpoint without batch telemetry, report observed instability without attributing it to batching.
+- Compare normalized finding identity, disposition, proposed action, and any persisted decision or ticket state reached in the fixture. A wording-only difference is not a failure. Flag semantic drift for review and fail the pilot if unchanged verified evidence produces inconsistent authoritative state. Include controls showing that rewording passes and a changed disposition is detected.
+- Keep **audit playback** separate from **fresh inference**. Where the original reviewer-facing output is retained, use that authorized, provenance-linked artifact for playback. A fresh response is a new evaluation and cannot substitute for the historical artifact, even when inputs and settings match.
+- Treat **structured-output mode and schema revisions** as behavioral inputs. On pinned SecureNow fixtures with incomplete public-path evidence and ArchLucid fixtures with conflicting constraint evidence, compare strict JSON Schema with the JSON-object fallback while holding the deployment, prompt, evidence, decoding settings, and downstream policy fixed. Record the requested and actual mode, schema version or digest, and fallback reason. Exercise the actual retry path with a stubbed schema rejection, and use paired model evaluations where both modes are supported. Verify that valid JSON in either mode cannot turn missing or conflicting evidence into a conclusive disposition or authorize an unsupported action. Compare evidence references, disposition, and allowed downstream action independently of formatting or prose.
 - Score deterministic outcomes independently from explanation quality. Report wrong closures, inconclusive rate, and closure coverage separately, with counts and denominators. Report evidence binding and usefulness of the suggested next step separately.
 - Use deterministic assertions for identity, freshness, completion, and ticket state. If an LLM judge rates explanations, check for order sensitivity in pairwise judgments and review disagreements rather than treating judge agreement as proof.
 - Record baseline and candidate results. Wrong-path or incomplete-evidence closure in the pilot is a failing check regardless of aggregate improvement.
+
+##### FND-205 — Detect silent AI omissions using pre-filter evidence
+
+**Outcome.** A candidate cannot appear more accurate merely by hiding difficult cases. This is the focused omission-coverage slice of **FND-038** and feeds **FND-204** model/retrieval comparison. Proposed owner: Test Aspects, with SecureNow and ArchLucid claim owners validating the expected outcomes.
+
+**Acceptance criteria**
+
+- Pin a small set of input evidence snapshots and independently label expected outcomes before AI retrieval, ranking, or suppression. Start with SecureNow direct and indirect public reachability (including a disabled direct endpoint with a live load-balancer path), verified non-reachability, and incomplete evidence. Use deterministic checks or independently adjudicated labels, not the tested model's output.
+- Compare baseline and candidate on identical snapshots. With explicit counts and denominators, report expected positive findings surfaced, explicitly inconclusive, or silently omitted, plus false positives on verified negative cases. Keep published-finding accuracy separate. Incomplete evidence must not count as verified absence.
+- Add a negative control that suppresses a known exposure while leaving all published claims correct. The targeted regression must flag the omission even if published-finding accuracy is unchanged. Apply the same evaluation to a pinned ArchLucid case where a constraint violation depends on combining evidence across components.
+- Reuse the focused comparison harness where available. Evaluation only, with no changes to closure authority, production policy, or 1.0 release gates.
 
 ### Low
 
@@ -956,7 +979,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)); FND-002 through FND-015 ADRs remain open without major 2.0 implementation.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-007 have accepted ADRs at delivered scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md)). FND-008 through FND-015 remain open without major 2.0 implementation.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference
