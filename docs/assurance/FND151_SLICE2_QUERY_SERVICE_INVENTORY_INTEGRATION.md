@@ -4,9 +4,9 @@
 
 ## Scope delivered
 
-- `AttackerSecurityStateTraceQueryServiceTests` exercises `TryGetTraceAsync`, transition evaluation, path feasibility, bounded reachability (via authority path), and path authority for a validated two-hop inventory RBAC path.
+- `AttackerSecurityStateTraceQueryServiceTests` exercises `TryGetTraceAsync`, transition evaluation, path feasibility, and path authority for validated inventory RBAC hops (including `unknown-role-actions` withhold).
 - Tenant/project scope mismatch returns null without projecting hops.
-- API controller test asserts `GET …/attacker-state-trace` returns `AuthorizesExecution: false`.
+- API controller test asserts `GET …/attacker-state-trace` returns `AuthorizesExecution: false`. HTTP host coverage: [FND151_SLICE3_ATTACKER_STATE_HTTP_INTEGRATION.md](FND151_SLICE3_ATTACKER_STATE_HTTP_INTEGRATION.md).
 
 ## Still open
 
