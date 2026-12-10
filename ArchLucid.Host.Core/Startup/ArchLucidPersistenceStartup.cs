@@ -66,6 +66,71 @@ public static class ArchLucidPersistenceStartup
         app.Logger.LogInformation("Startup: system-plane schema bootstrap completed.");
     }
 
+    private static async Task TryRunSecureNowCatalogMigrationsAndBootstrapAsync(
+        WebApplication app,
+        SqlTopologyOptions sqlTopology,
+        ArchLucidPersistenceOptions persistenceOptions)
+    {
+        string? secureNowConnectionString = sqlTopology.DevelopmentSecureNowConnectionString;
+
+        if (string.IsNullOrWhiteSpace(secureNowConnectionString))
+            return;
+
+        app.Logger.LogInformation(
+            "Startup: running SecureNow-plane DbUp migrations (ArchLucid.Persistence/Migrations/SecureNow).");
+
+        try
+        {
+            DatabaseMigrator.RunSecureNow(secureNowConnectionString);
+            app.Logger.LogInformation("Startup: SecureNow-plane DbUp migrations completed successfully.");
+        }
+        catch (Exception ex)
+        {
+            if (!persistenceOptions.AllowDegradedStartupAfterMigrationFailure)
+                throw;
+
+            app.Logger.LogCritical(
+                ex,
+                "Startup: SecureNow-plane DbUp migrations failed; continuing in degraded mode (ArchLucid:Persistence:AllowDegradedStartupAfterMigrationFailure=true).");
+
+            StartupMigrationHealthState? health = app.Services.GetService<StartupMigrationHealthState>();
+
+            if (health is not null)
+                health.MarkMigrationFailed();
+        }
+
+        string secureNowScriptPath = PersistenceScriptPaths.ResolveSecureNowScriptPath();
+
+        if (!File.Exists(secureNowScriptPath))
+        {
+            app.Logger.LogWarning(
+                "Startup: ArchLucid.SecureNow.sql not found at {Path}; skipping SecureNow-plane bootstrap.",
+                secureNowScriptPath);
+
+            return;
+        }
+
+        app.Logger.LogInformation(
+            "Startup: running SecureNow-plane ISchemaBootstrapper ({Script}).",
+            secureNowScriptPath);
+
+        SqlConnectionFactory connectionFactory = new(secureNowConnectionString);
+        SqlSchemaBootstrapper bootstrapper = new(
+            connectionFactory,
+            secureNowScriptPath,
+            persistenceOptions.DefaultSqlCommandTimeoutSeconds > 0
+                ? persistenceOptions.DefaultSqlCommandTimeoutSeconds
+                : DefaultSchemaBootstrapTimeoutSeconds);
+        int bootstrapTimeoutSeconds = persistenceOptions.DefaultSqlCommandTimeoutSeconds > 0
+            ? persistenceOptions.DefaultSqlCommandTimeoutSeconds
+            : DefaultSchemaBootstrapTimeoutSeconds;
+        using CancellationTokenSource cts = new(TimeSpan.FromSeconds(bootstrapTimeoutSeconds));
+
+        await bootstrapper.EnsureSchemaAsync(cts.Token).ConfigureAwait(false);
+
+        app.Logger.LogInformation("Startup: SecureNow-plane schema bootstrap completed.");
+    }
+
     public static async Task RunSchemaBootstrapMigrationsAndOptionalDemoSeedAsync(WebApplication app)
     {
         ArchLucidOptions archLucidOptions = ArchLucidConfigurationBridge.ResolveArchLucidOptions(app.Configuration);
@@ -202,6 +267,15 @@ public static class ArchLucidPersistenceStartup
                     }
                 }
             }
+
+            SqlTopologyOptions sqlTopologyForSecureNow =
+                app.Configuration.GetSection(SqlTopologyOptions.SectionPath).Get<SqlTopologyOptions>() ??
+                new SqlTopologyOptions();
+
+            await TryRunSecureNowCatalogMigrationsAndBootstrapAsync(
+                app,
+                sqlTopologyForSecureNow,
+                persistenceOptions).ConfigureAwait(false);
         }
 
         using (IServiceScope scope = app.Services.CreateScope())

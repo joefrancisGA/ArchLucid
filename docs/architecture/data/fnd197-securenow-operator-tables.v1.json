@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "bandId": "securenow-operator",
+  "note": "Tables bootstrapped in ArchLucid.SecureNow.sql for phase 3 cutover. Unified ArchLucid.sql still owns these until band-removal migrations ship.",
+  "greenfieldBootstrapTables": [
+    {
+      "table": "dbo.SecureNowCollectionRuns",
+      "logicalAuthorityKeys": ["RunId"],
+      "tenantScoped": true
+    },
+    {
+      "table": "dbo.SecureNowAnalysisRecoveryJobs",
+      "logicalAuthorityKeys": ["SnapshotId"],
+      "tenantScoped": true
+    },
+    {
+      "table": "dbo.SecureNowCollectionTriggerClaims",
+      "logicalAuthorityKeys": ["RunId"],
+      "tenantScoped": true
+    },
+    {
+      "table": "dbo.SecureNowCapacityLeases",
+      "logicalAuthorityKeys": [],
+      "tenantScoped": true
+    }
+  ],
+  "unifiedCatalogDualAuthoringTables": [
+    "dbo.SecureNowCollectionRuns",
+    "dbo.SecureNowAnalysisRecoveryJobs"
+  ],
+  "unifiedCatalogMigrationOnlyUntilConsolidatedRefresh": [
+    "dbo.SecureNowCollectionTriggerClaims",
+    "dbo.SecureNowCapacityLeases"
+  ],
+  "deferredUntilReplicationContract": [
+  {
+    "table": "dbo.PostureObservations",
+    "reason": "FK to dbo.AzureInventorySnapshots (infra-evidence-shared band)"
+  },
+  {
+    "table": "dbo.PostureBaselineBindings",
+    "reason": "FK to dbo.PostureObservations and dbo.AzureInventoryBaselines"
+  }
+]
+}

@@ -25,6 +25,7 @@ public static class ArchLucidConfigurationRules
         SecureNowHostingConfigurationRules.Collect(configuration, errors);
         HostingModeTerraformLeafBindingRules.Collect(configuration, errors);
         StorageRules.Collect(configuration, archLucidOptions, errors);
+        SqlTopologySecureNowCutoverRules.Collect(configuration, errors);
         SecureNowHostingBindingRules.Collect(configuration, archLucidOptions, errors);
 
         ProductionSafetyRules.CollectEphemeralStorageDisallowedInProductionLike(
