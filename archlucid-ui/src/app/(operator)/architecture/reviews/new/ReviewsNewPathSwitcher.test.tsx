@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const pathSwitcherUrlHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -28,9 +29,7 @@ const pathSwitcherUrlHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.query = "";

@@ -44,5 +44,6 @@ describe("governance-environment-catalog-helpers", () => {
   it("detects whether a transition is allowed", () => {
     expect(isGovernanceEnvironmentTransitionAllowed(sampleCatalog, "dev", "test")).toBe(true);
     expect(isGovernanceEnvironmentTransitionAllowed(sampleCatalog, "test", "dev")).toBe(false);
+    expect(isGovernanceEnvironmentTransitionAllowed(sampleCatalog, "dev", "retired")).toBe(false);
   });
 });
