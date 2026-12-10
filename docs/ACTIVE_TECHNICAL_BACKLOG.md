@@ -856,6 +856,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ##### FND-207 — Verify current authorization on shared sponsor-report revisions
 
+- Agent prompt: [`.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md`](../.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md) · [assurance entrypoint](assurance/FND207_INVESTIGATION_PROMPT.md).
 - Trace one externally shared ArchLucid sponsor-report delivery path at a pinned revision. Record where the artifact revision is selected, which server-side authorization source governs delivery, and whether cached decisions or alternate delivery mechanisms can outlive a grant. Determine whether newer content is always gated by authorization that reflects earlier revocations.
 - Report one disposition with code references: **covered by current controls**, **concrete engineering gap**, or **deployed behavior unverified**. Existing FND-061/FND-177 evidence-read work stays closed. Reuse existing release-operations tracking if deployed configuration is the only unknown.
 - Read-only review first. No product change, full master CI, customer-environment action, or new authorization architecture is in scope. If the review finds a concrete gap, flag the affected sharing path for release triage and propose the smallest effective correction separately.
