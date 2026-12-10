@@ -34,6 +34,12 @@
 - When **`secondOrderBlocksRecommendation`** is true, **`lowerConcentrationReadyOptionIds`** lists up to four ready **resource/guardrail** options (by modeled coverage) for human review.
 - Advisory gap **`second_order_lower_concentration_alternatives_considered`** when blocking gaps trigger alternative surfacing.
 
+## Delivered in slice 7
+
+- Portfolio compare binds **`secondOrderConcentrationContingencyDeltas`** from FND-148 graph-preview definite cases (gap fallback).
+- **`lowerConcentrationReadyOptionIds`** ranks ready resource/guardrail options by fewer hotspot action overlaps when deltas are present.
+- Advisory gap **`second_order_fnd148_contingency_delta_bound`** when deltas are attached.
+
 ## Next slices (ordered)
 
-1. Tie lower-concentration suggestions to explicit FND-148 contingency deltas (not only layer heuristics).
+1. Per-option contingency re-simulation when graph bindings differ by layer option (deferred — needs portfolio action→dependency map).

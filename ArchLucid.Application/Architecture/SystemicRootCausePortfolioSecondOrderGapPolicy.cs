@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
@@ -65,6 +66,16 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
         if (BlocksRecommendation(secondOrderGaps))
         {
             advisoryGaps.Add("second_order_lower_concentration_alternatives_considered");
+        }
+    }
+
+    internal static void AppendConcentrationDeltaAdvisoryGap(
+        IReadOnlyList<SystemicRootCausePortfolioConcentrationContingencyDelta> deltas,
+        List<string> advisoryGaps)
+    {
+        if (deltas.Count > 0)
+        {
+            advisoryGaps.Add("second_order_fnd148_contingency_delta_bound");
         }
     }
 }

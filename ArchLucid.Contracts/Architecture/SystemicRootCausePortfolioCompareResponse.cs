@@ -61,4 +61,13 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         get => lowerConcentrationReadyOptionIds;
         set => lowerConcentrationReadyOptionIds = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<SystemicRootCausePortfolioConcentrationContingencyDelta> secondOrderConcentrationContingencyDeltas = [];
+
+    /// <summary>FND-148 definite contingency rows that informed lower-concentration surfacing.</summary>
+    public List<SystemicRootCausePortfolioConcentrationContingencyDelta> SecondOrderConcentrationContingencyDeltas
+    {
+        get => secondOrderConcentrationContingencyDeltas;
+        set => secondOrderConcentrationContingencyDeltas = ContractCollectionDefaults.Coalesce(value);
+    }
 }

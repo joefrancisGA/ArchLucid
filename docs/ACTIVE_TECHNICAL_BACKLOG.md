@@ -213,6 +213,7 @@
 - **FND-150 second-order slice 6 (2026-12-09):** Batch second-order receipt POST + portfolio-aligned advisory gaps. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 5 (2026-12-09):** Architecture-run **`second-order-risk-assurance-receipt`** binds FND-146–148 graph outputs. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 4 (2026-12-09):** Product receipt test exercises FND-123 native operational runtime parity. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-149 portfolio safety slice 7 (2026-12-09):** FND-148 contingency deltas on portfolio compare + hotspot-ranked alternatives. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 6 (2026-12-09):** Lower-concentration ready option ids when second-order blocks recommendation. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 5 (2026-12-09):** Human-approval flags on ready options with material second-order risk. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 4 (2026-12-09):** Hypothesis-only shared failure domains advise without blocking compare. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).

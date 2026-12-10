@@ -114,7 +114,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         }
 
         Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
-        List<string> secondOrderGaps = await EvaluateSecondOrderGapsAsync(
+        PortfolioSecondOrderEvaluation secondOrder = await EvaluateSecondOrderAsync(
                 scope,
                 projectScope,
                 runGuid,
@@ -126,10 +126,10 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         Dictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId = advisory.LayerOptions
             .ToDictionary(static row => row.OptionId, static row => row, StringComparer.Ordinal);
 
-        return Map(comparison, preference, secondOrderGaps, layerByOptionId);
+        return Map(comparison, preference, secondOrder, layerByOptionId);
     }
 
-    private async Task<List<string>> EvaluateSecondOrderGapsAsync(
+    private async Task<PortfolioSecondOrderEvaluation> EvaluateSecondOrderAsync(
         ScopeContext scope,
         ProjectScopeKey projectScope,
         Guid runId,
@@ -139,7 +139,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     {
         if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
-            return CollectGraphUnavailableGaps(request);
+            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -148,7 +148,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         if (graph is null)
         {
-            return CollectGraphUnavailableGaps(request);
+            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
         }
 
         ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
@@ -166,7 +166,9 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         List<string> gaps = evaluation.SecondOrderAdvisoryGaps.ToList();
         gaps.AddRange(concentrationBinding.EvidenceGaps);
 
-        return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        return new PortfolioSecondOrderEvaluation(
+            gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+            evaluation.ConcentrationGraphPreview);
     }
 
     private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
@@ -301,16 +303,24 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     private static SystemicRootCausePortfolioCompareResponse Map(
         PortfolioOptionsComparison comparison,
         VerifiedSharedModulePreference? preference,
-        IReadOnlyList<string> secondOrderAdvisoryGaps,
+        PortfolioSecondOrderEvaluation secondOrder,
         IReadOnlyDictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId)
     {
+        IReadOnlyList<string> secondOrderAdvisoryGaps = secondOrder.AdvisoryGaps;
         bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
         List<string> advisoryGaps = [];
         SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(secondOrderAdvisoryGaps, advisoryGaps);
+        List<SystemicRootCausePortfolioConcentrationContingencyDelta> concentrationDeltas =
+            SystemicRootCausePortfolioConcentrationContingencyDeltaBinder.Bind(
+                secondOrder.ConcentrationGraphPreview,
+                secondOrderAdvisoryGaps);
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendConcentrationDeltaAdvisoryGap(concentrationDeltas, advisoryGaps);
         List<string> lowerConcentrationReadyOptionIds =
             SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(
                 comparison.Options,
-                secondOrderAdvisoryGaps);
+                secondOrderAdvisoryGaps,
+                concentrationDeltas);
 
         return new SystemicRootCausePortfolioCompareResponse
         {
@@ -322,7 +332,8 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             SecondOrderBlocksRecommendation = blocksRecommendation,
             LowerConcentrationReadyOptionIds = lowerConcentrationReadyOptionIds,
-            AdvisoryGaps = advisoryGaps,
+            SecondOrderConcentrationContingencyDeltas = concentrationDeltas,
+            AdvisoryGaps = advisoryGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
             AuthorizesExecution = false,
         };
     }

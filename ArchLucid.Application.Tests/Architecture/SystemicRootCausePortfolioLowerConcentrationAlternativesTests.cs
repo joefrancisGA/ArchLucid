@@ -1,5 +1,6 @@
 using ArchLucid.Application.Architecture;
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
+using ArchLucid.Contracts.Architecture;
 using FluentAssertions;
 
 namespace ArchLucid.Application.Tests.Architecture;
@@ -42,9 +43,47 @@ public sealed class SystemicRootCausePortfolioLowerConcentrationAlternativesTest
         IReadOnlyList<string> gaps = ["concentration_definite:dns|service-a,service-b"];
 
         List<string> alternatives =
-            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(options, gaps);
+            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(options, gaps, []);
 
         alternatives.Should().Equal("resource:patch-a", "resource:patch-b");
+    }
+
+    [Fact]
+    public void SelectReadyOptionIds_prefers_fewer_hotspot_action_overlap_when_deltas_bound()
+    {
+        PortfolioAdvisoryPlan lowOverlap = new(["action-a"], [], [], 10, new PortfolioResourceUsage(0, [], 0));
+        PortfolioAdvisoryPlan highOverlap = new(["dns-shared", "action-b"], [], [], 15, new PortfolioResourceUsage(0, [], 0));
+        IReadOnlyList<PortfolioOptionAssessment> options =
+        [
+            new(
+                "resource:high",
+                RemediationCausalLayer.Resource,
+                PortfolioOptionStatus.ReadyWithinModeledBounds,
+                highOverlap,
+                []),
+            new(
+                "resource:low",
+                RemediationCausalLayer.Resource,
+                PortfolioOptionStatus.ReadyWithinModeledBounds,
+                lowOverlap,
+                []),
+        ];
+
+        List<SystemicRootCausePortfolioConcentrationContingencyDelta> deltas =
+        [
+            new()
+            {
+                UnavailableDependencyIds = ["dns-shared"],
+                DefiniteNewCriticalOutages = ["service-a"],
+            },
+        ];
+
+        IReadOnlyList<string> gaps = ["concentration_definite:dns-shared:service-a"];
+
+        List<string> alternatives =
+            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(options, gaps, deltas);
+
+        alternatives.Should().Equal("resource:low", "resource:high");
     }
 
     [Fact]
@@ -53,7 +92,7 @@ public sealed class SystemicRootCausePortfolioLowerConcentrationAlternativesTest
         IReadOnlyList<string> gaps = ["shared_failure_domain_hypothesis:primary+standby"];
 
         List<string> alternatives =
-            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds([], gaps);
+            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds([], gaps, []);
 
         alternatives.Should().BeEmpty();
     }
