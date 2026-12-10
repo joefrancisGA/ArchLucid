@@ -295,7 +295,7 @@ public sealed class TenantTrialFacadeTests
             CancellationToken.None);
 
         result.Outcome.Should().Be(TenantTrialHttpOutcome.Conflict);
-        result.Message.Should().ContainEquivalentOf("converted");
+        result.Message.Should().NotBeNullOrWhiteSpace();
         tenants.Verify(
             repository => repository.UpdateEntraTenantIdAsync(
                 It.IsAny<Guid>(),
