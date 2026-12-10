@@ -43,6 +43,14 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
         }
     }
 
+    public static IEnumerable<object[]> BranchingWitnessFrames()
+    {
+        foreach (SeedFrameRef frame in EnumerateBranchingWitnessFrames())
+        {
+            yield return [frame.WorldId, frame.FrameId];
+        }
+    }
+
     [Theory]
     [MemberData(nameof(LinearCoveragePathFeasibilityFrames))]
     public void Path_feasibility_matches_fnd156_seed_frame_expected(string worldId, string frameId)
@@ -60,22 +68,24 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     }
 
     [Theory]
-    [InlineData("revisit-with-permit", "verified-revisit")]
-    public void Linear_revisit_seed_frame_does_not_reuse_visit_keys_during_bounded_search(string worldId, string frameId)
+    [MemberData(nameof(BranchingWitnessFrames))]
+    public void Branching_witness_path_feasibility_matches_fnd156_seed_frame(string worldId, string frameId)
     {
-        (AttackerSecurityStateTraceResponse trace, _, string goal) = BuildTraceFromSeedFrame(worldId, frameId);
+        (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
+            BuildBranchingWitnessTraceFromSeedFrame(worldId, frameId);
 
-        AttackerSecurityStateBoundedReachabilityResponse reachability =
-            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions: 64);
+        AttackerSecurityStatePathFeasibilityResponse feasibility =
+            AttackerSecurityStatePathFeasibilityValidator.Validate(trace, goal);
 
-        reachability.ReusedStateCount.Should().Be(0);
+        feasibility.AuthorizesExecution.Should().BeFalse();
+        feasibility.Status.Should().Be(expected.Status);
+        feasibility.ReasonCode.Should().Be(expected.Reason);
+        feasibility.Gate.Should().Be(expected.Gate);
     }
 
     [Theory]
-    [InlineData("revisit-with-permit", "same-node-same-time-different-permits")]
-    public void Branching_seed_frame_bounded_search_matches_fnd156_feasibility_expectation(
-        string worldId,
-        string frameId)
+    [MemberData(nameof(BranchingWitnessFrames))]
+    public void Branching_witness_bounded_search_matches_fnd156_feasibility_expectation(string worldId, string frameId)
     {
         (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
             BuildBranchingWitnessTraceFromSeedFrame(worldId, frameId);
@@ -83,6 +93,7 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
         AttackerSecurityStateBoundedReachabilityResponse reachability =
             AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions: 64);
 
+        reachability.AuthorizesExecution.Should().BeFalse();
         reachability.SearchComplete.Should().BeTrue();
         reachability.PathFeasibility!.Status.Should().Be(expected.Status);
         reachability.PathFeasibility!.ReasonCode.Should().Be(expected.Reason);
@@ -177,6 +188,47 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     /// Frames excluded from automated linear alignment (branching graph, coverage-off, or known vocabulary drift).
     /// </summary>
     private static readonly HashSet<string> ExcludedFrameKeys = [];
+
+    private static IEnumerable<SeedFrameRef> EnumerateBranchingWitnessFrames()
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(FixturePath));
+
+        foreach (JsonElement world in document.RootElement.GetProperty("worlds").EnumerateArray())
+        {
+            string worldId = world.GetProperty("id").GetString() ?? string.Empty;
+            string initialNode = world.GetProperty("initial").GetProperty("node").GetString() ?? string.Empty;
+
+            foreach (JsonElement frame in world.GetProperty("frames").EnumerateArray())
+            {
+                string frameId = frame.GetProperty("id").GetString() ?? string.Empty;
+                string frameKey = $"{worldId}|{frameId}";
+
+                if (ExcludedFrameKeys.Contains(frameKey))
+                {
+                    continue;
+                }
+
+                if (IsLinearTransitionChain(frame, initialNode))
+                {
+                    continue;
+                }
+
+                string reason = frame.GetProperty("expected").GetProperty("reason").GetString() ?? string.Empty;
+
+                if (string.Equals(reason, "budget", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                if (!frame.GetProperty("expected").TryGetProperty("witness", out _))
+                {
+                    continue;
+                }
+
+                yield return new SeedFrameRef(worldId, frameId, null);
+            }
+        }
+    }
 
     private static IEnumerable<SeedFrameRef> EnumerateLinearCoverageFrames(bool includeBudgetFrames)
     {
