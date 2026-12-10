@@ -105,6 +105,22 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
         response.DecisionRegister.Decisions[0].DecisionId.Should().Be("adr-016");
 
         string roundTrip = JsonSerializer.Serialize(response, ContractJson.Default);
+
+        // Assert on the serialized JSON shape itself to catch wire-contract regressions
+        // (e.g., unintended naming policy changes) that a round-trip alone could mask.
+        using (JsonDocument doc = JsonDocument.Parse(roundTrip))
+        {
+            JsonElement root = doc.RootElement;
+
+            root.ValueKind.Should().Be(JsonValueKind.Object);
+
+            root.TryGetProperty("riskRegister", out JsonElement riskRegister).Should().BeTrue();
+            riskRegister.TryGetProperty("entries", out _).Should().BeTrue();
+
+            root.TryGetProperty("decisionRegister", out JsonElement decisionRegister).Should().BeTrue();
+            decisionRegister.TryGetProperty("decisions", out _).Should().BeTrue();
+        }
+
         GovernanceFindingsRegistersBundleResponse? restored =
             JsonSerializer.Deserialize<GovernanceFindingsRegistersBundleResponse>(roundTrip, ContractJson.Default);
 
