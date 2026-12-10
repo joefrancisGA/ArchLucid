@@ -19,5 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
       - name: FND-199 hosting-mode Terraform leaves
         run: bash scripts/ci/check_fnd199_hosting_mode_terraform_leaves.sh
