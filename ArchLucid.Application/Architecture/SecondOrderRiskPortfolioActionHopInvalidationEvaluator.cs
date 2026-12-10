@@ -22,7 +22,8 @@ internal static class SecondOrderRiskPortfolioActionHopInvalidationEvaluator
         }
 
         string recommendedOptionId = advisory.RecommendedOptionId.Trim();
-        HashSet<string> scopedResources = BuildScopedResources(binding, recommendedOptionId);
+        HashSet<string> scopedResources =
+            SecondOrderRiskPortfolioRecommendedActionResourceScope.BuildScopedResources(binding, recommendedOptionId);
 
         if (scopedResources.Count == 0)
         {
@@ -41,7 +42,11 @@ internal static class SecondOrderRiskPortfolioActionHopInvalidationEvaluator
             return new Result([], []);
         }
 
-        HashSet<string> droppedResources = BuildDroppedResources(binding, recommendedOptionId, scopedResources);
+        HashSet<string> droppedResources =
+            SecondOrderRiskPortfolioRecommendedActionResourceScope.BuildDroppedResources(
+                binding,
+                recommendedOptionId,
+                scopedResources);
 
         if (droppedResources.Count == 0)
         {
@@ -85,47 +90,6 @@ internal static class SecondOrderRiskPortfolioActionHopInvalidationEvaluator
         return new Result(Order(gaps), []);
     }
 
-    private static HashSet<string> BuildScopedResources(
-        SystemicRootCausePortfolioProposalBinding binding,
-        string recommendedOptionId)
-    {
-        HashSet<string> scoped = new(StringComparer.Ordinal);
-
-        foreach (SystemicRootCausePortfolioActionDraft action in binding.Actions)
-        {
-            if (!string.Equals(action.LinkedLayerOptionId, recommendedOptionId, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            AddResource(scoped, action.TargetCloudResourceId);
-        }
-
-        return scoped;
-    }
-
-    private static HashSet<string> BuildDroppedResources(
-        SystemicRootCausePortfolioProposalBinding binding,
-        string recommendedOptionId,
-        HashSet<string> scopedResources)
-    {
-        HashSet<string> nonRecommended = new(StringComparer.Ordinal);
-
-        foreach (SystemicRootCausePortfolioActionDraft action in binding.Actions)
-        {
-            if (string.Equals(action.LinkedLayerOptionId, recommendedOptionId, StringComparison.Ordinal))
-            {
-                continue;
-            }
-
-            AddResource(nonRecommended, action.TargetCloudResourceId);
-        }
-
-        nonRecommended.ExceptWith(scopedResources);
-
-        return nonRecommended;
-    }
-
     private static HashSet<string> BuildInvalidatedPaths(
         IReadOnlyList<SystemicRootCauseCandidate> candidates,
         string recommendedOptionId)
@@ -159,21 +123,6 @@ internal static class SecondOrderRiskPortfolioActionHopInvalidationEvaluator
         }
 
         return baseline.Except(proposed, StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase);
-    }
-
-    private static void AddResource(HashSet<string> targets, string? targetCloudResourceId)
-    {
-        if (string.IsNullOrWhiteSpace(targetCloudResourceId))
-        {
-            return;
-        }
-
-        if (!Guid.TryParse(targetCloudResourceId, out Guid parsed) || parsed == Guid.Empty)
-        {
-            return;
-        }
-
-        targets.Add(parsed.ToString("D").ToLowerInvariant());
     }
 
     private static IEnumerable<string> NormalizePaths(IReadOnlyList<string> pathIds) =>

@@ -36,7 +36,12 @@
 - Hop-level **`attack_path_hop_invalidation:{resourceId}:{pathId}`** when recommended portfolio actions drop peer resource targets on incrementally invalidated attack paths.
 - Evidence gap **`portfolio_recommended_action_resources_unmapped`** when the recommended option binds no `targetCloudResourceId` rows.
 
+## Delivered in slice 7
+
+- Bounded **`portfolio_dependency_edge_invalidation:{dependent}:{dependency}`** on second-order receipts when the operational dependency graph couples peer-dropped cloud resources to resources still in the recommended action scope (GUID node ids).
+- Evidence gap **`portfolio_dependency_edge_unmapped_for_dropped_resources`** when dropped targets never appear on recorded edges.
+
 ## Next slices (ordered)
 
 1. Bundle offline export into run artifact ZIP when owner authorizes assurance annex.
-2. Dependency-edge patches beyond resource target hints (full portfolio graph invalidation).
+2. Non-GUID operational node ids and transitive edge invalidation (full portfolio graph parity).

@@ -198,6 +198,14 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
 
             receipt.SecondOrderAdvisoryGaps.AddRange(hopInvalidation.AdvisoryGaps);
             receipt.EvidenceGaps.AddRange(hopInvalidation.EvidenceGaps);
+
+            OperationalDependencyGraph? dependencyGraph = resolved?.Graph;
+
+            SecondOrderRiskPortfolioDependencyEdgeInvalidationEvaluator.Result dependencyEdgeInvalidation =
+                SecondOrderRiskPortfolioDependencyEdgeInvalidationEvaluator.Evaluate(advisory, dependencyGraph);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(dependencyEdgeInvalidation.AdvisoryGaps);
+            receipt.EvidenceGaps.AddRange(dependencyEdgeInvalidation.EvidenceGaps);
         }
 
         receipt.SecondOrderBlocksRecommendation =
