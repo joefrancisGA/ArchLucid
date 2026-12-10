@@ -182,6 +182,13 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
                 advisory?.RecommendedOptionId);
 
             receipt.SecondOrderAdvisoryGaps.AddRange(pathCounterfactualGaps);
+
+            List<string> incrementalPathGaps = SecondOrderRiskAttackPathIncrementalInvalidationEvaluator.Evaluate(
+                candidates.Candidates,
+                advisory?.RecommendedOptionId,
+                attackPathsWithHops);
+
+            receipt.SecondOrderAdvisoryGaps.AddRange(incrementalPathGaps);
         }
 
         receipt.SecondOrderBlocksRecommendation =

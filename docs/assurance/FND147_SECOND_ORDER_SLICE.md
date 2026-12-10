@@ -21,7 +21,12 @@
 - **`SecondOrderRiskArchitectureRunReceiptExportMapper`** emits `fnd147-second-order-architecture-run-export` canonical JSON with offline harness parity (`mappedPredictionGate`, delta claim lists).
 - `evaluate_second_order_risk.py validate-export` validates pinned architecture-run exports (distinct from synthetic `compare`).
 
+## Delivered in slice 4
+
+- Second-order receipts emit **`attack_path_incremental:invalidated|retained|unresolved:*`** when recommended option narrows correlated attack-path scope.
+- Export parity maps incremental tokens onto harness **`deltaRetained`** / **`deltaRemoved`** / **`deltaUnresolved`**; advisory **`second_order_attack_path_incremental_invalidation`**.
+
 ## Next slices (ordered)
 
-1. Incremental invalidation path deltas (**FND-147** remainder).
-2. Wire export mapper to review export / CLI surfaces when authorized.
+1. Wire export mapper to review export / CLI surfaces when authorized.
+2. Hop-level invalidation when portfolio actions patch dependency edges (needs action→path map).
