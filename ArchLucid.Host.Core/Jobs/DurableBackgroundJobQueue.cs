@@ -61,10 +61,12 @@ public sealed class DurableBackgroundJobQueue(
         }
         catch (Exception ex)
         {
-            BackgroundJobRow? current = await repository.GetAsync(jobId, cancellationToken);
+            if (await IsCanceledAfterNotifyFailureAsync(jobId, cancellationToken))
+            {
+                throw;
+            }
 
-            if (current is not null
-                && string.Equals(current.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase))
+            if (await IsCanceledAfterNotifyFailureAsync(jobId, cancellationToken))
             {
                 throw;
             }
@@ -120,6 +122,14 @@ public sealed class DurableBackgroundJobQueue(
 
     public Task MarkCanceledAsync(string jobId, CancellationToken cancellationToken = default) =>
         repository.MarkCanceledAsync(jobId, cancellationToken);
+
+    private async Task<bool> IsCanceledAfterNotifyFailureAsync(string jobId, CancellationToken cancellationToken)
+    {
+        BackgroundJobRow? current = await repository.GetAsync(jobId, cancellationToken);
+
+        return current is not null
+            && string.Equals(current.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase);
+    }
 
     private async Task TryCancelInsertedPendingJobAfterEnqueueAbortedAsync(string jobId)
     {

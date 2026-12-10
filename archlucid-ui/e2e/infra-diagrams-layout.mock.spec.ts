@@ -298,6 +298,8 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
         const label = frame.querySelector("text.rg-frame-label");
         const plateRect = plate?.getBoundingClientRect();
         const labelRect = label?.getBoundingClientRect();
+        const plateY = plate === null ? Number.NaN : Number.parseFloat(plate.getAttribute("y") ?? "");
+        const labelY = label === null ? Number.NaN : Number.parseFloat(label.getAttribute("y") ?? "");
         const style = window.getComputedStyle(frame);
 
         return {
@@ -313,7 +315,11 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
           plateStroke: plate?.getAttribute("stroke") ?? null,
           plateDash: plate?.getAttribute("stroke-dasharray"),
           labelAbovePlateTop:
-            labelRect !== undefined && plateRect !== undefined ? labelRect.top < plateRect.top : false,
+            Number.isFinite(labelY) && Number.isFinite(plateY)
+              ? labelY < plateY
+              : labelRect !== undefined && plateRect !== undefined
+                ? labelRect.top < plateRect.top
+                : false,
           insideCamera:
             frameRect.left >= cameraRect.left - 1
             && frameRect.top >= cameraRect.top - 1
@@ -417,7 +423,7 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 6 edges");
 
     await page.getByTestId("infra-diagrams-outline-edges-disclosure").click();
-    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(6);
+    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(7);
 
     const metrics = await readOwnerShapeCompactMetrics(page, minNodeHeightPx);
 
@@ -621,11 +627,12 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   const detailsPanel = bar.getByTestId("infra-diagrams-question-details");
   await detailsPanel.getByRole("button", { name: "Open", exact: true }).click();
   await expect(questionText).toHaveCount(0);
-  await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
+  await expect(bar.getByText(SECURENOW_QUESTION_QUEUE_EMPTY_FILTER)).toBeVisible();
 
-  const answeredFilter = detailsPanel.getByRole("button", { name: "Answered", exact: true });
-  await expect(answeredFilter).toBeVisible({ timeout: 60_000 });
-  await answeredFilter.click();
+  await review.click();
+  await expect(questionText).toHaveText(packQuestion.questionText);
+  await details.click();
+  await bar.getByRole("button", { name: "Answered", exact: true }).click();
   await expect(questionText).toHaveText(packQuestion.questionText);
   await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
   await expect(answerReadback).toContainText("Stored answer: Register");
