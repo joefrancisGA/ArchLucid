@@ -8,6 +8,18 @@ namespace ArchLucid.Persistence.Tests.Support;
 public sealed class MutableScopeContextProviderTests
 {
     [Fact]
+    public void Default_current_scope_is_empty_triple()
+    {
+        MutableScopeContextProvider sut = new();
+
+        ScopeContext scope = sut.GetCurrentScope();
+
+        scope.TenantId.Should().Be(Guid.Empty);
+        scope.WorkspaceId.Should().Be(Guid.Empty);
+        scope.ProjectId.Should().Be(Guid.Empty);
+    }
+
+    [Fact]
     public void GetCurrentScope_reflects_mutable_current_triple()
     {
         MutableScopeContextProvider sut = new();
