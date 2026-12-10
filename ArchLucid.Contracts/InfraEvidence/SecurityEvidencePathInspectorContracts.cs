@@ -127,6 +127,13 @@ public sealed class SecurityEvidencePathDetailResponse
         init => explanationTemplate = value ?? new();
     }
 
+    /// <summary>FND-155 state-aware reporting gate; null when hops were not evaluated.</summary>
+    public AttackerSecurityStatePathAuthorityResponse? StateAwarePathAuthority
+    {
+        get;
+        init;
+    }
+
     private IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> relatedCutPoints = [];
 
     public IReadOnlyList<SecurityEvidenceCutPointSummaryResponse> RelatedCutPoints

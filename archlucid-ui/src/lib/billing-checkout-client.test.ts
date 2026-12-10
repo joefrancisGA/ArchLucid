@@ -4,6 +4,7 @@ import {
   BILLING_CHECKOUT_NOT_CONFIGURED_MESSAGE,
   BILLING_CHECKOUT_REQUEST_ACCEPTED_MESSAGE,
 } from "@/lib/admin-integration-mutation-outcome-copy";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 vi.mock("@/lib/proxy-fetch-registration-scope", () => ({
   mergeRegistrationScopeForProxy: (init: RequestInit) => init,
@@ -14,9 +15,10 @@ import { startBillingCheckout } from "@/lib/billing-checkout-client";
 describe("startBillingCheckout", () => {
   beforeEach(() => {
     const locationAssign = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, assign: locationAssign, origin: "https://app.example.com" },
+    stubWindowLocation({
+      ...window.location,
+      assign: locationAssign,
+      origin: "https://app.example.com",
     });
   });
 
