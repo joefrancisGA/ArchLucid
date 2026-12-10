@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid remediation schema catalog (FND-007)",
+  "description": "Proposal-only exchange records. A valid proposal does not approve, execute, or verify a change.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "remediation.proposal",
+      "schemaVersion": "1.0.0",
+      "directory": "proposal",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Typed remediation proposal with preconditions, blast radius, expected outcome, and rollback. Status is always proposed."
+    }
+  ]
+}
