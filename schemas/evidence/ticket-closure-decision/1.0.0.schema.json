@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/evidence/ticket-closure-decision/1.0.0.json",
+  "title": "FND-201 Pilot Ticket Closure Decision v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ruleVersion",
+    "findingId",
+    "instanceId",
+    "originalIngressPathIdentity",
+    "automaticClosureAllowed",
+    "decidedUtc"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "ruleVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "findingId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "instanceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "originalIngressPathIdentity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pathId",
+        "canonicalHopHashHex"
+      ],
+      "properties": {
+        "pathId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "canonicalHopHashHex": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "ingressCloudResourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "targetCloudResourceId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "protocolPortFingerprint": {
+          "type": "string"
+        }
+      }
+    },
+    "automaticClosureAllowed": {
+      "type": "boolean"
+    },
+    "denialCode": {
+      "type": "string"
+    },
+    "operatorMessage": {
+      "type": "string"
+    },
+    "acceptedEvidenceReferences": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "decidedUtc": {
+      "type": "string",
+      "format": "date-time"
+    }
+  }
+}

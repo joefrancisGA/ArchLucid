@@ -1,0 +1,26 @@
+# FND-200–FND-206 engineering closeout (pilot slice)
+
+This closeout documents the **engineering pilot** for evidence-bound ingress closure and related assurance harnesses. It does **not** authorize production policy change, live Azure proof, customer writes, or a 1.0 release gate.
+
+## Delivered
+
+| ID | Deliverable |
+| --- | --- |
+| FND-200 | `schemas/evidence/path-analysis-evidence/1.0.0.schema.json`, Core `PathAnalysisEvidenceRecordV1`, `PathAnalysisEvidenceAssembler`, verification JSON augmentation |
+| FND-201 | `PilotIngressTicketClosureGate`, `schemas/evidence/ticket-closure-decision/1.0.0.schema.json`, advisory auto-close guard in `RemediationInstanceService.VerifyAsync` |
+| FND-202 | `PilotIngressTicketClosureGateTests` including isolated path-identity guard mutation regression |
+| FND-203 | `Fnd203EvidenceBoundExplanationGuard` (no closure authority) |
+| FND-204 | `scripts/assurance/fnd204_pilot_ai_comparison_harness.py` + `tests/assurance/fnd204/closure-comparison-cases.json` |
+| FND-205 | `scripts/assurance/fnd205_omission_oracle.py` + labeled `tests/assurance/fnd205/omission-oracle-cases.json` |
+| FND-206 | `scripts/security/fnd206_cross_verifier_checkpoint_reconcile.py` + unit tests |
+
+## Verification
+
+- `bash scripts/ci/check_fnd200_206_pilot.sh`
+- GitHub workflow: `.github/workflows/fnd200-206-pilot-assurance.yml`
+
+## Explicit non-claims
+
+- Full ArchLucid→SecureNow SQL live regression (requires `ARCHLUCID_SQL_TEST` operator slice).
+- Production cross-verifier monitoring enablement (extends FND-010 docs only).
+- Backlog table row closure in `ACTIVE_TECHNICAL_BACKLOG.md` (owner acceptance separate).
