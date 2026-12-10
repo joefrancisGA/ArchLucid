@@ -63,8 +63,8 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
         response.Should().NotBeNull();
         response!.RiskRegister.Should().NotBeNull();
         response.DecisionRegister.Should().NotBeNull();
-        response.RiskRegister.Entries.Should().BeEmpty();
-        response.DecisionRegister.Decisions.Should().BeEmpty();
+        response.RiskRegister.Entries.Should().NotBeNull().And.BeEmpty();
+        response.DecisionRegister.Decisions.Should().NotBeNull().And.BeEmpty();
     }
 
     [Fact]
