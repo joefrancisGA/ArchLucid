@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncscAgenticAiRisk.themePin.v1",
+  "reportTitle": "Managing the cyber risk of agentic AI",
+  "publishedDate": "2026-08-01",
+  "sourcePdf": "https://www.ncsc.gov.uk/sites/default/files/2026-08/Managing-the-cyber-risk-of-agentic-AI_0.pdf",
+  "h2Rank": 17,
+  "scope": "Five interpretative themes from UK NCSC interim agentic-AI guidance (rank #17, SECURITY_AI_PUBLICATIONS_2026_H2.md). Architecture-review and platform comparison metadata only — not NCSC endorsement and not an NCSC conformity assessment.",
+  "themes": [
+    {
+      "id": "scale-controls-to-autonomy",
+      "ncscTheme": "Scale security controls to the agent’s level of autonomy and reach",
+      "archlucidPosture": "Policy packs and path rank explain privilege and exposure on the captured inventory — buyers still map autonomy tiers to their own control baselines.",
+      "honestLimit": "Path rank is not an autonomy certification score."
+    },
+    {
+      "id": "sandbox-runtime-boundary",
+      "ncscTheme": "Sandbox or otherwise constrain agents that can take real-world actions",
+      "platformPosture": "Hosted ingress uses deterministic allowlists (M-115 / M-148); customer sandboxes for code-execution agents remain customer-operated.",
+      "honestLimit": "Architecture review does not prove container sandbox enforcement in customer runtimes."
+    },
+    {
+      "id": "human-accountability",
+      "ncscTheme": "Keep a human accountable for agent outcomes",
+      "archlucidPosture": "Human assertions (for example FND-190) gate certain narratives; GTM names customer owners in adoption guidance.",
+      "honestLimit": "Not workforce attestation or UK regulatory sign-off."
+    },
+    {
+      "id": "beyond-prompt-only-defenses",
+      "ncscTheme": "Do not rely on prompts alone for high-impact agent workflows",
+      "archlucidPosture": "Rank #3 OWASP LLM 2026 plan documents ingress gates, eval regressions, and shipped agentic-ai-mcp themes — not prompt templates as the sole control.",
+      "honestLimit": "No claim that precheck blocks all instruction-override attacks on customer data."
+    },
+    {
+      "id": "separate-from-enisa-soc-agentic-rank-6",
+      "ncscTheme": "Agentic risk spans product design, not only SOC automation roadmaps",
+      "archlucidPosture": "NCSC interim advice is buyer-program framing; ENISA rank-#6 SOC agent draft is a separate slice when merged.",
+      "honestLimit": "Do not merge NCSC and ENISA agentic guidance into one conformity sentence."
+    }
+  ]
+}

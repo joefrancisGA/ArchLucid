@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { LivelihoodMutationResumeChrome } from "@/components/shell/LivelihoodMutationResumeChrome";
@@ -29,6 +29,7 @@ import {
 import { FINDING_CAUSAL_CHAIN_OPEN_PARAM } from "@/lib/findings/finding-causal-chain-disclosure-url";
 
 import { CommandPaletteWorkActionBridge } from "@/components/shell/CommandPaletteWorkActionBridge";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 const navigationMock = vi.hoisted(() => ({
   pathname: "/",
@@ -36,31 +37,9 @@ const navigationMock = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
-const loop26SearchHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const loop26SearchHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMock.pathname,
@@ -85,13 +64,7 @@ vi.mock("next/link", () => ({
 }));
 
 function SearchParamsHost({ children }: { readonly children: ReactNode }): React.JSX.Element {
-  useSyncExternalStore(
-    loop26SearchHarness.subscribe,
-    () => loop26SearchHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: loop26SearchHarness }, children);
 }
 
 const coverageQueryMock = vi.hoisted(() => ({

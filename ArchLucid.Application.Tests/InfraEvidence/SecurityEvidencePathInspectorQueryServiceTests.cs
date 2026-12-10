@@ -58,6 +58,9 @@ public sealed class SecurityEvidencePathInspectorQueryServiceTests
             hypothesis.Kind == SecureNowHypothesisAnalyzer.PrivilegeEscalation
             && hypothesis.Status == SecureNowHypothesisAnalyzer.Concluded
             && hypothesis.CitedPathIds.Contains(PathId));
+        detail.StateAwarePathAuthority.Should().NotBeNull();
+        detail.StateAwarePathAuthority!.SuppressAuthoritativeExposureClaims.Should().BeTrue();
+        detail.StateAwarePathAuthority.AuthorizesExecution.Should().BeFalse();
     }
 
     [Fact]

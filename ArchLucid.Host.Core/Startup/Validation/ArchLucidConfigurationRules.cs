@@ -22,6 +22,8 @@ public static class ArchLucidConfigurationRules
 
         ArchLucidOptions archLucidOptions = ArchLucidConfigurationBridge.ResolveArchLucidOptions(configuration);
 
+        SecureNowHostingConfigurationRules.Collect(configuration, errors);
+        HostingModeTerraformLeafBindingRules.Collect(configuration, errors);
         StorageRules.Collect(configuration, archLucidOptions, errors);
         SecureNowHostingBindingRules.Collect(configuration, archLucidOptions, errors);
 
