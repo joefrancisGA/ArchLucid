@@ -26,6 +26,16 @@ describe("operator-working-career-rehearsal-door-persistence", () => {
     window.sessionStorage.clear();
   });
 
+  it("keeps architecture picks when tenant default changes afterward", () => {
+    writeOperatorWorkingCareerRehearsalDoor({ kind: "architecture", architectureId: "arch-a" }, "rehearsal");
+    writeOperatorWorkingCareerRehearsalDoor({ kind: "tenant" }, "career");
+
+    expect(readOperatorWorkingCareerRehearsalDoor({ kind: "architecture", architectureId: "arch-a" })).toBe(
+      "rehearsal",
+    );
+    expect(readOperatorWorkingCareerRehearsalDoor({ kind: "tenant" })).toBe("career");
+  });
+
   it("uses tenant localStorage outside local dev", () => {
     writeOperatorWorkingCareerRehearsalDoor({ kind: "tenant" }, "rehearsal");
 

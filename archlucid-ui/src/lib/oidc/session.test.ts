@@ -30,6 +30,7 @@ import {
   OIDC_REFRESH_TOKEN_KEY,
   OIDC_USER_SUBJECT_KEY,
 } from "@/lib/oidc/storage-keys";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 function accessTokenWithSubjectClaim(sub: string = "user-test"): string {
   const header = Buffer.from(JSON.stringify({ alg: "none", typ: "JWT" })).toString("base64url");
@@ -1113,10 +1114,7 @@ describe("signOutAndRedirectHome", () => {
   it("keeps the operator signed in when the session-cookie DELETE returns 500", async () => {
     const assign = vi.fn();
 
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, assign },
-    });
+    stubWindowLocation({ ...window.location, assign });
     sessionStorage.setItem(OIDC_ACCESS_TOKEN_KEY, accessTokenWithSubjectClaim());
     sessionStorage.setItem(OIDC_USER_SUBJECT_KEY, "user-test");
     sessionStorage.setItem(OIDC_DISPLAY_NAME_KEY, "Test User");

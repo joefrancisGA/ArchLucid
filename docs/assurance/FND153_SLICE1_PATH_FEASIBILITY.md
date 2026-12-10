@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-153 path feasibility and witness composition; symbolic FND-156 receipts are documented separately.
+
 # FND-153 slice 1 — whole-path feasibility composition
 
 ## Scope delivered

@@ -29,4 +29,9 @@ describe("audit-evidence-lookup-identifier-draft", () => {
       ),
     ).toBeNull();
   });
+
+  it("returns null for empty persisted draft payloads", () => {
+    expect(parseAuditEvidenceLookupIdentifierDraft("")).toBeNull();
+    expect(parseAuditEvidenceLookupIdentifierDraft("   ")).toBeNull();
+  });
 });

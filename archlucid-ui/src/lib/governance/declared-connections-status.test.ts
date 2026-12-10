@@ -73,4 +73,10 @@ describe("declared-connections-status", () => {
   it("rejects past expiration values", () => {
     expect(isExpirationUtcInFuture("2020-01-01T00:00:00Z")).toBe(false);
   });
+
+  it("accepts future expiration values for active validation", () => {
+    const future = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString();
+
+    expect(isExpirationUtcInFuture(future)).toBe(true);
+  });
 });
