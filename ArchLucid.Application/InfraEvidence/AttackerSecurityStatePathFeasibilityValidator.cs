@@ -23,9 +23,12 @@ public static class AttackerSecurityStatePathFeasibilityValidator
 
         if (trace.TraceGaps.Count > 0)
         {
-            response.Status = AttackerSecurityStatePathFeasibilityStatusKind.Inconclusive;
             response.ReasonCode = "coverage";
             response.Gate = AttackerSecurityStatePathFeasibilityGateKind.Withhold;
+            response.Status = trace.TraceGaps.All(static gap =>
+                    string.Equals(gap, AttackerSecurityStateTraceGapCodes.IncompleteLocalView, StringComparison.Ordinal))
+                ? AttackerSecurityStatePathFeasibilityStatusKind.Unknown
+                : AttackerSecurityStatePathFeasibilityStatusKind.Inconclusive;
             return response;
         }
 

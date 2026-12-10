@@ -11,7 +11,7 @@
 ## Still open
 
 - Hop **begin/end** and **scope** checks are enforced via [FND-152 slice 3](FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
-- Branching-graph and `coverage: false` frames remain on the symbolic oracle only.
+- Branching-graph frames remain on the symbolic oracle only; `coverage: false` linear frames align via [FND-153 slice 3](FND153_SLICE3_INCOMPLETE_LOCAL_VIEW.md).
 - Live inventory hop projection receipts (distinct from symbolic JSON).
 
 ## Automated linear coverage sweep
