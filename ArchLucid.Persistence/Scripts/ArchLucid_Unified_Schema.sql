@@ -10,7 +10,7 @@
   PURPOSE
     Consolidated declarative DDL (CREATE TABLE, CREATE INDEX, ALTER TABLE batches only) reflecting
     the final schema shape after sequential application of forward DbUp migrations
-    ArchLucid.Persistence/Migrations/001_*.sql … 454_*.sql (excluding Rollback/).
+    ArchLucid.Persistence/Migrations/001_*.sql … 460_*.sql (excluding Rollback/).
 
   HOW THIS ARTIFACT RELATES TO MIGRATIONS
     Forward migrations remain the authoritative upgrade path on existing databases.
@@ -7676,6 +7676,8 @@ BEGIN
         WHERE StripePaymentIntentId IS NOT NULL;
 END;
 
+GO
+
 IF NOT EXISTS (
     SELECT 1
     FROM sys.indexes
@@ -9689,7 +9691,6 @@ BEGIN
         HasIdentityBinding       BIT               NOT NULL,
         IdentityAzureResourceId  NVARCHAR(1024)    NULL,
         BindingProvenance        INT               NULL,
-        EntraDirectGroupNodeIdsJson NVARCHAR(MAX)    NULL,
         CONSTRAINT FK_AzureAiWorkloadIdentityBindings_Snapshots
             FOREIGN KEY (SnapshotId) REFERENCES dbo.AzureInventorySnapshots (SnapshotId),
         CONSTRAINT UQ_AzureAiWorkloadIdentityBindings_Tenant_Snapshot_Workload
@@ -9698,15 +9699,6 @@ BEGIN
 
     CREATE NONCLUSTERED INDEX IX_AzureAiWorkloadIdentityBindings_Tenant_Snapshot
         ON dbo.AzureAiWorkloadIdentityBindings (TenantId, SnapshotId);
-END;
-
-GO
-
-IF OBJECT_ID(N'dbo.AzureAiWorkloadIdentityBindings', N'U') IS NOT NULL
-   AND COL_LENGTH(N'dbo.AzureAiWorkloadIdentityBindings', N'EntraDirectGroupNodeIdsJson') IS NULL
-BEGIN
-    ALTER TABLE dbo.AzureAiWorkloadIdentityBindings
-        ADD EntraDirectGroupNodeIdsJson NVARCHAR(MAX) NULL;
 END;
 
 GO
@@ -11722,24 +11714,32 @@ GO
 */
 IF OBJECT_ID(N'dbo.SentEmails', N'U') IS NOT NULL
 BEGIN
-    DECLARE @PrimaryKeyName SYSNAME;
-
-    SELECT @PrimaryKeyName = kc.name
-    FROM sys.key_constraints kc
-    WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
-      AND kc.[type] = N'PK';
-
-    IF @PrimaryKeyName IS NOT NULL
+    IF NOT EXISTS (
+        SELECT 1
+        FROM sys.key_constraints kc
+        WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
+          AND kc.[type] = N'PK'
+          AND kc.name = N'PK_SentEmails_TenantId_IdempotencyKey')
     BEGIN
-        DECLARE @DropPrimaryKeySql NVARCHAR(MAX);
-        SET @DropPrimaryKeySql = N'ALTER TABLE dbo.SentEmails DROP CONSTRAINT '
-            + QUOTENAME(@PrimaryKeyName) + N';';
-        EXEC sys.sp_executesql @DropPrimaryKeySql;
-    END;
+        DECLARE @PrimaryKeyName SYSNAME;
 
-    ALTER TABLE dbo.SentEmails
-        ADD CONSTRAINT PK_SentEmails_TenantId_IdempotencyKey
-            PRIMARY KEY NONCLUSTERED (TenantId, IdempotencyKey);
+        SELECT @PrimaryKeyName = kc.name
+        FROM sys.key_constraints kc
+        WHERE kc.parent_object_id = OBJECT_ID(N'dbo.SentEmails')
+          AND kc.[type] = N'PK';
+
+        IF @PrimaryKeyName IS NOT NULL
+        BEGIN
+            DECLARE @DropPrimaryKeySql NVARCHAR(MAX);
+            SET @DropPrimaryKeySql = N'ALTER TABLE dbo.SentEmails DROP CONSTRAINT '
+                + QUOTENAME(@PrimaryKeyName) + N';';
+            EXEC sys.sp_executesql @DropPrimaryKeySql;
+        END;
+
+        ALTER TABLE dbo.SentEmails
+            ADD CONSTRAINT PK_SentEmails_TenantId_IdempotencyKey
+                PRIMARY KEY NONCLUSTERED (TenantId, IdempotencyKey);
+    END;
 END;
 
 GO
@@ -11905,6 +11905,26 @@ BEGIN
     );
     CREATE INDEX IX_SecureNowAnalysisRecoveryJobs_Pending
         ON dbo.SecureNowAnalysisRecoveryJobs (TenantId, AdmittedUtc, SnapshotId) WHERE Outcome IS NULL;
+END;
+
+GO
+
+IF OBJECT_ID(N'dbo.InventoryChangeDeliveryCheckpointApplied', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.InventoryChangeDeliveryCheckpointApplied
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        SubscriptionId NVARCHAR(128) NOT NULL,
+        Ordinal INT NOT NULL,
+        ObservationId NVARCHAR(128) NOT NULL,
+        Payload NVARCHAR(MAX) NOT NULL,
+        CONSTRAINT PK_InventoryChangeDeliveryCheckpointApplied
+            PRIMARY KEY (TenantId, WorkspaceId, ProjectId, SubscriptionId, Ordinal),
+        CONSTRAINT UQ_InventoryChangeDeliveryCheckpointApplied_Observation
+            UNIQUE (TenantId, WorkspaceId, ProjectId, SubscriptionId, ObservationId)
+    );
 END;
 
 GO
@@ -12303,4 +12323,113 @@ BEGIN
         CONSTRAINT CK_RiskExceptionConditionalApprovals_Bounded CHECK
             (SchemaVersion > 0 AND ISJSON(BasisJson) = 1 AND DATALENGTH(BasisJson) <= 32768)
     );
+END;
+
+GO
+
+/* FND-137: derived per-project revalidation bindings and reverse lookup keys (application-maintained projection). */
+IF OBJECT_ID(N'dbo.RiskExceptionConditionalRevalidationBindings', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.RiskExceptionConditionalRevalidationBindings
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        RiskExceptionId UNIQUEIDENTIFIER NOT NULL,
+        FindingId NVARCHAR(200) NOT NULL,
+        ControlId NVARCHAR(200) NOT NULL,
+        ResourceId UNIQUEIDENTIFIER NOT NULL,
+        SurfaceTokensJson NVARCHAR(4000) NOT NULL,
+        ExpiresAtUtc DATETIMEOFFSET(7) NOT NULL,
+        PolicyRevision NVARCHAR(200) NOT NULL,
+        CONSTRAINT PK_RiskExceptionConditionalRevalidationBindings PRIMARY KEY
+            (TenantId, WorkspaceId, ProjectId, RiskExceptionId),
+        CONSTRAINT FK_RiskExceptionConditionalRevalidationBindings_Exception FOREIGN KEY
+            (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId)
+            REFERENCES dbo.RiskExceptions (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId) ON DELETE CASCADE,
+        CONSTRAINT CK_RiskExceptionConditionalRevalidationBindings_Surfaces CHECK
+            (ISJSON(SurfaceTokensJson) = 1 AND DATALENGTH(SurfaceTokensJson) <= 4000)
+    );
+END;
+
+GO
+
+IF OBJECT_ID(N'dbo.RiskExceptionConditionalRevalidationKeys', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.RiskExceptionConditionalRevalidationKeys
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        KeyKind TINYINT NOT NULL,
+        KeyValue NVARCHAR(512) NOT NULL,
+        RiskExceptionId UNIQUEIDENTIFIER NOT NULL,
+        CONSTRAINT PK_RiskExceptionConditionalRevalidationKeys PRIMARY KEY
+            (TenantId, WorkspaceId, ProjectId, KeyKind, KeyValue, RiskExceptionId),
+        CONSTRAINT FK_RiskExceptionConditionalRevalidationKeys_Binding FOREIGN KEY
+            (TenantId, WorkspaceId, ProjectId, RiskExceptionId)
+            REFERENCES dbo.RiskExceptionConditionalRevalidationBindings
+                (TenantId, WorkspaceId, ProjectId, RiskExceptionId) ON DELETE CASCADE,
+        CONSTRAINT CK_RiskExceptionConditionalRevalidationKeys_Kind CHECK (KeyKind BETWEEN 1 AND 4)
+    );
+    CREATE INDEX IX_RiskExceptionConditionalRevalidationKeys_Lookup
+        ON dbo.RiskExceptionConditionalRevalidationKeys (TenantId, WorkspaceId, ProjectId, KeyKind, KeyValue);
+END;
+
+GO
+
+/* 458_RiskExceptionConditionalLifecycle.sql */
+IF OBJECT_ID(N'dbo.RiskExceptionConditionalLifecycleSnapshots', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.RiskExceptionConditionalLifecycleSnapshots
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        RiskExceptionId UNIQUEIDENTIFIER NOT NULL,
+        FindingId NVARCHAR(200) NOT NULL,
+        OutcomeWire NVARCHAR(64) NOT NULL,
+        FindingSuppressed BIT NOT NULL,
+        EvaluatedAtUtc DATETIMEOFFSET(7) NOT NULL,
+        ApprovalRevision INT NULL,
+        CONSTRAINT PK_RiskExceptionConditionalLifecycleSnapshots PRIMARY KEY
+            (TenantId, WorkspaceId, ProjectId, RiskExceptionId),
+        CONSTRAINT FK_RiskExceptionConditionalLifecycleSnapshots_Exception FOREIGN KEY
+            (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId)
+            REFERENCES dbo.RiskExceptions (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId) ON DELETE CASCADE,
+        CONSTRAINT CK_RiskExceptionConditionalLifecycleSnapshots_Outcome CHECK
+            (OutcomeWire IN (
+                'covered', 'review-required', 'evidence-insufficient', 'expired',
+                'legacy-unverified', 'unauthorized', 'out-of-scope'))
+    );
+END;
+
+GO
+
+IF OBJECT_ID(N'dbo.RiskExceptionConditionalReconsiderationEpisodes', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.RiskExceptionConditionalReconsiderationEpisodes
+    (
+        TenantId UNIQUEIDENTIFIER NOT NULL,
+        WorkspaceId UNIQUEIDENTIFIER NOT NULL,
+        ProjectId UNIQUEIDENTIFIER NOT NULL,
+        EpisodeId UNIQUEIDENTIFIER NOT NULL,
+        RiskExceptionId UNIQUEIDENTIFIER NOT NULL,
+        FindingId NVARCHAR(200) NOT NULL,
+        OpenedAtUtc DATETIMEOFFSET(7) NOT NULL,
+        ClosedAtUtc DATETIMEOFFSET(7) NULL,
+        EscalatedAtUtc DATETIMEOFFSET(7) NULL,
+        NoticeObligation TINYINT NOT NULL,
+        CONSTRAINT PK_RiskExceptionConditionalReconsiderationEpisodes PRIMARY KEY
+            (TenantId, WorkspaceId, ProjectId, EpisodeId),
+        CONSTRAINT FK_RiskExceptionConditionalReconsiderationEpisodes_Exception FOREIGN KEY
+            (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId)
+            REFERENCES dbo.RiskExceptions (RiskExceptionId, TenantId, WorkspaceId, ProjectId, FindingId) ON DELETE CASCADE,
+        CONSTRAINT CK_RiskExceptionConditionalReconsiderationEpisodes_Notice CHECK (NoticeObligation BETWEEN 0 AND 2)
+    );
+
+    CREATE INDEX IX_RiskExceptionConditionalReconsiderationEpisodes_Open
+        ON dbo.RiskExceptionConditionalReconsiderationEpisodes
+            (TenantId, WorkspaceId, ProjectId, RiskExceptionId, OpenedAtUtc)
+        WHERE ClosedAtUtc IS NULL;
 END;

@@ -183,7 +183,9 @@ public sealed partial class GovernanceStickinessController
                 await _facade.GetRiskExceptionConditionalApprovalHistoryAsync(riskExceptionId, cancellationToken);
 
             if (view.Status == RiskExceptionConditionalApprovalHistoryStatus.NotFound)
-                return NotFound();
+                return this.NotFoundProblem(
+                    "Risk exception conditional approval history was not found.",
+                    ProblemTypes.ResourceNotFound);
 
             return Ok(view);
         }
@@ -193,7 +195,9 @@ public sealed partial class GovernanceStickinessController
         }
         catch (InvalidOperationException)
         {
-            return NotFound();
+            return this.NotFoundProblem(
+                "Risk exception conditional approval history was not found.",
+                ProblemTypes.ResourceNotFound);
         }
     }
 
