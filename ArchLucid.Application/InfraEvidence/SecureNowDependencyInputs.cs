@@ -241,6 +241,7 @@ public sealed class SecureNowDependencyInputs(
         AzureInventorySnapshotRecord? snapshot = await snapshots.TryGetBySnapshotIdAsync(scope, snapshotId, ct);
 
         // Freshness is not evidence of historical correctness. Verify the originally captured identity, not its current age.
+
         if (snapshot is not { CaptureStatus: AzureInventoryCaptureStatus.Succeeded, ErrorCount: 0, WarningCount: 0,
                 CompletenessScore: 1m, ContentHashSha256.Length: 32, CapturedUtc: not null }
             || snapshot.SnapshotId != snapshotId || !project.Matches(snapshot.TenantId, snapshot.WorkspaceId, snapshot.ProjectId))
