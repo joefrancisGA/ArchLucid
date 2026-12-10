@@ -23,6 +23,7 @@ vi.mock("@/hooks/useProductionDeskChrome", () => ({
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 
 import { OperatorLayeredConnectivityError } from "@/components/operator/OperatorLayeredConnectivityError";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 beforeAll(() => {
   globalThis.ResizeObserver = class {
@@ -100,10 +101,7 @@ describe("OperatorLayeredConnectivityError", () => {
 
   it("reloads the page when Retry is clicked", () => {
     const reload = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { reload },
-    });
+    stubWindowLocation({ reload });
 
     render(<OperatorLayeredConnectivityError {...upstreamFailure} />);
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));

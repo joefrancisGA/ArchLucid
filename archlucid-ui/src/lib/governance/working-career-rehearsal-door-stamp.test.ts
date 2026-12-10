@@ -30,6 +30,24 @@ describe("resolveHonestyWorkingCareerRehearsalDoor (CG-019)", () => {
     ).toBe("career");
   });
 
+  it("falls back to the legacy default when neither stamp nor live door is set", () => {
+    expect(
+      resolveHonestyWorkingCareerRehearsalDoor({
+        stampedDoor: null,
+        liveDoor: null,
+      }),
+    ).toBe("rehearsal");
+  });
+
+  it("accepts case-insensitive stamped door ids", () => {
+    expect(
+      resolveHonestyWorkingCareerRehearsalDoor({
+        stampedDoor: "Career",
+        liveDoor: "rehearsal",
+      }),
+    ).toBe("career");
+  });
+
   it("ignores unknown stamp labels", () => {
     expect(
       resolveHonestyWorkingCareerRehearsalDoor({

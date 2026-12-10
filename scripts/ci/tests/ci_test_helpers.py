@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 from re import Match
+from typing import Optional
 
 PYTHON: str = sys.executable
 
@@ -26,6 +27,8 @@ def find_repo_root(*, start: Path | None = None) -> Path:
 
 REPO_ROOT: Path = find_repo_root()
 
+# Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
+# 160 chars ~= one long disclaimer line plus a short bullet prefix; see test_ci_test_helpers_negation.
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
@@ -34,7 +37,7 @@ NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
     rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say|merge))?"
-    rf"(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
+    rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
     rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
     re.IGNORECASE,
@@ -68,7 +71,8 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Normalize disclaimer text before negation-prefix matching.
 
     Strips Markdown decoration, quotation marks, and maps punctuation and dash
-    variants to spaces so 'Do not merge into \"Anthropic validated\"' negates.
+    variants to spaces so forms like '**Do not** claim:' and 'Do not merge into
+    \"Anthropic validated\"' still match NEGATED_FALSE_CLAIM_PREFIX_RE.
     """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
@@ -95,7 +99,7 @@ def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
     return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
 
 
-def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
+def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Optional[Match[str]]:
     for match in pattern.finditer(text):
         if is_negated_false_claim_before_match(text, match.start()):
             continue
