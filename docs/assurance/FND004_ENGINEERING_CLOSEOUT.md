@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for **FND-004** experimental capability isolation on `main`. Not buyer copy. Production call sites stay disabled.
+
 # FND-004 engineering closeout
 
 **Closed:** 2026-12-10  
