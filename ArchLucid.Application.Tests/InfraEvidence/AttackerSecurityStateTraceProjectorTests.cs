@@ -155,6 +155,60 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         evaluation.TransitionEvaluations[1].StateBefore!.PrincipalId.Should().Be("Storage Blob Data Reader");
     }
 
+    [Fact]
+    public void Feasibility_after_project_inventory_rbac_chain_is_model_supported_at_goal()
+    {
+        Guid pathId = Guid.Parse("88888888-8888-8888-8888-888888888888");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "start", to: "station", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:Storage%20Blob%20Data%20Reader", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "station", to: "resource:sa", edgeType: GraphEdgeTypes.CanRead,
+                evidenceReference: "arm:role-definition:Storage%20Blob%20Data%20Reader", band: PathConfidenceBand.Confirmed,
+                provenance: ProvenanceKind.ObservedFact,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacDataPlaneMap),
+        ];
+
+        AttackerSecurityStateTraceResponse trace =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        AttackerSecurityStatePathFeasibilityResponse feasibility =
+            AttackerSecurityStatePathFeasibilityValidator.Validate(trace);
+
+        feasibility.AuthorizesExecution.Should().BeFalse();
+        feasibility.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
+        feasibility.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.ModelSupported);
+        feasibility.Witness[^1].NodeId.Should().Be("resource:sa");
+    }
+
+    [Fact]
+    public void Feasibility_after_unknown_role_actions_hop_is_unknown_without_authorizing()
+    {
+        Guid pathId = Guid.Parse("99999999-9999-9999-9999-999999999999");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "a", to: "b", edgeType: "role-assignment",
+                evidenceReference: "arm:role-definition:CustomRole", band: PathConfidenceBand.Confirmed),
+            BuildHop(pathId, hopOrdinal: 2, from: "b", to: "c", edgeType: "unknown-role-actions",
+                evidenceReference: "inventory:role:unmapped", band: PathConfidenceBand.Confirmed,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacAssignment),
+        ];
+
+        AttackerSecurityStateTraceResponse trace =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        AttackerSecurityStatePathFeasibilityResponse feasibility =
+            AttackerSecurityStatePathFeasibilityValidator.Validate(trace);
+
+        feasibility.AuthorizesExecution.Should().BeFalse();
+        feasibility.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Unknown);
+        feasibility.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
+    }
+
     private static SecurityEvidencePathRecord BuildPath(Guid pathId) =>
         new()
         {
