@@ -41,6 +41,23 @@ def main() -> int:
         print("FND-197: Migrations/SecureNow has no scripts", file=sys.stderr)
         return 1
 
+    anchor_scripts = [p for p in securenow_scripts if re.match(r"^001_.*\.sql$", p.name)]
+    if len(anchor_scripts) != 1:
+        names = ", ".join(p.name for p in anchor_scripts) or "(none)"
+        print(
+            f"FND-197: Migrations/SecureNow must have exactly one 001_* anchor; found {len(anchor_scripts)}: {names}",
+            file=sys.stderr,
+        )
+        return 1
+
+    disposable_integration = (
+        ROOT
+        / "ArchLucid.Persistence.Tests/Data/Infrastructure/Fnd197DisposableTwoCatalogSqlIntegrationTests.cs"
+    )
+    if not disposable_integration.is_file():
+        print("FND-197: missing Fnd197DisposableTwoCatalogSqlIntegrationTests.cs", file=sys.stderr)
+        return 1
+
     print("FND-197: disposable-catalog static contract passed.")
     return 0
 
