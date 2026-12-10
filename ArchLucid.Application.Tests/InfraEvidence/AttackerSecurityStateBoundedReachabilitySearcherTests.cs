@@ -107,4 +107,25 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
         result.PathFeasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Infeasible);
         result.PathFeasibility!.ReasonCode.Should().Be("no-compatible-state");
     }
+
+    [Fact]
+    public void Search_branching_graph_counts_state_reuse_when_parallel_edges_reach_same_snapshot()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("witness", "start", "station", "role-a", "role-a"),
+            ]);
+
+        trace.AlternateTransitions.Add(
+            SymbolicTraceBuilder.Transition("parallel", "start", "station", "role-a", "role-a"));
+
+        AttackerSecurityStateBoundedReachabilityResponse result =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: "station", maxExpansions: 8);
+
+        result.SearchComplete.Should().BeTrue();
+        result.ReusedStateCount.Should().BeGreaterThan(0);
+        result.ExpandedStateCount.Should().Be(2);
+    }
 }

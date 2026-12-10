@@ -36,6 +36,11 @@ public static class AttackerSecurityStateTraceProjector
             return response;
         }
 
+        if (path.PathConfidenceBand != PathConfidenceBand.Confirmed)
+        {
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+        }
+
         SecurityEvidencePathHopRecord first = ordered[0];
         string scopeKey = $"{scope.TenantId:D}/{scope.WorkspaceId:D}/{scope.ProjectId:D}";
         string principal = ResolvePrincipal(first, isEntry: true);
