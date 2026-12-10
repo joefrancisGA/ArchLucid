@@ -14,7 +14,11 @@
 
 **Rank 6 (ENISA agentic AI in cyber ops, draft):** [`ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md`](ENISA_AGENTIC_CYBER_OPS_RESPONSE_PLAN.md) · phase pin [`enisa-agentic-cyber-ops-seven-phase-pin.json`](enisa-agentic-cyber-ops-seven-phase-pin.json) · SecureNow crosswalk [`ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md`](ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md).
 
+<<<<<<< HEAD
+**Rank 8 (NIST IR 8587 — token and assertion protection):** [`NIST_IR_8587_RESPONSE_PLAN.md`](NIST_IR_8587_RESPONSE_PLAN.md) · theme pin [`nist-ir-8587-token-protection-pin.json`](nist-ir-8587-token-protection-pin.json) · platform auth crosswalk [`NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md`](NIST_IR_8587_PLATFORM_AUTH_CROSSWALK.md).
+=======
 **Rank 7 (Microsoft Digital Defense Report 2026):** [`MS_DDR_2026_RESPONSE_PLAN.md`](MS_DDR_2026_RESPONSE_PLAN.md) · theme pin [`ms-ddr-2026-threat-theme-pin.json`](ms-ddr-2026-threat-theme-pin.json) · architecture evidence crosswalk [`MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md`](MS_DDR_2026_ARCHITECTURE_EVIDENCE_CROSSWALK.md).
+>>>>>>> origin/master
 
 **Rank 12 (OMB M-26-15 PQC migration):** [`OMB_M_26_15_PQC_RESPONSE_PLAN.md`](OMB_M_26_15_PQC_RESPONSE_PLAN.md) · migration pin [`omb-m-26-15-pqc-migration-pin.json`](omb-m-26-15-pqc-migration-pin.json) · architecture review crosswalk [`OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md`](OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md).
 
