@@ -5,6 +5,8 @@ using ArchLucid.Contracts.InfraEvidence;
 
 using FluentAssertions;
 
+using static ArchLucid.Application.Tests.InfraEvidence.AttackerSecurityStatePathFeasibilityValidatorTests;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
 /// <summary>
@@ -25,7 +27,9 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     [Theory]
     [InlineData("incompatible-identity", "all-hops-individually-confirmed")]
     [InlineData("verified-handoff", "known-handoff")]
+    [InlineData("verified-handoff", "permit-not-transferable")]
     [InlineData("conditional-or-denied", "unchecked-condition")]
+    [InlineData("conditional-or-denied", "negative-condition")]
     public void Path_feasibility_matches_fnd156_seed_frame_expected(string worldId, string frameId)
     {
         (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
@@ -65,7 +69,78 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
         authority.SuppressAuthoritativeExposureClaims.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("bounded-search", "truncated", 1)]
+    public void Bounded_reachability_matches_fnd156_budget_seed_frame(
+        string worldId,
+        string frameId,
+        int maxExpansions)
+    {
+        (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
+            BuildTraceFromSeedFrame(worldId, frameId);
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions);
+
+        reachability.AuthorizesExecution.Should().BeFalse();
+        reachability.SearchComplete.Should().BeFalse();
+        reachability.IncompleteReasonCode.Should().Be("budget");
+        reachability.PathFeasibility!.Status.Should().Be(expected.Status);
+        reachability.PathFeasibility!.ReasonCode.Should().Be(expected.Reason);
+        reachability.PathFeasibility!.Gate.Should().Be(expected.Gate);
+    }
+
+    [Fact]
+    public void Inventory_style_unknown_condition_trace_matches_fnd156_unchecked_condition_seed()
+    {
+        Fnd156ExpectedFrame seedExpected = LoadExpectedFrame("conditional-or-denied", "unchecked-condition");
+
+        AttackerSecurityStateTransition secondHop = SymbolicTraceBuilder.Transition(
+            "privilege",
+            "station",
+            "done",
+            "CustomRole",
+            "CustomRole");
+        secondHop.ConditionKind = AttackerSecurityStateConditionKind.Unknown;
+
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "CustomRole",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition(
+                    "role",
+                    "start",
+                    "station",
+                    "CustomRole",
+                    "CustomRole"),
+                secondHop,
+            ]);
+
+        AttackerSecurityStatePathFeasibilityResponse feasibility =
+            AttackerSecurityStatePathFeasibilityValidator.Validate(trace, goalNodeId: "done");
+
+        feasibility.Status.Should().Be(seedExpected.Status);
+        feasibility.ReasonCode.Should().Be(seedExpected.Reason);
+        feasibility.Gate.Should().Be(seedExpected.Gate);
+        feasibility.AuthorizesExecution.Should().BeFalse();
+    }
+
     private readonly record struct Fnd156ExpectedFrame(string Status, string Reason, string Gate);
+
+    private static Fnd156ExpectedFrame LoadExpectedFrame(string worldId, string frameId)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(FixturePath));
+        JsonElement frame = document.RootElement.GetProperty("worlds").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == worldId)
+            .GetProperty("frames").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == frameId);
+        JsonElement expected = frame.GetProperty("expected");
+
+        return new Fnd156ExpectedFrame(
+            expected.GetProperty("status").GetString() ?? string.Empty,
+            expected.GetProperty("reason").GetString() ?? string.Empty,
+            expected.GetProperty("gate").GetString() ?? string.Empty);
+    }
 
     private static (AttackerSecurityStateTraceResponse Trace, Fnd156ExpectedFrame Expected, string Goal) BuildTraceFromSeedFrame(
         string worldId,

@@ -5,7 +5,8 @@
 ## Scope delivered
 
 - `AttackerSecurityStateFnd156SeedFrameAlignmentTests` maps selected `symbolic-worlds.json` frames into FND-151 traces and asserts FND-153 feasibility (and FND-154/155 on feasible seeds) match each frame's `expected` block.
-- Seed coverage: **incompatible-identity**, **verified-handoff** (`known-handoff`), **conditional-or-denied** (`unchecked-condition`).
+- Seed coverage: **incompatible-identity**, **verified-handoff** (feasible + permit-not-transferable), **conditional-or-denied** (unknown + not-met), **bounded-search** (`truncated` budget withhold).
+- Inventory-style `unknown` transition traces align with **unchecked-condition** seed expectations (FND-152 slice 2 metaphor).
 
 ## Still open
 
