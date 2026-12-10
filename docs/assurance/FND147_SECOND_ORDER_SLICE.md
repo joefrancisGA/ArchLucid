@@ -55,6 +55,10 @@
 
 - Blob-push run export parity: `POST …/export/push` accepts `includeFnd147SecondOrderOfflineExport`, `releaseSha`, and optional `product` on the request body; outbox worker builds the same assurance annex into the pushed ZIP when owner config remains enabled.
 
+## Delivered in slice 12
+
+- Offline `validate-export` counterfactual parity for `attack_path_counterfactual:*` tokens (FND-150 slice 12 harness enforcement).
+
 ## Next slices (ordered)
 
-1. (none in this doc — continue FND-149 / FND-150 program slices per parent backlog).
+1. (none in this doc — continue other program slices per parent backlog).

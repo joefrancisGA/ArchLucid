@@ -283,6 +283,21 @@ def validate_result(got, want):
     return got
 
 
+def verify_architecture_run_counterfactual_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    removed = set(parity["deltaRemoved"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("attack_path_counterfactual:removed:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in removed,
+                          "attack_path_counterfactual removed gap missing from deltaRemoved")
+        elif gap.startswith("attack_path_counterfactual:introduced:"):
+            path_id = gap.split(":", 2)[2]
+            rules.require(f"path/{path_id}" in introduced,
+                          "attack_path_counterfactual introduced gap missing from deltaIntroduced")
+
+
 def verify_architecture_run_incremental_parity(document):
     parity = document["offlineHarnessParity"]
     removed = set(parity["deltaRemoved"])
@@ -338,6 +353,7 @@ def validate_export(document, revision):
         operations.unique_names(parity[key], 128, key)
     if document["secondOrderBlocksRecommendation"]:
         rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
+    verify_architecture_run_counterfactual_parity(document)
     verify_architecture_run_incremental_parity(document)
     return {"status": "pass", "scope": EXPORT_SCOPE, "product": document["product"],
             "runId": document["runId"], "promotionAuthorized": False}

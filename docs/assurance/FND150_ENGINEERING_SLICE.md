@@ -54,6 +54,10 @@
 - Architecture-run export **`validate-export`** enforces incremental parity: every `attack_path_incremental:*` advisory gap appears in the matching harness **`deltaRemoved`** / **`deltaRetained`** / **`deltaUnresolved`** partition; portfolio incremental evidence gaps map to **`incremental/*`** unresolved claims.
 - Export mapper maps portfolio dependency/action unmapped evidence onto harness unresolved deltas; any `attack_path_incremental:*` token maps prediction gate to **hold**.
 
+## Delivered in slice 12
+
+- Architecture-run `validate-export` cross-checks `attack_path_counterfactual:removed|introduced:*` advisory gaps against harness **`deltaRemoved`** / **`deltaIntroduced`** partitions (complements slice 11 incremental parity).
+
 ## Next slices (ordered)
 
 1. (none in this doc — long-form production second-order pipeline remains deferred per parent closeout).
