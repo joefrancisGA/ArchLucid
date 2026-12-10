@@ -66,7 +66,11 @@ describe("user-facing governance vocabulary", () => {
       .join(" ")
       .toLowerCase();
 
+    expect(corpus).toContain("approval");
     expect(corpus).not.toMatch(/\bgovernance\b/);
+    expect(OPERATOR_ATTENTION_KIND_DESTINATIONS["awaiting-approval"].href).toBe(
+      "/?tab=awaiting-approval",
+    );
   });
 
   it("keeps canonical copy modules free of the word governance", () => {

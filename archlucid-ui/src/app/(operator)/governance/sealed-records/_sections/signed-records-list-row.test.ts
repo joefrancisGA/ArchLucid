@@ -47,6 +47,7 @@ describe("buildSignedRecordsListRowsFromRuns", () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0]?.runId).toBe(finalizedRun.runId);
+    expect(rows[0]?.reviewTitle).toBe("Claims modernization");
     expect(rows[0]?.reviewHref).toBe(
       architectureNestedReviewPath("architecture-identity-001", finalizedRun.runId),
     );
