@@ -1,4 +1,4 @@
-> **Scope:** Evidence crosswalk for CISA 2026 SBOM minimum elements. Both product lines. Not legal advice.
+> **Scope:** Contributor-reference evidence crosswalk for CISA 2026 SBOM minimum elements. Both product lines. Not legal advice.
 
 # CISA 2026 SBOM minimum elements — evidence crosswalk (rank #31)
 
