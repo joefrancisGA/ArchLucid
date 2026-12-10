@@ -246,6 +246,8 @@
 
 - **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
 
+- **FND-152 temporal validity and scope slice 3 (2026-12-10):** Enforce hop `ValidFromTick`/`ValidToTick` windows and path-scope consistency in transition evaluation. See [engineering slice](assurance/FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
+
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
 - **FND-153 inventory feasibility slice 2 (2026-12-10):** Projector→FND-153 tests for inventory `met` chains and `unknown-role-actions` withhold. See [engineering slice](assurance/FND153_SLICE2_INVENTORY_FEASIBILITY.md).
