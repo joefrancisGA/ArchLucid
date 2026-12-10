@@ -32,7 +32,7 @@ public static class AttackerSecurityStateTraceProjector
 
         if (ordered.Count == 0)
         {
-            response.TraceGaps.Add("path_has_no_hops");
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.PathHasNoHops);
             return response;
         }
 
@@ -50,7 +50,7 @@ public static class AttackerSecurityStateTraceProjector
 
         if (string.Equals(principal, UnresolvedPrincipal, StringComparison.Ordinal))
         {
-            response.TraceGaps.Add("initial_principal_unresolved");
+            response.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.InitialPrincipalUnresolved);
         }
 
         int tick = 0;

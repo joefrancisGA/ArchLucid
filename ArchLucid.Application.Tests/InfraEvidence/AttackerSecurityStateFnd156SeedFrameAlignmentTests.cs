@@ -169,11 +169,6 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
                     continue;
                 }
 
-                if (!frame.GetProperty("coverage").GetBoolean())
-                {
-                    continue;
-                }
-
                 if (!IsLinearTransitionChain(frame, initialNode))
                 {
                     continue;
@@ -274,6 +269,11 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
                 PermitUntilTick = initial.GetProperty("permitUntil").GetInt32(),
             },
         };
+
+        if (!frame.GetProperty("coverage").GetBoolean())
+        {
+            trace.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+        }
 
         foreach (JsonElement transition in frame.GetProperty("transitions").EnumerateArray())
         {
