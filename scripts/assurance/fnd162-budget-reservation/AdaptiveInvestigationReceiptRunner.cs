@@ -101,7 +101,7 @@ internal static class AdaptiveInvestigationReceiptRunner
                 EvidenceAcquisitionInvestigationScheduler.PlanExecutionOrder(
                     candidates,
                     scopeKey,
-                    DateTimeOffset.UtcNow,
+                    TimeProvider.System.GetUtcNow(),
                     remaining,
                     completedProbeIds);
 
@@ -177,7 +177,7 @@ internal static class AdaptiveInvestigationReceiptRunner
                     EvidenceAcquisitionInvestigationScheduler.ReplanAfterCompletedProbe(
                         candidates,
                         scopeKey,
-                        DateTimeOffset.UtcNow,
+                        TimeProvider.System.GetUtcNow(),
                         new(store.Budget.Remaining.AzureCalls, store.Budget.Remaining.WorkerMilliseconds),
                         chosen.CandidateId,
                         resolvedAssignedQuestion: true,

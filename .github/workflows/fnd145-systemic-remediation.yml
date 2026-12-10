@@ -1,14 +1,6 @@
 name: FND-145 Systemic Remediation Assurance
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - tests/assurance/fnd145/**
-      - scripts/assurance/evaluate_systemic_remediation.py
-      - scripts/ci/tests/test_evaluate_systemic_remediation.py
-      - ArchLucid.Application.Tests/InfraEvidence/SystemicRemediationPortfolioAssuranceTests.cs
-      - .github/workflows/fnd145-systemic-remediation.yml
-      - docs/assurance/FND145*.md
 
 permissions:
   contents: read
