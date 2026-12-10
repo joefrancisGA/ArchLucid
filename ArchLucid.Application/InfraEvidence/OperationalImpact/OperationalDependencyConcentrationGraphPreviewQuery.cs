@@ -77,6 +77,12 @@ public static class OperationalDependencyConcentrationGraphPreviewQuery
                 return false;
             }
 
+            if (row.UnavailableDependencyIds.Any(static id => string.IsNullOrWhiteSpace(id)))
+            {
+                failure = "Each explicit contingency dependency id must be non-empty.";
+                return false;
+            }
+
             parsed.Add(row.UnavailableDependencyIds.Order(StringComparer.Ordinal).ToList());
         }
 
