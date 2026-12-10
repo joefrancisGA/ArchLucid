@@ -56,6 +56,13 @@ public sealed class AttackerSecurityStateBoundedReachabilityResponse
         set;
     }
 
+    /// <summary>True when incremental context skipped replay because inputs matched the prior execution.</summary>
+    public bool PriorExecutionReused
+    {
+        get;
+        set;
+    }
+
     /// <summary>When search is incomplete, typically `budget` (not proof of infeasibility).</summary>
     public string? IncompleteReasonCode
     {

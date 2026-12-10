@@ -284,6 +284,8 @@
 
 - **FND-154 branching graph reuse slice 3 (2026-12-10):** Alternate transition graph search with duplicate visit-key reuse; FND-156 branching witness alignment. See [engineering slice](assurance/FND154_SLICE3_BRANCHING_GRAPH_REUSE.md).
 
+- **FND-154 incremental execution reuse slice 4 (2026-12-10):** Execution digest + incremental context with `PriorExecutionReused` on unchanged inputs. See [engineering slice](assurance/FND154_SLICE4_INCREMENTAL_EXECUTION_REUSE.md).
+
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
 - **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).
@@ -297,6 +299,8 @@
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
 
 - **FND-156 attacker-stack alignment slice 3 (2026-12-10):** FND-151–155 feasibility/authority vs FND-156 seed `expected` blocks; automated linear `coverage: true` sweep with documented exclusions (tick windows, scope mismatch, branching). See [engineering slice](assurance/FND156_SLICE3_ATTACKER_STACK_ALIGNMENT.md).
+
+- **FND-156 hosted promotion pin slice 3 (2026-12-10):** Pinned `symbolic-worlds.json` SHA for hosted compare; `promotionAuthorized` remains false. See [engineering slice](assurance/FND156_SLICE3_HOSTED_PROMOTION_PIN.md).
 
 - **Closed FND-137, FND-138, FND-139, and FND-140 for delivered engineering scope (2026-12-08, owner sign-off):** Change-driven revalidation index and trusted writer handoff (**FND-137**), durable lifecycle validity + disposition suppression routing (**FND-138**), reconsideration episodes + inspect/pre-commit/pre-finalize suppression (**FND-139**), offline receipts + live suppression path on inspect/disposition (**FND-140**) ([#10290](https://github.com/joefrancisGA/ArchLucid/pull/10290), [#10293](https://github.com/joefrancisGA/ArchLucid/pull/10293), [#10310](https://github.com/joefrancisGA/ArchLucid/pull/10310)). Closeouts: [FND137](assurance/FND137_ENGINEERING_CLOSEOUT.md), [FND138](assurance/FND138_ENGINEERING_CLOSEOUT.md), [FND139](assurance/FND139_ENGINEERING_CLOSEOUT.md), [FND140](assurance/FND140_ENGINEERING_CLOSEOUT.md). Owner remainder → **G-ASSURANCE-46** (staging promotion receipts), **G-ASSURANCE-31** (authorized customer notices for FND-139). Rows removed from the active Critical queue.
 
