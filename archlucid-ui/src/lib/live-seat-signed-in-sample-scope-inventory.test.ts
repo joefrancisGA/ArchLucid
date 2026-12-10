@@ -18,5 +18,6 @@ describe("LIVE_SEAT_SIGNED_IN_SAMPLE_SCOPE_INVENTORY (LS-002)", () => {
     expect(markdown).toContain("bootstrapDedicatedWorkspaceScope");
     expect(markdown).toContain("visitSampleWorkspaceScope");
     expect(markdown).toMatch(/Inventory table/i);
+    expect(markdown).toMatch(/LS-002/);
   });
 });

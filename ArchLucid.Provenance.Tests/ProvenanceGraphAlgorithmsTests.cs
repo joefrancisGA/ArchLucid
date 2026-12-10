@@ -33,6 +33,17 @@ public sealed class ProvenanceGraphAlgorithmsTests
     }
 
     [Fact]
+    public void TryResolveDecisionNodeId_ReturnsFalse_When_reference_id_is_unknown()
+    {
+        DecisionProvenanceGraph graph = SampleGraph();
+
+        bool ok = ProvenanceGraphAlgorithms.TryResolveDecisionNodeId(graph, "missing-ref", out Guid id);
+
+        ok.Should().BeFalse();
+        id.Should().Be(Guid.Empty);
+    }
+
+    [Fact]
     public void TryResolveDecisionNodeId_Resolves_When_stored_guid_reference_id_has_surrounding_whitespace()
     {
         Guid external = Guid.Parse("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
