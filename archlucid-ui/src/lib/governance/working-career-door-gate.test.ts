@@ -9,11 +9,27 @@ import { MODEL_GOVERNANCE_SETTINGS_CANONICAL_PATH } from "@/lib/model-governance
 import {
   WORKING_CAREER_DOOR_HOST_SIMULATOR_BLOCKED_DETAIL,
   WORKING_CAREER_DOOR_LIVE_AI_NOT_READY_BLOCKED_DETAIL,
+  WORKING_CAREER_DOOR_LOADING_BLOCKED_DETAIL,
 } from "@/lib/governance/working-career-door-gate-copy";
 
 describe("working-career-door-gate", () => {
   it("links platform settings to AI models administration", () => {
     expect(WORKING_CAREER_DOOR_PLATFORM_SETTINGS_HREF).toBe(MODEL_GOVERNANCE_SETTINGS_CANONICAL_PATH);
+  });
+
+  it("blocks Career while readiness is still loading", () => {
+    const gate = resolveWorkingCareerDoorGate({
+      selectedDoor: "career",
+      hostMode: "Real",
+      sessionMode: "Real",
+      isSessionReal: true,
+      isLiveAiReady: true,
+      isLoading: true,
+    });
+
+    expect(gate.isCareerExecuteBlocked).toBe(true);
+    expect(gate.blockReason).toBe("loading");
+    expect(gate.blockedDetail).toBe(WORKING_CAREER_DOOR_LOADING_BLOCKED_DETAIL);
   });
 
   it("does not block Rehearsal door selection", () => {

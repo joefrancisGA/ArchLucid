@@ -124,4 +124,29 @@ describe("working-career-door-host-mode-matrix (CG-020 / AS-084)", () => {
     expect(presentation.detail).toBe(WORKING_CAREER_DOOR_HOST_MODE_MATRIX_REHEARSAL_REAL_PRACTICE_DETAIL);
     expect(presentation.matrixTestId).toBe("working-career-door-host-mode-rehearsal-real-practice");
   });
+
+  it("Career + Real blocked by live AI still uses the blocked matrix cell", () => {
+    const gate = resolveWorkingCareerDoorGate({
+      selectedDoor: "career",
+      hostMode: "Real",
+      sessionMode: "Real",
+      isSessionReal: true,
+      isLiveAiReady: false,
+      isLoading: false,
+    });
+    const presentation = resolveWorkingCareerDoorHostModeMatrixCell({
+      selectedDoor: "career",
+      gate,
+      isSessionReal: true,
+      hostMode: "Real",
+      sessionMode: "Real",
+    });
+
+    expect(presentation.cellId).toBe("career-simulator-blocked");
+    expect(presentation.isCareerExecuteBlocked).toBe(true);
+    expect(presentation.showStatusTag).toBe(true);
+    expect(presentation.effectiveDoor).toBe("rehearsal");
+    expect(presentation.labelAsRehearsal).toBe(true);
+    expect(gate.blockReason).toBe("live-ai-not-ready");
+  });
 });

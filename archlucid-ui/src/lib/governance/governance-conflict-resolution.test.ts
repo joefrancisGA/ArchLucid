@@ -29,6 +29,13 @@ function candidate(
 }
 
 describe("governance-conflict-resolution", () => {
+  it("picks highest precedence when no wasSelected flag is set", () => {
+    const high = candidate({ policyPackId: "high", assignmentId: "a-high", precedenceRank: 300 });
+    const low = candidate({ policyPackId: "low", assignmentId: "a-low", precedenceRank: 100 });
+
+    expect(getGovernanceConflictWinner([low, high])?.policyPackId).toBe("high");
+  });
+
   it("picks wasSelected winner when present", () => {
     const winner = candidate({
       policyPackId: "w",
@@ -78,6 +85,21 @@ describe("governance-conflict-resolution", () => {
     ];
 
     expect(resolveGovernanceConflictWhy(conflict, decisions)).toBe("Project scope outranked tenant.");
+  });
+
+  it("falls back to built resolution reason when no decision row exists", () => {
+    const conflict: GovernanceConflictRecord = {
+      itemType: "Metadata",
+      itemKey: "other",
+      conflictType: "ValueConflict",
+      description: "Fallback description.",
+      candidates: [
+        candidate({ policyPackId: "p-high", assignmentId: "a1", precedenceRank: 300 }),
+        candidate({ policyPackId: "p-low", assignmentId: "a2", precedenceRank: 100 }),
+      ],
+    };
+
+    expect(resolveGovernanceConflictWhy(conflict, [])).toContain("scope tier");
   });
 
   it("returns null winner for an empty candidate list", () => {

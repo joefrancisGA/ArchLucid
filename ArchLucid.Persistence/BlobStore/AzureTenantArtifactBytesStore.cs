@@ -40,10 +40,14 @@ public sealed class AzureTenantArtifactBytesStore(
             .TryGetBlobAbsoluteUriAsync(normalizedContainer, scopedName, cancellationToken)
             .ConfigureAwait(false);
 
-        if (string.IsNullOrWhiteSpace(uri))
-            throw new InvalidOperationException("Blob upload succeeded but no absolute URI was returned.");
+        // Some ITenantRegionalArtifactBlobClient implementations may intentionally be unable to compute
+        // an absolute URI (e.g., private endpoints, SAS-only access, or non-HTTP addressing). Since the
+        // upload already succeeded, return a deterministic identifier rather than throwing.
+        if (!string.IsNullOrWhiteSpace(uri))
+            return uri;
 
-        return uri;
+        // Fallback: relative identifier that callers can persist/log and later resolve via this store.
+        return $"{normalizedContainer}/{scopedName}";
     }
 
     public async Task<byte[]?> TryReadAsync(

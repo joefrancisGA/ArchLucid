@@ -21,4 +21,8 @@ describe("approvalLineageBlocksQuickApprove", () => {
       approvalLineageBlocksQuickApprove([{ severity: "Warning" }, { severity: "Critical" }, { severity: "Info" }]),
     ).toBe(true);
   });
+
+  it("ignores blank severities and does not block on Medium alone", () => {
+    expect(approvalLineageBlocksQuickApprove([{ severity: "  " }, { severity: "Medium" }])).toBe(false);
+  });
 });

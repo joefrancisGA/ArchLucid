@@ -136,6 +136,15 @@ describe("working-career-rehearsal-door", () => {
     expect(tryReadExplicitWorkingCareerRehearsalDoorFromStorage({ kind: "tenant" })).toBe("rehearsal");
   });
 
+  it("defaults unknown door strings to the legacy suppression fallback", () => {
+    expect(parseWorkingCareerRehearsalDoorId("bogus")).toBe("rehearsal");
+    expect(parseWorkingCareerRehearsalDoorId(null)).toBe("rehearsal");
+  });
+
+  it("resolves tenant scope when architecture id is blank", () => {
+    expect(resolveWorkingCareerRehearsalDoorScope({ architectureId: "   " })).toEqual({ kind: "tenant" });
+  });
+
   it("parseWorkingCareerRehearsalDoorId accepts Record and Practice aliases (ADR 0097)", () => {
     expect(parseWorkingCareerRehearsalDoorId("record")).toBe("career");
     expect(parseWorkingCareerRehearsalDoorId("Record")).toBe("career");

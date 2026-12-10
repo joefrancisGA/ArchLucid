@@ -6,6 +6,11 @@ import {
 } from "@/lib/governance/governance-assigned-to-me-identities";
 
 describe("governance-assigned-to-me-identities", () => {
+  it("returns no identities when principal name and claims are empty", () => {
+    expect(resolveGovernanceAssignedToMeIdentities({ name: null, meClaims: [] })).toEqual([]);
+    expect(resolveGovernanceAssignedToMeIdentities({ name: "", meClaims: undefined })).toEqual([]);
+  });
+
   it("resolves mailbox-style principal names for assignment matching", () => {
     expect(resolveGovernanceAssignedToMeIdentities({ name: "Jordan Lee" })).toEqual(["Jordan Lee"]);
     expect(resolveGovernanceAssignedToMeIdentities({ name: "  " })).toEqual([]);

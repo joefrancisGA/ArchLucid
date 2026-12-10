@@ -40,5 +40,8 @@ describe("approval help drift guard", () => {
     expect(GOVERNANCE_APPROVAL_HELP_SOURCES.every((source) => source.href.startsWith("/"))).toBe(true);
     expect(sourceHrefs).not.toContain(GOVERNANCE_APPROVAL_HELP_CANONICAL_PATH);
     expect(GOVERNANCE_APPROVAL_HELP_SOURCES.every((source) => source.label.trim().length > 0)).toBe(true);
+    expect(GOVERNANCE_APPROVAL_HELP_GUIDE_HEADINGS.every((heading) => heading.title.trim().length > 0)).toBe(
+      true,
+    );
   });
 });

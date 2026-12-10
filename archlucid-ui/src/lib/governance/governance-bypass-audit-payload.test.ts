@@ -21,6 +21,18 @@ describe("parseGovernanceBypassAuditPayload", () => {
     expect(payload.gateReason).toBe("PreCommitBlocked");
   });
 
+  it("filters blank strings from blockingFindingIds", () => {
+    const payload = parseGovernanceBypassAuditPayload(
+      JSON.stringify({
+        justification: "  ",
+        blockingFindingIds: ["finding-a", "  ", ""],
+      }),
+    );
+
+    expect(payload.justification).toBeNull();
+    expect(payload.blockingFindingIds).toEqual(["finding-a"]);
+  });
+
   it("returns empty payload for invalid json", () => {
     const payload = parseGovernanceBypassAuditPayload("not-json");
 

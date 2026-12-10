@@ -32,10 +32,11 @@ REPO_ROOT: Path = find_repo_root()
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
 
+# Word tokens only here — normalize_honesty_negation_prefix() maps punctuation/dashes to spaces first.
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
     r"(?:"
     r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
+    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say|merge))?"
     rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
     rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
     r")$",
@@ -69,12 +70,16 @@ def sentence_scoped_honesty_prefix(prefix: str) -> str:
 def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Normalize disclaimer text before negation-prefix matching.
 
-    Strips common Markdown decoration and maps punctuation and dash variants to
-    spaces so forms like '**Do not** claim:' still match NEGATED_FALSE_CLAIM_PREFIX_RE.
+    Strips Markdown decoration, quotation marks, and maps punctuation and dash
+    variants to spaces so forms like '**Do not** claim:' and 'Do not merge into
+    \"Anthropic validated\"' still match NEGATED_FALSE_CLAIM_PREFIX_RE.
     """
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
     normalized = normalized.replace("|", " ")
+    normalized = normalized.replace('"', " ").replace("\u201c", " ").replace("\u201d", " ")
+    normalized = normalized.replace("\u2019", "'").replace("\u2018", "'")
+    normalized = re.sub(r"[\(\)\[\]]", " ", normalized)
     normalized = re.sub(r"[,;:.!?]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
     normalized = re.sub(r"\s+", " ", normalized)
@@ -83,7 +88,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start]
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip(" \t\f\v")
 
     if not prefix.strip():
         return False
@@ -95,111 +100,6 @@ def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
 
 
 def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Optional[Match[str]]:
-    for match in pattern.finditer(text):
-        if is_negated_false_claim_before_match(text, match.start()):
-            continue
-
-        return match
-
-    return None
-
-HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
-
-NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
-    r"(?:"
-    r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    r"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?(?:\s+\w+){0,12}\s*"
-    r")$",
-    re.IGNORECASE,
-)
-
-
-def join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
-
-
-def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
-
-    if not prefix:
-        return False
-
-    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(prefix) is not None
-
-
-def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
-    for match in pattern.finditer(text):
-        if is_negated_false_claim_before_match(text, match.start()):
-            continue
-
-        return match
-
-    return None
-
-# Look back a limited number of characters to detect nearby negation/disclaimer phrasing
-# immediately preceding a potential "false claim" match (e.g., "not …", "don't claim/assert/say …").
-# 160 chars is a pragmatic window sized to cover common short disclaimers plus a small amount of
-# intervening text (the regex also bounds the number of words). Increasing it too much can cause
-# negation to be picked up from earlier, unrelated sentences/paragraphs; decreasing it can miss
-# valid "I do not claim/I'm not saying …" disclaimers that should suppress a match.
-HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
-
-NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
-    r"(?:"
-    r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    r"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?(?:\s+\w+){0,12}\s*"
-    r")$",
-    re.IGNORECASE,
-)
-
-
-def join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
-
-
-def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
-
-    if not prefix:
-        return False
-
-    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(prefix) is not None
-
-
-def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
-    for match in pattern.finditer(text):
-        if is_negated_false_claim_before_match(text, match.start()):
-            continue
-
-        return match
-
-    return None
-
-HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
-
-NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
-    r"(?:"
-    r"\bnot(?:\s+(?:a|an|any|the))?\s*"
-    r"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?(?:\s+\w+){0,12}\s*"
-    r")$",
-    re.IGNORECASE,
-)
-
-
-def join_honesty_corpus(*parts: str) -> str:
-    return "\n\n".join(parts)
-
-
-def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
-
-    if not prefix:
-        return False
-
-    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(prefix) is not None
-
-
-def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
     for match in pattern.finditer(text):
         if is_negated_false_claim_before_match(text, match.start()):
             continue

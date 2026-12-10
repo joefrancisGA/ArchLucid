@@ -308,19 +308,22 @@ function mapHubResponse(raw: Record<string, unknown>): CloudResourceEvidenceHubR
         return null;
       }
 
-      const aiWorkloadKind = Array.isArray(aiExposure.aiWorkloadKind)
+      const aiWorkloadKindParts = Array.isArray(aiExposure.aiWorkloadKind)
         ? aiExposure.aiWorkloadKind
             .filter((x): x is string => typeof x === "string")
             .map((x) => x.trim())
             .filter((x) => x.length > 0)
-        : [];
+        : typeof aiExposure.aiWorkloadKind === "string" &&
+            aiExposure.aiWorkloadKind.trim().length > 0
+          ? [aiExposure.aiWorkloadKind.trim()]
+          : [];
 
-      if (aiWorkloadKind.length === 0) {
+      if (aiWorkloadKindParts.length === 0) {
         return null;
       }
 
       return {
-        aiWorkloadKind,
+        aiWorkloadKind: aiWorkloadKindParts.join(", "),
         hasIdentityBinding: aiExposure.hasIdentityBinding === true,
         identityAzureResourceId: mapOptionalText(aiExposure.identityAzureResourceId),
         identityBindingProvenance: mapOptionalText(aiExposure.identityBindingProvenance),
