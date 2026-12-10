@@ -21,7 +21,11 @@ internal static class ConditionalRiskAcceptanceInventoryChangeAdapter
                 IncompleteLineage: true);
         }
 
-        if (IsNonMaterialDiff(diff))
+        IReadOnlyList<string> confirmedReplacements =
+            ConditionalRiskAcceptanceInventoryTrustedLifecycleEvidence.CollectConfirmedDeleteRecreateResourceIds(
+                diff.Changes);
+
+        if (IsNonMaterialDiff(diff) && confirmedReplacements.Count == 0)
         {
             return new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
                 TouchedFindings: [],
@@ -48,6 +52,9 @@ internal static class ConditionalRiskAcceptanceInventoryChangeAdapter
                 surfaces.Add(change.Property.Trim());
         }
 
+        foreach (string replacement in confirmedReplacements)
+            resources.Add(replacement);
+
         return new ConditionalRiskAcceptanceRevalidationSelector.ChangeSet(
             TouchedFindings: [],
             TouchedControls: [],
@@ -55,7 +62,8 @@ internal static class ConditionalRiskAcceptanceInventoryChangeAdapter
             TouchedSurfaceTokens: surfaces.OrderBy(static value => value, StringComparer.Ordinal).ToArray(),
             CurrentPolicyRevision: currentPolicyRevision,
             AtTick: atTickUtc,
-            IncompleteLineage: false);
+            IncompleteLineage: false,
+            ConfirmedResourceReplacements: confirmedReplacements);
     }
 
     private static bool IsNonMaterialDiff(AzureInventoryDiffComputeResult diff) =>
