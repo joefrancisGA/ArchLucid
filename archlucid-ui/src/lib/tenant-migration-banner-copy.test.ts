@@ -19,5 +19,12 @@ describe("buildTenantMigrationOperatorDetailLines", () => {
 
   it("omits blank fields", () => {
     expect(buildTenantMigrationOperatorDetailLines({})).toEqual([]);
+    expect(
+      buildTenantMigrationOperatorDetailLines({
+        correlationId: "   ",
+        migrationId: "",
+        lastVerificationError: "  ",
+      }),
+    ).toEqual([]);
   });
 });

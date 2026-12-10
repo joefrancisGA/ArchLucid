@@ -28,4 +28,15 @@ public sealed class IntendedReachabilitySeverityTableTests
         result.BlastRadius.Should().Be(FourRealityDriftNarrative.BlastRadiusNotMeasuredLabel);
         result.BusinessCriticality.Should().Be("Production");
     }
+
+    [Fact]
+    public void Resolve_non_production_scope_uses_honest_business_criticality_label()
+    {
+        PrivilegePathSeverityResult result = IntendedReachabilitySeverityTable.Resolve(
+            hasInsufficientEvidenceHop: false,
+            scopeTaggedProduction: false);
+
+        result.BusinessCriticality.Should().Be("Business criticality was not stored.");
+        result.Severity.Should().BeEmpty();
+    }
 }

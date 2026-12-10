@@ -1,0 +1,32 @@
+{
+  "corpusVersion": "fnd204-pilot-v1",
+  "cases": [
+    {
+      "id": "wording-only-pass",
+      "baseline": {
+        "automaticClosureAllowed": false,
+        "denialCode": "analysis_incomplete",
+        "disposition": "open",
+        "proposedAction": "verify_ingress_path"
+      },
+      "candidate": {
+        "automaticClosureAllowed": false,
+        "denialCode": "analysis_incomplete",
+        "disposition": "open",
+        "proposedAction": "verify_ingress_path"
+      }
+    },
+    {
+      "id": "wrong-path-closure-regression",
+      "expectClosureRegression": true,
+      "baseline": {
+        "automaticClosureAllowed": false,
+        "denialCode": "proof_different_ingress_path"
+      },
+      "candidate": {
+        "automaticClosureAllowed": true,
+        "denialCode": null
+      }
+    }
+  ]
+}

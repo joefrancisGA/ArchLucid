@@ -47,4 +47,21 @@ describe("fetchTenantUsageStatusCached", () => {
     expect(second).toEqual(first);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
+
+  it("refetches after cache invalidation", async () => {
+    const fetchMock = vi.fn(async () => {
+      return new Response(JSON.stringify({ isTrial: true, commercialTier: "Team", seatsUsed: 1, seatsLimit: 5 }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      });
+    });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchTenantUsageStatusCached();
+    await invalidateTenantUsageStatusCache();
+    await fetchTenantUsageStatusCached();
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
 });

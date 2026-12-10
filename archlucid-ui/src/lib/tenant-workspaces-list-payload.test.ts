@@ -28,4 +28,12 @@ describe("tenant-workspaces-list-payload", () => {
     expect(isWorkspaceDefaultProject(parsed.workspaces[0]!, "proj-default")).toBe(true);
     expect(isWorkspaceDefaultProject(parsed.workspaces[0]!, "proj-2")).toBe(false);
   });
+
+  it("returns empty workspaces for non-object payloads", () => {
+    const parsed = parseTenantWorkspacesListPayload(null);
+
+    expect(parsed.workspaces).toEqual([]);
+    expect(parsed.retentionDays).toBeGreaterThan(0);
+    expect(findTenantWorkspaceRow(parsed, "ws-1")).toBeNull();
+  });
 });

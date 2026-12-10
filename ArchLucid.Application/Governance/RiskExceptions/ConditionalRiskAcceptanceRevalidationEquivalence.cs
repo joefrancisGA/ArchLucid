@@ -13,7 +13,8 @@ internal static class ConditionalRiskAcceptanceRevalidationEquivalence
         if (changes.TouchedFindings.Count > 0
             || changes.TouchedControls.Count > 0
             || changes.TouchedResources.Count > 0
-            || changes.TouchedSurfaceTokens.Count > 0)
+            || changes.TouchedSurfaceTokens.Count > 0
+            || (changes.ConfirmedResourceReplacements?.Count ?? 0) > 0)
             return false;
 
         if (changes.CurrentPolicyRevision is not null)
