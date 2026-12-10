@@ -39,6 +39,24 @@ vi.mock("@/lib/operator/operator-scope-storage", () => ({
 import { runSignedInDedicatedScopeBootstrap } from "@/lib/auth/live-seat-scope-bootstrap-redirect";
 import { DEV_SCOPE_WORKSPACE_ID } from "@/lib/scope";
 
+let replaceSpy: ReturnType<typeof vi.spyOn> | undefined;
+
+function stubWindowLocation(pathname: string): ReturnType<typeof vi.fn> {
+  window.history.pushState({}, "", pathname);
+
+  replaceSpy?.mockRestore();
+  replaceSpy = vi.spyOn(window.location, "replace").mockImplementation(() => {
+    // noop: prevent actual navigation in tests
+  });
+
+  return replaceSpy as unknown as ReturnType<typeof vi.fn>;
+}
+
+function restoreWindowLocation(): void {
+  replaceSpy?.mockRestore();
+  replaceSpy = undefined;
+}
+
 describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   beforeEach(() => {
     bootstrapDedicatedWorkspaceScope.mockClear();
@@ -48,15 +66,12 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   });
 
   afterEach(() => {
+    restoreWindowLocation();
     window.history.pushState({}, "", "/");
   });
 
   it("redirects to auth bootstrap when sticky demo scope cannot be replaced", async () => {
-    const replace = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, pathname: "/", replace },
-    });
+    const replace = stubWindowLocation("/");
 
     await runSignedInDedicatedScopeBootstrap();
 
@@ -65,12 +80,18 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
     expect(readOperatorScopeFromStorage.mock.results[0]?.value.workspaceId).toBe(DEV_SCOPE_WORKSPACE_ID);
   });
 
+  it("skips redirect when dedicated scope bootstrap succeeds", async () => {
+    bootstrapDedicatedWorkspaceScope.mockResolvedValueOnce(true);
+    const replace = stubWindowLocation("/");
+
+    await runSignedInDedicatedScopeBootstrap();
+
+    expect(bootstrapDedicatedWorkspaceScope).toHaveBeenCalledTimes(1);
+    expect(replace).not.toHaveBeenCalled();
+  });
+
   it("does not redirect on auth bootstrap routes", async () => {
-    const replace = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { ...window.location, pathname: "/auth/bootstrap", replace },
-    });
+    const replace = stubWindowLocation("/auth/bootstrap");
 
     await runSignedInDedicatedScopeBootstrap();
 

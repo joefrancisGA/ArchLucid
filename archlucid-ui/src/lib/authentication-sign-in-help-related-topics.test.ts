@@ -27,4 +27,12 @@ describe("authenticationSignInHelpRelatedTopics (TB-1617)", () => {
   it("documents banned related slugs for drift review", () => {
     expect(AUTHENTICATION_SIGN_IN_HELP_BANNED_RELATED_HELP_SLUGS).toContain("enterprise-onboarding");
   });
+
+  it("detects banned help hrefs in related topic lists", () => {
+    expect(
+      relatedTopicsContainBannedAuthenticationHelpSlug([
+        { label: "Bad", href: inAppHelpHref("enterprise-onboarding") },
+      ]),
+    ).toBe(true);
+  });
 });
