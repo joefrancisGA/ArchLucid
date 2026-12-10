@@ -91,7 +91,7 @@ public sealed class AiRetrievalStoreWriteExposureTests
 
         OperationalSecurityFindingRecord finding = findingRepository.StoredFindings
             .Should()
-            .ContainSingle(f => f.Title != null && f.Title.Contains("Retrieval store write exposure", StringComparison.OrdinalIgnoreCase))
+            .ContainSingle(f => f.Title is not null && f.Title.Contains("Retrieval store write exposure", StringComparison.OrdinalIgnoreCase))
             .Subject;
 
         findingRepository.StoredMetadata.Should().Contain(row =>
