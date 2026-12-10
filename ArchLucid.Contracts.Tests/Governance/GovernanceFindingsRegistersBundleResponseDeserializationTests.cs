@@ -56,10 +56,10 @@ public sealed class GovernanceFindingsRegistersBundleResponseDeserializationTest
     public void Deserialize_omitted_registers_yields_non_null_empty_registers()
     {
         const string json = "{}";
-
+ 
         GovernanceFindingsRegistersBundleResponse? response =
             JsonSerializer.Deserialize<GovernanceFindingsRegistersBundleResponse>(json, ContractJson.Default);
-
+ 
         response.Should().NotBeNull();
         response!.RiskRegister.Should().NotBeNull();
         response.DecisionRegister.Should().NotBeNull();
