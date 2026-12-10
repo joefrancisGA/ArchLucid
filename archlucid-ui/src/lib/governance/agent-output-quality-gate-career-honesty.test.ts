@@ -64,6 +64,41 @@ describe("agent-output-quality-gate-career-honesty (DR-05)", () => {
     ).toContain("Warned");
   });
 
+  it("blocks Working real-mode career export when disposition is Rejected", () => {
+    expect(
+      shouldBlockWorkingCareerExportForQualityGate({
+        workingDesk: true,
+        structuralExecutionMode: StructuralExecutionModeWire.Real,
+        isSample: false,
+        hostAgentExecutionMode: "Real",
+        hostQualityGateMode: "PilotStrict",
+        aggregateQualityGateOutcome: AgentOutputQualityGateOutcomeWire.Rejected,
+      }),
+    ).toBe(false);
+
+    expect(
+      formatQualityGateCareerExportBlockedReason({
+        workingDesk: true,
+        structuralExecutionMode: StructuralExecutionModeWire.Real,
+        isSample: false,
+        hostAgentExecutionMode: "Real",
+        hostQualityGateMode: "PilotStrict",
+        aggregateQualityGateOutcome: AgentOutputQualityGateOutcomeWire.Rejected,
+      }),
+    ).toBeNull();
+  });
+
+  it("does not apply career export blocks outside Working desk", () => {
+    expect(
+      shouldBlockWorkingCareerExportForQualityGate({
+        workingDesk: false,
+        structuralExecutionMode: StructuralExecutionModeWire.Real,
+        hostAgentExecutionMode: "Real",
+        hostQualityGateMode: "WarnOnly",
+      }),
+    ).toBe(false);
+  });
+
   it("does not block simulator or sample runs", () => {
     expect(
       shouldBlockWorkingCareerExportForQualityGate({

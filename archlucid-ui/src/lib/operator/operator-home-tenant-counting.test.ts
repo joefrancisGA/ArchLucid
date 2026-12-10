@@ -21,6 +21,17 @@ describe("deriveOperatorHomeTenantCountingSnapshot", () => {
     expect(snapshot.metrics.hasReviews).toBe(true);
   });
 
+  it("reports no reviews when the overview is empty and pagination total is zero", () => {
+    const snapshot = deriveOperatorHomeTenantCountingSnapshot({
+      displayItems: [],
+      previewItems: [],
+      runsDashboardTotalCount: 0,
+    });
+
+    expect(snapshot.metrics.reviewPackagesTotal).toBe(0);
+    expect(snapshot.metrics.hasReviews).toBe(false);
+  });
+
   it("matches panel-reported totals when runsDashboardTotalCount is non-finite", () => {
     const items: RunSummary[] = [
       {
