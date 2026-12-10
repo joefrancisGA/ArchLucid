@@ -79,7 +79,9 @@ internal sealed record Finding(string Id, bool HasActiveException, bool LegacyCo
     bool? VerifiedCompensatingControls = null, Metadata[]? Metadata = null, string? Reachability = null,
     string? ReachabilityEvidenceRef = null, bool? ReviewPriority = null,
     string? ScoringSnapshotAvailableAt = null, string? ExposureAvailableAt = null,
-    string? ReachabilityObservedAt = null, string? ReachabilityAvailableAt = null);
+    string? ReachabilityObservedAt = null, string? ReachabilityAvailableAt = null,
+    bool? ReachabilityDecisive = null, bool? RankerExposureTraceComplete = null,
+    string? RankerExposureEvidenceRef = null);
 internal sealed record Metadata(string Key, string? Value);
 
 internal static class Calibration
@@ -119,6 +121,8 @@ internal static class Calibration
                     (finding.LegacyCompensatingControlsPresent && !finding.HasActiveException) ||
                     finding.Reachability is not (null or "unknown" or "verified_reachable") ||
                     (finding.ReachabilityEvidenceRef is { } evidenceRef && !IsToken(evidenceRef)) ||
+                    (finding.RankerExposureEvidenceRef is { } rankerRef && !IsToken(rankerRef)) ||
+                    (finding.ReachabilityDecisive == true && finding.ReviewPriority != true) ||
                     !IsBounded(finding.Severity) || !IsBounded(finding.Exposure) || !IsBounded(finding.Exploitability) ||
                     !IsBounded(finding.BusinessCriticality) || !IsBounded(finding.BlastRadius) || !IsBounded(finding.Automation))
                     throw new InvalidDataException("Invalid or duplicate finding within a profile.");
@@ -182,7 +186,7 @@ internal static class Calibration
             urgencyTiers = urgency.Groups, executionRiskTiers = risk.Groups,
             comparison = new { comparableFindings = comparable.Length, strictReversals = reversals, legacyTiesResolved, urgencyTiesIntroduced },
             historicalEvidence = historical?.Report,
-            reviewCutoff = cutoff is null ? null : DescribeCutoff(rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!),
+            reviewCutoff = cutoff is null ? null : DescribeCutoff(rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!, profile, historical?.Report),
             findings = rows.Select(row =>
             {
                 int? before = Rank(comparableLegacy, row.Id);
@@ -219,7 +223,8 @@ internal static class Calibration
     }
 
     private static object DescribeCutoff(Scored[] rows, Ranking legacy, int capacity,
-        Dictionary<RemediationRiskFactor, decimal> candidateWeights, SortedSet<string> blockers)
+        Dictionary<RemediationRiskFactor, decimal> candidateWeights, SortedSet<string> blockers,
+        Profile profile, HistoricalCalibration.EvidenceReport? historical)
     {
         if (blockers.Count > 0)
             return new { status = "unsupported_candidate_weight_profile", capacity, blockers };
@@ -249,6 +254,11 @@ internal static class Calibration
             entered = candidate.Included.Except(baseline.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
             baselineReviewPriorities = CountReviewPriorities(baseline.Included),
             candidateReviewPriorities = CountReviewPriorities(candidate.Included),
+            missDiagnostics = historical is null ? null : HistoricalCalibration.DescribeRankingMisses(profile, historical,
+                rows.Select(row => (row.Finding, RecordedPositiveExposure: row.Advisory.Urgency.Factors.Any(factor =>
+                    factor.Factor == RemediationRiskFactor.InternetExposure &&
+                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue > 0m))),
+                baseline.Included, candidate.Included),
         };
     }
 

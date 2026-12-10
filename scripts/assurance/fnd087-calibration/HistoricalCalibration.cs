@@ -27,7 +27,9 @@ internal static class HistoricalCalibration
         var exposure = ParseTimestamp(finding.ExposureAvailableAt);
         var observed = ParseTimestamp(finding.ReachabilityObservedAt);
         var available = ParseTimestamp(finding.ReachabilityAvailableAt);
-        if (!historical && (snapshot.HasValue || exposure.HasValue || observed.HasValue || available.HasValue))
+        if (!historical && (snapshot.HasValue || exposure.HasValue || observed.HasValue || available.HasValue ||
+                finding.ReachabilityDecisive.HasValue || finding.RankerExposureTraceComplete.HasValue ||
+                finding.RankerExposureEvidenceRef is not null))
             throw new InvalidDataException("Historical availability fields require a profile ranking timestamp.");
         if (observed > available)
             throw new InvalidDataException("Reachability cannot be available before it was observed.");
@@ -86,6 +88,49 @@ internal static class HistoricalCalibration
 
         // Omitting a whole finding would silently change the population at the review cutoff.
         return new(completePopulation ? findings.ToArray() : null, new(cutoff, withheld, laterOutcomes));
+    }
+
+    public static object DescribeRankingMisses(Profile profile, EvidenceReport report,
+        IEnumerable<(Finding Finding, bool RecordedPositiveExposure)> projected, string[] baseline, string[] candidate)
+    {
+        var rows = projected.ToArray();
+        var source = profile.Findings.ToDictionary(finding => finding.Id, StringComparer.Ordinal);
+        var late = report.LaterReachabilityOutcomes.Select(outcome => outcome.Id).ToHashSet(StringComparer.Ordinal);
+
+        string Stage(Finding finding, bool recordedPositiveExposure)
+        {
+            var original = source[finding.Id];
+            bool traceComplete = original.RankerExposureTraceComplete == true;
+            bool matchingReceipt = traceComplete && original.ReachabilityEvidenceRef is not null &&
+                string.Equals(original.RankerExposureEvidenceRef, original.ReachabilityEvidenceRef, StringComparison.Ordinal);
+            if (late.Contains(finding.Id))
+                return matchingReceipt ? "receipt_inconsistent" : "available_after_cutoff";
+            if (finding.Reachability != "verified_reachable")
+                return "availability_unknown";
+            if (!traceComplete)
+                return "receipt_unknown";
+            if (!matchingReceipt)
+                return "available_not_received";
+            return recordedPositiveExposure ? "reached_scoring" : "receipt_inconsistent";
+        }
+
+        object DescribeSide(string[] included)
+        {
+            var selected = included.ToHashSet(StringComparer.Ordinal);
+            var below = rows.Where(row => !selected.Contains(row.Finding.Id)).ToArray();
+            var misses = below.Where(row => row.Finding.ReviewPriority == true).ToArray();
+            return new
+            {
+                belowCutoff = below.Length,
+                reviewedBelowCutoff = below.Count(row => row.Finding.ReviewPriority.HasValue),
+                missedReviewedPriorities = misses.Length,
+                reviewedPrioritiesWithoutReachabilityAssessment = misses.Count(row => !row.Finding.ReachabilityDecisive.HasValue),
+                reachabilityMisses = misses.Where(row => row.Finding.ReachabilityDecisive == true)
+                    .Select(row => new { row.Finding.Id, stage = Stage(row.Finding, row.RecordedPositiveExposure) }).ToArray(),
+            };
+        }
+
+        return new { baseline = DescribeSide(baseline), candidate = DescribeSide(candidate) };
     }
 
     private static string? UnavailableReason(DateTimeOffset? available, DateTimeOffset cutoff) =>

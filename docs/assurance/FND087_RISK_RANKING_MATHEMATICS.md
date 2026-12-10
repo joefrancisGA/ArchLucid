@@ -109,3 +109,11 @@ Use a profile `rankedAt` for a point-in-time replay. Supply UTC instants ending 
 - `reviewPriority` remains an independently reviewed outcome for reporting counts, never a scoring input.
 
 The CLI applies these rules before invoking either evaluator. It does not query source history, infer availability timestamps, or verify the contents or provenance of the export. Source data assembly must use retained, correctly scoped snapshots and reviewed provenance. Untimed cohorts remain valid for non-historical calibration but make no as-of claim.
+
+### Diagnose reviewed misses below the cutoff
+
+For a historical comparison with unambiguous top-K membership, `missDiagnostics` reports each side separately. It counts the population below the cutoff, the number of independently labeled findings there, the reviewed priorities missed, and how many of those priorities lack a reachability assessment. Unlabeled rows are not counted as non-priorities. These are sample counts, not an estimate of missed priorities across an unreviewed queue.
+
+Set `reachabilityDecisive` for a reviewed priority only when the independent review judged that the exact verified-reachability observation materially affected priority. An authorized exporter can set `rankerExposureTraceComplete` only if it knows exactly what was passed as the exposure input at rank time. Set `rankerExposureEvidenceRef` to the pseudonymous source token for that input, when present. A matching token and a recognized on-time positive exposure input are needed to label a miss `reached_scoring`. A complete trace without a match is `available_not_received` for **that observation**, not proof there was no alternate evidence. Otherwise, distinguish late availability, unknown availability, an incomplete trace or inconsistent input. A conflicting trace never upgrades an observation. None of these fields changes a score or supplies a reachability verdict, and the report does not emit the tokens. These stages guide experiments, not causal conclusions.
+
+Representative authorized capture and adjudication remain in [G-ASSURANCE-08](../go-to-market/GTM_BACKLOG.md). The corresponding mounted ArchLucid retrieval/evaluator comparison is tracked under G-ASSURANCE-33.

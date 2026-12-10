@@ -299,6 +299,70 @@ class CalibrationCliTests(unittest.TestCase):
         proc, _ = self.run_cli()
         self.assertEqual((2, ""), (proc.returncode, proc.stdout))
 
+    def test_historical_miss_diagnostics_distinguish_timing_handoff_and_scoring(self):
+        profile, observed = self.with_historical_cutoff()
+        profile["weightOverrides"] = {"Severity": 0.7, "InternetExposure": 0.1}
+        profile["reviewCutoff"] = {"capacity": 1, "candidateWeightOverrides": profile["weightOverrides"].copy()}
+        profile["findings"] = profile["findings"][:1]
+        reviewed = {**observed, "reviewPriority": True, "reachabilityDecisive": True,
+                    "reachabilityObservedAt": "2026-12-07T10:00:00Z",
+                    "reachabilityAvailableAt": "2026-12-07T12:00:00Z"}
+        for token, overrides in (
+            ("late", {"reachabilityAvailableAt": "2026-12-10T12:00:00Z"}),
+            ("handoff", {"rankerExposureTraceComplete": True, "rankerExposureEvidenceRef": "other-proof"}),
+            ("scored", {"rankerExposureTraceComplete": True, "rankerExposureEvidenceRef": "proof-1"}),
+            ("unknown", {"rankerExposureEvidenceRef": "proof-1"}),
+            ("unusable", {"rankerExposureTraceComplete": True, "rankerExposureEvidenceRef": "proof-1",
+                          "exposure": "not-a-scoring-value"}),
+            ("zero-exposure", {"rankerExposureTraceComplete": True, "rankerExposureEvidenceRef": "proof-1",
+                               "exposure": "none"}),
+            ("conflict", {"rankerExposureTraceComplete": True, "rankerExposureEvidenceRef": "proof-1",
+                          "reachabilityAvailableAt": "2026-12-10T12:00:00Z"}),
+            ("other-priority", {"reachabilityDecisive": False}),
+            ("unreviewed", {"reviewPriority": None, "reachabilityDecisive": None}),
+        ):
+            profile["findings"].append({**reviewed, "id": token, **overrides})
+        report = self.report()["profiles"][0]
+        result = report["reviewCutoff"]
+        self.assertEqual("compared", result["status"])
+        expected = {
+            "belowCutoff": 9, "reviewedBelowCutoff": 8, "missedReviewedPriorities": 8,
+            "reviewedPrioritiesWithoutReachabilityAssessment": 0,
+            "reachabilityMisses": [
+                {"id": "conflict", "stage": "receipt_inconsistent"},
+                {"id": "handoff", "stage": "available_not_received"},
+                {"id": "late", "stage": "available_after_cutoff"},
+                {"id": "scored", "stage": "reached_scoring"},
+                {"id": "unknown", "stage": "receipt_unknown"},
+                {"id": "unusable", "stage": "receipt_inconsistent"},
+                {"id": "zero-exposure", "stage": "receipt_inconsistent"},
+            ],
+        }
+        self.assertEqual({"baseline": expected, "candidate": expected}, result["missDiagnostics"])
+        self.assertNotIn("proof-1", json.dumps(report, default=str))
+
+        for finding in profile["findings"]:
+            for field in ("rankerExposureTraceComplete", "rankerExposureEvidenceRef", "reachabilityDecisive"):
+                finding.pop(field, None)
+        without_trace = self.report()["profiles"][0]
+        self.assertEqual(report["findings"], without_trace["findings"])
+        self.assertEqual([], without_trace["reviewCutoff"]["missDiagnostics"]["baseline"]["reachabilityMisses"])
+        for field in ("entered", "displaced", "baselineReviewPriorities", "candidateReviewPriorities"):
+            self.assertEqual(result[field], without_trace["reviewCutoff"][field])
+
+    def test_miss_diagnostics_compare_each_side_against_its_own_cutoff(self):
+        profile, observed = self.with_historical_cutoff()
+        observed.update(reviewPriority=True, reachabilityDecisive=True,
+                        reachabilityObservedAt="2026-12-07T10:00:00Z",
+                        reachabilityAvailableAt="2026-12-07T12:00:00Z",
+                        rankerExposureTraceComplete=True, rankerExposureEvidenceRef="proof-1")
+        profile["findings"][2]["reachabilityDecisive"] = True
+        diagnostics = self.report()["profiles"][0]["reviewCutoff"]["missDiagnostics"]
+        self.assertEqual([{"id": "entrant", "stage": "availability_unknown"}],
+                         diagnostics["baseline"]["reachabilityMisses"])
+        self.assertEqual([{"id": "observed", "stage": "reached_scoring"}],
+                         diagnostics["candidate"]["reachabilityMisses"])
+
     def test_wrong_pin_fails_before_any_scoring(self):
         proc, _ = self.run_cli(pin="0" * 64)
         self.assertEqual(2, proc.returncode)
