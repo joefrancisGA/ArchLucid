@@ -68,6 +68,10 @@
 - `scripts/assurance/validate_fnd149_portfolio_compare_export.py validate-export` pins canonical **`fnd149-portfolio-compare-per-option-export`** JSON (schema, per-option slice shape, advisory gap parity for `second_order_per_option_contingency_simulated` / `second_order_per_option_concentration_preview_rerun`).
 - Application mapper test invokes Python `validate-export` on canonical bytes (mirrors FND-147 / FND-150 export harness wiring).
 
+## Delivered in slice 13
+
+- Run export annex regressions: `RunExportPackageBuilderTests` (FND-149 JSON wired into packaging), sync `DownloadRunExport` 400/authorized annex tests, blob-push processor dead-letter when FND-149 annex queued but owner config off.
+
 ## Next slices (ordered)
 
 1. (none listed).
