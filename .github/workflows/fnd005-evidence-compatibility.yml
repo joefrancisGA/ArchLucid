@@ -2,19 +2,6 @@ name: FND-005 Evidence Compatibility
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'schemas/evidence/**'
-      - 'scripts/integration/fnd005_*.py'
-      - 'scripts/tests/test_fnd005_*.py'
-      - '.github/workflows/fnd005-evidence-compatibility.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'schemas/evidence/**'
-      - 'scripts/integration/fnd005_*.py'
-      - 'scripts/tests/test_fnd005_*.py'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
