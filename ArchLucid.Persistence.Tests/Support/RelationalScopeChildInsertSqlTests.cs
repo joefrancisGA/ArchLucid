@@ -20,5 +20,8 @@ public sealed class RelationalScopeChildInsertSqlTests
         RelationalScopeChildInsertSql.GoldenManifestDecisionFromManifest.Should().Contain("m.TenantId");
         RelationalScopeChildInsertSql.GoldenManifestProvenanceSourceFindingFromManifest.Should().Contain("m.ProjectId");
         RelationalScopeChildInsertSql.GoldenManifestProvenanceAppliedRuleFromManifest.Should().Contain("WHERE m.ManifestId = @ManifestId");
+        RelationalScopeChildInsertSql.GoldenManifestWarningFromManifest.Should().Contain("m.WorkspaceId");
+        RelationalScopeChildInsertSql.GoldenManifestDecisionEvidenceLinkFromManifest.Should().Contain("FROM dbo.GoldenManifests m");
+        RelationalScopeChildInsertSql.GoldenManifestProvenanceSourceGraphNodeFromManifest.Should().Contain("@NodeId");
     }
 }

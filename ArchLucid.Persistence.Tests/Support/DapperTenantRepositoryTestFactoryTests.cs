@@ -20,4 +20,15 @@ public sealed class DapperTenantRepositoryTestFactoryTests
 
         act.Should().Throw<ArgumentNullException>();
     }
+
+    [Fact]
+    public async Task EnsureActiveBindingForCurrentCatalogAsync_throws_when_factory_null()
+    {
+        Func<Task> act = () => DapperTenantRepositoryTestFactory.EnsureActiveBindingForCurrentCatalogAsync(
+            null!,
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        await act.Should().ThrowAsync<ArgumentNullException>();
+    }
 }
