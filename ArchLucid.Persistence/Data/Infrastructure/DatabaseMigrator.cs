@@ -334,17 +334,8 @@ public static class DatabaseMigrator
             object? scalar = checkCommand.ExecuteScalar();
 
             if (scalar is bool isOn && isOn)
-            {
-                Console.WriteLine(
-                    $"Startup: READ_COMMITTED_SNAPSHOT already enabled on database [{catalogName}].");
-
                 return;
-            }
         }
-
-        Console.WriteLine(
-            $"Startup: enabling READ_COMMITTED_SNAPSHOT on database [{catalogName}] "
-            + "(exclusive access; other connections to this catalog may delay startup).");
 
         const string alterSql = """
                                 DECLARE @quoted sysname = QUOTENAME(@catalogName);
@@ -357,8 +348,6 @@ public static class DatabaseMigrator
         alterCommand.CommandTimeout = SqlCommandTimeouts.ExtendedSeconds;
         alterCommand.Parameters.AddWithValue("@catalogName", catalogName);
         alterCommand.ExecuteNonQuery();
-
-        Console.WriteLine($"Startup: READ_COMMITTED_SNAPSHOT enabled on database [{catalogName}].");
     }
 
     private static string ReadEmbeddedScript(Assembly assembly, string name)

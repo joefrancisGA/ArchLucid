@@ -279,7 +279,7 @@ export function elevenVnetOwnerGraphvizFdpLayoutSvg(): string {
 export function elevenVnetOwnerGraphvizFdpRenderResponse(): InfraEvidenceMermaidRenderResponse {
   return buildRenderResponse(
     elevenVnetSparsePeeringMermaid(),
-    6,
+    7,
     0,
     elevenVnetOwnerGraphvizFdpStandInLayoutSvg(),
     "graphviz-fdp",
@@ -326,7 +326,7 @@ export function adjacentRgFramesForestLayoutSvg(): string {
       `<g class="rg-frame" transform="translate(${offsetX},${pad})">` +
       `<rect class="rg-frame-plate" x="0" y="${labelBand}" width="${frameWidth}" height="${frameHeight}" ` +
       `stroke-width="2" stroke="#64748b" fill="#f1f5f9" fill-opacity="1" />` +
-      `<text class="rg-frame-label" x="12" y="${labelBand + 16}">${label}</text>` +
+      `<text class="rg-frame-label" x="12" y="16">${label}</text>` +
       `<g class="node" id="node-${nodeId}" transform="translate(${nodeX},${nodeY})">` +
       `<rect width="${nodeWidth}" height="${nodeHeight}" rx="4" />` +
       `<text x="${nodeWidth / 2}" y="${nodeHeight / 2}" text-anchor="middle" dominant-baseline="middle">${nodeLabel}</text>` +

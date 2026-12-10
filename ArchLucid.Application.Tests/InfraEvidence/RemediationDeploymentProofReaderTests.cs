@@ -7,8 +7,12 @@ using ArchLucid.Persistence.InfraEvidence;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class RemediationDeploymentProofReaderTests
 {
     [Theory]

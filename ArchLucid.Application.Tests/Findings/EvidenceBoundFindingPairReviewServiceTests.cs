@@ -64,7 +64,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         string[] originalActions = rightFinding.RecommendedActions.ToArray();
 
         Assert.Equal<Judge.Disposition?>(baseline, await h.Service.ReviewAsync(h.Scope, l, r, null, h.Ct));
-        Assert.Equal<Judge.Disposition?>(withProposal, await h.Service.ReviewAsync(h.Scope, l, r, proposal, h.Ct));
+        Assert.Equal<Judge.Disposition?>(withProposal, await h.Service.ReviewWithDecisioningProposalAsync(h.Scope, l, r, proposal, h.Ct));
         Assert.Equal(originalActions, rightFinding.RecommendedActions);
         Assert.Equal(["grant", "grant", "seal", "seal", "payload", "payload", "asset", "asset"], h.Order.Take(8));
     }

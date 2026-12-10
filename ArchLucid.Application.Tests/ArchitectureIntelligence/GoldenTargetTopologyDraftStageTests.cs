@@ -13,8 +13,12 @@ using Microsoft.Extensions.Options;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class GoldenTargetTopologyDraftStageTests
 {
     [Theory]

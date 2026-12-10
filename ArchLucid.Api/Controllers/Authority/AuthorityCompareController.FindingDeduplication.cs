@@ -5,7 +5,6 @@ using ArchLucid.Host.Core.ProblemDetails;
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Decisioning.Findings;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -14,11 +13,6 @@ namespace ArchLucid.Api.Controllers.Authority;
 
 public sealed partial class AuthorityCompareController
 {
-    public sealed record FindingDeduplicationPreviewRequest(
-        EvidenceBoundFindingPairReviewService.Selection? Left,
-        EvidenceBoundFindingPairReviewService.Selection? Right,
-        EvidenceBoundFindingDeduplication.Proposal? Proposal = null);
-
     // idempotency-posture: operator-documented-safe-retry
     [HttpPost("finding-deduplication-preview")]
     [ApiExplorerSettings(IgnoreApi = true)]
@@ -55,13 +49,14 @@ public sealed partial class AuthorityCompareController
 
         try
         {
-            EvidenceBoundFindingDeduplication.Disposition? disposition =
-                await reviewService.ReviewAsync(scope, left, right, request.Proposal, ct);
-            return disposition is null
+            string? dispositionName =
+                await reviewService.ReviewDispositionNameAsync(scope, left, right, request.Proposal, ct);
+
+            return dispositionName is null
                 ? this.NotFoundProblem(
                     "Finding deduplication preview could not classify the selected evidence.",
                     ProblemTypes.ResourceNotFound)
-                : Ok(new { disposition = disposition.Value.ToString() });
+                : Ok(new { disposition = dispositionName });
         }
         catch (ConflictException ex)
         {

@@ -9,8 +9,12 @@ using ArchLucid.Core.Scoping;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 
+using Xunit;
+
 namespace ArchLucid.Api.Tests.Security;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SignedReviewedPortfolioWorkbenchSourceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 5, 12, 0, 0, TimeSpan.Zero);
