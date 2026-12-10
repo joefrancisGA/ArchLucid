@@ -10,7 +10,7 @@
 | `sandbox-runtime-boundary` | Constrain agents that act on real systems | Platform **host-composed ingress** (rank #3 table); customer execution sandboxes out of scope | Review records do not prove container isolation |
 | `human-accountability` | Named human accountable | Human assertions on findings (for example **FND-190**); adoption checklists in GTM docs | Not HR or regulatory sign-off |
 | `beyond-prompt-only-defenses` | More than prompts alone | `PromptInjectionPatternSignals`, eval datasets, **M-115 / M-148** — [`OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md`](OWASP_LLM_TOP10_2026_RESPONSE_PLAN.md) | Precheck is pattern-based, not adaptive-attack proof |
-| `separate-from-enisa-soc-agentic-rank-6` | Distinct from SOC-only agent roadmaps | Link ENISA rank **#6** plan when on `master`; this slice stays NCSC buyer framing | No merged “UK/EU agentic certified” wording |
+| `separate-from-enisa-soc-agentic-rank-6` | Distinct from SOC-only agent roadmaps | Link ENISA rank **#6** plan when on `main`; this slice stays NCSC buyer framing | No merged “UK/EU agentic certified” wording |
 
 ## Bundled pack anchor
 
