@@ -12,8 +12,11 @@ public sealed class SecurityEvidencePathInspectorQueryService(
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
     ISecurityEvidencePathRoutingRepository routingRepository,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : ISecurityEvidencePathInspectorQueryService
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathInspectorQueryService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     public async Task<PagedResponse<SecurityEvidencePathSummaryResponse>> ListPathsAsync(
         ScopeContext scope,
         Guid? snapshotId,
@@ -135,7 +138,8 @@ public sealed class SecurityEvidencePathInspectorQueryService(
                 path,
                 hops,
                 projectScope,
-                searchCoverageRows: searchCoverageRows);
+                searchCoverageRows: searchCoverageRows,
+                incrementalContext: _boundedReachabilityIncrementalContext);
         }
 
         return new SecurityEvidencePathDetailResponse

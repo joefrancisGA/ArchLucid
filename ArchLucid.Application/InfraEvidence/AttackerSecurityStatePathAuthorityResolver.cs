@@ -12,7 +12,8 @@ public static class AttackerSecurityStatePathAuthorityResolver
         ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
         ScopeContext scope,
         Guid pathId,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
     {
         ArgumentNullException.ThrowIfNull(pathRepository);
         ArgumentNullException.ThrowIfNull(searchCoverageRepository);
@@ -42,14 +43,15 @@ public static class AttackerSecurityStatePathAuthorityResolver
             await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
                 .ConfigureAwait(false);
 
-        return TryResolveForPath(path, hops, projectScope, searchCoverage);
+        return TryResolveForPath(path, hops, projectScope, searchCoverage, incrementalContext: incrementalContext);
     }
 
     public static AttackerSecurityStatePathAuthorityResponse? TryResolveForPath(
         SecurityEvidencePathRecord path,
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey projectScope,
-        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null)
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -64,6 +66,7 @@ public static class AttackerSecurityStatePathAuthorityResolver
             path,
             hops,
             projectScope,
-            searchCoverageRows: searchCoverageRows);
+            searchCoverageRows: searchCoverageRows,
+            incrementalContext: incrementalContext);
     }
 }

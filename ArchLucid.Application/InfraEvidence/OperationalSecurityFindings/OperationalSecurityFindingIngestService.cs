@@ -30,8 +30,11 @@ public sealed class OperationalSecurityFindingIngestService(
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperationalSecurityFindingIngestService>? logger = null,
-    ISecurityCrosswalkService? crosswalk = null) : IOperationalSecurityFindingIngestService
+    ISecurityCrosswalkService? crosswalk = null,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : IOperationalSecurityFindingIngestService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly IOperationalSecurityFindingRepository _repository =
         repository ?? throw new ArgumentNullException(nameof(repository));
 
@@ -158,7 +161,8 @@ public sealed class OperationalSecurityFindingIngestService(
                     _searchCoverageRepository,
                     scope,
                     pathId,
-                    cancellationToken);
+                    cancellationToken,
+                    incrementalContext: _boundedReachabilityIncrementalContext);
         }
 
         return new OperationalSecurityFindingDetailResult

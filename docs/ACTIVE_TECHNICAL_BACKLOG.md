@@ -286,6 +286,8 @@
 
 - **FND-154 incremental execution reuse slice 4 (2026-12-10):** Execution digest + incremental context with `PriorExecutionReused` on unchanged inputs. See [engineering slice](assurance/FND154_SLICE4_INCREMENTAL_EXECUTION_REUSE.md).
 
+- **FND-154 request-scoped incremental slice 5 (2026-12-10):** DI-scoped context wired through trace query and FND-155 authority read surfaces. See [engineering slice](assurance/FND154_SLICE5_REQUEST_SCOPED_INCREMENTAL.md).
+
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
 - **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).

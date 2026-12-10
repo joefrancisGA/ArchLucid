@@ -24,8 +24,11 @@ public sealed class SecurityEvidencePathReportQueryService(
     IOptionsMonitor<AnalysisStageExecutionOptions>? executionOptions = null,
     TimeProvider? clock = null,
     SecureNowResourceCoverageArtifact? coverageArtifact = null,
-    SecureNowCoverageReceiptReader? receiptReader = null) : ISecurityEvidencePathReportQueryService
+    SecureNowCoverageReceiptReader? receiptReader = null,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathReportQueryService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly SecureNowCoverageReceiptReader _receiptReader =
         receiptReader ?? new(recoveryJobs, checkpoints, dependencyInputs, coverageArtifact);
 
@@ -79,7 +82,8 @@ public sealed class SecurityEvidencePathReportQueryService(
                 assembled.VulnerableAttackPaths,
                 pathRepository,
                 searchCoverage,
-                cancellationToken);
+                cancellationToken,
+                incrementalContext: _boundedReachabilityIncrementalContext);
 
         SecurityEvidencePathReportResponse report = new()
         {

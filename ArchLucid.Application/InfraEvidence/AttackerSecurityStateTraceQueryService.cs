@@ -7,9 +7,12 @@ namespace ArchLucid.Application.InfraEvidence;
 
 public sealed class AttackerSecurityStateTraceQueryService(
     ISecurityEvidencePathRepository pathRepository,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository)
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null)
     : IAttackerSecurityStateTraceQueryService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
 
@@ -72,7 +75,11 @@ public sealed class AttackerSecurityStateTraceQueryService(
             return null;
         }
 
-        return AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId, maxExpansions);
+        return AttackerSecurityStateBoundedReachabilitySearcher.Search(
+            trace,
+            goalNodeId,
+            maxExpansions,
+            _boundedReachabilityIncrementalContext);
     }
 
     public async Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
@@ -90,7 +97,11 @@ public sealed class AttackerSecurityStateTraceQueryService(
         }
 
         AttackerSecurityStateBoundedReachabilityResponse reachability =
-            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: null, maxExpansions);
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: null,
+                maxExpansions,
+                _boundedReachabilityIncrementalContext);
 
         return AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
     }

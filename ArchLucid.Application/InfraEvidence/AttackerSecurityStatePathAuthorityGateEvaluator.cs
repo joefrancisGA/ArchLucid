@@ -12,7 +12,8 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
         ProjectScopeKey scope,
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
-        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null)
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null,
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -22,7 +23,11 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
             AttackerSecurityStateTraceAssembly.Build(path, hops, scope, searchCoverageRows);
 
         AttackerSecurityStateBoundedReachabilityResponse reachability =
-            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goalNodeId: null, maxExpansions);
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: null,
+                maxExpansions,
+                incrementalContext);
 
         return Map(reachability);
     }

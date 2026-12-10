@@ -122,6 +122,26 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     }
 
     [Fact]
+    public async Task TryGetBoundedReachabilityAsync_reuses_execution_when_incremental_context_matches()
+    {
+        InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
+        AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext = new();
+        AttackerSecurityStateTraceQueryService sut =
+            new(repository, StubSearchCoverageRepository.Empty, incrementalContext);
+
+        AttackerSecurityStateBoundedReachabilityResponse? first =
+            await sut.TryGetBoundedReachabilityAsync(CreateScope(), PathId, maxExpansions: 8);
+
+        AttackerSecurityStateBoundedReachabilityResponse? second =
+            await sut.TryGetBoundedReachabilityAsync(CreateScope(), PathId, maxExpansions: 8);
+
+        first.Should().NotBeNull();
+        second.Should().NotBeNull();
+        first!.PriorExecutionReused.Should().BeFalse();
+        second!.PriorExecutionReused.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task TryGetTraceAsync_returns_null_when_path_out_of_scope()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();

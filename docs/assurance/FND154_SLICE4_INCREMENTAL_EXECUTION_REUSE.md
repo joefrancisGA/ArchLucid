@@ -11,7 +11,7 @@
 ## Still open
 
 - Analysis-recovery checkpoints persisting incremental context across requests (TB-2411).
-- Automatic incremental context on `AttackerSecurityStateTraceQueryService` (explicit context only today).
+- Request-scoped wiring is delivered in [slice 5](FND154_SLICE5_REQUEST_SCOPED_INCREMENTAL.md); cross-request checkpoints remain open.
 
 ## Verification
 

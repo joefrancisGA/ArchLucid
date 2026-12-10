@@ -13,8 +13,11 @@ public sealed class SecurityEvidencePathRankQueryService(
     ISecurityEvidencePathRankRepository rankRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
-    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : ISecurityEvidencePathRankQueryService
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+    AttackerSecurityStateBoundedReachabilityIncrementalContext? boundedReachabilityIncrementalContext = null) : ISecurityEvidencePathRankQueryService
 {
+    private readonly AttackerSecurityStateBoundedReachabilityIncrementalContext? _boundedReachabilityIncrementalContext =
+        boundedReachabilityIncrementalContext;
     public async Task<SecurityEvidencePathRankedPageResponse> ListRankedPathsAsync(
         ScopeContext scope,
         Guid? snapshotId,
@@ -173,7 +176,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                     path,
                     hops,
                     projectScope,
-                    searchCoverageRows);
+                    searchCoverageRows,
+                    incrementalContext: _boundedReachabilityIncrementalContext);
 
             summaries.Add(MapSummary(
                 rank,
@@ -249,7 +253,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                 path,
                 hops,
                 projectScope,
-                searchCoverageRows);
+                searchCoverageRows,
+                incrementalContext: _boundedReachabilityIncrementalContext);
 
         return new SecurityEvidencePathRankDetailResponse
         {
