@@ -48,6 +48,8 @@
 
 **Rank 23 (NIST IR 8547 PQC transition):** [`NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md`](NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md) · transition pin [`nist-ir-8547-pqc-transition-pin.json`](nist-ir-8547-pqc-transition-pin.json) · architecture crosswalk [`NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md`](NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md).
 
+**Rank 24 (Executive Order 14434 — Super Intelligence):** [`EO_14434_SUPER_INTELLIGENCE_RESPONSE_PLAN.md`](EO_14434_SUPER_INTELLIGENCE_RESPONSE_PLAN.md) · terminology pin [`eo-14434-super-intelligence-theme-pin.json`](eo-14434-super-intelligence-theme-pin.json) · architecture crosswalk [`EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_CROSSWALK.md`](EO_14434_SUPER_INTELLIGENCE_ARCHITECTURE_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
