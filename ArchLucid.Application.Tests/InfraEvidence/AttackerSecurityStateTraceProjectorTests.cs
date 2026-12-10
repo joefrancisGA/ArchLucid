@@ -2,6 +2,7 @@ using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
+using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 
 using FluentAssertions;
@@ -61,6 +62,28 @@ public sealed class AttackerSecurityStateTraceProjectorTests
     }
 
     [Fact]
+    public void Project_inventory_rbac_data_plane_hop_maps_met_condition_when_principals_resolve()
+    {
+        Guid pathId = Guid.Parse("55555555-5555-5555-5555-555555555555");
+        SecurityEvidencePathRecord path = BuildPath(pathId);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "principal:sp", to: "resource:sa", edgeType: GraphEdgeTypes.CanRead,
+                evidenceReference: "arm:role-definition:Storage%20Blob%20Data%20Reader", band: PathConfidenceBand.Confirmed,
+                provenance: ProvenanceKind.ObservedFact,
+                inferenceSource: GraphEdgeInferenceSources.InventoryRbacDataPlaneMap),
+        ];
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        response.Transitions.Should().ContainSingle();
+        response.Transitions[0].ConditionKind.Should().Be(AttackerSecurityStateConditionKind.Met);
+        response.Transitions[0].EvidenceKind.Should().Be(AttackerSecurityStateEvidenceKind.Known);
+    }
+
+    [Fact]
     public void Project_insufficient_evidence_maps_unknown_condition_and_missing_evidence()
     {
         Guid pathId = Guid.Parse("33333333-3333-3333-3333-333333333333");
@@ -99,7 +122,9 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         string to,
         string edgeType,
         string evidenceReference,
-        PathConfidenceBand band) =>
+        PathConfidenceBand band,
+        ProvenanceKind provenance = ProvenanceKind.ObservedFact,
+        string? inferenceSource = null) =>
         new()
         {
             HopRowId = Guid.NewGuid(),
@@ -111,6 +136,7 @@ public sealed class AttackerSecurityStateTraceProjectorTests
             EdgeType = edgeType,
             EvidenceReference = evidenceReference,
             HopConfidenceBand = band,
-            ProvenanceKind = ProvenanceKind.ObservedFact,
+            ProvenanceKind = provenance,
+            InferenceSource = inferenceSource,
         };
 }

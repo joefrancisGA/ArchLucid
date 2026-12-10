@@ -240,6 +240,8 @@
 
 - **FND-152 transition evaluation slice 1 (2026-12-09):** Deterministic identity-continuity replay over FND-151 traces (actor mismatch, evidenced handoff, permit non-transfer), chain rollup, and `GET …/attacker-state-transition-evaluation`. See [engineering slice](assurance/FND152_SLICE1_TRANSITION_EVALUATION.md). Inventory-backed effective authorization and FND-153–155 remain open.
 
+- **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
+
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
