@@ -20,10 +20,12 @@ using ArchLucid.TestSupport;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
+using Xunit;
+
 namespace ArchLucid.Api.Tests;
 
-[Trait("Category", "Integration")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Integration")]
 public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
 {
     private const string RemovalArmPrefix = "/subscriptions/" + Subscription + "/resourcegroups/fnd125/providers/";

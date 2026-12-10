@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference. Thematic crosswalk from NIST SP 800-18 Rev. 2 to ArchLucid review artifacts. Not a control-to-plan mapping and not assessor-ready SSP text.
+> **Scope:** Contributor-reference Thematic crosswalk from NIST SP 800-18 Rev. 2 to ArchLucid review artifacts. Not a control-to-plan mapping and not assessor-ready SSP text.
 
 # NIST SP 800-18 Rev. 2 — sealed review package crosswalk
 

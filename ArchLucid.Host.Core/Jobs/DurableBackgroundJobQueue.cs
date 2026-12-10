@@ -61,12 +61,16 @@ public sealed class DurableBackgroundJobQueue(
         }
         catch (Exception ex)
         {
-            if (await IsCanceledAfterNotifyFailureAsync(jobId, cancellationToken))
+            BackgroundJobRow? current = await repository.GetAsync(jobId, cancellationToken);
+
+            if (IsCanceledJobRow(current))
             {
                 throw;
             }
 
-            if (await IsCanceledAfterNotifyFailureAsync(jobId, cancellationToken))
+            current = await repository.GetAsync(jobId, cancellationToken);
+
+            if (IsCanceledJobRow(current))
             {
                 throw;
             }
@@ -123,14 +127,6 @@ public sealed class DurableBackgroundJobQueue(
     public Task MarkCanceledAsync(string jobId, CancellationToken cancellationToken = default) =>
         repository.MarkCanceledAsync(jobId, cancellationToken);
 
-    private async Task<bool> IsCanceledAfterNotifyFailureAsync(string jobId, CancellationToken cancellationToken)
-    {
-        BackgroundJobRow? current = await repository.GetAsync(jobId, cancellationToken);
-
-        return current is not null
-            && string.Equals(current.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase);
-    }
-
     private async Task TryCancelInsertedPendingJobAfterEnqueueAbortedAsync(string jobId)
     {
         try
@@ -142,4 +138,8 @@ public sealed class DurableBackgroundJobQueue(
             // Best-effort cleanup when the caller canceled enqueue after the SQL insert succeeded.
         }
     }
+
+    private static bool IsCanceledJobRow(BackgroundJobRow? row) =>
+        row is not null
+        && string.Equals(row.State, nameof(BackgroundJobState.Canceled), StringComparison.OrdinalIgnoreCase);
 }

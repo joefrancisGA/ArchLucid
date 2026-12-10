@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference. Thematic crosswalk from CISA BOD 26-04 **implementation guidance** to existing SecureNow contracts. Not a control matrix and not an agency attestation.
+> **Scope:** Contributor-reference Thematic crosswalk from CISA BOD 26-04 **implementation guidance** to existing SecureNow contracts. Not a control matrix and not an agency attestation.
 
 # BOD 26-04 implementation guidance — SecureNow verify crosswalk
 

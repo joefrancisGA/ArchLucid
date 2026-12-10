@@ -5,6 +5,7 @@ using ArchLucid.Host.Core.ProblemDetails;
 using ArchLucid.Application.Findings;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
+
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
@@ -49,13 +50,14 @@ public sealed partial class AuthorityCompareController
 
         try
         {
-            string? disposition =
+            string? dispositionName =
                 await reviewService.ReviewDispositionNameAsync(scope, left, right, request.Proposal, ct);
-            return disposition is null
+
+            return dispositionName is null
                 ? this.NotFoundProblem(
                     "Finding deduplication preview could not classify the selected evidence.",
                     ProblemTypes.ResourceNotFound)
-                : Ok(new { disposition });
+                : Ok(new { disposition = dispositionName });
         }
         catch (ConflictException ex)
         {

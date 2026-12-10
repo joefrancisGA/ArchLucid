@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "documentId": "product-line-catalog-securenow-tables-v1",
+  "bandId": "securenow-operator",
+  "ddlFile": "ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql",
+  "migrationRoot": "ArchLucid.Persistence/Migrations/SecureNow",
+  "tables": [
+    "OperationalSecurityFindings",
+    "OperationalSecurityFindingMetadata",
+    "OperationalSecurityFindingObservations",
+    "OperationalSecurityExceptions",
+    "SecurityEvidencePaths",
+    "SecurityEvidencePathHops",
+    "SecurityEvidencePathSearchCoverage",
+    "SecurityEvidencePathRankWeights",
+    "SecurityEvidencePathRanks",
+    "SecurityEvidenceCutPoints",
+    "SecurityEvidencePathExplanations",
+    "SecurityEvidencePathRouting",
+    "SecureNowQuestionDispositions",
+    "SecureNowCollectionRuns",
+    "SecureNowCollectionTriggerClaims",
+    "SecureNowCapacityLeases",
+    "SecureNowAnalysisRecoveryJobs",
+    "PostureObservations"
+  ],
+  "forwardMigrationsInArchitectureCatalogJournal": [
+    "356_OperationalSecurityFindings.sql",
+    "359_OperationalSecurityExceptions.sql",
+    "381_SecurityEvidencePaths.sql",
+    "382_SecurityEvidencePathRanks.sql",
+    "383_SecurityEvidenceCutPoints.sql",
+    "385_SecurityEvidencePathRouting.sql",
+    "386_SecurityEvidencePathExplanations.sql",
+    "405_SecureNowQuestionDispositions.sql",
+    "409_SecureNowCollectionRuns.sql",
+    "417_SecureNowCollectionTriggerClaims.sql",
+    "419_SecureNowCapacityLeases.sql",
+    "421_SecurityEvidencePathSearchCoverage.sql",
+    "449_PostureObservationLedger.sql",
+    "452_RepairPostureBaselineDesignationForeignKey.sql"
+  ],
+  "prohibitedCrossCatalogForeignKeyTargets": [
+    "dbo.Runs",
+    "dbo.AzureInventorySnapshots",
+    "dbo.AzureInventoryBaselines"
+  ]
+}

@@ -8,10 +8,12 @@ using ArchLucid.Persistence.HistoricalRevalidation;
 
 using static ArchLucid.Core.Analysis.HistoricalRevalidation.HistoricalCampaign;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.Replay.Campaigns;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
-[Trait("Suite", "Application")]
 public sealed class HistoricalProductDefectReplayImageCatalogTests
 {
     private static readonly string Digest = new('a', 64);

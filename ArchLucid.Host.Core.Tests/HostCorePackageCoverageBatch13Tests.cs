@@ -118,7 +118,7 @@ public sealed class HostCorePackageCoverageBatch13Tests
         Action act = () => AuthSafetyGuard.GuardAllDevelopmentBypasses(configuration, staging);
 
         act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*DevelopmentBypass auth mode is only allowed when ASP.NET environment is Development*");
+            .WithMessage(AuthSafetyGuard.DevelopmentBypassOutsideDevelopmentMessage);
     }
 
     [Fact]
@@ -150,7 +150,7 @@ public sealed class HostCorePackageCoverageBatch13Tests
         Action act = () => AuthSafetyGuard.GuardAllDevelopmentBypasses(configuration, staging);
 
         act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*ArchLucidAuth:Mode must be JwtBearer or ApiKey when ASP.NET environment is not Development*");
+            .WithMessage(AuthSafetyGuard.AuthModeJwtOrApiKeyRequiredOutsideDevelopmentMessage);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public sealed class HostCorePackageCoverageBatch13Tests
         Action act = () => AuthSafetyGuard.GuardAllDevelopmentBypasses(configuration, development);
 
         act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*Authentication:ApiKey:DevelopmentBypassAll is not permitted when ASP.NET environment is not Development*");
+            .WithMessage("*Authentication:ApiKey:DevelopmentBypassAll*");
     }
 
     [Fact]

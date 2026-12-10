@@ -1,4 +1,4 @@
-> **Scope:** Contributor-reference. Architecture-review crosswalk for Article 50 transparency guidance. Not legal advice.
+> **Scope:** Contributor-reference Architecture-review crosswalk for Article 50 transparency guidance. Not legal advice.
 
 # EU AI Act Article 50 — architecture-review crosswalk (rank #22)
 

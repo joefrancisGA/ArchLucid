@@ -8,10 +8,12 @@ using Moq;
 
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
-[Trait("Suite", "Application")]
 public sealed class SecureNowPostureOverviewTests
 {
     private static readonly DateTime UtcNow = new(2026, 12, 5, 16, 0, 0, DateTimeKind.Utc);

@@ -18,10 +18,12 @@ using Moq;
 
 using Reconciliation = ArchLucid.Application.InfraEvidence.EvidenceReconciliation.EvidenceReconciliation;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed partial class EvidenceContradictionReporterTests
 {
     [Fact]

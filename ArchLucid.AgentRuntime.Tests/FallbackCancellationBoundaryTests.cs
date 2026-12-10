@@ -130,7 +130,7 @@ public sealed class FallbackCancellationBoundaryTests
         primary.SetupGet(x => x.Descriptor).Returns(LlmProviderDescriptor.ForOffline("primary", "test"));
         primary.Setup(x => x.StreamJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
-            .Throws(new HttpRequestException("primary throttled", null, HttpStatusCode.TooManyRequests));
+            .Returns(() => StreamFailEligibleBeforeFirstChunk());
         first.Setup(x => x.StreamJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()))
             .Returns(() => StreamThenCancelAndFail(caller));
@@ -151,6 +151,23 @@ public sealed class FallbackCancellationBoundaryTests
             It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()), Times.Once);
         second.Verify(x => x.StreamJsonAsync(It.IsAny<string>(), It.IsAny<string>(),
             It.IsAny<int?>(), It.IsAny<float?>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private static async IAsyncEnumerable<string> StreamFailEligibleBeforeFirstChunk()
+    {
+        bool failBeforeFirstChunk = true;
+
+        if (failBeforeFirstChunk)
+            throw new HttpRequestException("primary throttled", null, HttpStatusCode.TooManyRequests);
+
+        yield return string.Empty;
+    }
+
+    private static async IAsyncEnumerable<string> StreamThenFailWithoutCancel()
+    {
+        yield return "initial";
+        await Task.Yield();
+        throw new HttpRequestException("primary throttled", null, HttpStatusCode.TooManyRequests);
     }
 
     private static async IAsyncEnumerable<string> StreamThenCancelAndFail(CancellationTokenSource caller)
