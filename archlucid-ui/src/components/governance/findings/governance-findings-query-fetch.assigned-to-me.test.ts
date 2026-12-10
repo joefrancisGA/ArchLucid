@@ -34,6 +34,7 @@ describe("fetchAssignedToMeFindingQueueRows", () => {
     });
 
     expect(governanceApi.getArchitectureRiskRegister).toHaveBeenCalledWith({ assignedToMe: true });
+    expect(governanceApi.getArchitectureDecisionRegister).not.toHaveBeenCalled();
     expect(result.loadFailed).toBe(false);
     expect(result.failure).toBeNull();
     expect(result.assignedToMeBasis).toBe("assigned-register");

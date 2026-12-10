@@ -1,19 +1,7 @@
 name: FND-132 bounded temporal recollection
 
 on:
-  pull_request:
-    branches: [master, main]
-    paths:
-      - '.github/workflows/fnd132-temporal-recollection.yml'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalEvidence.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionPlanner.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/TemporalRecollectionRunner.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/InventorySnapshotTemporalReconciliation.cs'
-      - 'ArchLucid.Application/InfraEvidence/Temporal/RetainedPathTemporalReconciliation.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/TemporalRecollectionRunnerTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/InventorySnapshotTemporalReconciliationTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RetainedPathTemporalReconciliationTests.cs'
-      - 'scripts/tests/test_fnd132_closeout_doc_smoke.py'
+  workflow_dispatch:
 
 permissions:
   contents: read

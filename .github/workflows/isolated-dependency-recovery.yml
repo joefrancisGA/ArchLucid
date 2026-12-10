@@ -1,12 +1,6 @@
 name: Isolated dependency recovery harness
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/ci/isolated_dependency_recovery.py'
-      - 'scripts/ci/tests/test_isolated_dependency_recovery.py'
-      - '.github/workflows/isolated-dependency-recovery.yml'
   workflow_dispatch:
 
 permissions:

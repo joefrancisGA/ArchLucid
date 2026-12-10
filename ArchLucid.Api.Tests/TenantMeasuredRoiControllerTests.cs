@@ -66,6 +66,7 @@ public sealed class TenantMeasuredRoiControllerTests
         body.MonthlyCostEstimate.Should().NotBeNull();
         body.MonthlyCostEstimate!.EstimatedMonthlyUsdLow.Should().Be(100m);
         body.Disclaimer.Should().Be("Planning only.");
+        measuredRoi.Verify(s => s.GetAsync(Scope.TenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -91,5 +92,6 @@ public sealed class TenantMeasuredRoiControllerTests
         TenantMeasuredRoiResponse body = ok.Value.Should().BeOfType<TenantMeasuredRoiResponse>().Subject;
 
         body.MonthlyCostEstimate.Should().BeNull();
+        measuredRoi.Verify(s => s.GetAsync(Scope.TenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 }

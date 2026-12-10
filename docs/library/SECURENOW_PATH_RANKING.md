@@ -68,6 +68,36 @@ Tenants may persist custom weights in `SecurityEvidencePathRankWeights` (JSON ma
 
 IE-15 remediation prioritization remains **finding-level** and is not replaced. Path ranks are independent persisted rows for SecureNow architect workflows (SA-10 cut points, SA-11 metrics).
 
+### CISA BOD 26-04 correspondence (June 2026)
+
+Rank **#2** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. BOD 26-04 orders **security updates** by exposure, known exploitation, exploit automation, and technical impact. **`SA09-rank-v1` does not do that.** It sorts **architecture evidence paths** on a snapshot using the five dimensions in the table above. There is no vulnerability CVE row, no KEV membership, and no “exploit automation” signal in the path rank calculator.
+
+| BOD 26-04 factor | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Exposure | **Technical exposure** (public exposure, unrestricted egress, path-kind signals) | Path topology on the snapshot — not the same as BOD internet exposure on a CVE |
+| Known exploitation | — | **Unmapped** at path rank |
+| Exploit automation | — | **Unmapped** |
+| Technical impact | Partial analogy only: **privilege depth**, **blast radius**, **business consequence** | Independent dimensions with neutral handling for unknown consequence — **not** BOD technical impact |
+
+Finding-level prioritization that can consume a **supplied** known-exploitation flag lives in IE-15 — see **[`REMEDIATION_PRIORITIZATION_AND_WAVES.md`](REMEDIATION_PRIORITIZATION_AND_WAVES.md)**. Federal buyers may mention BOD 26-04 in procurement; Safe wording: path rank explains **dangerous reach and privilege on the inventory you captured**; remediation priority uses **your finding fields and metadata**; neither is a BOD compliance engine.
+
+**Verify on a later snapshot:** BOD implementation guidance (same publication day, rank **#9** in the H2 list) says triage and monitoring matter because a patch alone does not prove evicted access. SecureNow already treats **verify** as a **later snapshot** comparison, not proof from the remediation action itself — **[`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md)**.
+
+### MITRE ATT&CK v20 correspondence (October 2026)
+
+Rank **#5** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. ATT&CK v20 adds Enterprise techniques for **direct and indirect prompt injection**, **AI-enabled exfiltration**, **AI result poisoning**, and **impairing autonomous defenses**. **`SA09-rank-v1` does not assign technique IDs**, sort by tactic, or imply detection-strategy coverage.
+
+| ATT&CK v20 theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Prompt injection (T1698 / T1699) | — | **Unmapped** at path rank; optional **reviewer narrative** only with cited path + assertion or supplied metadata (future) |
+| AI-enabled exfiltration (T1700) | Partial analogy: **technical exposure**, **privilege depth**, **capability-to-flow** paths | **May reach** topology — not observed exfiltration and not T1700 auto-labeling |
+| AI result poisoning (T1608.007) | Partial analogy: **privilege** paths to retrieval/write roles | Proves **who may modify** stores — not poisoned model output |
+| Impair autonomous defenses (T1685.007) | — | **Unmapped** — SOC tooling architecture is pack/reviewer scope, not rank dimensions |
+
+Pinned IDs for procurement and pack authors: [`mitre-attack-v20-ai-technique-pin.json`](mitre-attack-v20-ai-technique-pin.json). Thematic crosswalk: [`MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md`](MITRE_ATTACK_V20_PATH_TECHNIQUE_CROSSWALK.md). Plan: [`MITRE_ATTACK_V20_RESPONSE_PLAN.md`](MITRE_ATTACK_V20_RESPONSE_PLAN.md).
+
+**Findings still need a cited path:** operational findings cite `PathId`; ATT&CK names belong in explainable narrative, not in composite sort scores or LLM-invented hop rows.
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)

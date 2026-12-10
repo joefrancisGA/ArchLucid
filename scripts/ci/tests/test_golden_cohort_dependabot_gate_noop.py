@@ -42,6 +42,11 @@ class TestGoldenCohortDependabotGateNoop(unittest.TestCase):
         self.assertIn("client-id: ${{ secrets.AZURE_CLIENT_ID }}", text)
         self.assertIn("if: steps.eligibility.outputs.enabled == 'true'", text)
         self.assertIn("scripts/ci/run_golden_cohort_budget_probe_ci.sh", text)
+        ci = (REPO_ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        self.assertIn("Gate eligibility (var off, fork PR, Dependabot, or disabled path)", ci)
+        self.assertIn("scripts/ci/golden_cohort_pr_secrets_available.sh", ci)
+        self.assertIn("scripts/ci/run_golden_cohort_budget_probe_ci.sh", ci)
+        self.assertIn(".github/workflows/ci.yml (job cohort-real-llm-gate)", ci)
 
 
 if __name__ == "__main__":

@@ -68,9 +68,18 @@ public sealed class DeploymentProvenanceAdvisoryEnricherTests
                 },
             ]);
 
+        Mock<IAzureInventorySnapshotRepository> inventory = new(MockBehavior.Strict);
+        inventory
+            .Setup(r => r.TryGetSnapshotDetailAsync(
+                It.IsAny<ScopeContext>(),
+                inventorySnapshotId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AzureInventorySnapshotDetailReadModel?)null);
+
         DeploymentProvenanceAdvisoryEnricher sut = new(
             Mock.Of<IArchitectureInventoryBindingRepository>(MockBehavior.Strict),
-            advisory.Object);
+            advisory.Object,
+            inventory.Object);
 
         ContextIngestionRequest request = new()
         {
@@ -151,7 +160,15 @@ public sealed class DeploymentProvenanceAdvisoryEnricherTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        DeploymentProvenanceAdvisoryEnricher sut = new(bindingRepo.Object, advisory.Object);
+        Mock<IAzureInventorySnapshotRepository> inventory = new(MockBehavior.Strict);
+        inventory
+            .Setup(r => r.TryGetSnapshotDetailAsync(
+                It.IsAny<ScopeContext>(),
+                boundSnapshotId,
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((AzureInventorySnapshotDetailReadModel?)null);
+
+        DeploymentProvenanceAdvisoryEnricher sut = new(bindingRepo.Object, advisory.Object, inventory.Object);
 
         await sut.EnrichAsync(
             snapshot,

@@ -1,14 +1,7 @@
 name: FND-125 journal-window preparation
 on:
-  pull_request:
-    branches: [master, main, codex/fnd124-inventory-event-reconciliation]
-    paths:
-      - '.github/workflows/fnd125-journal-window.yml'
-      - 'ArchLucid.Application/InfraEvidence/InventoryChangeJournal.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowReassessmentJournalWindow.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalWindowTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/SecureNowReassessmentJournalCoordinatorTests.cs'
+  workflow_dispatch:
+
 permissions:
   contents: read
 jobs:

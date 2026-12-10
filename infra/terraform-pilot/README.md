@@ -2,7 +2,7 @@
 
 **Objective:** Give operators a **single default Terraform footprint** under `infra/terraform-pilot`: opinionated **cost / sampling** variables and **machine-readable nested stack order** for Azure. This root intentionally creates **no Azure resources** - it is the profile and sequencing contract.
 
-**Hosted 3-wave path:** `infra/apply-saas.ps1 -MultiRoot` validates the metadata composition roots (`terraform-foundation`, `terraform-platform`, `terraform-app`) then Azure-applies leaf roots in those waves. Each leaf keeps its own state so resource addresses do not change.
+**Hosted 3-wave path:** `infra/apply-saas.ps1 -MultiRoot` first runs a provider-free plan against this profile. It rejects a required leaf missing from the selected roots or the checkout before initializing any leaf. It then validates the metadata composition roots (`terraform-foundation`, `terraform-platform`, `terraform-app`) and runs the requested plan or apply. Each leaf keeps its own state so resource addresses do not change.
 
 **Legacy isolation path:** `infra/apply-saas.ps1 -LegacyLeafRoots` includes `terraform-orchestrator` after the hosted leaves.
 
@@ -16,7 +16,7 @@
    terraform plan
    ```
 
-3. Use **`terraform output`** (especially `nested_infrastructure_roots`, `composition_roots`, and `cost_variables`) when planning applies in downstream roots, or rely on [infra/apply-saas.ps1](../apply-saas.ps1) (default = **pilot profile only**).
+3. Use `hosting_profile` for the required and optional leaf lists. The standalone pilot plan is a metadata preview; use `-MultiRoot` to check the full hosted wave. An explicit `-TerraformRoots` list is a partial operation and does not check the full profile.
 
 4. When you are ready for hosted sequential applies, run `../apply-saas.ps1 -MultiRoot`. Landing-zone scripts (`scripts/provision-landing-zone.ps1` / `.sh`) wrap that path.
 

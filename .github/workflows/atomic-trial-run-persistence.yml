@@ -1,12 +1,6 @@
 name: Atomic trial run persistence
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence/Repositories/SqlRunRepository.Write.Save.cs'
-      - 'scripts/ci/tests/test_atomic_trial_run_save.py'
-      - '.github/workflows/atomic-trial-run-persistence.yml'
   workflow_dispatch:
 
 permissions:

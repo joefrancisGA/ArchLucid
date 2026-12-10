@@ -45,6 +45,21 @@ public sealed class SqlCommittedRunHeaderImmutabilityRulesTests
         result.Should().BeTrue();
     }
 
+    [Fact]
+    public void ShouldValidate_when_production_and_not_sql_returns_false()
+    {
+        Dictionary<string, string?> settings = new() { ["ArchLucid:StorageProvider"] = "InMemory" };
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(settings!).Build();
+        TestHostEnvironment environment = new(Environments.Production);
+
+        bool result = SqlCommittedRunHeaderImmutabilityRules.ShouldValidate(
+            environment,
+            configuration,
+            new ArchLucidOptions { StorageProvider = "InMemory" });
+
+        result.Should().BeFalse();
+    }
+
     [SkippableFact]
     public void ValidateOrThrow_when_trigger_missing_throws()
     {

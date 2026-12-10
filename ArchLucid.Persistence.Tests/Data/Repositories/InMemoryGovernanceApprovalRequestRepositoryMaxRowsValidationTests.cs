@@ -1,5 +1,7 @@
 ﻿using ArchLucid.Persistence.Data.Repositories;
 
+using FluentAssertions;
+
 namespace ArchLucid.Persistence.Tests.Data.Repositories;
 
 [Trait("Category", "Unit")]

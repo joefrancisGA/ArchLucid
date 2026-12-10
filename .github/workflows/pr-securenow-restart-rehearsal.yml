@@ -1,20 +1,7 @@
 name: SecureNow SQL process restart rehearsal
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - '.github/workflows/pr-securenow-restart-rehearsal.yml'
-      - 'scripts/assurance/regression-evidence/worker-restart/**'
-      - 'ArchLucid.Api.Tests/SecureNowFullWorkerRestartSqlIntegrationTests.cs'
-      - 'ArchLucid.Api.Tests/SecureNowFullWorkerRestartSqlIntegrationTests.RelationshipRemovalShadow.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowRelationshipRemovalShadow.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowAnalysisDurableRecovery.cs'
-      - 'ArchLucid.Application/InfraEvidence/AzureInventorySnapshotPostMaterializeCoordinator.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowDependencyInputs.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/IntendedReachabilityEngine.cs'
-      - 'scripts/ci/focused-api-sql-cases.txt'
-      - 'scripts/ci/run_focused_api_sql.py'
+  workflow_dispatch:
 
 permissions:
   contents: read

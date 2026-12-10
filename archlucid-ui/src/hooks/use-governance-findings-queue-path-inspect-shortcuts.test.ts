@@ -37,14 +37,18 @@ describe("useGovernanceFindingsQueuePathInspectShortcuts", () => {
   });
 
   it("does not register shortcuts when disabled", () => {
+    const onFocusPathInspect = vi.fn();
+
     renderHook(() =>
       useGovernanceFindingsQueuePathInspectShortcuts({
         enabled: false,
-        onFocusPathInspect: vi.fn(),
+        onFocusPathInspect,
       }),
     );
 
     expect(keyboardHandlers.map["alt+i"]).toBeUndefined();
+    window.dispatchEvent(new Event(COMMAND_PALETTE_GOVERNANCE_FINDINGS_PATH_INSPECT_EVENT));
+    expect(onFocusPathInspect).not.toHaveBeenCalled();
   });
 
   it("listens for the command palette inspect event", () => {

@@ -1,5 +1,7 @@
 using ArchLucid.Persistence.Telemetry;
 
+using FluentAssertions;
+
 namespace ArchLucid.Persistence.Tests.Telemetry;
 
 [Trait("Category", "Unit")]
@@ -14,6 +16,7 @@ public sealed class NoOpFirstTenantFunnelArchivalBatchStoreTests
             await sut.TakeRowsOlderThanAsync(30, 100, CancellationToken.None);
 
         rows.Should().BeEmpty();
+        rows.Count.Should().Be(0);
     }
 
     [Fact]

@@ -239,5 +239,15 @@ describe("API approval workflow (v1/governance)", () => {
     expect(url).toContain("maxPending=5");
     expect(url).toContain("maxDecisions=10");
     expect(url).toContain("maxChanges=15");
+    const init = fetchMock.mock.calls[0]![1] as RequestInit | undefined;
+
+    expect(init?.method).toBeUndefined();
+  });
+
+  it("listActivations skips network for showcase spine slugs", async () => {
+    const fetchMock = vi.mocked(fetch);
+
+    await expect(listActivations("customer-intake-modernization")).resolves.toEqual([]);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

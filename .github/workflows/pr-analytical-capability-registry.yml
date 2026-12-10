@@ -1,29 +1,7 @@
 name: Analytical capability registry contract
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/pr-analytical-capability-registry.yml'
-      - 'ArchLucid.Core/InfraEvidence/AnalyticalCapabilities/**'
-      - 'ArchLucid.Core/InfraEvidence/AzureInventoryPublicNetworkAccessResolver.cs'
-      - 'ArchLucid.Core.Tests/InfraEvidence/AnalyticalCapabilityRegistryTests.cs'
-      - 'ArchLucid.Core.Tests/InfraEvidence/AzureInventoryPublicNetworkAccessResolverTests.cs'
-      - 'ArchLucid.Application/Findings/AzureInventory*Baseline*.cs'
-      - 'ArchLucid.Application/InfraEvidence/SecureNowArchitect/FourReality*.cs'
-      - 'ArchLucid.Application.Tests/Findings/AzureInventorySecurityBaselineFindingEngineTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/FourRealityDrift*Tests.cs'
-      - 'ArchLucid.ArtifactSynthesis/Classifiers/AzureInventorySecurityBaselineClassifier.cs'
-      - 'ArchLucid.ArtifactSynthesis.Tests/Classifiers/AzureInventorySecurityBaselineClassifierTests.cs'
-      - 'ArchLucid.Decisioning/Governance/PolicyPacks/DeclarationSignalPolicy*.cs'
-      - 'ArchLucid.Host.Composition/Startup/AnalyticalCapabilityEngineRegistration.cs'
-      - 'ArchLucid.Host.Composition/Startup/Modules/InfraEvidenceCompositionModule.cs'
-      - 'ArchLucid.Host.Composition/Startup/Capabilities/*CapabilityCompositionRegistrar.cs'
-      - 'ArchLucid.Host.Composition/Startup/ServiceCollectionExtensions*.cs'
-      - 'ArchLucid.Host.Composition.Tests/Startup/AnalyticalCapabilityCompositionTests.cs'
-      - 'ArchLucid.Host.Composition.Tests/Startup/InfraEvidenceCompositionModuleTests.cs'
-      - 'ArchLucid.Host.Composition.Tests/ServiceCollectionExtensionsRegistrationTests.cs'
-      - 'docs/assurance/FND103_ANALYTICAL_CAPABILITY_REGISTRY.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

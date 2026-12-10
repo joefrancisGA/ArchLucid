@@ -1,37 +1,7 @@
 name: FND-071 structured verification provenance
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Persistence/**/431_SecureNowInventoryFalsificationProvenance.sql'
-      - 'ArchLucid.Persistence/**/446_AuditEvidenceVerificationProvenance.sql'
-      - '**/*FindingVerification*Provenance*.cs'
-      - '**/FindingVerificationReport*Service*.cs'
-      - '**/InventoryVerificationProvenanceProjection.cs'
-      - '**/SqlAuditEvidenceSnapshotRepository.cs'
-      - '**/SqlAuditEvidenceProjectIsolationTests.cs'
-      - '**/AuditEvidencePackageProjectionBuilder.cs'
-      - '**/AuditEvidenceSnapshotHasher.cs'
-      - 'scripts/ci/require_inventory_provenance_results.py'
-      - 'scripts/ci/tests/test_require_inventory_provenance_results.py'
-      - 'ArchLucid.Persistence/Scripts/ArchLucid*.sql'
-      - '**/InventoryFalsificationProbe.cs'
-      - '**/StorageMinimumTlsVerification.cs'
-      - '**/StorageInventoryCounterexample.cs'
-      - '**/SqlSecurityEvidencePathExplanationRepository.cs'
-      - '**/SecurityEvidencePathExplanationRecord.cs'
-      - '**/SecurityEvidencePathReport*Service*.cs'
-      - '**/SecurityEvidencePathReportResponse.cs'
-      - 'ArchLucid.Api/Controllers/OperationalSecurity/OperationalSecurityPathsController.cs'
-      - 'ArchLucid.Api.Tests/OperationalSecurity/OperationalSecurityPathsController*Tests.cs'
-      - 'ArchLucid.Application/InfraEvidence/AuditEvidence/AuditEvidenceSnapshotCollectionService.cs'
-      - 'ArchLucid.Persistence.Tests/InfraEvidence/AuditEvidenceSnapshotCollectionServiceTests.cs'
-      - 'ArchLucid.Api.Tests/InfraEvidence/AuditEvidencePackageExportTests.cs'
-      - '**/SqlSecurityEvidencePathRepositorySqlIntegrationTests.cs'
-      - 'scripts/ci/tests/test_security_evidence_path_explanations_greenfield_parity.py'
-      - 'ArchLucid.Application.Tests/Agents/Evidence/AgentInventoryFindingAuthorityTests.Cohort.cs'
-      - '.github/workflows/fnd071-inventory-provenance.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read

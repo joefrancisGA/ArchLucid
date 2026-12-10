@@ -102,5 +102,6 @@ public sealed class SqlGoldenManifestRepositoryScopeIsolationSqlIntegrationTests
         ManifestDocument? owned = await repository.GetByIdAsync(ScopeA, manifestId, CancellationToken.None);
 
         owned.Should().NotBeNull();
+        owned!.ManifestId.Should().Be(manifestId);
     }
 }

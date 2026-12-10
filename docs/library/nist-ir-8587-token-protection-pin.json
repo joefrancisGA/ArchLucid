@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nistIr.tokenProtectionPin.v1",
+  "publication": "NIST IR 8587",
+  "title": "Protecting tokens and assertions from forgery, theft, and misuse",
+  "pinnedDateUtc": "2026-09-01",
+  "sourcePdf": "https://nvlpubs.nist.gov/nistpubs/ir/2026/NIST.IR.8587.pdf",
+  "scope": "Themes cited in rank #8 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Platform engineering watchlist — not a claim that ArchLucid implements every IR 8587 recommendation.",
+  "themes": [
+    {
+      "id": "forgery-and-misuse",
+      "label": "Forgery and misuse of tokens and assertions",
+      "summary": "Validate issuer, audience, lifetime, and binding so tokens cannot be replayed across contexts."
+    },
+    {
+      "id": "theft-and-exfiltration",
+      "label": "Theft and unsafe token handling",
+      "summary": "Protect tokens in transit and storage; avoid leaking bearer material in URLs, logs, or client caches."
+    },
+    {
+      "id": "pqc-signature-size",
+      "label": "Post-quantum signature size pressure",
+      "summary": "Larger PQC signatures can exceed practical limits for JWTs, cookies, and HTTP headers unless protocols and proxies are sized for agility."
+    },
+    {
+      "id": "binding-and-replay",
+      "label": "Sender-constraining and replay resistance",
+      "summary": "Prefer mechanisms that bind tokens to clients or channels where the relying party can enforce them."
+    },
+    {
+      "id": "crypto-agility",
+      "label": "Cryptographic agility for token formats",
+      "summary": "Plan algorithm migration without hard-coding a single signature suite in application assumptions."
+    }
+  ]
+}

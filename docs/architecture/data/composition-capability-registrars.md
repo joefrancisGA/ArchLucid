@@ -2,6 +2,8 @@
 
 Four omit-able facades on `ArchLucid.Host.Composition.Startup.ServiceCollectionExtensions`. `AddArchLucidApplicationServices` still invokes all four on the current host.
 
+**FND-195 replaceable units:** the five named swap surfaces (chat, secrets, blobs, catalog engine, product-line facades) are cataloged in [`replaceable-unit-registry.v1.json`](replaceable-unit-registry.v1.json) next to the OP-01 capability map.
+
 | Capability | Facade | Registrar file | Notes |
 |------------|--------|----------------|-------|
 | **platform** | `AddPlatformCapability` | `PlatformCapabilityCompositionRegistrar.cs` | Tenancy, billing, feature management, storage, SCIM, ITSM outbound, integration events/outbox, alerts, hosted ops jobs, demo seed, persistence polyglot |

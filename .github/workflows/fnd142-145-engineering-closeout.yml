@@ -1,0 +1,22 @@
+name: FND-142–FND-145 systemic remediation closeout
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  fnd142-145-closeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: >
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter 'FullyQualifiedName~SystemicRootCause|FullyQualifiedName~Fnd145|FullyQualifiedName~SystemicRemediationPortfolioAssurance'
+      - run: python3 -m unittest discover -s scripts/ci/tests -p test_evaluate_systemic_remediation.py -v

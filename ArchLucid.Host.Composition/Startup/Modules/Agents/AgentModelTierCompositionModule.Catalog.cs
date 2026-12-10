@@ -24,4 +24,11 @@ partial class AgentModelTierCompositionModule
             sp.GetRequiredService<CatalogBackedAgentModelAliasRegistry>());
         services.AddSingleton<IAgentModelAliasResolver, AgentModelAliasResolver>();
     }
+
+    internal static void RegisterAuthorityOmissionBootProofCatalog(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        RegisterCatalog(services, configuration);
+    }
 }

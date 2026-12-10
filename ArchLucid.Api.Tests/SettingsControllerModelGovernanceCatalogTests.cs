@@ -81,5 +81,10 @@ public sealed class SettingsControllerModelGovernanceCatalogTests
         response.WorkspaceProfile.EffectiveProfile.Should().Be(nameof(AgentModelExecutionProfile.Balanced));
         response.RegistryEntries.Should().ContainSingle(e => e.AliasId == "balanced-default");
         response.ProfileMappings.Should().HaveCount(3);
+        response.ProfileMappings
+            .SelectMany(m => m.AgentAliasMappings)
+            .Select(a => a.AliasId)
+            .Should()
+            .Contain(["economy-default", "balanced-default", "premium-default"]);
     }
 }

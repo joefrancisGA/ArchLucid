@@ -25,4 +25,37 @@ public sealed class ArchitectureRiskRegisterListOptionsDeserializationTests
         result.Should().NotBeNull();
         result!.AssignedToUserIds.Should().NotBeNull().And.BeEmpty();
     }
+
+    [Fact]
+    public void Deserialize_null_assigned_to_user_ids_with_default_serializer_yields_empty_list()
+    {
+        const string json = """
+            {
+              "assignedToUserIds": null
+            }
+            """;
+
+        ArchitectureRiskRegisterListOptions? result =
+            JsonSerializer.Deserialize<ArchitectureRiskRegisterListOptions>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.AssignedToUserIds.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Deserialize_omitted_assigned_to_user_ids_yields_empty_list_and_open_findings_defaults_false()
+    {
+        const string json = """
+            {
+              "openFindingsOnly": true
+            }
+            """;
+
+        ArchitectureRiskRegisterListOptions? result =
+            JsonSerializer.Deserialize<ArchitectureRiskRegisterListOptions>(json, ContractJson.Default);
+
+        result.Should().NotBeNull();
+        result!.AssignedToUserIds.Should().NotBeNull().And.BeEmpty();
+        result.OpenFindingsOnly.Should().BeTrue();
+    }
 }

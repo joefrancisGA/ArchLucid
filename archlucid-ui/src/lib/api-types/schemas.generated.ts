@@ -1874,6 +1874,89 @@ export interface components {
             /** Format: uuid */
             snapshotId: string;
         };
+        AttackerSecurityStatePathFeasibilityResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            gate: string;
+            goalNodeId?: null | string;
+            /** Format: uuid */
+            pathId?: string;
+            reasonCode: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            status: string;
+            witness?: components["schemas"]["AttackerSecurityStatePathWitnessStep"][];
+        };
+        AttackerSecurityStatePathWitnessStep: {
+            nodeId: string;
+            /** Format: int32 */
+            permitUntilTick?: number;
+            principalId: string;
+            /** Format: int32 */
+            tick?: number;
+            viaTransitionId?: null | string;
+        };
+        AttackerSecurityStateSnapshot: {
+            nodeId: string;
+            /** Format: int32 */
+            permitUntilTick?: number;
+            principalId: string;
+            /** Format: int32 */
+            tick?: number;
+        };
+        AttackerSecurityStateTraceEvaluationResponse: {
+            authorizesExecution?: boolean;
+            chainOutcomeKind: string;
+            chainReasonCode: string;
+            /** Format: int32 */
+            contractVersion?: number;
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            transitionEvaluations?: components["schemas"]["AttackerSecurityStateTransitionEvaluation"][];
+        };
+        AttackerSecurityStateTraceResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            initialState?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            traceGaps?: string[];
+            transitions?: components["schemas"]["AttackerSecurityStateTransition"][];
+        };
+        AttackerSecurityStateTransition: {
+            conditionKind: string;
+            evidenceKind: string;
+            evidenceReference?: string;
+            fromNodeId: string;
+            /** Format: int32 */
+            grantUntilTick?: number;
+            individualHopConfidence: string;
+            nextPrincipalId: string;
+            principalId: string;
+            projectionGaps?: string[];
+            requiresPermit?: boolean;
+            scopeKey: string;
+            toNodeId: string;
+            transitionId: string;
+            /** Format: int32 */
+            validFromTick?: number;
+            /** Format: int32 */
+            validToTick?: number;
+        };
+        AttackerSecurityStateTransitionEvaluation: {
+            evaluationGaps?: string[];
+            outcomeKind: string;
+            reasonCode: string;
+            stateAfter?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            stateBefore?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            transitionId: string;
+        };
         /** @enum {string} */
         AuditEvaluationOutcome: "InsufficientEvidence" | "TechnicallySupported" | "TechnicallyNotSupported";
         AuditEvent: {
@@ -3835,6 +3918,20 @@ export interface components {
             /** Format: uuid */
             policyPackCatalogEntryId?: string;
         };
+        DeploymentConfigurationProvenanceGraph: {
+            declarationId: string;
+            edges?: components["schemas"]["ArchitectureLinkageEdge"][];
+            lineageGaps?: string[];
+            nodes?: components["schemas"]["ArchitectureLinkageNode"][];
+            sourceFormat: string;
+        };
+        DeploymentConfigurationProvenanceResponse: {
+            /** Format: uuid */
+            advisoryTerraformInventorySnapshotId?: null | string;
+            /** Format: uuid */
+            contextSnapshotId?: string;
+            graphs?: components["schemas"]["DeploymentConfigurationProvenanceGraph"][];
+        };
         DesignateAzureInventoryBaselineRequest: {
             baselineKind?: components["schemas"]["AzureInventoryBaselineKind"];
             designatedBy?: string;
@@ -4886,6 +4983,10 @@ export interface components {
             /** Format: uuid */
             auditRowId?: null | string;
             classification?: null | components["schemas"]["FindingClassification"];
+            conditionalRiskAcceptanceFindingSuppressed?: boolean;
+            conditionalRiskAcceptanceLifecycleOutcomeWire?: null | string;
+            /** Format: uuid */
+            conditionalRiskAcceptanceSuppressingRiskExceptionId?: null | string;
             confidenceLevel?: null | components["schemas"]["FindingConfidenceLevel"];
             /** Format: double */
             confidenceScore?: null | number | string;
@@ -9171,6 +9272,7 @@ export interface components {
                 [key: string]: number;
             };
             portfolioAdvisory?: null | components["schemas"]["RemediationPortfolioAdvisory"];
+            secondOrderPlanningAdvisory?: null | components["schemas"]["RemediationSecondOrderPlanningAdvisory"];
             waves?: components["schemas"]["RemediationWaveProgressSummary"][];
         };
         RemediationInstanceAssignWaveRequest: {
@@ -9487,6 +9589,12 @@ export interface components {
             patternKey?: null | string;
             /** Format: double */
             totalScore?: number | string;
+        };
+        RemediationSecondOrderPlanningAdvisory: {
+            authorizesExecution?: boolean;
+            blocksApproval: boolean;
+            reasons: string[];
+            verdict: string;
         };
         RemediationTimingAdvisory: {
             recommendation: string;
@@ -11803,11 +11911,82 @@ export interface components {
             runId?: string;
             systemName?: string;
         };
+        SystemicBenefitDedupSummary: {
+            /** Format: int32 */
+            dedupedCutPointCount?: number;
+            /** Format: int32 */
+            dedupedFindingCount?: number;
+            /** Format: int64 */
+            dedupedModeledCoveragePoints?: number;
+            /** Format: int32 */
+            dedupedPathCount?: number;
+            /** Format: int32 */
+            rawCorrelatedCutPointCount?: number;
+            /** Format: int32 */
+            rawCorrelatedFindingCount?: number;
+            /** Format: int32 */
+            rawCorrelatedPathCount?: number;
+            /** Format: int64 */
+            resourceLayerDoubleCountedPoints?: number;
+        };
         SystemicIssueSummary: {
             category?: string;
             /** Format: int32 */
             count?: number;
             severity?: string;
+        };
+        SystemicRootCauseCandidate: {
+            affectedObservedRuntimeNodeIds?: string[];
+            affectedTerraformResourceNodeIds?: string[];
+            attributionGaps?: string[];
+            attributionStatus: string;
+            candidateId: string;
+            causalVerificationMarkers?: components["schemas"]["SystemicRootCauseCausalVerificationMarker"][];
+            correlatedAttackPathIds?: string[];
+            correlatedCutPointIds?: string[];
+            correlatedFindingIds?: string[];
+            evidenceEdgeIds?: string[];
+            sharedCauseKind: string;
+            sharedModuleNodeId: string;
+            sharedModuleReferenceId: string;
+            sourceDeclarationId: string;
+        };
+        SystemicRootCauseCandidateResponse: {
+            /** Format: uuid */
+            advisoryTerraformInventorySnapshotId?: null | string;
+            candidates?: components["schemas"]["SystemicRootCauseCandidate"][];
+            /** Format: uuid */
+            contextSnapshotId?: string;
+            /** Format: uuid */
+            findingsSnapshotId?: null | string;
+            /** Format: uuid */
+            graphSnapshotId?: null | string;
+        };
+        SystemicRootCauseCausalVerificationMarker: {
+            evidenceEdgeIds?: string[];
+            markerId: string;
+            propertyKey: string;
+            rationale: string;
+            status: string;
+        };
+        SystemicRootCauseRemediationAdvisoryResponse: {
+            authorizesExecution?: boolean;
+            benefitDedup?: null | components["schemas"]["SystemicBenefitDedupSummary"];
+            /** Format: uuid */
+            contextSnapshotId?: null | string;
+            layerOptions?: components["schemas"]["SystemicRootCauseRemediationLayerOption"][];
+            recommendedOptionId?: null | string;
+        };
+        SystemicRootCauseRemediationLayerOption: {
+            advisoryGaps?: string[];
+            affectedFindingIds?: string[];
+            candidateId?: null | string;
+            layer: string;
+            /** Format: int64 */
+            modeledCoveragePoints?: number;
+            optionId: string;
+            requiresHumanApproval?: boolean;
+            sharedModuleReferenceId?: null | string;
         };
         TeamExpansionNudgeTelemetryRequest: {
             trigger?: null | string;

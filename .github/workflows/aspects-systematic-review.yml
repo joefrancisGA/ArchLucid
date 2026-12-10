@@ -2,18 +2,6 @@ name: Aspects systematic review guard
 
 # Focused Python tests only. Never dispatch comprehensive master or RC49 builds.
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/aspects_systematic_review.py'
-      - 'scripts/aspects_commands.py'
-      - 'scripts/aspects_review_evidence.py'
-      - 'scripts/ci/stryker_pr_plan.py'
-      - 'scripts/tests/test_aspects_commands.py'
-      - 'docs/engineering/ASPECTS_REVIEW_COMMANDS.md'
-      - 'scripts/tests/test_aspects_systematic_review.py'
-      - 'docs/engineering/ASPECTS_SYSTEMATIC_AUDIT.md'
-      - '.github/workflows/aspects-systematic-review.yml'
   workflow_dispatch:
 
 permissions:

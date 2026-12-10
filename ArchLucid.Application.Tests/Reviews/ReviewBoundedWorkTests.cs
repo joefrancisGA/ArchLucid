@@ -207,7 +207,7 @@ public sealed class ReviewBoundedWorkTests
         var requiredRead = new ReviewEvidenceRead("independent-cross-check", scope.ProjectId, 4, 2, new(2, 20),
             "inventory-fresh", Required: true);
         var candidates = new[] { redundant, unrelated, cheap, requiredRead };
-        Assert.Equal(new[] { cheap, redundant, requiredRead, unrelated },
+        Assert.Equal(new[] { requiredRead, cheap, redundant, unrelated },
             ReviewEvidenceWorkPlanner.Rank(scope.ProjectId, candidates, store.State.Remaining));
 
         var first = await admission.TryAdmitAsync(scope, Guid.NewGuid(), cheap.Cost, false, CancellationToken.None);

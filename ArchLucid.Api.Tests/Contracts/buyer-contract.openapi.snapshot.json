@@ -6405,6 +6405,294 @@
         ],
         "type": "object"
       },
+      "AttackerSecurityStatePathFeasibilityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "gate": {
+            "type": "string"
+          },
+          "goalNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "witness": {
+            "items": {
+              "$ref": "#/components/schemas/AttackerSecurityStatePathWitnessStep"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "gate",
+          "reasonCode",
+          "status"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStatePathWitnessStep": {
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "permitUntilTick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "tick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "viaTransitionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "nodeId",
+          "principalId"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStateSnapshot": {
+        "properties": {
+          "nodeId": {
+            "type": "string"
+          },
+          "permitUntilTick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "tick": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodeId",
+          "principalId"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStateTraceEvaluationResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "chainOutcomeKind": {
+            "type": "string"
+          },
+          "chainReasonCode": {
+            "type": "string"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "transitionEvaluations": {
+            "items": {
+              "$ref": "#/components/schemas/AttackerSecurityStateTransitionEvaluation"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "chainOutcomeKind",
+          "chainReasonCode"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStateTraceResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "initialState": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStateSnapshot"
+              }
+            ]
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "traceGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/AttackerSecurityStateTransition"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "AttackerSecurityStateTransition": {
+        "properties": {
+          "conditionKind": {
+            "type": "string"
+          },
+          "evidenceKind": {
+            "type": "string"
+          },
+          "evidenceReference": {
+            "type": "string"
+          },
+          "fromNodeId": {
+            "type": "string"
+          },
+          "grantUntilTick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "individualHopConfidence": {
+            "type": "string"
+          },
+          "nextPrincipalId": {
+            "type": "string"
+          },
+          "principalId": {
+            "type": "string"
+          },
+          "projectionGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "requiresPermit": {
+            "type": "boolean"
+          },
+          "scopeKey": {
+            "type": "string"
+          },
+          "toNodeId": {
+            "type": "string"
+          },
+          "transitionId": {
+            "type": "string"
+          },
+          "validFromTick": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "validToTick": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "conditionKind",
+          "evidenceKind",
+          "fromNodeId",
+          "individualHopConfidence",
+          "nextPrincipalId",
+          "principalId",
+          "scopeKey",
+          "toNodeId",
+          "transitionId"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStateTransitionEvaluation": {
+        "properties": {
+          "evaluationGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "outcomeKind": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "stateAfter": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStateSnapshot"
+              }
+            ]
+          },
+          "stateBefore": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStateSnapshot"
+              }
+            ]
+          },
+          "transitionId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "outcomeKind",
+          "reasonCode",
+          "transitionId"
+        ],
+        "type": "object"
+      },
       "AuditEvaluationOutcome": {
         "enum": [
           "InsufficientEvidence",
@@ -13253,6 +13541,61 @@
         },
         "type": "object"
       },
+      "DeploymentConfigurationProvenanceGraph": {
+        "properties": {
+          "declarationId": {
+            "type": "string"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/ArchitectureLinkageEdge"
+            },
+            "type": "array"
+          },
+          "lineageGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ArchitectureLinkageNode"
+            },
+            "type": "array"
+          },
+          "sourceFormat": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "declarationId",
+          "sourceFormat"
+        ],
+        "type": "object"
+      },
+      "DeploymentConfigurationProvenanceResponse": {
+        "properties": {
+          "advisoryTerraformInventorySnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contextSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "graphs": {
+            "items": {
+              "$ref": "#/components/schemas/DeploymentConfigurationProvenanceGraph"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "DesignateAzureInventoryBaselineRequest": {
         "properties": {
           "baselineKind": {
@@ -17076,6 +17419,22 @@
               {
                 "$ref": "#/components/schemas/FindingClassification"
               }
+            ]
+          },
+          "conditionalRiskAcceptanceFindingSuppressed": {
+            "type": "boolean"
+          },
+          "conditionalRiskAcceptanceLifecycleOutcomeWire": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "conditionalRiskAcceptanceSuppressingRiskExceptionId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
             ]
           },
           "confidenceLevel": {
@@ -31647,6 +32006,16 @@
               }
             ]
           },
+          "secondOrderPlanningAdvisory": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RemediationSecondOrderPlanningAdvisory"
+              }
+            ]
+          },
           "waves": {
             "items": {
               "$ref": "#/components/schemas/RemediationWaveProgressSummary"
@@ -32817,6 +33186,31 @@
             ]
           }
         },
+        "type": "object"
+      },
+      "RemediationSecondOrderPlanningAdvisory": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "blocksApproval": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "verdict": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "blocksApproval",
+          "reasons",
+          "verdict"
+        ],
         "type": "object"
       },
       "RemediationTimingAdvisory": {
@@ -40784,6 +41178,43 @@
         },
         "type": "object"
       },
+      "SystemicBenefitDedupSummary": {
+        "properties": {
+          "dedupedCutPointCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dedupedFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "dedupedModeledCoveragePoints": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "dedupedPathCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rawCorrelatedCutPointCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rawCorrelatedFindingCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "rawCorrelatedPathCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "resourceLayerDoubleCountedPoints": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
       "SystemicIssueSummary": {
         "properties": {
           "category": {
@@ -40797,6 +41228,233 @@
             "type": "string"
           }
         },
+        "type": "object"
+      },
+      "SystemicRootCauseCandidate": {
+        "properties": {
+          "affectedObservedRuntimeNodeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "affectedTerraformResourceNodeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attributionGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "attributionStatus": {
+            "type": "string"
+          },
+          "candidateId": {
+            "type": "string"
+          },
+          "causalVerificationMarkers": {
+            "items": {
+              "$ref": "#/components/schemas/SystemicRootCauseCausalVerificationMarker"
+            },
+            "type": "array"
+          },
+          "correlatedAttackPathIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correlatedCutPointIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "correlatedFindingIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "evidenceEdgeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "sharedCauseKind": {
+            "type": "string"
+          },
+          "sharedModuleNodeId": {
+            "type": "string"
+          },
+          "sharedModuleReferenceId": {
+            "type": "string"
+          },
+          "sourceDeclarationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "attributionStatus",
+          "candidateId",
+          "sharedCauseKind",
+          "sharedModuleNodeId",
+          "sharedModuleReferenceId",
+          "sourceDeclarationId"
+        ],
+        "type": "object"
+      },
+      "SystemicRootCauseCandidateResponse": {
+        "properties": {
+          "advisoryTerraformInventorySnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/SystemicRootCauseCandidate"
+            },
+            "type": "array"
+          },
+          "contextSnapshotId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "findingsSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "graphSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SystemicRootCauseCausalVerificationMarker": {
+        "properties": {
+          "evidenceEdgeIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "markerId": {
+            "type": "string"
+          },
+          "propertyKey": {
+            "type": "string"
+          },
+          "rationale": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "markerId",
+          "propertyKey",
+          "rationale",
+          "status"
+        ],
+        "type": "object"
+      },
+      "SystemicRootCauseRemediationAdvisoryResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "benefitDedup": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SystemicBenefitDedupSummary"
+              }
+            ]
+          },
+          "contextSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "layerOptions": {
+            "items": {
+              "$ref": "#/components/schemas/SystemicRootCauseRemediationLayerOption"
+            },
+            "type": "array"
+          },
+          "recommendedOptionId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "SystemicRootCauseRemediationLayerOption": {
+        "properties": {
+          "advisoryGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "affectedFindingIds": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "candidateId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "layer": {
+            "type": "string"
+          },
+          "modeledCoveragePoints": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "optionId": {
+            "type": "string"
+          },
+          "requiresHumanApproval": {
+            "type": "boolean"
+          },
+          "sharedModuleReferenceId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "required": [
+          "layer",
+          "optionId"
+        ],
         "type": "object"
       },
       "TeamExpansionNudgeTelemetryRequest": {

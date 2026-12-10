@@ -1,0 +1,29 @@
+name: FND-141 deployment provenance closeout
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  fnd141-closeout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: archlucid-ui/.nvmrc
+          cache: npm
+          cache-dependency-path: archlucid-ui/package-lock.json
+      - run: |
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~DeploymentConfigurationProvenance|FullyQualifiedName~DeploymentProvenanceAdvisory|FullyQualifiedName~RunExportPackageBuilder'
+          dotnet test ArchLucid.ContextIngestion.Tests/ArchLucid.ContextIngestion.Tests.csproj -c Release \
+            --filter 'FullyQualifiedName~DeploymentProvenance'
+      - run: npm ci
+        working-directory: archlucid-ui
+      - run: npm run test -- --run src/components/runs/RunDetailDeploymentProvenanceSection.test.tsx
+        working-directory: archlucid-ui

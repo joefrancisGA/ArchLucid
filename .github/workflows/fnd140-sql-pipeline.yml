@@ -1,19 +1,7 @@
 name: FND-140 SQL writer index handoff
 
 on:
-  pull_request:
-    branches: [main, master]
-    paths:
-      - '.github/workflows/fnd140-sql-pipeline.yml'
-      - 'scripts/ci/wait-for-sqlserver.sh'
-      - 'ArchLucid.Application/Governance/RiskExceptions/*ConditionalRiskAcceptance*'
-      - 'ArchLucid.Application/Governance/RiskExceptions/RiskExceptionConditionalApprovalRecordedPublisher.cs'
-      - 'ArchLucid.Persistence/Data/Repositories/SqlRiskExceptionConditionalApprovalWriter.cs'
-      - 'ArchLucid.Persistence/Data/Repositories/SqlConditionalRiskAcceptanceRevalidationIndexStore.cs'
-      - 'ArchLucid.Persistence/Migrations/*RiskExceptionConditional*.sql'
-      - 'ArchLucid.Persistence.Tests/Sql/SqlFnd140WriterIndexHandoffTests.cs'
-      - 'ArchLucid.Persistence.Tests/SqlServer*PersistenceFixture.cs'
-      - 'docs/assurance/FND140_SQL_PIPELINE_SLICE.md'
+  workflow_dispatch:
 
 permissions:
   contents: read

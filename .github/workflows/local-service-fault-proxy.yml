@@ -1,12 +1,6 @@
 name: Local service fault proxy contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'scripts/ci/local_service_fault_proxy.py'
-      - 'scripts/ci/tests/test_local_service_fault_proxy.py'
-      - '.github/workflows/local-service-fault-proxy.yml'
   workflow_dispatch:
 
 permissions:

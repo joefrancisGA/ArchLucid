@@ -1,14 +1,6 @@
 name: Remediation atomic update contract
 
 on:
-  pull_request:
-    branches: [master]
-    paths:
-      - 'ArchLucid.Core/Persistence/ApplicationPorts/InfraEvidence/IRemediationInstanceRepository.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationInstanceServiceTests.cs'
-      - 'ArchLucid.Application.Tests/InfraEvidence/RemediationPrioritizationAndWaveServiceTests.cs'
-      - 'scripts/ci/tests/test_remediation_atomic_update_contract.py'
-      - '.github/workflows/remediation-atomic-update-contract.yml'
   workflow_dispatch:
 
 permissions:

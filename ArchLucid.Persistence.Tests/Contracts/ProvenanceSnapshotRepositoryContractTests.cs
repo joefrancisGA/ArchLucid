@@ -65,9 +65,12 @@ public abstract class ProvenanceSnapshotRepositoryContractTests
         DecisionProvenanceSnapshot? loaded = await repo.GetByRunIdAsync(scope, runId, CancellationToken.None);
 
         loaded.Should().NotBeNull();
+        loaded.Id.Should().Be(snap.Id);
         loaded.RunId.Should().Be(runId);
         loaded.GraphJson.Should().Be(snap.GraphJson);
         loaded.TenantId.Should().Be(TenantId);
+        loaded.WorkspaceId.Should().Be(WorkspaceId);
+        loaded.ProjectId.Should().Be(ScopeProjectId);
     }
 
     [SkippableFact]
