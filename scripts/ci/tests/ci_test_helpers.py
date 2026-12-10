@@ -88,7 +88,7 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start]
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip(" \t\f\v")
 
     if not prefix.strip():
         return False
