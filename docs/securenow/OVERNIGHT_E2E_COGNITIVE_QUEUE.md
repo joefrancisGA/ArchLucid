@@ -53,6 +53,11 @@
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
 | 104 | Aspects-identity-list-page | #10564 | `cursor/test-aspects-identity-list-page-deser-577a` |
+| 103 | Aspects-simulated-alert-outcome | #10562 | `cursor/test-aspects-simulated-alert-outcome-deser-577a` |
+| 102 | Aspects-rule-candidate-compare | #10561 | `cursor/test-aspects-rule-candidate-compare-deser-577a` |
+| 101 | Aspects-noise-score-breakdown | #10558 | `cursor/test-aspects-noise-score-breakdown-deser-577a` |
+| 100 | Aspects-run-tool-forensics | #10557 | `cursor/test-aspects-run-tool-forensics-deser-577a` |
+| 99 | Aspects-admin-deployment-status | #10556 | `cursor/test-aspects-admin-deployment-status-deser-577a` |
 | 98 | Aspects-admin-auth-diagnostics | #10540 | `cursor/test-aspects-admin-auth-diagnostics-deser-577a` |
 | 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |

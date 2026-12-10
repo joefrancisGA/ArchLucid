@@ -28,6 +28,7 @@ describe("model policy band regression (TB-1930)", () => {
   });
 
   it("maps load failures to buyer-safe copy without AdminAuthority or HTTP leakage (TB-1926)", () => {
+    expect(modelGovernanceLoadBlockedMessage(401)).toBe(MODEL_GOVERNANCE_ADMIN_REQUIRED_COPY);
     expect(modelGovernanceLoadBlockedMessage(403)).toBe(MODEL_GOVERNANCE_ADMIN_REQUIRED_COPY);
     expect(MODEL_GOVERNANCE_ADMIN_REQUIRED_COPY).not.toMatch(/AdminAuthority/i);
     expect(modelGovernanceLoadBlockedMessage(500)).toBe(MODEL_GOVERNANCE_LOAD_UNAVAILABLE_COPY);

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { modelGovernanceAgentTypeLabel } from "@/lib/model-governance-labels";
+import {
+  modelGovernanceAgentTypeLabel,
+  modelGovernanceCapabilityTagLabel,
+} from "@/lib/model-governance-labels";
 
 describe("modelGovernanceAgentTypeLabel", () => {
   it("maps known agent roles", () => {
@@ -16,5 +19,10 @@ describe("modelGovernanceAgentTypeLabel", () => {
 
   it("returns a fallback for blank values", () => {
     expect(modelGovernanceAgentTypeLabel("   ")).toBe("Unknown agent role");
+  });
+
+  it("humanizes known capability tags", () => {
+    expect(modelGovernanceCapabilityTagLabel("structured-output")).toBe("Structured output");
+    expect(modelGovernanceCapabilityTagLabel("   ")).toBe("Unknown capability");
   });
 });

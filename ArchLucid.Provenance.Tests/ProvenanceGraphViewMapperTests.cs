@@ -49,6 +49,29 @@ public sealed class ProvenanceGraphViewMapperTests
     }
 
     [Fact]
+    public void ToViewModel_NonEmptyGraph_SetsIsEmptyFalse()
+    {
+        DecisionProvenanceGraph graph = new()
+        {
+            Nodes =
+            [
+                new ProvenanceNode
+                {
+                    Id = Guid.NewGuid(),
+                    Name = "Decision",
+                    Type = ProvenanceNodeType.Decision,
+                    ReferenceId = "ref-1",
+                },
+            ],
+        };
+
+        GraphViewModel vm = ProvenanceGraphViewMapper.ToViewModel(graph);
+
+        vm.IsEmpty.Should().BeFalse();
+        vm.NodeCount.Should().Be(1);
+    }
+
+    [Fact]
     public void ToViewModel_MapsNodes_Trims_surrounding_whitespace_on_metadata_values()
     {
         Guid nodeId = Guid.NewGuid();

@@ -33,4 +33,18 @@ describe("applyAuditNavRunScope", () => {
 
     expect(scoped[0]?.href).toBe("/governance/audit");
   });
+
+  it("leaves audit hrefs unscoped when runId is blank", () => {
+    const scoped = applyAuditNavRunScope(links, "   ");
+
+    expect(scoped[0]?.href).toBe("/governance/audit");
+    expect(scoped[1]?.href).toBe("/governance/findings");
+  });
+
+  it("scopes only audit trail links, not sibling governance nav", () => {
+    const scoped = applyAuditNavRunScope(links, "run-abc");
+
+    expect(scoped[0]?.href).toContain("runId=run-abc");
+    expect(scoped[1]?.href).toBe("/governance/findings");
+  });
 });
