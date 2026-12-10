@@ -36,6 +36,21 @@ describe("getDecisionGradeFindingProvenanceViolations (FC-38)", () => {
     expect(violations).toHaveLength(0);
   });
 
+  it("accepts agent findings with non-empty citation provenance", () => {
+    const violations = getDecisionGradeFindingProvenanceViolations({
+      findings: [
+        {
+          findingId: "agent-ok",
+          findingType: "AgentArchitectureFinding-Compliance",
+          classification: "DecisionGradeFinding",
+          trace: { citations: ["doc://policy-pack/section-4"] },
+        },
+      ],
+    });
+
+    expect(violations).toHaveLength(0);
+  });
+
   it("requires agent citation provenance", () => {
     const violations = getDecisionGradeFindingProvenanceViolations({
       findings: [

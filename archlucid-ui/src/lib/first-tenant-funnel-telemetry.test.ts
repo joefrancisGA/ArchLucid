@@ -48,6 +48,11 @@ describe("first-tenant-funnel-telemetry", () => {
     expect(body).not.toContain("tenantId");
     expect(body).not.toContain("tenant_id");
     expect(body).not.toContain("userId");
+
+    const headers = new Headers((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.headers);
+
+    expect(headers.get("Content-Type")).toBe("application/json");
+    expect((fetchMock.mock.calls[0]?.[1] as RequestInit | undefined)?.keepalive).toBe(true);
   });
 
   it("posts every supported event name", () => {

@@ -1,0 +1,31 @@
+name: FND-196 capability omission boot proof
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fnd196-capability-omission-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            Directory.Packages.props
+            global.json
+            **/*.csproj
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Engineering closeout smoke
+        run: python3 scripts/tests/test_fnd196_engineering_closeout_smoke.py
+      - name: Three-capability boot proof and TB-2400 compile boundary
+        run: bash scripts/ci/check_fnd196_capability_omission_boot.sh

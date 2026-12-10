@@ -20,7 +20,7 @@ describe("finding-governance-action-copy", () => {
     expect(validateRemediationOwnerInput("x")).toMatch(/valid/i);
   });
 
-  it("treats blank remediation owner as omitted", () => {
+  it("treats blank remediation owner as optional", () => {
     expect(validateRemediationOwnerInput("")).toBeNull();
     expect(validateRemediationOwnerInput("   ")).toBeNull();
   });

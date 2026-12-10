@@ -58,21 +58,13 @@ internal static class ArchLucidArtifactBlobStoreRegistrar
                     sp.GetRequiredService<TokenCredential>(),
                     sp.GetRequiredService<IScopeContextProvider>()));
             services.AddScoped<IAzureExtractorChunkSessionStore, AzureBlobAzureExtractorChunkSessionStore>();
+            services.AddScoped<ITenantArtifactBytesStore, AzureTenantArtifactBytesStore>();
             services.AddScoped<ITenantReviewBoardCoverLogoStore>(sp =>
-                new Application.Exports.TenantReviewBoardCoverLogoStore(
-                    sp.GetRequiredService<IScopeContextProvider>(),
-                    sp.GetRequiredService<ITenantRegionalArtifactBlobClients>(),
-                    sp.GetRequiredService<TokenCredential>()));
+                new TenantReviewBoardCoverLogoStore(sp.GetRequiredService<ITenantArtifactBytesStore>()));
             services.AddScoped<ITenantBrandAssetBlobStore>(sp =>
-                new TenantBrandAssetBlobStore(
-                    sp.GetRequiredService<IScopeContextProvider>(),
-                    sp.GetRequiredService<ITenantRegionalArtifactBlobClients>(),
-                    sp.GetRequiredService<TokenCredential>()));
+                new TenantBrandAssetBlobStore(sp.GetRequiredService<ITenantArtifactBytesStore>()));
             services.AddScoped<ISupportProblemReportBundleStore>(sp =>
-                new SupportProblemReportBundleStore(
-                    sp.GetRequiredService<IScopeContextProvider>(),
-                    sp.GetRequiredService<ITenantRegionalArtifactBlobClients>(),
-                    sp.GetRequiredService<TokenCredential>()));
+                new SupportProblemReportBundleStore(sp.GetRequiredService<ITenantArtifactBytesStore>()));
         }
         else if (string.Equals(provider, "None", StringComparison.OrdinalIgnoreCase))
         {
