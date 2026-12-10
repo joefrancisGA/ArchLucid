@@ -20,6 +20,7 @@ Slice docs: `docs/assurance/FND151_SLICE1_*` through `FND156_SLICE2_FULL_SUITE_C
 ## Owner / follow-on (not claimed closed here)
 
 - FND-152 live Azure RBAC outside snapshot materialization ([slice 2](FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md) covers inventory hop conditions).
+- FND-156 symbolic vs evidence-path stack alignment for all frames ([slice 3](FND156_SLICE3_ATTACKER_STACK_ALIGNMENT.md) covers representative seeds).
 - FND-156 hosted promotion pins and release-custody compare receipts.
 - Live evidence-path → symbolic graph adapter (fixtures only for FND-156 oracle wiring today).
 
