@@ -13,7 +13,7 @@ internal static class SqlMigrationPlanes
     public static bool IsSecureNowPlaneScript(string embeddedResourceName)
     {
         return !string.IsNullOrWhiteSpace(embeddedResourceName)
-               && embeddedResourceName.Contains(".Migrations.SecureNow.", StringComparison.OrdinalIgnoreCase);
+            && embeddedResourceName.Contains(".Migrations.SecureNow.", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool IsTenantPlaneScript(string embeddedResourceName)

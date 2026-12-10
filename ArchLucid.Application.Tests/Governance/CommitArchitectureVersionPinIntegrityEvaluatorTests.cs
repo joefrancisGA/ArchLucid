@@ -36,4 +36,24 @@ public sealed class CommitArchitectureVersionPinIntegrityEvaluatorTests
         reasons.Should().ContainSingle();
         reasons[0].Should().Contain("invalid for architecture version pin verification");
     }
+
+    [Fact]
+    public async Task GetBlockingReasonsAsync_rejects_blank_run_id_before_repository_calls()
+    {
+        ScopeContext scope = new();
+        ArchitectureRequest request = new();
+        Mock<IRunRepository> runRepository = new(MockBehavior.Strict);
+        Mock<IArchitectureVersionRepository> versionRepository = new(MockBehavior.Strict);
+        Mock<IArchitectureKnowledgeModelAccess> knowledgeModelAccess = new(MockBehavior.Strict);
+
+        Func<Task> act = async () => await CommitArchitectureVersionPinIntegrityEvaluator.GetBlockingReasonsAsync(
+            scope,
+            "   ",
+            request,
+            runRepository.Object,
+            versionRepository.Object,
+            knowledgeModelAccess.Object);
+
+        await act.Should().ThrowAsync<ArgumentException>();
+    }
 }

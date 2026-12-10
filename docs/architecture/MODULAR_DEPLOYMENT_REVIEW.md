@@ -11,7 +11,7 @@
 
 ArchLucid and SecureNow can roll API and Worker processes independently, pin an image digest, manage a Terraform leaf in its own state, and restore one tenant’s catalog. Those boundaries limit blast radius; they do not prove compatibility. Capability omission boot proof ships with **FND-196**; physical product-catalog split plumbing ships with **FND-197** but brownfield data migration remains operator follow-on.
 
-Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. TB-2400 proves that the three-facade host compiles; the FND-196 probe tests whether it can boot. By default one `ArchLucid.sql` and one DbUp journal per tenant catalog hold both product lines. TB-2401 authorizes `ArchLucid.SecureNow.sql` and a separate SecureNow journal when split is enabled.
+Production is two images. API, Worker, and Jobs share one image and select a process with `Hosting:Role` (ADR 0001). The operator UI is its own image. `AddArchLucidApplicationServices` always registers platform, authority, infra-evidence, and governance. TB-2400 proves that the three-facade host compiles; the FND-196 probe tests whether it can boot. By default one `ArchLucid.sql` and one DbUp journal per tenant catalog hold both product lines. TB-2401 authorizes `ArchLucid.SecureNow.sql` and a separate SecureNow journal when `PhysicalProductLineCatalogSplitEnabled` or phase-3 `SecureNowPerTenantCatalogCutoverEnabled` is enabled ([ADR 0113 TB-2401](adrs/0113-tb2401-physical-catalog-split-authorized.md)).
 
 ## Replaceable units today
 
@@ -60,7 +60,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 - ADR 0104 stays in force: one image set until a later ADR. **FND-196** proves omission inside a compile-and-boot check. It does not add a production Container App.
 - ADR 0037 stays in force: database-per-tenant, no SQL RLS, scope guards remain in the image.
 - TB-2400 stays a compile check. **FND-196** is the missing boot proof.
-- TB-2401 stays the catalog contract. **FND-197** delivered physical DDL and migrator plumbing; runtime split is configuration-gated.
+- TB-2401 stays the catalog contract. **FND-197** delivered physical DDL and migrator plumbing; runtime split is configuration-gated. Phase 3 per-tenant cutover remains optional follow-on.
 - **FND-001** (capability map) closed via [ADR 0107](adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) (2026-12-10). FND-195–FND-199 name replaceable units only.
 
 ## Security, scalability, reliability, and cost

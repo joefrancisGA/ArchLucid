@@ -13,6 +13,7 @@ describe("securenow-governance-assigned-to-me-evidence-copy", () => {
     expect(hrefs).not.toContain("/architecture/reviews");
     expect(hrefs).not.toContain("/pricing");
     expect(hrefs.every((href) => !href.startsWith("/architecture/"))).toBe(true);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
   it("returns SecureNow sources only for the security product line", () => {
