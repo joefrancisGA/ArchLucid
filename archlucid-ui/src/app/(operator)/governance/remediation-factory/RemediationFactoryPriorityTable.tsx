@@ -172,6 +172,7 @@ export function RemediationFactoryPriorityTable(props: {
                   findingId={row.findingId}
                   breakdownJson={row.breakdownJson}
                   explanationSummary={row.explanationSummary}
+                  stateAwarePathAuthority={row.stateAwarePathAuthority}
                 />
                 <EnterpriseTableCell>
                   <Link

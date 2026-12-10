@@ -1,0 +1,22 @@
+{
+  "contract": "remediation.proposed",
+  "schemaVersion": "1.0.0",
+  "messageId": "11111111-1111-4111-8111-111111111111",
+  "tenantId": "22222222-2222-4222-8222-222222222222",
+  "occurredAt": "2026-12-10T02:00:00Z",
+  "producer": "securenow",
+  "correlationId": "33333333-3333-4333-8333-333333333333",
+  "payload": {
+    "proposalId": "44444444-4444-4444-8444-444444444444",
+    "findingRefs": ["66666666-6666-4666-8666-666666666666"],
+    "typedChange": {
+      "changeKind": "network.nsg.rule.deny",
+      "summary": "Deny inbound management port from Internet"
+    },
+    "preconditions": ["change-window-approved"],
+    "impactSummary": "Blocks unauthenticated management access on the public path",
+    "rollbackPlan": "Restore prior NSG rule priority and action",
+    "validationPlan": "Re-run path analysis from original ingress"
+  },
+  "evidenceRefs": ["evidence-record-1"]
+}

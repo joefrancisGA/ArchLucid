@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncsc.aiCyberIntrusion.pin.v1",
+  "publication": "Artificial intelligence and cyber intrusion",
+  "publishedDate": "2026-11-03",
+  "source": "https://www.ncsc.gov.uk/report/artificial-intelligence-and-cyber-intrusion",
+  "h2Rank": 33,
+  "scope": "Contributor pin for SecureNow honesty when buyers cite the November 2026 NCSC report on AI and cyber intrusion. Not UK government or NCSC attestation, not an NCSC conformity assessment, and not runtime AI-offense or NCSC incident-intelligence replication in-product.",
+  "themes": [
+    {
+      "id": "ai-compresses-intrusion-lifecycle",
+      "ncscTheme": "AI can compress or scale phases of cyber intrusion",
+      "secureNowPosture": "Treat as architecture-risk and procurement context — prioritize exposure and privilege on the captured snapshot."
+    },
+    {
+      "id": "familiar-techniques-not-new-taxonomy",
+      "ncscTheme": "Intrusion still exploits familiar weaknesses; AI changes speed and reach",
+      "secureNowPosture": "Path rank and inspect (`SA09-rank-v1`) — same engine as other H2 offensive-publication slices; not a new scanner category."
+    },
+    {
+      "id": "exposure-privilege-before-tooling-hype",
+      "ncscTheme": "Defenders should focus on credentials, management paths, and blast radius",
+      "secureNowPosture": "Cited paths on inventory snapshots; findings require PathId — not alert-only narratives."
+    },
+    {
+      "id": "read-with-rank-35-step-change",
+      "ncscTheme": "Read alongside December 2026 offensive-capability statement",
+      "secureNowPosture": "Rank #35 slice owns step-change board copy; this pin stays on intrusion-report themes only."
+    },
+    {
+      "id": "no-intrusion-detection-product",
+      "ncscTheme": "National reporting on intrusion evolution — not vendor certification",
+      "secureNowPosture": "No runtime intrusion detection, no NCSC report ingestion, no AI-offense scoring in-product."
+    }
+  ]
+}
