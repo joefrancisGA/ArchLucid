@@ -93,6 +93,24 @@ public static class DatabaseMigrator
             static connection => RunTenant(connection),
             cancellationToken);
 
+    /// <summary>Applies only <c>Migrations/SecureNow/*.sql</c> scripts (SecureNow product-line catalog).</summary>
+    public static void RunSecureNowProductLineCatalog(string connectionString)
+    {
+        string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
+        using (MigrationCatalogMutexScope.Acquire(secured, MigrationRunMutexWait))
+        {
+            RunWithScriptFilter(secured, SqlMigrationPlanes.IsSecureNowPlaneScript);
+            TryEnableReadCommittedSnapshotIfNeeded(secured);
+        }
+    }
+
+    /// <inheritdoc cref="RunSecureNowProductLineCatalog(string)" />
+    public static Task RunSecureNowProductLineCatalog(string connectionString, CancellationToken cancellationToken) =>
+        RunWithCancellationAsync(
+            connectionString,
+            static connection => RunSecureNowProductLineCatalog(connection),
+            cancellationToken);
+
     private static Task RunWithCancellationAsync(
         string connectionString,
         Action<string> migrateSynchronously,

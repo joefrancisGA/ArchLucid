@@ -10,12 +10,22 @@ internal static class SqlMigrationPlanes
         return !string.IsNullOrWhiteSpace(embeddedResourceName) && embeddedResourceName.Contains(".Migrations.System.", StringComparison.OrdinalIgnoreCase);
     }
 
+    public static bool IsSecureNowPlaneScript(string embeddedResourceName)
+    {
+        return !string.IsNullOrWhiteSpace(embeddedResourceName)
+               && embeddedResourceName.Contains(".Migrations.SecureNow.", StringComparison.OrdinalIgnoreCase);
+    }
+
     public static bool IsTenantPlaneScript(string embeddedResourceName)
     {
         if (string.IsNullOrWhiteSpace(embeddedResourceName)) return false;
         if (!embeddedResourceName.Contains(".Migrations.", StringComparison.OrdinalIgnoreCase)) return false;
         if (embeddedResourceName.Contains(BaselineToken, StringComparison.OrdinalIgnoreCase)) return false;
 
-        return !IsSystemPlaneScript(embeddedResourceName);
+        if (IsSystemPlaneScript(embeddedResourceName)) return false;
+
+        if (IsSecureNowPlaneScript(embeddedResourceName)) return false;
+
+        return true;
     }
 }
