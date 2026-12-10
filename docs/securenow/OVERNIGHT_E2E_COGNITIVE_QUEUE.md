@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 94 | Aspects-effective-pack-set | #10531 | `cursor/test-aspects-effective-pack-set-deser-577a` |
 | 93 | Aspects-coverage-assignments | #10530 | `cursor/test-aspects-coverage-assignments-deser-577a` |
 | 92 | Aspects-findings-registers-bundle | #10528 | `cursor/test-aspects-findings-registers-bundle-deser-577a` |
 | 91 | Aspects-adr-entry | #10517 | `cursor/test-aspects-adr-entry-deser-577a` |
