@@ -77,7 +77,7 @@ public sealed class CoverageAssignmentsDeserializationTests
     }
 
     [Fact]
-    public void Deserialize_omitted_assignments_preserve_preview_summary_line()
+    public void Deserialize_omitted_assignments_preserves_preview_summary_line()
     {
         const string json = """
             {
