@@ -73,12 +73,16 @@ public sealed class AzureTenantRegionalArtifactBlobClient(BlobServiceClient serv
         BlobContainerClient container = _serviceClient.GetBlobContainerClient(containerName.ToLowerInvariant());
         BlobClient blob = container.GetBlobClient(blobName);
 
-        if (!await blob.ExistsAsync(ct).ConfigureAwait(false))
+        try
+        {
+            Response<BlobDownloadResult> response = await blob.DownloadContentAsync(ct).ConfigureAwait(false);
+            return response.Value.Content.ToArray();
+        }
+        catch (RequestFailedException ex) when (ex.Status == 404
+                                                && ex.ErrorCode is ("BlobNotFound" or "ContainerNotFound"))
+        {
             return null;
-
-        Response<BlobDownloadResult> response = await blob.DownloadContentAsync(ct).ConfigureAwait(false);
-
-        return response.Value.Content.ToArray();
+        }
     }
 
     public async Task<string?> TryGetBlobAbsoluteUriAsync(string containerName, string blobName, CancellationToken ct)
