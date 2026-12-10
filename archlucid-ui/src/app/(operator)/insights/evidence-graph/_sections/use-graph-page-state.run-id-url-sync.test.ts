@@ -74,6 +74,7 @@ vi.mock("@/lib/operator/operator-response-guards", () => ({
   coerceRunDetail: () => ({ ok: false }),
 }));
 
+import { stubWindowLocation } from "@/testing/window-location-stub";
 import { useGraphPageState } from "./use-graph-page-state";
 
 describe("useGraphPageState runId URL sync", () => {
@@ -81,10 +82,7 @@ describe("useGraphPageState runId URL sync", () => {
     vi.useFakeTimers();
     searchParamsState.params = new URLSearchParams();
     router.replace.mockClear();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { pathname: "/insights/evidence-graph", search: "" },
-    });
+    stubWindowLocation({ pathname: "/insights/evidence-graph", search: "" });
   });
 
   afterEach(() => {
