@@ -125,7 +125,8 @@ public sealed class FastAspectsRetrievalRegressionTests
         FineTunedModelRegistryEntry rejected = new() { TenantId = scope.TenantId, Status = FineTuningJobStatus.Pending };
         Mock<IFineTuningJobOrchestrator> job = new();
         job.SetupGet(x => x.IsConfigured).Returns(true);
-        job.Setup(x => x.SubmitJobAsync(scope.TenantId, It.IsAny<string>(), string.Empty, CancellationToken.None))
+        job.Setup(x => x.SubmitJobAsync(scope.TenantId, It.IsAny<IReadOnlyList<FineTuningTrainingRecord>>(),
+                string.Empty, CancellationToken.None))
             .ReturnsAsync(rejected);
         InMemoryFineTunedModelRegistry registry = new();
         FineTunedModelRegistryEntry incumbent = new()

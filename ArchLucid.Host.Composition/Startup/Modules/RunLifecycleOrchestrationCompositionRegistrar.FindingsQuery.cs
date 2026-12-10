@@ -74,6 +74,20 @@ namespace ArchLucid.Host.Composition.Startup.Modules;
 
 partial class RunLifecycleOrchestrationCompositionRegistrar
 {
+    internal static void RegisterAuthorityOmissionBootProofFindingGovernancePorts(IServiceCollection services)
+    {
+        services.AddSingleton<IFindingTrustLabelMapper, FindingTrustLabelMapper>();
+        services.AddSingleton<ICrossReviewFindingCorrelationService, CrossReviewFindingCorrelationService>();
+        services.AddScoped<IFindingReviewTrailAppendService, FindingReviewTrailAppendService>();
+        services.AddScoped<IFindingDispositionService, FindingDispositionService>();
+        services.AddScoped<IRiskExceptionService, RiskExceptionService>();
+        services.AddScoped<RiskExceptionConditionalApprovalRecordingService>();
+        services.AddScoped<RiskExceptionConditionalApprovalRecordedPublisher>();
+        services.AddScoped<ICrossReviewFindingLifecycleService, CrossReviewFindingLifecycleService>();
+        services.AddScoped<IArchitectureRiskRegisterService, ArchitectureRiskRegisterService>();
+        services.AddScoped<IArchitectureDecisionRegisterService, ArchitectureDecisionRegisterService>();
+    }
+
     private static void RegisterFindingsQuery(IServiceCollection services)
     {
         services.AddScoped<IRunFindingsListStage, RunFindingsListStage>();
