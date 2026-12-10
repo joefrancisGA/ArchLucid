@@ -1,3 +1,4 @@
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Core.Support;
 using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
@@ -11,12 +12,21 @@ namespace ArchLucid.Application.Support;
 public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundleStore
 {
     private readonly IScopeContextProvider? _scopeProvider;
+    private readonly ITenantRegionalArtifactBlobClients? _regionalClients;
     private readonly ITenantArtifactBytesStore? _bytesStore;
     private readonly string? _localRootPath;
 
     public SupportProblemReportBundleStore(ITenantArtifactBytesStore bytesStore)
     {
         _bytesStore = bytesStore ?? throw new ArgumentNullException(nameof(bytesStore));
+    }
+
+    public SupportProblemReportBundleStore(
+        IScopeContextProvider scopeProvider,
+        ITenantRegionalArtifactBlobClients regionalClients)
+    {
+        _scopeProvider = scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
+        _regionalClients = regionalClients ?? throw new ArgumentNullException(nameof(regionalClients));
     }
 
     public SupportProblemReportBundleStore(IScopeContextProvider scopeProvider, string localBlobRootPath)
@@ -49,8 +59,18 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
 
         if (_bytesStore is not null)
         {
-            return await _bytesStore.WriteAsync(SupportProblemReportBundleBlobPaths.ContainerName, logicalPath,
-                zipBytes, "application/zip", cancellationToken).ConfigureAwait(false);
+            return await _bytesStore.WriteAsync(
+                    SupportProblemReportBundleBlobPaths.ContainerName,
+                    logicalPath,
+                    zipBytes,
+                    "application/zip",
+                    cancellationToken)
+                .ConfigureAwait(false);
+        }
+
+        if (_regionalClients is not null)
+        {
+            return await TryStoreAzureAsync(logicalPath, zipBytes, cancellationToken).ConfigureAwait(false);
         }
 
         if (_localRootPath is not null)
@@ -59,6 +79,28 @@ public sealed class SupportProblemReportBundleStore : ISupportProblemReportBundl
         }
 
         return null;
+    }
+
+    private async Task<string?> TryStoreAzureAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)
+    {
+        Guid tenantId = _scopeProvider!.GetCurrentScope().TenantId;
+        ITenantRegionalArtifactBlobClient blobClient =
+            await _regionalClients!.GetArtifactsBlobClientAsync(tenantId, cancellationToken).ConfigureAwait(false);
+        string scopedBlobName = ArtifactBlobTenantPaths.PrefixWithTenant(_scopeProvider, logicalPath);
+
+        await blobClient.UploadAsync(
+                SupportProblemReportBundleBlobPaths.ContainerName,
+                scopedBlobName,
+                new BinaryData(zipBytes),
+                "application/zip",
+                cancellationToken)
+            .ConfigureAwait(false);
+
+        return await blobClient.TryGetBlobAbsoluteUriAsync(
+                SupportProblemReportBundleBlobPaths.ContainerName,
+                scopedBlobName,
+                cancellationToken)
+            .ConfigureAwait(false);
     }
 
     private async Task<string?> TryStoreLocalAsync(string logicalPath, byte[] zipBytes, CancellationToken cancellationToken)

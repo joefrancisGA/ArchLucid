@@ -41,6 +41,26 @@ describe("resolveWorkingCareerRehearsalDoorFromServerAndInterrupt", () => {
     ).toBe("rehearsal");
   });
 
+  it("parses explicit server values through the door id normalizer", () => {
+    expect(
+      resolveWorkingCareerRehearsalDoorFromServerAndInterrupt({
+        serverDoor: "practice",
+        serverIsExplicit: true,
+        interruptDoor: "career",
+        implicitDefault: "career",
+      }),
+    ).toBe("rehearsal");
+
+    expect(
+      resolveWorkingCareerRehearsalDoorFromServerAndInterrupt({
+        serverDoor: "not-a-door",
+        serverIsExplicit: true,
+        interruptDoor: null,
+        implicitDefault: "career",
+      }),
+    ).toBe("rehearsal");
+  });
+
   it("uses the implicit AS-080 default when neither server nor interrupt is explicit", () => {
     expect(
       resolveWorkingCareerRehearsalDoorFromServerAndInterrupt({
@@ -96,6 +116,15 @@ describe("syncWorkingCareerRehearsalDoorFromServer", () => {
       workingCareerRehearsalDoor: "career",
       workingCareerRehearsalDoorIsExplicit: false,
     });
+
+    const synced = await syncWorkingCareerRehearsalDoorFromServer({ kind: "tenant" });
+
+    expect(synced).toBeNull();
+    expect(setUserWorkingCareerRehearsalDoorMock).not.toHaveBeenCalled();
+  });
+
+  it("returns null when preferences GET fails", async () => {
+    getUserPreferencesMock.mockRejectedValue(new Error("offline"));
 
     const synced = await syncWorkingCareerRehearsalDoorFromServer({ kind: "tenant" });
 

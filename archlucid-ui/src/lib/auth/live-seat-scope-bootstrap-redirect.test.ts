@@ -38,24 +38,7 @@ vi.mock("@/lib/operator/operator-scope-storage", () => ({
 
 import { runSignedInDedicatedScopeBootstrap } from "@/lib/auth/live-seat-scope-bootstrap-redirect";
 import { DEV_SCOPE_WORKSPACE_ID } from "@/lib/scope";
-
-let replaceSpy: ReturnType<typeof vi.spyOn> | undefined;
-
-function stubWindowLocation(pathname: string): ReturnType<typeof vi.fn> {
-  window.history.pushState({}, "", pathname);
-
-  replaceSpy?.mockRestore();
-  replaceSpy = vi.spyOn(window.location, "replace").mockImplementation(() => {
-    // noop: prevent actual navigation in tests
-  });
-
-  return replaceSpy as unknown as ReturnType<typeof vi.fn>;
-}
-
-function restoreWindowLocation(): void {
-  replaceSpy?.mockRestore();
-  replaceSpy = undefined;
-}
+import { restoreWindowLocation, stubWindowLocation } from "@/testing/window-location-stub";
 
 describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   beforeEach(() => {
@@ -71,7 +54,8 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   });
 
   it("redirects to auth bootstrap when sticky demo scope cannot be replaced", async () => {
-    const replace = stubWindowLocation("/");
+    const replace = vi.fn();
+    stubWindowLocation({ ...window.location, pathname: "/", replace });
 
     await runSignedInDedicatedScopeBootstrap();
 
@@ -82,7 +66,8 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
 
   it("skips redirect when dedicated scope bootstrap succeeds", async () => {
     bootstrapDedicatedWorkspaceScope.mockResolvedValueOnce(true);
-    const replace = stubWindowLocation("/");
+    const replace = vi.fn();
+    stubWindowLocation({ ...window.location, pathname: "/", replace });
 
     await runSignedInDedicatedScopeBootstrap();
 
@@ -91,7 +76,8 @@ describe("runSignedInDedicatedScopeBootstrap (LS-010)", () => {
   });
 
   it("does not redirect on auth bootstrap routes", async () => {
-    const replace = stubWindowLocation("/auth/bootstrap");
+    const replace = vi.fn();
+    stubWindowLocation({ ...window.location, pathname: "/auth/bootstrap", replace });
 
     await runSignedInDedicatedScopeBootstrap();
 
