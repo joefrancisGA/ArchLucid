@@ -56,12 +56,12 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 ## Constraints these rows preserve
 
-- INV-006 remains the only production registration door. No plugin loader. **FND-003** stays the separate plugin-SDK proposal.
+- INV-006 remains the only production registration door. No plugin loader. **FND-003** manifest schema accepted via ADR 0109; runtime SDK remains future work.
 - ADR 0104 stays in force: one image set until a later ADR. **FND-196** proves omission inside a compile-and-boot check. It does not add a production Container App.
 - ADR 0037 stays in force: database-per-tenant, no SQL RLS, scope guards remain in the image.
 - TB-2400 stays a compile check. **FND-196** is the missing boot proof.
 - TB-2401 stays the catalog contract. **FND-197** delivered physical DDL and migrator plumbing; runtime split is configuration-gated.
-- **FND-001** (capability map) is a broader proposal. These rows do not close it.
+- **FND-001** (capability map) closed via [ADR 0107](adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) (2026-12-10). FND-195–FND-199 name replaceable units only.
 
 ## Security, scalability, reliability, and cost
 
@@ -103,7 +103,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 **Done when:** The registry lists those five units, the existing type or config key for each, and the units that are explicitly out of scope (a plugin loader, a second image, a second production Container App). Production DI, Terraform, and SQL are unchanged.
 
-**Out of scope:** Implementing a new adapter. Closing **FND-001** or **FND-003**.
+**Out of scope:** Implementing a new adapter. **FND-003** runtime plugin SDK. **FND-001** closed via ADR 0107.
 
 ### FND-196 — Capability omission boot proof
 
