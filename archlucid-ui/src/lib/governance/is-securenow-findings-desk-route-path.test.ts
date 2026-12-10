@@ -8,10 +8,16 @@ describe("isSecureNowFindingsDeskRoutePath", () => {
     expect(isSecureNowFindingsDeskRoutePath("/security/assigned-to-me")).toBe(true);
   });
 
-  it("does not match architecture findings desks", () => {
+  it("does not match governance/architecture findings desks", () => {
     expect(isSecureNowFindingsDeskRoutePath("/governance/findings")).toBe(false);
     expect(isSecureNowFindingsDeskRoutePath("/governance/findings/assigned-to-me")).toBe(false);
+  });
+
+  it("does not match null input", () => {
     expect(isSecureNowFindingsDeskRoutePath(null)).toBe(false);
+  });
+
+  it("matches SecureNow compliance findings routes with query params", () => {
     expect(isSecureNowFindingsDeskRoutePath("/compliance/findings?runId=abc")).toBe(true);
   });
 });
