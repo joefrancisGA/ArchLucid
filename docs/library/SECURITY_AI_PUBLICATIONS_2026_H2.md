@@ -45,6 +45,9 @@
 **Rank 21 (EU AI cyber action plan, COM 2026/577):** [`EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md`](EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md) · theme pin [`eu-ai-cyber-action-plan-2026-theme-pin.json`](eu-ai-cyber-action-plan-2026-theme-pin.json) · product crosswalk [`EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md`](EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md).
 
 **Rank 22 (EU AI Act Article 50 transparency):** [`EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md`](EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md) · transparency pin [`eu-ai-act-article-50-transparency-pin.json`](eu-ai-act-article-50-transparency-pin.json) · architecture crosswalk [`EU_AI_ACT_ARTICLE_50_ARCHITECTURE_CROSSWALK.md`](EU_AI_ACT_ARTICLE_50_ARCHITECTURE_CROSSWALK.md).
+
+**Rank 23 (NIST IR 8547 PQC transition):** [`NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md`](NIST_IR_8547_PQC_TRANSITION_RESPONSE_PLAN.md) · transition pin [`nist-ir-8547-pqc-transition-pin.json`](nist-ir-8547-pqc-transition-pin.json) · architecture crosswalk [`NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md`](NIST_IR_8547_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
