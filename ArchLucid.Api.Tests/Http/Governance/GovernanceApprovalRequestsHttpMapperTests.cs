@@ -25,6 +25,15 @@ public sealed class GovernanceApprovalRequestsHttpMapperTests
     }
 
     [Fact]
+    public void ValidateApprovalRequestId_rejects_whitespace_only_id()
+    {
+        GovernanceHttpValidation? validation = GovernanceApprovalRequestsHttpMapper.ValidateApprovalRequestId("   ");
+
+        validation.Should().NotBeNull();
+        validation!.ProblemType.Should().Be(ProblemTypes.ValidationFailed);
+    }
+
+    [Fact]
     public void ValidateBatchReviewRequest_accepts_zero_width_prefix_when_normalized_id_within_max_length()
     {
         string canonicalId = new string('a', GovernanceRequestValidationRules.ApprovalRequestIdMaxLength);
