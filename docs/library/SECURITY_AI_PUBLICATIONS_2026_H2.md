@@ -24,6 +24,8 @@
 
 **Rank 11 (GTIG AI Threat Tracker):** [`GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md`](GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md) · theme pin [`gtig-ai-threat-tracker-2026-theme-pin.json`](gtig-ai-threat-tracker-2026-theme-pin.json) · SecureNow crosswalk [`GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md`](GTIG_AI_THREAT_TRACKER_SECURENOW_CROSSWALK.md).
 
+**Rank 12 (OMB M-26-15 PQC migration):** [`OMB_M_26_15_PQC_RESPONSE_PLAN.md`](OMB_M_26_15_PQC_RESPONSE_PLAN.md) · migration pin [`omb-m-26-15-pqc-migration-pin.json`](omb-m-26-15-pqc-migration-pin.json) · architecture review crosswalk [`OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md`](OMB_M_26_15_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
