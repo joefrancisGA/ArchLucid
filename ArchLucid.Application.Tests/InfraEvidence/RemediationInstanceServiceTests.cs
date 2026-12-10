@@ -329,6 +329,67 @@ public sealed partial class RemediationInstanceServiceTests
     }
 
     [Fact]
+    public async Task Execute_does_not_reuse_approval_after_same_arm_path_vm_replacement()
+    {
+        Guid instanceId = Guid.NewGuid();
+        ScopeContext scope = CreateScope();
+        InMemoryRemediationInstanceRepository instances = new();
+        instances.Instances.Add(CreateInstance(instanceId, RemediationInstanceStatus.Classified,
+            cloudResourceId: CloudResourceId, rowVersion: new byte[8],
+            automationLevel: RemediationAutomationLevel.Automated));
+        InMemoryRemediationPatternMatchRepository matches = new()
+        {
+            ActiveMatch = CreateMatch(RemediationPatternMatchKind.ExactMatch),
+        };
+        InMemoryRemediationPatternRepository patterns = new();
+        patterns.Versions.Add(CreateVersion(RemediationPatternStatus.Approved, RemediationAutomationLevel.Automated));
+        var original = CreateSnapshot(SnapshotA, Guid.NewGuid(), present: true, capturedUtc: DateTime.UnixEpoch,
+            vmId: Guid.NewGuid());
+        var replacement = CreateSnapshot(SnapshotB, Guid.NewGuid(), present: true,
+            capturedUtc: DateTime.UnixEpoch.AddHours(1), vmId: Guid.NewGuid());
+        replacement.Resources.Single().AzureResourceId.Should().Be(original.Resources.Single().AzureResourceId);
+        replacement.Resources.Single().CloudResourceId.Should().Be(original.Resources.Single().CloudResourceId);
+        AzureInventoryChangeRecord change = AzureInventoryDiffComparer
+            .Compare(original, replacement, SnapshotA, SnapshotB).Should().ContainSingle().Which;
+        change.ChangeType.Should().Be(AzureInventoryChangeType.ResourceModified);
+        change.CloudResourceId.Should().Be(CloudResourceId);
+        change.Property.Should().Be("vmId");
+        change.OldValue.Should().Be(original.Properties.Single().PropertyValue);
+        change.NewValue.Should().Be(replacement.Properties.Single().PropertyValue);
+        change.NewValue.Should().NotBe(change.OldValue);
+
+        InMemorySnapshotRepository snapshots = new();
+        snapshots.Snapshots[SnapshotA] = original;
+        Mock<IAdvisoryTerraformRepresentationService> advisory = new(MockBehavior.Strict);
+        RemediationInstanceService sut = CreateSut(instances, matches, patterns,
+            exceptionRepository: new InMemoryOperationalSecurityExceptionRepository { HasActiveException = true },
+            snapshotRepository: snapshots, advisory: advisory.Object);
+
+        (await sut.RunPreflightAsync(scope, instanceId, SnapshotA, "operator")).Succeeded.Should().BeTrue();
+        await ApproveAndAssignAsync(sut, scope, instanceId);
+        RemediationEvidenceRecord approval = instances.Evidence.Should().ContainSingle().Which;
+        approval.Phase.Should().Be(RemediationEvidencePhase.Approval);
+
+        snapshots.Snapshots[SnapshotB] = replacement;
+
+        // A replacement capture is not approved, and the original capture is no longer current.
+        foreach (Guid requestedSnapshot in new[] { SnapshotB, SnapshotA })
+        {
+            RemediationInstanceOperationResult result = await sut.ExecuteAsync(
+                scope, instanceId, requestedSnapshot, "executor", $"replacement-{requestedSnapshot:N}");
+
+            result.Succeeded.Should().BeFalse();
+            result.ErrorMessage.Should().Contain("original approved preflight");
+            RemediationInstanceRecord stored = instances.Instances.Should().ContainSingle().Which;
+            stored.Status.Should().Be(RemediationInstanceStatus.WaveAssigned);
+            stored.PreflightSnapshotId.Should().Be(SnapshotA);
+            stored.ExecutionSnapshotId.Should().BeNull();
+            instances.Evidence.Should().ContainSingle().Which.Should().BeSameAs(approval);
+            advisory.VerifyNoOtherCalls();
+        }
+    }
+
+    [Fact]
     public async Task Execute_with_a_retargeted_instance_preserves_the_original_approval_without_readiness()
     {
         Guid id = Guid.NewGuid(), newTarget = Guid.NewGuid();
@@ -1764,7 +1825,8 @@ public sealed partial class RemediationInstanceServiceTests
         Guid resourceRowId,
         bool present,
         bool includeDisabledPublicAccess = false,
-        DateTime? capturedUtc = null)
+        DateTime? capturedUtc = null,
+        Guid? vmId = null)
     {
         AzureInventoryResourceRecord resource = new()
         {
@@ -1772,12 +1834,24 @@ public sealed partial class RemediationInstanceServiceTests
             SnapshotId = snapshotId,
             TenantId = TenantId,
             CloudResourceId = CloudResourceId,
-            AzureResourceId = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1",
-            ResourceType = "Microsoft.Network/networkSecurityGroups",
+            AzureResourceId = vmId is null
+                ? "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Network/networkSecurityGroups/nsg1"
+                : "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Compute/virtualMachines/vm1",
+            ResourceType = vmId is null ? "Microsoft.Network/networkSecurityGroups" : "Microsoft.Compute/virtualMachines",
             SubscriptionId = "sub",
         };
 
         List<AzureInventoryResourcePropertyReadModel> properties = [];
+        if (present && vmId is Guid vmInstanceId)
+        {
+            properties.Add(new AzureInventoryResourcePropertyReadModel
+            {
+                ResourceRowId = resourceRowId,
+                PropertyKey = "vmId",
+                PropertyValue = vmInstanceId.ToString("D"),
+            });
+        }
+
         if (present && includeDisabledPublicAccess)
         {
             properties.Add(new AzureInventoryResourcePropertyReadModel
