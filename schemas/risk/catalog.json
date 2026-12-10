@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid risk schema catalog (FND-012)",
+  "description": "Exposure descriptions. They do not replace IE-15 ranking.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "risk.exposure-semantics",
+      "schemaVersion": "1.0.0",
+      "directory": "exposure-semantics",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Independent exploitability, reachability, criticality, uncertainty, and evidence grade."
+    }
+  ]
+}

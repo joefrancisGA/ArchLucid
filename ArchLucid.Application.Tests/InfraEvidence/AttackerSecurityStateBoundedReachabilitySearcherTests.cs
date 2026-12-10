@@ -128,4 +128,37 @@ public sealed class AttackerSecurityStateBoundedReachabilitySearcherTests
         result.ReusedStateCount.Should().BeGreaterThan(0);
         result.ExpandedStateCount.Should().Be(2);
     }
+
+    [Fact]
+    public void Search_incremental_context_reuses_prior_execution_when_inputs_unchanged()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions:
+            [
+                SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
+                SymbolicTraceBuilder.Transition("finish", "station", "done", "role-a", "role-a"),
+            ]);
+
+        AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext = new();
+
+        AttackerSecurityStateBoundedReachabilityResponse first =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: "done",
+                maxExpansions: 8,
+                incrementalContext);
+
+        AttackerSecurityStateBoundedReachabilityResponse second =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(
+                trace,
+                goalNodeId: "done",
+                maxExpansions: 8,
+                incrementalContext);
+
+        first.PriorExecutionReused.Should().BeFalse();
+        second.PriorExecutionReused.Should().BeTrue();
+        second.PathFeasibility!.Status.Should().Be(first.PathFeasibility!.Status);
+        second.PathFeasibility!.ReasonCode.Should().Be(first.PathFeasibility!.ReasonCode);
+    }
 }

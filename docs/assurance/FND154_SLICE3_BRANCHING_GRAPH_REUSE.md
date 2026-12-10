@@ -11,7 +11,7 @@
 ## Still open
 
 - Incremental incremental reuse across revisions (TB-2411 / FND-156 pipeline incremental mode parity on product traces).
-- Automatic alternate-edge discovery from stored path search graphs (alternates are explicit today).
+- Snapshot sibling-path discovery delivered in [slice 6](FND154_SLICE6_SNAPSHOT_ALTERNATE_DISCOVERY.md); live inventory-graph alternates remain open.
 
 ## Verification
 

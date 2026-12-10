@@ -1,6 +1,10 @@
+> **Scope:** November 2026 risk-semantics draft for contributors. Acceptance lives in ADR 0118; this file does not rescore exposure.
+
 # ADR FND-012 — Risk and exposure semantics
 
-Status: Proposed schema-only cross-product contract (2026-11-22).
+**Superseded for acceptance status by** [ADR 0118](../architecture/adrs/0118-fnd-012-risk-exposure-semantics.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0118.
 
 ## Existing authoritative sources
 - `ArchLucid.Core/InfraEvidence/RemediationRiskFactor.cs` enumerates weighted risk factors.
