@@ -76,7 +76,8 @@ describe("governance-approval-help-route (GO)", () => {
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.title).toBe(GOVERNANCE_APPROVAL_HELP_PAGE_TITLE);
 
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.description?.toLowerCase()).toContain("submission");
-
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).toBe("/help/governance-approval");
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).not.toMatch(/^https?:/);
   });
 
   it("routes the canonical slug through HelpGovernanceApprovalGuideView instead of bare markdown", () => {

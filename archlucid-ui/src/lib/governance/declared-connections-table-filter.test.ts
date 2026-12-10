@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { countDeclaredConnectionsByStatus } from "@/lib/governance/declared-connections-table-filter";
+import {
+  countDeclaredConnectionsByStatus,
+  filterDeclaredConnectionsByStatus,
+  parseDeclaredConnectionsStatusFilter,
+} from "@/lib/governance/declared-connections-table-filter";
 import type { SecurityDeclaredConnectionRow } from "@/lib/security-declared-connection-types";
 
 const activeRow: SecurityDeclaredConnectionRow = {
@@ -29,5 +33,23 @@ describe("declared-connections-table-filter", () => {
       Active: 1,
       Revoked: 1,
     });
+  });
+
+  it("parses unknown filters as all and filters by NearExpiry display status", () => {
+    expect(parseDeclaredConnectionsStatusFilter("not-a-status")).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter("  ")).toBe("all");
+
+    const nearExpiryRow: SecurityDeclaredConnectionRow = {
+      ...activeRow,
+      connectionId: "connection-near",
+      expirationUtc: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+    };
+
+    const filtered = filterDeclaredConnectionsByStatus(
+      [activeRow, nearExpiryRow, { ...activeRow, connectionId: "connection-3", status: "Revoked" }],
+      "NearExpiry",
+    );
+
+    expect(filtered.map((row) => row.connectionId)).toEqual(["connection-near"]);
   });
 });

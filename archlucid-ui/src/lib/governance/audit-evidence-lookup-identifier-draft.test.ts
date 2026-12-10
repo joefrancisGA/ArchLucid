@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  clearAuditEvidenceLookupIdentifierDraft,
+  fieldsFromDraft,
   parseAuditEvidenceLookupIdentifierDraft,
   persistAuditEvidenceLookupIdentifierDraft,
   readAuditEvidenceLookupIdentifierDraft,
@@ -20,6 +22,18 @@ describe("audit-evidence-lookup-identifier-draft", () => {
     expect(draft?.assessmentId).toBe("a");
     expect(draft?.snapshotId).toBe("s");
     expect(draft?.controlId).toBe("c");
+  });
+
+  it("returns null for corrupted JSON and clears persisted draft", () => {
+    window.localStorage.setItem("archlucid.auditEvidenceLookupIdentifiers.v1", "{bad-json");
+
+    expect(readAuditEvidenceLookupIdentifierDraft()).toBeNull();
+
+    clearAuditEvidenceLookupIdentifierDraft();
+
+    expect(readAuditEvidenceLookupIdentifierDraft()).toBeNull();
+    expect(fieldsFromDraft(null).assessmentId).toBe("");
+    expect(fieldsFromDraft(null).controlId).toBe("");
   });
 
   it("rejects unknown schema versions", () => {

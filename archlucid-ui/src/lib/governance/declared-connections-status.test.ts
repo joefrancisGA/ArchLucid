@@ -22,6 +22,15 @@ const baseRow: SecurityDeclaredConnectionRow = {
 };
 
 describe("declared-connections-status", () => {
+  it("does not mark active rows at the 14-day boundary as near expiry", () => {
+    const atBoundary = {
+      ...baseRow,
+      expirationUtc: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000 + 60 * 60 * 1000).toISOString(),
+    };
+
+    expect(resolveDeclaredConnectionDisplayStatus(atBoundary)).toBe("Active");
+  });
+
   it("marks active rows near expiry", () => {
     const nearExpiryRow = {
       ...baseRow,
