@@ -70,4 +70,13 @@ public sealed class SystemicRootCausePortfolioCompareResponse
         get => secondOrderConcentrationContingencyDeltas;
         set => secondOrderConcentrationContingencyDeltas = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<SystemicRootCausePortfolioOptionConcentrationContingencySimulation> perOptionConcentrationContingencySimulations = [];
+
+    /// <summary>When layer options bind different cloud resources, contingency rows matched per option (FND-149 slice 8).</summary>
+    public List<SystemicRootCausePortfolioOptionConcentrationContingencySimulation> PerOptionConcentrationContingencySimulations
+    {
+        get => perOptionConcentrationContingencySimulations;
+        set => perOptionConcentrationContingencySimulations = ContractCollectionDefaults.Coalesce(value);
+    }
 }
