@@ -26,7 +26,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/OPENAI_SELF_REPLICATING_INJECTIONS_RES
 CROSSWALK = REPO_ROOT / "docs/library/OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,\-]+"
+_FALSE_CLAIM_SEPARATOR = r"[\s\u00A0\u2010-\u2015\u2212:,-]+"
 FALSE_OPENAI_CLAIM_RE = re.compile(
     rf"\bOpenAI{_FALSE_CLAIM_SEPARATOR}"
     r"(?:aligned|certified|certification|compliance|compliant|validated|endorsed|partner)\b",
