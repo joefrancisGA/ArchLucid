@@ -76,7 +76,7 @@
   "explicitlyOutOfScope": [
     "Plugin loader or dynamic capability discovery (FND-003)",
     "Second production Container App or product-line API host",
-    "Second DDL file without PhysicalProductLineCatalogSplitEnabled and SecureNow connection template",
+    "Second DDL runtime use without PhysicalProductLineCatalogSplitEnabled (FND-197 configuration gate)",
     "Terraform leaf changes (FND-199)",
     "New vendor adapters without an owner-directed implementation session"
   ]
