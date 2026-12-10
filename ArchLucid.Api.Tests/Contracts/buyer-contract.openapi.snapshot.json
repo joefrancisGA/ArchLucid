@@ -14764,6 +14764,157 @@
         },
         "type": "object"
       },
+      "DurableRemediationCoverageEvaluateRequest": {
+        "properties": {
+          "affectedInstances": {
+            "items": {
+              "$ref": "#/components/schemas/DurableRemediationInstanceTarget"
+            },
+            "type": "array"
+          },
+          "deployments": {
+            "items": {
+              "$ref": "#/components/schemas/DurableRemediationDeploymentReceiptDto"
+            },
+            "type": "array"
+          },
+          "observations": {
+            "items": {
+              "$ref": "#/components/schemas/DurableRemediationObservationReceiptDto"
+            },
+            "type": "array"
+          },
+          "sourceCorrection": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DurableRemediationSourceReceiptDto"
+              }
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "DurableRemediationCoverageResponse": {
+        "properties": {
+          "allVerified": {
+            "type": "boolean"
+          },
+          "instances": {
+            "items": {
+              "$ref": "#/components/schemas/DurableRemediationInstanceProgressDto"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "DurableRemediationDeploymentReceiptDto": {
+        "properties": {
+          "deployedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "deploymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceRevision": {
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/DurableRemediationInstanceTarget"
+          }
+        },
+        "required": [
+          "deploymentId",
+          "sourceRevision",
+          "target"
+        ],
+        "type": "object"
+      },
+      "DurableRemediationInstanceProgressDto": {
+        "properties": {
+          "stage": {
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/DurableRemediationInstanceTarget"
+          }
+        },
+        "required": [
+          "stage",
+          "target"
+        ],
+        "type": "object"
+      },
+      "DurableRemediationInstanceTarget": {
+        "properties": {
+          "instanceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "resourceId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "instanceId",
+          "resourceId"
+        ],
+        "type": "object"
+      },
+      "DurableRemediationObservationReceiptDto": {
+        "properties": {
+          "controlEffective": {
+            "type": "boolean"
+          },
+          "deploymentId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "evidenceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "expiresUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "observedUtc": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "target": {
+            "$ref": "#/components/schemas/DurableRemediationInstanceTarget"
+          }
+        },
+        "required": [
+          "deploymentId",
+          "evidenceId",
+          "target"
+        ],
+        "type": "object"
+      },
+      "DurableRemediationSourceReceiptDto": {
+        "properties": {
+          "evidenceId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "sourceRevision": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "evidenceId",
+          "sourceRevision"
+        ],
+        "type": "object"
+      },
       "EffectiveGovernanceResolutionResult": {
         "properties": {
           "conflicts": {
@@ -38947,6 +39098,16 @@
             "format": "uuid",
             "type": "string"
           },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
+          },
           "technicalExposureScore": {
             "format": "double",
             "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d\u002B)?$",
@@ -39069,6 +39230,16 @@
           "snapshotId": {
             "format": "uuid",
             "type": "string"
+          },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
           },
           "technicalExposureScore": {
             "format": "double",
@@ -41317,6 +41488,33 @@
         },
         "type": "object"
       },
+      "SystemicDurableRemediationInstanceProgress": {
+        "properties": {
+          "cloudResourceArmId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "milestoneGaps": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "milestoneStatus": {
+            "type": "string"
+          },
+          "observedRuntimeNodeId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "milestoneStatus",
+          "observedRuntimeNodeId"
+        ],
+        "type": "object"
+      },
       "SystemicIssueSummary": {
         "properties": {
           "category": {
@@ -41382,11 +41580,17 @@
             },
             "type": "array"
           },
+          "cutPointPromotionEligible": {
+            "type": "boolean"
+          },
           "evidenceEdgeIds": {
             "items": {
               "type": "string"
             },
             "type": "array"
+          },
+          "humanReviewOverrideRecommended": {
+            "type": "boolean"
           },
           "sharedCauseKind": {
             "type": "string"
@@ -41476,6 +41680,30 @@
         ],
         "type": "object"
       },
+      "SystemicRootCauseDurableRemediationResponse": {
+        "properties": {
+          "allInstancesVerified": {
+            "type": "boolean"
+          },
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contextSnapshotId": {
+            "format": "uuid",
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instances": {
+            "items": {
+              "$ref": "#/components/schemas/SystemicDurableRemediationInstanceProgress"
+            },
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
       "SystemicRootCauseRemediationAdvisoryResponse": {
         "properties": {
           "authorizesExecution": {
@@ -41509,6 +41737,12 @@
               "null",
               "string"
             ]
+          },
+          "reviewedPortfolioProposalSha256": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "type": "object"
@@ -41536,12 +41770,30 @@
           "layer": {
             "type": "string"
           },
+          "linkedPortfolioActionKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "linkedPortfolioCauseKeys": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "modeledCoveragePoints": {
             "format": "int64",
             "type": "integer"
           },
           "optionId": {
             "type": "string"
+          },
+          "portfolioEvidenceSha256": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
           },
           "requiresHumanApproval": {
             "type": "boolean"
