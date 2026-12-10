@@ -204,6 +204,8 @@ public sealed class SignedReviewedPortfolioReportTests
             {
                 Assert.Contains("<h2>Recommended for review</h2>", html);
                 Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
+                Assert.Contains("id=\"reviewed-plan\"", html);
+                Assert.Contains("Inspect excluded action", html);
             }
         }
         finally
