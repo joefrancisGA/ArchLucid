@@ -37,7 +37,9 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
             || (gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
                 && !gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal))
             || gap.StartsWith("concentration_definite:", StringComparison.Ordinal)
-            || gap.StartsWith("concentration_completeness:", StringComparison.Ordinal));
+            || gap.StartsWith("concentration_completeness:", StringComparison.Ordinal)
+            || gap.StartsWith("privilege_concentration:", StringComparison.Ordinal)
+            || gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal));
 
     internal static void AppendAdvisoryGapCodes(IReadOnlyList<string> secondOrderGaps, List<string> advisoryGaps)
     {
@@ -66,6 +68,17 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
         if (BlocksRecommendation(secondOrderGaps))
         {
             advisoryGaps.Add("second_order_lower_concentration_alternatives_considered");
+        }
+
+        if (secondOrderGaps.Any(static gap => gap.StartsWith("privilege_concentration:", StringComparison.Ordinal)
+                && !gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal)))
+        {
+            advisoryGaps.Add("second_order_privilege_concentration");
+        }
+
+        if (secondOrderGaps.Any(static gap => gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal)))
+        {
+            advisoryGaps.Add("second_order_privilege_concentration_hypothesis");
         }
     }
 
