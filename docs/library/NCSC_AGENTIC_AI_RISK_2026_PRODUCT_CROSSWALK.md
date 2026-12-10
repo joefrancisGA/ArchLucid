@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from UK NCSC August 2026 agentic-AI interim guidance to ArchLucid and SecureNow. Not a control matrix and not NCSC attestation.
+> **Scope:** Contributor-reference Thematic crosswalk from UK NCSC August 2026 agentic-AI interim guidance to ArchLucid and SecureNow. Not a control matrix and not NCSC attestation.
 
 # NCSC agentic AI risk — product crosswalk
 

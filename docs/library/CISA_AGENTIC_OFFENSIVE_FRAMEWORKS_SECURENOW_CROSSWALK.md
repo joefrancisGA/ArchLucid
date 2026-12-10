@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from the November 2026 CISA agentic offensive frameworks alert to existing SecureNow contracts. Not a control matrix and not proof of alert implementation.
+> **Scope:** Contributor-reference Thematic crosswalk from the November 2026 CISA agentic offensive frameworks alert to existing SecureNow contracts. Not a control matrix and not proof of alert implementation.
 
 # CISA agentic offensive frameworks alert — SecureNow crosswalk
 

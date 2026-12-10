@@ -259,5 +259,9 @@ public sealed partial class ArchLucidApiClient
         {
             return DraftApiResult<SubmitDraftResponse>.Fail(null, "Request timed out.");
         }
+        catch (TaskCanceledException)
+        {
+            return DraftApiResult<SubmitDraftResponse>.Fail(null, "Request timed out.");
+        }
     }
 }
