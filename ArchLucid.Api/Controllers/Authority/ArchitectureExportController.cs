@@ -1,5 +1,6 @@
 using ArchLucid.Api.Attributes;
 using ArchLucid.Api.ProblemDetails;
+using IArchitectureShareAccessGate = ArchLucid.Api.Support.IArchitectureShareAccessGate;
 using ArchLucid.Application;
 using ArchLucid.Application.Exports;
 using ArchLucid.Application.Runs;
@@ -31,8 +32,12 @@ public sealed partial class ArchitectureExportController(
     IOptionsMonitor<GenerateRunSummaryOptions> generateRunSummaryOptions,
     IScopeContextProvider scopeContextProvider,
     IAuthorityQueryService authorityQueryService,
-    IManifestHashService manifestHashService) : ControllerBase
+    IManifestHashService manifestHashService,
+    IArchitectureShareAccessGate architectureShareAccessGate) : ControllerBase
 {
+    private readonly IArchitectureShareAccessGate _architectureShareAccessGate =
+        architectureShareAccessGate ?? throw new ArgumentNullException(nameof(architectureShareAccessGate));
+
     private readonly IOptionsMonitor<GenerateRunSummaryOptions> _generateRunSummaryOptions =
         generateRunSummaryOptions ?? throw new ArgumentNullException(nameof(generateRunSummaryOptions));
 

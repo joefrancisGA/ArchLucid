@@ -21,6 +21,8 @@
 
 - **Closed FND-200 through FND-206 for delivered engineering scope (2026-12-10):** Pilot ingress path-analysis evidence, SecureNow ticket-closure gate on `VerifyAsync` / `CloseAsync`, closure regressions and assurance harnesses (FND-202–FND-206), CI `check_fnd200_206_pilot.sh`, workflow `fnd200-206-pilot-assurance.yml` ([#10650](https://github.com/joefrancisGA/ArchLucid/pull/10650); [engineering closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)). Live Azure→SQL path-engine proof, optional SQL operator lane (`ARCHLUCID_SQL_TEST`), and production cross-verifier monitoring enablement remain follow-on. Rows removed from the active Medium 2.0 evidence-bound closure table.
 
+- **Closed FND-207 for the pinned sponsor-report share check (2026-12-10):** Per-run sponsor packet, one-pager, and summary export re-read the live architecture share before the committed manifest ([engineering closeout](assurance/FND207_ENGINEERING_CLOSEOUT.md)). Project-level sponsor aggregates are unchanged. Row removed from the active Medium QA table.
+
 - **FND-197 phase 3 slice 4 (2026-12-10):** `SecureNowProductLineSqlConnectionFactory` catalog isolation guards; `EnsureCatalogExists` on SecureNow product-line provision ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). **FND-197 remains open.**
 
 - **FND-197 phase 3 slice 3 (2026-12-10):** Production topology template JSON, `SecureNowPerTenantCatalogCutoverEnabled` + connection template + provisioner/resolver (default off), tenant provision hook, cutover config validation, dual-authoring contract test, band-removal forward plan ([`FND197_PHASE3_CUTOVER_SLICE.md`](assurance/FND197_PHASE3_CUTOVER_SLICE.md)). Per-tenant cutover remainders stay open.
@@ -138,6 +140,8 @@
 - **Closed FND-158 through FND-161 for delivered adaptive-investigation slice (2026-12-09):** `EvidenceAcquisitionInvestigationScheduler`, review budget admission bridge, `ExposureSeverityHonesty`, `AnalyticalRunAdequacy`, existing `ReviewBoundedWorkTests` and FND-162 fixture suite ([engineering closeout](assurance/FND158_FND161_ENGINEERING_CLOSEOUT.md)).
 
 - **Closed FND-159 for delivered engineering scope (2026-12-10):** Public `InvestigationResourceBudget` contract, `ReviewWorkBudget` / `ReviewWorkAdmission`, FND-157 `EvidenceAcquisitionReviewWorkBridge`, `ReviewBoundedWorkTests`, `fnd162-budget-reservation` + `compare_review_work_to_oracle.py` pointers ([engineering closeout](assurance/FND159_ENGINEERING_CLOSEOUT.md)). Hosted multi-resource worker orchestration remains long-form intent.
+
+- **Closed FND-161 for delivered engineering scope (2026-12-10):** `AnalyticalRunAdequacy` contract and `AnalyticalRunAdequacyMapper` from `ReviewWorkReceipt` — exact/approximate mode, stopping outcome, no definitive conclusion unless exact completed verified run; `AnalyticalRunAdequacyMapperTests` ([per-id engineering closeout](assurance/FND161_ENGINEERING_CLOSEOUT.md)).
 
 - **Closed FND-158 for delivered engineering scope (2026-12-10):** `EvidenceAcquisitionInvestigationScheduler` — value-per-cost heuristic, budget filtering, replan after completed probes; bridge into FND-159 review admission via `EvidenceAcquisitionReviewWorkBridge` ([engineering closeout](assurance/FND158_ENGINEERING_CLOSEOUT.md)). Hosted multi-resource orchestration remains long-form intent.
 
@@ -841,7 +845,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 ### Medium
 
-#### QA & stabilization (10)
+#### QA & stabilization (7)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
@@ -852,13 +856,6 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | SN-PE-regression | Golden fixtures for new association types | securenow/TECHNICAL_BACKLOG.md; Add AST tests when AX-DE catalog grows — do not reopen SN-PE collection. |
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
-| FND-207 | Verify current authorization on shared sponsor-report revisions | New investigation; Medium; ArchLucid QA; Chris tracking. One delivery path, up to one hour. No confirmed bypass or release blocker. |
-
-##### FND-207 — Verify current authorization on shared sponsor-report revisions
-
-- Trace one externally shared ArchLucid sponsor-report delivery path at a pinned revision. Record where the artifact revision is selected, which server-side authorization source governs delivery, and whether cached decisions or alternate delivery mechanisms can outlive a grant. Determine whether newer content is always gated by authorization that reflects earlier revocations.
-- Report one disposition with code references: **covered by current controls**, **concrete engineering gap**, or **deployed behavior unverified**. Existing FND-061/FND-177 evidence-read work stays closed. Reuse existing release-operations tracking if deployed configuration is the only unknown.
-- Read-only review first. No product change, full master CI, customer-environment action, or new authorization architecture is in scope. If the review finds a concrete gap, flag the affected sharing path for release triage and propose the smallest effective correction separately.
 
 #### Release readiness (2)
 

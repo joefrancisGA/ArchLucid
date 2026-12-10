@@ -52,16 +52,17 @@ public static class FindingVerificationReportDocxRenderer
             WordDocumentBuilder.AddSpacer(body);
 
             WordDocumentBuilder.AddHeading(body, "Per-finding results", DocxStyleIds.Heading2);
-            WordDocumentBuilder.AddFiveColumnTable(
+            WordDocumentBuilder.AddSixColumnTable(
                 body,
-                ("Finding ID", "Title", "Severity", "Status", "Trace"),
+                ("Finding ID", "Title", "Severity", "Status", "Trace", "Evidence beside finding"),
                 model.Findings
                     .Select(finding => (
                         SanitizeFindingCell(finding.FindingId, "Finding id"),
                         SanitizeFindingCell(finding.Title, "Title"),
                         SanitizeFindingCell(finding.Severity, "Severity"),
                         SanitizeFindingCell(finding.Status, "Status"),
-                        SanitizeFindingCell(finding.TraceText, "Trace")))
+                        SanitizeFindingCell(finding.TraceText, "Trace"),
+                        SanitizeFindingCell(finding.StandaloneEvidenceSentence, "Evidence beside finding")))
                     .ToList());
 
             var provenance = model.Findings.Where(finding => !string.IsNullOrWhiteSpace(finding.IndependentVerification)).ToList();

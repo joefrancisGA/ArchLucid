@@ -38,8 +38,8 @@ public static class FindingVerificationReportMarkdownRenderer
         AppendSummaryLines(builder, model.Summary);
         builder.AppendLine();
         builder.AppendLine("## Per-finding results");
-        builder.AppendLine("| Finding ID | Title | Severity | Status | Trace |");
-        builder.AppendLine("| --- | --- | --- | --- | --- |");
+        builder.AppendLine("| Finding ID | Title | Severity | Status | Trace | Evidence beside finding |");
+        builder.AppendLine("| --- | --- | --- | --- | --- | --- |");
 
         foreach (FindingVerificationReportFindingRow finding in model.Findings)
         {
@@ -53,6 +53,8 @@ public static class FindingVerificationReportMarkdownRenderer
             builder.Append(EscapeCell(finding.Status, "Status"));
             builder.Append('|');
             builder.Append(EscapeCell(finding.TraceText, "Trace"));
+            builder.Append('|');
+            builder.Append(EscapeCell(finding.StandaloneEvidenceSentence, "Evidence beside finding"));
             builder.AppendLine("|");
         }
 
