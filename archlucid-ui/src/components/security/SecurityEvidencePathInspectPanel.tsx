@@ -1164,7 +1164,11 @@ export function SecurityEvidencePathInspectPanel(props: {
             <PathBandWeakestHopLimitNote pathBand={pathQuery.data.pathConfidenceBand} weakestHop={pathQuery.data.weakestHop} />
           </div>
           <SecurityEvidencePathAuthorityNotice
-            authority={findingQuery.data?.stateAwarePathAuthority ?? pathRankQuery.data?.stateAwarePathAuthority}
+            authority={
+              findingQuery.data?.stateAwarePathAuthority
+              ?? pathRankQuery.data?.stateAwarePathAuthority
+              ?? pathQuery.data?.stateAwarePathAuthority
+            }
             testId="security-evidence-path-finding-authority-withhold"
           />
 

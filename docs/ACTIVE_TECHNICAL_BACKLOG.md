@@ -246,7 +246,11 @@
 
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
-- **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail (attack-path report inherits list summaries). See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md). Finding export materialization and UI honesty remain open.
+- **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).
+
+- **FND-155 finding materialization slice 3 (2026-12-10):** `StateAwarePathAuthority` on finding detail and remediation prioritization ranked/score reads. See [engineering slice](assurance/FND155_SLICE3_FINDING_MATERIALIZATION_AUTHORITY.md).
+
+- **FND-155 UI authority honesty slice 4 (2026-12-10):** Operator UI and remediation factory priority queue honor `SuppressAuthoritativeExposureClaims`. See [engineering slice](assurance/FND155_SLICE4_UI_AUTHORITY_HONESTY.md).
 
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
 

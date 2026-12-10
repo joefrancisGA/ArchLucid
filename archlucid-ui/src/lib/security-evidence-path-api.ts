@@ -520,5 +520,8 @@ export async function fetchSecurityEvidencePathDetail(pathId: string): Promise<S
     routing: routingRaw
       .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
       .map(mapRouting),
+    stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+      raw.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+    ),
   };
 }

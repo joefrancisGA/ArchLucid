@@ -6,13 +6,14 @@
 
 - `SecurityEvidencePathRankSummaryResponse.StateAwarePathAuthority` on ranked list rows when hops exist.
 - `SecurityEvidencePathRankDetailResponse.StateAwarePathAuthority` on rank detail reads.
-- Attack-path reports inherit the same summaries via `SecurityEvidencePathReportAssembler` (no separate copy path).
+- Attack-path reports (inline JSON and `download=true` export) enrich vulnerable rank summaries with `StateAwarePathAuthority` via `SecurityEvidencePathRankSummaryAuthorityEnricher` after assembly.
 
 ## Still open
 
 - UI copy that must respect `SuppressAuthoritativeExposureClaims` on ranked rows.
-- Export bundles outside rank/detail/finding DTOs.
+- Other export bundles that bypass `SecurityEvidencePathReportQueryService`.
 
 ## Verification
 
 - `SecurityEvidencePathRankQueryServiceTests` (list + detail authority)
+- `SecurityEvidencePathRankSummaryAuthorityEnricherTests`

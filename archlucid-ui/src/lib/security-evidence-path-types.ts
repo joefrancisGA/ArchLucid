@@ -128,6 +128,7 @@ export type SecurityEvidencePathDetail = {
   explanationTemplate: SecurityEvidencePathExplanationTemplate | null;
   relatedCutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
   routing: ReadonlyArray<SecurityEvidencePathRoutingRow>;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export type OperationalSecurityFindingMetadataRow = {
