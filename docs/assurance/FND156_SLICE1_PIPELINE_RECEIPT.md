@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-156 ArchLucid full-mode pipeline receipts on symbolic fixtures; does not authorize promotion.
+
 # FND-156 slice 1 — ArchLucid product pipeline receipt (FND-151–155)
 
 ## Scope delivered

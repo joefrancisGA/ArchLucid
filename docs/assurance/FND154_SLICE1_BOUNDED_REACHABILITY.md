@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-154 bounded reachability on evidence-path traces; symbolic graph search for FND-156 uses a separate evaluator.
+
 # FND-154 slice 1 — bounded state-keyed reachability
 
 ## Scope delivered

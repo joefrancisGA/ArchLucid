@@ -1,3 +1,5 @@
+> **Scope:** Contributor — engineering slice for FND-155 reporting authority on path detail reads; rank/report/finding materialization enforcement remains open.
+
 # FND-155 slice 1 — path authority gate and path-detail reporting
 
 ## Scope delivered
