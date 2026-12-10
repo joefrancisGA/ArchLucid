@@ -34,7 +34,7 @@ python3 scripts/assurance/compare_review_work_to_oracle.py \
 
 ## Out of scope (unchanged long-form intent)
 
-- Hosted multi-resource worker orchestration beyond API/tick review admission (FND-162 product receipts closed separately; see [FND-162 assurance](FND162_ADAPTIVE_INVESTIGATION.md))
+- Hosted multi-resource worker orchestration beyond API/tick review admission (FND-162 C# product receipts closed separately; see [FND-162 engineering closeout](FND162_ENGINEERING_CLOSEOUT.md) and [assurance doc](FND162_ADAPTIVE_INVESTIGATION.md))
 - Token/compute dimensions beyond API calls and worker milliseconds in production hosts
 - UI/API surfacing of `ExposureSeverityHonesty` on all finding/export paths
 - FND-158–161 full job orchestration across Azure ingestion pipelines
