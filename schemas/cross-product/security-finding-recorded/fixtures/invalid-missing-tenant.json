@@ -1,0 +1,14 @@
+{
+  "contract": "security.finding.recorded",
+  "schemaVersion": "1.0.0",
+  "messageId": "11111111-1111-4111-8111-111111111111",
+  "occurredAt": "2026-12-10T02:00:00Z",
+  "producer": "securenow",
+  "correlationId": "33333333-3333-4333-8333-333333333333",
+  "payload": {
+    "findingId": "44444444-4444-4444-8444-444444444444",
+    "architectureSnapshotId": "55555555-5555-4555-8555-555555555555",
+    "status": "open"
+  },
+  "evidenceRefs": []
+}

@@ -329,6 +329,9 @@ jobs:
       run_dotnet: ${{ steps.detect.outputs.run_dotnet }}
       run_terraform: ${{ steps.detect.outputs.run_terraform }}
       run_infra_diagrams_layout: ${{ steps.detect.outputs.run_infra_diagrams_layout }}
+      run_fnd167_reconciliation: ${{ steps.detect.outputs.run_fnd167_reconciliation }}
+      run_fnd195_registry: ${{ steps.detect.outputs.run_fnd195_registry }}
+      run_fnd199_hosting_leaves: ${{ steps.detect.outputs.run_fnd199_hosting_leaves }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -5652,6 +5655,106 @@ jobs:
           name: ui-infra-diagrams-layout-test-results
           path: archlucid-ui/test-results
           if-no-files-found: warn
+
+  fnd167-test-governance-reconciliation:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
+    name: "CI: FND-167 test scope reconciliation (path lane)"
+    needs:
+      - gitleaks
+      - ci-path-lanes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Path-skip FND-167 reconciliation
+        if: needs.ci-path-lanes.outputs.run_fnd167_reconciliation != 'true'
+        run: "echo 'Path-skip: FND-167 test governance reconciliation not required for this PR lane set.'"
+
+      - uses: actions/setup-python@v7
+        if: needs.ci-path-lanes.outputs.run_fnd167_reconciliation == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Verify shard inventories
+        if: needs.ci-path-lanes.outputs.run_fnd167_reconciliation == 'true'
+        run: python3 scripts/ci/reconcile_test_scope.py verify-inventories
+
+      - name: FND-167 reconciliation tests
+        if: needs.ci-path-lanes.outputs.run_fnd167_reconciliation == 'true'
+        run: python3 -m unittest scripts.ci.tests.test_test_runner_reconciliation -v
+
+      - name: Vitest shard partition guard
+        if: needs.ci-path-lanes.outputs.run_fnd167_reconciliation == 'true'
+        run: |
+          pip install pytest --quiet
+          python3 -m pytest scripts/ci/tests/test_ui_unit_vitest_shards.py -q
+
+  fnd195-replaceable-unit-registry:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
+    name: "CI: FND-195 replaceable-unit registry (path lane)"
+    needs:
+      - gitleaks
+      - ci-path-lanes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Path-skip FND-195 registry contract
+        if: needs.ci-path-lanes.outputs.run_fnd195_registry != 'true'
+        run: "echo 'Path-skip: FND-195 replaceable-unit registry not required for this PR lane set.'"
+
+      - uses: actions/setup-dotnet@v6
+        if: needs.ci-path-lanes.outputs.run_fnd195_registry == 'true'
+        with:
+          global-json-file: global.json
+
+      - name: Architecture contract tests
+        if: needs.ci-path-lanes.outputs.run_fnd195_registry == 'true'
+        run: |
+          dotnet test ArchLucid.Architecture.Tests/ArchLucid.Architecture.Tests.csproj -c Release \
+            --filter FullyQualifiedName~ReplaceableUnitRegistryContractTests
+
+      - name: Engineering closeout smoke
+        if: needs.ci-path-lanes.outputs.run_fnd195_registry == 'true'
+        run: python3 -m unittest scripts.tests.test_fnd195_engineering_closeout_smoke
+
+  fnd199-hosting-mode-terraform-leaves:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
+    name: "CI: FND-199 hosting-mode Terraform leaves (path lane)"
+    needs:
+      - gitleaks
+      - ci-path-lanes
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Path-skip FND-199 hosting-mode Terraform leaves
+        if: needs.ci-path-lanes.outputs.run_fnd199_hosting_leaves != 'true'
+        run: "echo 'Path-skip: FND-199 hosting-mode Terraform leaves not required for this PR lane set.'"
+
+      - uses: actions/setup-dotnet@v6
+        if: needs.ci-path-lanes.outputs.run_fnd199_hosting_leaves == 'true'
+        with:
+          global-json-file: global.json
+
+      - name: FND-199 hosting-mode Terraform leaves
+        if: needs.ci-path-lanes.outputs.run_fnd199_hosting_leaves == 'true'
+        run: bash scripts/ci/check_fnd199_hosting_mode_terraform_leaves.sh
 
   ui-playwright-accessibility:
     name: "Operator UI: axe-core WCAG 2.1 A/AA (mock)"

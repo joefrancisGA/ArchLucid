@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid extension schema catalog (FND-003)",
+  "description": "Metadata-only extension manifests. executionMode=disabled only; no runtime loader.",
+  "catalogVersion": "1.0.0",
+  "manifests": [
+    {
+      "kind": "extension.manifest",
+      "schemaVersion": "1.0.0",
+      "directory": "manifest",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Capability and permission declaration for future extension discovery."
+    }
+  ]
+}

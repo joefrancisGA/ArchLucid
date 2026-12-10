@@ -117,5 +117,6 @@ describe("model-governance help negation drift guard", () => {
 
   it("links the primary action to administration model policy", () => {
     expect(MODEL_GOVERNANCE_HELP_PRIMARY_ACTION.href).toBe("/administration/model-governance");
+    expect(MODEL_GOVERNANCE_HELP_PRIMARY_ACTION.href.startsWith("/")).toBe(true);
   });
 });
