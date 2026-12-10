@@ -50,7 +50,7 @@ public static class AttackerSecurityStateTraceInventoryGraphAlternateDiscoverer
 
             SecurityEvidencePathHopRecord hop = ordered[index];
 
-            if (!IsDataPlaneHop(hop))
+            if (!InventoryPrivilegePathGraphAlternateEdgeParity.IsWitnessHopEligible(hop))
             {
                 continue;
             }
@@ -61,9 +61,15 @@ public static class AttackerSecurityStateTraceInventoryGraphAlternateDiscoverer
                 continue;
             }
 
+            string? roleScopeNodeId =
+                InventoryPrivilegePathGraphAlternateEdgeParity.TryResolveRoleScopeNodeId(ordered, index);
+
             foreach (PrivilegePathEdge edge in outgoing)
             {
-                if (!IsSiblingDataPlaneEdge(hop, edge))
+                if (!InventoryPrivilegePathGraphAlternateEdgeParity.IsInventoryGraphAlternateEdge(
+                        hop,
+                        edge,
+                        roleScopeNodeId))
                 {
                     continue;
                 }
@@ -123,16 +129,6 @@ public static class AttackerSecurityStateTraceInventoryGraphAlternateDiscoverer
 
         return true;
     }
-
-    private static bool IsDataPlaneHop(SecurityEvidencePathHopRecord hop) =>
-        hop.EdgeType.Equals(GraphEdgeTypes.CanRead, StringComparison.OrdinalIgnoreCase)
-        || hop.EdgeType.Equals(GraphEdgeTypes.CanWrite, StringComparison.OrdinalIgnoreCase);
-
-    private static bool IsSiblingDataPlaneEdge(SecurityEvidencePathHopRecord witnessHop, PrivilegePathEdge edge) =>
-        (edge.EdgeType.Equals(GraphEdgeTypes.CanRead, StringComparison.OrdinalIgnoreCase)
-         || edge.EdgeType.Equals(GraphEdgeTypes.CanWrite, StringComparison.OrdinalIgnoreCase))
-        && string.Equals(edge.ToNodeId, witnessHop.ToNodeId, StringComparison.OrdinalIgnoreCase)
-        && !edge.EdgeType.Equals(witnessHop.EdgeType, StringComparison.OrdinalIgnoreCase);
 
     private static SecurityEvidencePathHopRecord MaterializeAlternateHop(
         SecurityEvidencePathHopRecord witnessHop,

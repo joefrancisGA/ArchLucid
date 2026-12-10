@@ -10,8 +10,8 @@
 
 ## Still open
 
-- Descendant control-to-data and credential-read sibling edges from `PrivilegePathEnumerator` (not only same-target read/write).
 - Cross-request incremental checkpoint persistence (TB-2411 / analysis recovery).
+- Extended inventory-graph alternate parity: [slice 8](FND154_SLICE8_INVENTORY_GRAPH_ALTERNATE_PARITY.md).
 
 ## Verification
 

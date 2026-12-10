@@ -294,6 +294,8 @@
 
 - **FND-154 inventory graph alternate slice 7 (2026-12-10):** Privilege-graph read/write siblings on the same resource as reachability alternates. See [engineering slice](assurance/FND154_SLICE7_INVENTORY_GRAPH_ALTERNATES.md).
 
+- **FND-154 inventory graph alternate parity slice 8 (2026-12-10):** Control-to-data, credential-read, and descendant storage alternates aligned with privilege enumerator edge parity. See [engineering slice](assurance/FND154_SLICE8_INVENTORY_GRAPH_ALTERNATE_PARITY.md).
+
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
 - **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).
