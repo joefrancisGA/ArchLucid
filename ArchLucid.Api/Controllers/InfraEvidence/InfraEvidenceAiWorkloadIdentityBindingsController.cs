@@ -38,7 +38,9 @@ public sealed class InfraEvidenceAiWorkloadIdentityBindingsController(
             await bindingsQuery.TryListForSnapshotAsync(scope, snapshotId, cancellationToken);
 
         if (response is null)
-            return NotFound();
+            return this.NotFoundProblem(
+                "AI workload identity bindings were not found for the snapshot.",
+                ProblemTypes.ResourceNotFound);
 
         return Ok(response);
     }
