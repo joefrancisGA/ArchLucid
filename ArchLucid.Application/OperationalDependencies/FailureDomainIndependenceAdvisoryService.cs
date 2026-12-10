@@ -100,6 +100,19 @@ public static class FailureDomainIndependenceAdvisoryService
             batch.Results.Add(row);
         }
 
+        // Summarize authorization across all pairs: authorize only if every row produced an
+        // advisory and every advisory authorizes execution.
+        bool authorizesExecution = batch.Results.Count > 0;
+        foreach (FailureDomainIndependencePairResult row in batch.Results)
+        {
+            if (row.Advisory is null || !row.Advisory.AuthorizesExecution)
+            {
+                authorizesExecution = false;
+                break;
+            }
+        }
+
+        batch.AuthorizesExecution = authorizesExecution;
         return batch;
     }
 
