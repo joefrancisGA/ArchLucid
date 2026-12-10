@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ArchLucid.Contracts.InfraEvidence;
 
 /// <summary>FND-156 ArchLucid product pipeline receipt over FND-151–155 (does not authorize promotion).</summary>
@@ -49,6 +51,7 @@ public sealed class Fnd156StatefulAuthorizationPipelineReceipt
         set => worlds = value ?? [];
     }
 
+    [JsonIgnore]
     public bool PromotionAuthorized
     {
         get;
