@@ -6,6 +6,7 @@ import re
 import sys
 from pathlib import Path
 from re import Match
+from typing import Optional
 
 PYTHON: str = sys.executable
 
@@ -90,6 +91,58 @@ def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
 
 
 def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Match[str] | None:
+    for match in pattern.finditer(text):
+        if is_negated_false_claim_before_match(text, match.start()):
+            continue
+
+        return match
+
+    return None
+
+# Lookback must cover a typical markdown bullet with bold negation ("**Do not** claim …") on one line.
+# 160 chars ~= one long disclaimer line plus a short bullet prefix; see test_ci_test_helpers_negation.
+HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
+# Max tokens after "do not/don't …" before the false-claim phrase ends the prefix (long disclaimers).
+HONESTY_NEGATION_MAX_INTERVENING_WORDS = 12
+
+NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
+    r"(?:"
+    r"\bnot(?:\s+(?:a|an|any|the))?\s*"
+    rf"|(?:\bdo\s+not|\bdon['\u2019]t)(?:\s+(?:claim|imply|assert|say))?"
+    rf"(?:\s+[\w'-]+|[:;,.]|[\u2010-\u2015\u2212-]){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*"
+    rf"|(?:\bdoes\s+not\b(?:\s+[\w'-]+){{0,{HONESTY_NEGATION_MAX_INTERVENING_WORDS}}}\s*|\bno\b\s*)"
+    r")$",
+    re.IGNORECASE,
+)
+
+
+def normalize_honesty_negation_prefix(prefix: str) -> str:
+    """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
+    normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
+    normalized = normalized.replace(">", " ")
+    normalized = re.sub(r"[,;:.!?]", " ", normalized)
+    normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
+    normalized = re.sub(r"\s+", " ", normalized)
+
+    return normalized.rstrip()
+
+
+def join_honesty_corpus(*parts: str) -> str:
+    return "\n\n".join(parts)
+
+
+def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
+
+    if not prefix:
+        return False
+
+    normalized_prefix = normalize_honesty_negation_prefix(prefix)
+
+    return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
+
+
+def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Optional[Match[str]]:
     for match in pattern.finditer(text):
         if is_negated_false_claim_before_match(text, match.start()):
             continue
