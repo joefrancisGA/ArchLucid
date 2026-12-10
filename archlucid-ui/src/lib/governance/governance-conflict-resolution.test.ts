@@ -101,4 +101,9 @@ describe("governance-conflict-resolution", () => {
 
     expect(resolveGovernanceConflictWhy(conflict, [])).toContain("scope tier");
   });
+
+  it("returns null winner for an empty candidate list", () => {
+    expect(getGovernanceConflictWinner([])).toBeNull();
+    expect(getGovernanceConflictLosers([], null)).toEqual([]);
+  });
 });

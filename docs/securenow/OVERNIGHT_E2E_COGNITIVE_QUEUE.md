@@ -52,6 +52,13 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 95 | Aspects-frontend-batch-0114 | #10533 | `cursor/test-aspects-frontend-batch-0114-ae22` |
+| 94 | Aspects-effective-pack-set | #10531 | `cursor/test-aspects-effective-pack-set-deser-577a` |
+| 93 | Aspects-coverage-assignments | #10530 | `cursor/test-aspects-coverage-assignments-deser-577a` |
+| 92 | Aspects-findings-registers-bundle | #10528 | `cursor/test-aspects-findings-registers-bundle-deser-577a` |
+| 91 | Aspects-adr-entry | #10517 | `cursor/test-aspects-adr-entry-deser-577a` |
+| 90 | Aspects-posture-read-model | #10496 | `cursor/test-aspects-posture-read-model-deser-577a` |
+| 89 | Aspects-simulate-bulk-summary | #10491 | `cursor/test-aspects-simulate-bulk-summary-deser-577a` |
 | 88 | Aspects-env-catalog-request | #10488 | `cursor/test-aspects-env-catalog-request-deser-577a` |
 | 87 | Aspects-recurrence-preview | #10472 | `cursor/test-aspects-recurrence-preview-deser-577a` |
 | 86 | Aspects-executed-gov-snapshot | #10457 | `cursor/test-aspects-executed-gov-snapshot-deser-577a` |

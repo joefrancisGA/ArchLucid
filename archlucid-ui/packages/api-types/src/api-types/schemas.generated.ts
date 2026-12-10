@@ -1874,6 +1874,35 @@ export interface components {
             /** Format: uuid */
             snapshotId: string;
         };
+        AttackerSecurityStateBoundedReachabilityResponse: {
+            authorizesExecution: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            /** Format: int32 */
+            expandedStateCount?: number;
+            goalNodeId?: null | string;
+            incompleteReasonCode?: null | string;
+            /** Format: int32 */
+            maxExpansions?: number;
+            pathFeasibility?: null | components["schemas"]["AttackerSecurityStatePathFeasibilityResponse"];
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: int32 */
+            reusedStateCount?: number;
+            searchComplete?: boolean;
+            /** Format: uuid */
+            snapshotId?: string;
+        };
+        AttackerSecurityStatePathAuthorityResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            pathFeasibilityStatus: string;
+            reasonCode: string;
+            reportingGate: string;
+            searchComplete?: boolean;
+            suppressAuthoritativeExposureClaims?: boolean;
+        };
         AttackerSecurityStatePathFeasibilityResponse: {
             authorizesExecution?: boolean;
             /** Format: int32 */
@@ -11124,6 +11153,7 @@ export interface components {
             routing?: components["schemas"]["SecurityEvidencePathRoutingResponse"][];
             /** Format: uuid */
             snapshotId?: string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             weakestHop?: null | components["schemas"]["SecurityEvidencePathWeakestHopResponse"];
             /** Format: int32 */
             weakestHopOrdinal?: number;

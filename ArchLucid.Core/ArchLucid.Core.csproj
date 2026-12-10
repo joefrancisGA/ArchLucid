@@ -29,6 +29,8 @@
   <ItemGroup>
     <EmbeddedResource Include="AzureExtractor\InventoryFloor\fnd189-promised-key-index.json"
                       LogicalName="ArchLucid.Core.AzureExtractor.InventoryFloor.fnd189-promised-key-index.json" />
+    <EmbeddedResource Include="..\docs\architecture\data\hosting-mode-terraform-leaves.v1.json"
+                      LogicalName="ArchLucid.Core.Hosting.hosting-mode-terraform-leaves.v1.json" />
   </ItemGroup>
 
   <ItemGroup>
