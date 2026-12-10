@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from ENISA Threat Landscape 2026 to ArchLucid and SecureNow. Not a control matrix and not incident-intelligence replication.
+> **Scope:** Contributor-reference Thematic crosswalk from ENISA Threat Landscape 2026 to ArchLucid and SecureNow. Not a control matrix and not incident-intelligence replication.
 
 # ENISA Threat Landscape 2026 — product crosswalk (rank #13)
 
