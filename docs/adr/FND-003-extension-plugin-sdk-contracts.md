@@ -1,6 +1,8 @@
 # ADR FND-003 — Extension and plugin SDK contract boundary
 
-Status: Proposed; schema-only, disabled-by-default scaffold (2026-11-22).
+**Superseded for acceptance status by** [ADR 0109](../architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft (2026-11-22); see ADR 0109 for accepted manifest schema paths.
 
 ## Existing integration surfaces to preserve
 - `docs/library/CUSTOM_AGENT_HANDLER_GUIDE.md` and `docs/library/CUSTOM_AGENT_HANDLERS.md`: existing custom-agent handler guidance; do not imply these already implement this manifest.

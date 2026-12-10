@@ -1,6 +1,8 @@
 # ADR FND-005 — Canonical security evidence record
 
-Status: Proposed schema-only 2.0 foundation, not an active evidence store or verifier.
+**Superseded for acceptance status by** [ADR 0111](../architecture/adrs/0111-fnd-005-canonical-security-evidence.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0111 for accepted schema and reference verifier scope.
 
 ## Existing source mapping
 - `ArchLucid.Contracts/Findings/Finding.cs`: `FindingId`, `EvidenceRefs`, `EvidencePackageId`, `AgentExecutionTraceId` are existing finding-level references; **do not replace** them.

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.enisaFrontierCodeReview.themePin.v1",
+  "reportTitle": "Joint advisory on the use of frontier AI models for code review",
+  "publishedDate": "2026-11-12",
+  "sourceUrl": "https://www.enisa.europa.eu/publications/joint-advisory-on-the-use-of-frontier-ai-models-for-code-review",
+  "h2Rank": 30,
+  "scope": "Themes from ENISA/CERT-EU November 2026 advisory (rank #30). Architecture-review honesty only — not ENISA endorsement, not an ENISA conformity assessment, and not automated frontier-model code review on customer repositories.",
+  "themes": [
+    {
+      "id": "frontier-model-review-experiment",
+      "label": "Frontier model code review as structured experiment",
+      "summary": "Publication describes an experiment on open-source security review; ArchLucid does not claim to reproduce ENISA/CERT-EU evaluation conditions."
+    },
+    {
+      "id": "model-output-as-lead",
+      "label": "Model output as lead — not closure",
+      "summary": "LLM suggestions may inform investigation; governance findings require cited inspect evidence and human gates where configured."
+    },
+    {
+      "id": "committed-manifest-authority",
+      "label": "Committed manifest remains authoritative",
+      "summary": "Sealed review packages and manifest rows are the system of record; generated prose does not supersede committed artifacts."
+    },
+    {
+      "id": "separate-from-securenow-sast",
+      "label": "Separate from repository SAST and SecureNow path engines",
+      "summary": "SecureNow ranks cited Azure paths on captured inventory — not a replacement for customer source-code scanners."
+    },
+    {
+      "id": "separate-from-rank-27-ai-assisted-sd",
+      "label": "Separate from rank #27 AI-assisted SDLC draft",
+      "summary": "September 2026 ENISA SDLC draft is a different slice; do not merge conformity claims."
+    }
+  ]
+}
