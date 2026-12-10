@@ -60,6 +60,7 @@ class GtigAiThreatTracker2026HonestyTests(unittest.TestCase):
         self.assertIn("SECURENOW_HONESTY_COPY.md", CROSSWALK.read_text(encoding="utf-8"))
 
     def test_h2_index_links_gtig_response_plan(self) -> None:
+        self.assertTrue(H2_INDEX.is_file())
         h2_text = H2_INDEX.read_text(encoding="utf-8")
         self.assertIn("GTIG_AI_THREAT_TRACKER_2026_RESPONSE_PLAN.md", h2_text)
         self.assertIn("gtig-ai-threat-tracker-2026-theme-pin.json", h2_text)
