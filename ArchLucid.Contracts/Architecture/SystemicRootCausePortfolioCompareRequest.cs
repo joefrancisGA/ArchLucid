@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
+using ArchLucid.Contracts.InfraEvidence;
 using ArchLucid.Contracts.Serialization;
 
 namespace ArchLucid.Contracts.Architecture;
@@ -49,5 +50,12 @@ public sealed class SystemicRootCausePortfolioCompareRequest
     {
         get => concentrationContingencies;
         set => concentrationContingencies = ContractCollectionDefaults.Coalesce(value);
+    }
+
+    /// <summary>Optional FND-148 graph-preview budgets (parity with second-order receipt POST).</summary>
+    public OperationalDependencyConcentrationGraphPreviewOptions? ConcentrationGraphPreviewOptions
+    {
+        get;
+        set;
     }
 }

@@ -114,7 +114,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
         }
 
         Guid graphSnapshotId = run.GraphSnapshotId ?? Guid.Empty;
-        List<string> secondOrderGaps = await EvaluateSecondOrderGapsAsync(
+        PortfolioSecondOrderEvaluation secondOrder = await EvaluateSecondOrderAsync(
                 scope,
                 projectScope,
                 runGuid,
@@ -123,10 +123,13 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
                 cancellationToken)
             .ConfigureAwait(false);
 
-        return Map(comparison, preference, secondOrderGaps);
+        Dictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId = advisory.LayerOptions
+            .ToDictionary(static row => row.OptionId, static row => row, StringComparer.Ordinal);
+
+        return Map(comparison, preference, secondOrder, layerByOptionId);
     }
 
-    private async Task<List<string>> EvaluateSecondOrderGapsAsync(
+    private async Task<PortfolioSecondOrderEvaluation> EvaluateSecondOrderAsync(
         ScopeContext scope,
         ProjectScopeKey projectScope,
         Guid runId,
@@ -136,7 +139,7 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     {
         if (dependencyGraphQuery is null || graphSnapshotId == Guid.Empty)
         {
-            return CollectGraphUnavailableGaps(request);
+            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
         }
 
         OperationalDependencyGraph? graph = await dependencyGraphQuery
@@ -145,18 +148,27 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
 
         if (graph is null)
         {
-            return CollectGraphUnavailableGaps(request);
+            return new PortfolioSecondOrderEvaluation(CollectGraphUnavailableGaps(request), null);
         }
+
+        ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
+            ConcentrationGraphPreviewBindingResolver.Resolve(request);
 
         ArchitectureRunSecondOrderAssuranceEvaluator.Evaluation evaluation = ArchitectureRunSecondOrderAssuranceEvaluator.Evaluate(
             graph,
             graphSnapshotId,
             projectScope,
             request.FailureDomainNodePairs,
-            request.IncludeRecordedConcentrationPreview,
-            request.ConcentrationContingencies);
+            concentrationBinding.WantsConcentration && concentrationBinding.IncludeRecordedConcentrationPreview,
+            concentrationBinding.WantsConcentration ? concentrationBinding.ConcentrationContingencies : [],
+            concentrationBinding.WantsConcentration ? concentrationBinding.GraphBinding : null);
 
-        return evaluation.SecondOrderAdvisoryGaps.ToList();
+        List<string> gaps = evaluation.SecondOrderAdvisoryGaps.ToList();
+        gaps.AddRange(concentrationBinding.EvidenceGaps);
+
+        return new PortfolioSecondOrderEvaluation(
+            gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+            evaluation.ConcentrationGraphPreview);
     }
 
     private static List<string> CollectGraphUnavailableGaps(SystemicRootCausePortfolioCompareRequest request)
@@ -168,10 +180,15 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             gaps.Add("operational_dependency_graph_unavailable_for_second_order");
         }
 
-        if (request.IncludeRecordedConcentrationPreview || request.ConcentrationContingencies.Count > 0)
+        ConcentrationGraphPreviewBindingResolver.Resolution concentrationBinding =
+            ConcentrationGraphPreviewBindingResolver.Resolve(request);
+
+        if (concentrationBinding.WantsConcentration)
         {
             gaps.Add("concentration_graph_unavailable");
         }
+
+        gaps.AddRange(concentrationBinding.EvidenceGaps);
 
         return gaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
     }
@@ -286,52 +303,40 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
     private static SystemicRootCausePortfolioCompareResponse Map(
         PortfolioOptionsComparison comparison,
         VerifiedSharedModulePreference? preference,
-        IReadOnlyList<string> secondOrderAdvisoryGaps)
+        PortfolioSecondOrderEvaluation secondOrder,
+        IReadOnlyDictionary<string, SystemicRootCauseRemediationLayerOption> layerByOptionId)
     {
+        IReadOnlyList<string> secondOrderAdvisoryGaps = secondOrder.AdvisoryGaps;
         bool blocksRecommendation = SystemicRootCausePortfolioSecondOrderGapPolicy.BlocksRecommendation(secondOrderAdvisoryGaps);
         List<string> advisoryGaps = [];
         SystemicRootCausePortfolioSecondOrderGapPolicy.AppendAdvisoryGapCodes(secondOrderAdvisoryGaps, advisoryGaps);
+        List<SystemicRootCausePortfolioConcentrationContingencyDelta> concentrationDeltas =
+            SystemicRootCausePortfolioConcentrationContingencyDeltaBinder.Bind(
+                secondOrder.ConcentrationGraphPreview,
+                secondOrderAdvisoryGaps);
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendConcentrationDeltaAdvisoryGap(concentrationDeltas, advisoryGaps);
+        List<string> lowerConcentrationReadyOptionIds =
+            SystemicRootCausePortfolioLowerConcentrationAlternatives.SelectReadyOptionIds(
+                comparison.Options,
+                secondOrderAdvisoryGaps,
+                concentrationDeltas);
 
         return new SystemicRootCausePortfolioCompareResponse
         {
-            Options = comparison.Options.Select(MapOption).ToList(),
+            Options = comparison.Options
+                .Select(row => SystemicRootCausePortfolioCompareOptionMapper.Map(row, layerByOptionId, secondOrderAdvisoryGaps))
+                .ToList(),
             BestReadyOptionId = blocksRecommendation ? null : comparison.BestReadyOption?.OptionId,
             VerifiedSharedModulePreferenceOptionId = preference?.ModuleOptionId,
             SecondOrderAdvisoryGaps = secondOrderAdvisoryGaps.ToList(),
             SecondOrderBlocksRecommendation = blocksRecommendation,
-            AdvisoryGaps = advisoryGaps,
+            LowerConcentrationReadyOptionIds = lowerConcentrationReadyOptionIds,
+            SecondOrderConcentrationContingencyDeltas = concentrationDeltas,
+            AdvisoryGaps = advisoryGaps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
             AuthorizesExecution = false,
         };
     }
-
-    private static SystemicRootCausePortfolioOptionAssessment MapOption(PortfolioOptionAssessment row) =>
-        new()
-        {
-            OptionId = row.OptionId,
-            Layer = MapLayerOut(row.Layer),
-            Status = MapStatus(row.Status),
-            ModeledCoveragePoints = row.Plan?.ModeledCoveragePoints,
-            Prerequisites = row.Prerequisites.Select(MapPrerequisite).ToList(),
-            Issues = row.Issues.Select(static issue => issue.Reason).Order(StringComparer.Ordinal).ToList(),
-        };
-
-    private static SystemicRootCausePortfolioPrerequisiteAssessment MapPrerequisite(
-        PortfolioPrerequisiteAssessment row) =>
-        new()
-        {
-            PortfolioActionId = row.ActionId,
-            Requirement = row.Requirement.ToString(),
-            State = row.State.ToString(),
-            EvidenceId = row.EvidenceId,
-        };
-
-    private static string MapLayerOut(RemediationCausalLayer layer) =>
-        layer switch
-        {
-            RemediationCausalLayer.SharedModule => RemediationCausalLayerKind.SharedModule,
-            RemediationCausalLayer.Guardrail => RemediationCausalLayerKind.Guardrail,
-            _ => RemediationCausalLayerKind.Resource,
-        };
 
     private static bool TryParsePrerequisite(string value, out RemediationPrerequisite prerequisite)
     {
@@ -349,14 +354,4 @@ public sealed class SystemicRootCauseRemediationPortfolioCompareService(
             or nameof(RemediationPrerequisite.Quota)
             or nameof(RemediationPrerequisite.Policy);
     }
-
-    private static string MapStatus(PortfolioOptionStatus status) =>
-        status switch
-        {
-            PortfolioOptionStatus.ReadyWithinModeledBounds => "readyWithinModeledBounds",
-            PortfolioOptionStatus.PrerequisiteFailed => "prerequisiteFailed",
-            PortfolioOptionStatus.PrerequisiteUnknown => "prerequisiteUnknown",
-            PortfolioOptionStatus.Infeasible => "infeasible",
-            _ => "invalidSelection",
-        };
 }

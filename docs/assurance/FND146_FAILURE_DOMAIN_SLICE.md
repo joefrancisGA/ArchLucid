@@ -25,6 +25,10 @@
 
 - `GET /v1/infra-evidence/snapshots/{snapshotId}/failure-domain-independence` over inventory-captured graphs (optional `declarationRunId` / `declarationGraphId` attachment).
 
+## Delivered in slice 5
+
+- Multi-pair batches via GET `nodePairs=primary|standby,...` and **POST** `…/failure-domain-independence/batch` on inventory snapshot and sealed run routes (max 8 pairs).
+
 ## Next slices (ordered)
 
-1. Snapshot concentration graph-preview parity with architecture-run routes.
+1. AND/OR quorum semantics beyond recorded DNS/identity edges (deferred).

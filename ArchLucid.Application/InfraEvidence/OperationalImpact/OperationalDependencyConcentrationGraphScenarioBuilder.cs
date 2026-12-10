@@ -16,7 +16,8 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
     public static BuildResult? TryBuild(
         OperationalDependencyGraph graph,
         int maxContingencies = DefaultMaxContingencies,
-        IReadOnlyList<IReadOnlyList<string>>? additionalContingencies = null)
+        IReadOnlyList<IReadOnlyList<string>>? additionalContingencies = null,
+        bool includeAutoN2Contingencies = false)
     {
         ArgumentNullException.ThrowIfNull(graph);
 
@@ -103,15 +104,28 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
         }
 
         HashSet<string> nodeIds = graph.Nodes.Select(node => node.Id).ToHashSet(StringComparer.Ordinal);
-        List<OperationalDependencyConcentrationPreviewContingency> contingencies = criticalFanIn
+        List<string> fanInOrder = criticalFanIn
             .OrderByDescending(row => row.Value)
             .ThenBy(row => row.Key, StringComparer.Ordinal)
-            .Take(maxContingencies)
-            .Select(row => new OperationalDependencyConcentrationPreviewContingency
+            .Select(row => row.Key)
+            .ToList();
+
+        int n1Budget = includeAutoN2Contingencies
+            ? Math.Min(maxContingencies, Math.Max(1, maxContingencies / 2))
+            : maxContingencies;
+
+        List<OperationalDependencyConcentrationPreviewContingency> contingencies = fanInOrder
+            .Take(n1Budget)
+            .Select(id => new OperationalDependencyConcentrationPreviewContingency
             {
-                UnavailableDependencyIds = [row.Key],
+                UnavailableDependencyIds = [id],
             })
             .ToList();
+
+        if (includeAutoN2Contingencies)
+        {
+            AppendAutoN2Contingencies(contingencies, fanInOrder, maxContingencies);
+        }
 
         if (additionalContingencies is not null)
         {
@@ -153,6 +167,29 @@ public static class OperationalDependencyConcentrationGraphScenarioBuilder
         };
 
         return new BuildResult(request, completenessGaps);
+    }
+
+    private static void AppendAutoN2Contingencies(
+        List<OperationalDependencyConcentrationPreviewContingency> contingencies,
+        IReadOnlyList<string> fanInOrder,
+        int maxContingencies)
+    {
+        List<string> pairCandidates = fanInOrder.Take(8).ToList();
+
+        for (int left = 0; left < pairCandidates.Count && contingencies.Count < maxContingencies; left++)
+        {
+            for (int right = left + 1; right < pairCandidates.Count && contingencies.Count < maxContingencies; right++)
+            {
+                contingencies.Add(new OperationalDependencyConcentrationPreviewContingency
+                {
+                    UnavailableDependencyIds =
+                    [
+                        pairCandidates[left],
+                        pairCandidates[right],
+                    ],
+                });
+            }
+        }
     }
 
     private static List<OperationalDependencyConcentrationPreviewContingency> DeduplicateContingencies(

@@ -47,7 +47,15 @@
 
 - `SystemicRemediationAssuranceSecureNowReceiptBuilder` — scope **`fnd145-securenow-inventory-projection`**, world **`securenow-inventory-evidence`**, attribution from correlated attack-path ids (not `architecture-run` ArchLucid projection).
 
+## Delivered in slice 10
+
+- SecureNow receipt attribution prefers **hop `cloudResourceId`** instance keys when attack-path bodies are loaded for the pinned inventory snapshot.
+
+## Delivered in slice 11
+
+- SecureNow attribution skips **path-id** fallback when hop bodies are loaded but hops lack **`cloudResourceId`**; emits `attack_path_hop_cloud_resource_id_missing`.
+
 ## Next slices (ordered)
 
-1. SecureNow receipt hop-level cloud resource instance keys when attack-path bodies are pinned at read time.
+1. Portfolio-compare / second-order parity for remaining FND-148 graph-preview knobs (if any).
 2. ~~Wire .NET producer into harness `compare` CI~~ — `test_fnd145_product_receipt.py` builds ArchLucid/SecureNow receipts via `fnd145-systemic-receipt` and runs harness `compare`.

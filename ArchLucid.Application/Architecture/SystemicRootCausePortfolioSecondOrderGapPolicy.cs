@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 
 namespace ArchLucid.Application.Architecture;
@@ -30,6 +31,14 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
             || (gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
                 && !gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal)));
 
+    internal static bool RequiresHumanApprovalForReadyOption(IReadOnlyList<string> gaps) =>
+        gaps.Any(static gap =>
+            gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal)
+            || (gap.StartsWith("shared_failure_domain:", StringComparison.Ordinal)
+                && !gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal))
+            || gap.StartsWith("concentration_definite:", StringComparison.Ordinal)
+            || gap.StartsWith("concentration_completeness:", StringComparison.Ordinal));
+
     internal static void AppendAdvisoryGapCodes(IReadOnlyList<string> secondOrderGaps, List<string> advisoryGaps)
     {
         if (secondOrderGaps.Any(static gap =>
@@ -47,6 +56,26 @@ internal static class SystemicRootCausePortfolioSecondOrderGapPolicy
         if (secondOrderGaps.Any(static gap => gap.StartsWith("concentration_definite:", StringComparison.Ordinal)))
         {
             advisoryGaps.Add("second_order_concentration_risk");
+        }
+
+        if (RequiresHumanApprovalForReadyOption(secondOrderGaps))
+        {
+            advisoryGaps.Add("second_order_human_approval_required");
+        }
+
+        if (BlocksRecommendation(secondOrderGaps))
+        {
+            advisoryGaps.Add("second_order_lower_concentration_alternatives_considered");
+        }
+    }
+
+    internal static void AppendConcentrationDeltaAdvisoryGap(
+        IReadOnlyList<SystemicRootCausePortfolioConcentrationContingencyDelta> deltas,
+        List<string> advisoryGaps)
+    {
+        if (deltas.Count > 0)
+        {
+            advisoryGaps.Add("second_order_fnd148_contingency_delta_bound");
         }
     }
 }

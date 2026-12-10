@@ -195,15 +195,27 @@
 - **FND-141 deployment provenance slices 1–3 (2026-12-08):** Slices 1–2 — graph builder, snapshot pin, advisory join helper. Slice 3 — `DeploymentProvenanceAdvisoryEnricher` after ingestion (explicit or bound-inventory snapshot id), `GET …/reviews/{runId}/deployment-provenance`. See [engineering slice](assurance/FND141_DEPLOYMENT_PROVENANCE_SLICE.md). Inventory graph joins beyond advisory Terraform rows remain on **FND-141**.
 
 - **FND-142 systemic root-cause slices 1–3 (2026-12-08):** Shared-module identification, symptom/path correlation, property-level verification rollup. See [engineering slice](assurance/FND142_SYSTEMIC_ROOT_CAUSE_SLICE.md).
+- **FND-143 remediation optimizer slice 9 (2026-12-09):** Portfolio-compare `ConcentrationGraphPreviewOptions` binding. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-143 remediation optimizer slices 1–8 (2026-12-08–09):** Through spool read; **[custodian runbook](engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md)**. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-145 product receipt slice 11 (2026-12-09):** No path-id fallback when hop bodies lack cloud resource ids. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-145 product receipt slice 10 (2026-12-09):** SecureNow hop cloud-resource instance keys on assurance receipt. See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-150 second-order slice 8 (2026-12-09):** Graph-preview options on POST second-order receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-150 second-order slice 7 (2026-12-09):** SecureNow inventory graphs on second-order assurance receipts. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-148 concentration slice 5 (2026-12-09):** POST graph-preview body on run and snapshot routes. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-148 concentration slice 4 (2026-12-09):** Graph-preview **N-2** auto/explicit contingencies + bounded budgets. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
+- **FND-148 concentration slice 3 (2026-12-09):** Inventory snapshot concentration **graph-preview** route. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).
 - **FND-145 product receipt slice 9 (2026-12-09):** SecureNow inventory read-model receipt builder (separate scope/world). See [engineering slice](assurance/FND145_PRODUCT_RECEIPT_SLICE.md).
+- **FND-146 failure-domain slice 5 (2026-12-09):** Multi-pair batches (`nodePairs` query + POST batch) on run and snapshot routes. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-146 failure-domain slice 4 (2026-12-09):** Inventory snapshot failure-domain independence route. See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-150 second-order slice 6 (2026-12-09):** Batch second-order receipt POST + portfolio-aligned advisory gaps. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 5 (2026-12-09):** Architecture-run **`second-order-risk-assurance-receipt`** binds FND-146–148 graph outputs. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
 - **FND-150 second-order slice 4 (2026-12-09):** Product receipt test exercises FND-123 native operational runtime parity. See [engineering slice](assurance/FND150_ENGINEERING_SLICE.md).
+- **FND-149 portfolio safety slice 7 (2026-12-09):** FND-148 contingency deltas on portfolio compare + hotspot-ranked alternatives. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
+- **FND-149 portfolio safety slice 6 (2026-12-09):** Lower-concentration ready option ids when second-order blocks recommendation. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
+- **FND-149 portfolio safety slice 5 (2026-12-09):** Human-approval flags on ready options with material second-order risk. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 4 (2026-12-09):** Hypothesis-only shared failure domains advise without blocking compare. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-146 failure-domain slice 3 (2026-12-09):** Shared dependency receipts carry **`provenanceBasis`** (`confirmed` vs `hypothesis`). See [engineering slice](assurance/FND146_FAILURE_DOMAIN_SLICE.md).
 - **FND-149 portfolio safety slice 3 (2026-12-09):** Compare accepts explicit **`concentrationContingencies`** loss sets. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).

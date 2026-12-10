@@ -80,6 +80,38 @@ public sealed class OperationalDependencyConcentrationGraphScenarioBuilderTests
     }
 
     [Fact]
+    public void TryBuild_can_include_auto_n2_pair_contingencies()
+    {
+        OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        OperationalDependencySnapshot stamp = new(OperationalDependencySource.AzureInventory, Guid.NewGuid(), "v1", DateTime.UtcNow);
+        ArchLucid.Application.OperationalDependencies.OperationalDependencyNode[] nodes =
+        [
+            new("service", "Service", OperationalDependencyNodeKind.BusinessService, OperationalDependencyCriticality.Critical),
+            new("dns-a", "DNS A", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Standard),
+            new("dns-b", "DNS B", OperationalDependencyNodeKind.Dns, OperationalDependencyCriticality.Standard),
+        ];
+
+        OperationalDependencyEdge Edge(string dependency) => new(
+            "service",
+            dependency,
+            OperationalDependencyKind.DnsConfiguration,
+            new(OperationalDependencyRequirement.Required),
+            new(stamp, $"edge-{dependency}", "requires-dns", ProvenanceKind.ObservedFact, null));
+
+        OperationalDependencyGraph graph = new(scope, stamp, nodes, [Edge("dns-a"), Edge("dns-b")]);
+
+        OperationalDependencyConcentrationGraphScenarioBuilder.BuildResult? built =
+            OperationalDependencyConcentrationGraphScenarioBuilder.TryBuild(
+                graph,
+                maxContingencies: 8,
+                includeAutoN2Contingencies: true);
+
+        built.Should().NotBeNull();
+        built!.Request.Should().NotBeNull();
+        built.Request!.Contingencies.Should().Contain(row => row.UnavailableDependencyIds.Count == 2);
+    }
+
+    [Fact]
     public void TryPreviewFromRecordedGraph_surfaces_partial_collection_gap()
     {
         OperationalDependencyScope scope = new(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

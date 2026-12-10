@@ -1,4 +1,5 @@
 using ArchLucid.Application.Architecture;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.InfraEvidence;
 using FluentAssertions;
 
@@ -49,5 +50,31 @@ public sealed class SystemicRootCausePortfolioSecondOrderGapPolicyTests
             "standby");
 
         gap.Should().Be("shared_failure_domain_hypothesis:primary+standby");
+    }
+
+    [Fact]
+    public void RequiresHumanApprovalForReadyOption_when_hypothesis_shared_failure_domain()
+    {
+        IReadOnlyList<string> gaps = ["shared_failure_domain_hypothesis:primary+standby"];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption(gaps).Should().BeTrue();
+    }
+
+    [Fact]
+    public void RequiresHumanApprovalForReadyOption_false_when_no_material_gaps()
+    {
+        SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption([]).Should().BeFalse();
+    }
+
+    [Fact]
+    public void AppendConcentrationDeltaAdvisoryGap_adds_fnd148_bound_code_when_deltas_present()
+    {
+        List<string> advisoryGaps = [];
+
+        SystemicRootCausePortfolioSecondOrderGapPolicy.AppendConcentrationDeltaAdvisoryGap(
+            [new SystemicRootCausePortfolioConcentrationContingencyDelta { UnavailableDependencyIds = ["dns-a"] }],
+            advisoryGaps);
+
+        advisoryGaps.Should().Contain("second_order_fnd148_contingency_delta_bound");
     }
 }

@@ -24,6 +24,22 @@
 
 - Confirmed shared-failure-domain gaps hard-block recommendations; **`shared_failure_domain_hypothesis:`** gaps surface advisory only (`second_order_shared_failure_domain_hypothesis`).
 
+## Delivered in slice 5
+
+- Ready portfolio options set **`requiresHumanApprovalForSecondOrderRisk`** when material second-order gaps are present (hypothesis shared failure domain, concentration completeness/definite, confirmed shared failure).
+- Compare **`advisoryGaps`** include **`second_order_human_approval_required`** when applicable.
+
+## Delivered in slice 6
+
+- When **`secondOrderBlocksRecommendation`** is true, **`lowerConcentrationReadyOptionIds`** lists up to four ready **resource/guardrail** options (by modeled coverage) for human review.
+- Advisory gap **`second_order_lower_concentration_alternatives_considered`** when blocking gaps trigger alternative surfacing.
+
+## Delivered in slice 7
+
+- Portfolio compare binds **`secondOrderConcentrationContingencyDeltas`** from FND-148 graph-preview definite cases (gap fallback).
+- **`lowerConcentrationReadyOptionIds`** ranks ready resource/guardrail options by fewer hotspot action overlaps when deltas are present.
+- Advisory gap **`second_order_fnd148_contingency_delta_bound`** when deltas are attached.
+
 ## Next slices (ordered)
 
-1. Human-approval requirement flags on layered options with material second-order risk.
+1. Per-option contingency re-simulation when graph bindings differ by layer option (deferred — needs portfolio action→dependency map).

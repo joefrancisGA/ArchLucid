@@ -1,7 +1,9 @@
 using System.Text.Json.Nodes;
 
+using ArchLucid.Application;
 using ArchLucid.Application.Architecture;
 using ArchLucid.Contracts.Architecture;
+using ArchLucid.Core.Audit;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +12,7 @@ namespace ArchLucid.Api.Controllers.Authority;
 public sealed partial class RunQueryController
 {
     /// <summary>FND-143 slice 3: prerequisite-aware Pareto compare over reviewed portfolio graph bindings.</summary>
+    [MutatingAuditExcluded("Advisory portfolio compare; no tenant state mutation.")]
     [HttpPost("reviews/{runId}/systemic-root-cause-remediation-advisory/portfolio-compare")]
     [ProducesResponseType(typeof(SystemicRootCausePortfolioCompareResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -79,6 +82,7 @@ public sealed partial class RunQueryController
     }
 
     /// <summary>FND-150 batch binding for multiple failure-domain pairs and concentration options.</summary>
+    [MutatingAuditExcluded("Advisory second-order assurance receipt; no tenant state mutation.")]
     [HttpPost("reviews/{runId}/second-order-risk-assurance-receipt")]
     [ProducesResponseType(typeof(SecondOrderRiskAssuranceReceiptResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -200,6 +204,7 @@ public sealed partial class RunQueryController
     }
 
     /// <summary>FND-143: validate systemic attachment digest against current advisory (no spool write).</summary>
+    [MutatingAuditExcluded("Attachment digest validation only; no spool write.")]
     [HttpPost("reviews/{runId}/systemic-remediation-reviewed-capture-attachment/validate")]
     [ProducesResponseType(typeof(SystemicRemediationReviewedCaptureAttachmentValidationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

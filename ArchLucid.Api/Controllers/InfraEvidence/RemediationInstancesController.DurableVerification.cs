@@ -1,4 +1,6 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Audit;
+using ArchLucid.Core.Scoping;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -7,6 +9,7 @@ namespace ArchLucid.Api.Controllers.InfraEvidence;
 public sealed partial class RemediationInstancesController
 {
     /// <summary>FND-144 milestone evaluation from independently supplied receipts (advisory only).</summary>
+    [MutatingAuditExcluded("Advisory durable-verification evaluation; no tenant state mutation.")]
     [HttpPost("durable-verification/evaluate")]
     [ProducesResponseType(typeof(DurableRemediationVerificationResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -22,7 +25,7 @@ public sealed partial class RemediationInstancesController
             DurableRemediationVerificationResponse response = durableRemediationVerificationService.Evaluate(
                 projectScope,
                 request,
-                DateTimeOffset.UtcNow);
+                TimeProvider.System.GetUtcNow());
 
             return Ok(response);
         }
