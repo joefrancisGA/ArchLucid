@@ -79,4 +79,9 @@ describe("governance-conflict-resolution", () => {
 
     expect(resolveGovernanceConflictWhy(conflict, decisions)).toBe("Project scope outranked tenant.");
   });
+
+  it("returns null winner for an empty candidate list", () => {
+    expect(getGovernanceConflictWinner([])).toBeNull();
+    expect(getGovernanceConflictLosers([], null)).toEqual([]);
+  });
 });

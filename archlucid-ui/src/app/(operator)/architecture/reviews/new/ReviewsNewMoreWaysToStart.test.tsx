@@ -6,6 +6,7 @@ import { REVIEWS_NEW_MORE_WAYS_TO_START_TITLE, REVIEWS_NEW_PATH_HINTS } from "@/
 import { REVIEWS_NEW_MORE_WAYS_TO_START_OPEN_PARAM } from "@/lib/reviews/reviews-new-more-ways-to-start-disclosure-url";
 
 import { ReviewsNewMoreWaysToStart } from "./ReviewsNewMoreWaysToStart";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const moreWaysSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -31,16 +32,12 @@ const moreWaysSearchParamsHarness = vi.hoisted(() => {
 
       state.windowQuery = state.query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applySearchParamsQuery(query: string): void {
       state.query = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     setWindowLocationSearch(query: string): void {
       state.windowQuery = query;
