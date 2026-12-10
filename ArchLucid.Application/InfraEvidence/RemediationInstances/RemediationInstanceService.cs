@@ -16,6 +16,11 @@ using ArchLucid.Persistence.Queries;
 using ArchLucid.Persistence.Serialization;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+using ArchLucid.Application.InfraEvidence.PilotIngress;
+using ArchLucid.Core.Configuration;
+using ArchLucid.Core.InfraEvidence.PilotIngress;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
@@ -40,7 +45,9 @@ public sealed partial class RemediationInstanceService(
     TimeProvider? operationalReviewClock = null,
     ILogger<RemediationInstanceService>? operationalReviewLogger = null,
     IArchLucidUnitOfWorkFactory? unitOfWorkFactory = null,
-    RemediationSecondOrderWorkbenchAdvisory? secondOrderWorkbenchAdvisory = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
+    RemediationSecondOrderWorkbenchAdvisory? secondOrderWorkbenchAdvisory = null,
+    SecureNowCoverageReceiptReader? pilotIngressCoverageReceiptReader = null,
+    IOptionsMonitor<AnalysisStageExecutionOptions>? pilotIngressExecutionOptions = null) : IRemediationInstanceService, IRemediationOperationalPlanReview
 {
     private readonly IArchLucidUnitOfWorkFactory? _unitOfWorkFactory = unitOfWorkFactory;
     private readonly IVerifiedRemediationControlAssociationRepository _associationRepository =
@@ -712,14 +719,27 @@ public sealed partial class RemediationInstanceService(
 
         RemediationPathVerificationContext? pathVerificationContext = null;
 
+        PathAnalysisEvidenceRecordV1? pathAnalysisEvidence = null;
+        RemediationPathVerificationPrepareResult? pilotPathPrepared = null;
+
         if (pathNarrative is not null)
         {
-            pathVerificationContext = new RemediationPathVerificationContext
-            {
-                PathAnalysisCompleted = false,
-                SourcePathCanonicalHash = Convert.FromHexString(pathNarrative.CanonicalHopHashHex),
-                VerificationSnapshotPaths = [],
-            };
+            pilotPathPrepared = await RemediationPathVerificationContextFactory.TryPrepareAsync(
+                scope,
+                pathNarrative,
+                verificationSnapshot,
+                pathRepository,
+                _pilotIngressCoverageReceiptReader,
+                _pilotIngressExecutionOptions,
+                cancellationToken);
+
+            pathVerificationContext = pilotPathPrepared?.Context
+                                      ?? new RemediationPathVerificationContext
+                                      {
+                                          PathAnalysisCompleted = false,
+                                          SourcePathCanonicalHash = Convert.FromHexString(pathNarrative.CanonicalHopHashHex),
+                                          VerificationSnapshotPaths = [],
+                                      };
         }
 
         ProjectScopeKey projectScope = scope.ToProjectScopeKey();
@@ -756,6 +776,71 @@ public sealed partial class RemediationInstanceService(
             advisoryFindingPayloadHash: advisory is not null && advisoryFinding is not null
                 ? Convert.ToHexString(advisoryFinding.PayloadHashSha256)
                 : null);
+
+        bool pathHashAbsentPassed = pathNarrative is not null
+                                    && RemediationInstanceVerificationEvaluator.TryEvaluatePathHashAbsentQuery(
+                                        pathNarrative.CanonicalHopHashHex,
+                                        pathNarrative,
+                                        pathVerificationContext,
+                                        verificationSnapshot,
+                                        instance.CloudResourceId,
+                                        out _);
+
+        if (pathNarrative is not null && pilotPathPrepared is not null)
+        {
+            SecurityEvidencePathRecord? path =
+                await pathRepository.TryGetByIdInScopeAsync(scope.ToProjectScopeKey(), pathNarrative.PathId, cancellationToken);
+
+            if (path is not null)
+            {
+                IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+                    await pathRepository.ListHopsByPathInScopeAsync(
+                        scope.ToProjectScopeKey(), pathNarrative.PathId, cancellationToken);
+
+                DateTime observationUtc = verificationSnapshot.Header.CapturedUtc ?? TimeProvider.System.UtcNowDateTime();
+
+                pathAnalysisEvidence = PathAnalysisEvidenceAssembler.Assemble(
+                    scope,
+                    instance.FindingId,
+                    path,
+                    hops,
+                    instance.CloudResourceId,
+                    verificationSnapshot.Header.SnapshotId,
+                    observationUtc,
+                    pilotPathPrepared.Coverage,
+                    pilotPathPrepared.Job,
+                    pathHashAbsentPassed,
+                    PilotIngressPathAnalysisCompletionEvaluator.IsFresh(pilotPathPrepared.Coverage));
+            }
+        }
+
+        PilotTicketClosureDecisionV1? pilotClosureDecision = null;
+
+        if (pathNarrative is not null && pathAnalysisEvidence is not null)
+        {
+            PilotIngressPathIdentityV1 originalIdentity = pathAnalysisEvidence.IngressPathIdentity;
+            DateTime utcNowForDecision = TimeProvider.System.UtcNowDateTime();
+            pilotClosureDecision = EvaluatePilotClosure(
+                instance,
+                originalIdentity,
+                pathAnalysisEvidence,
+                verification.Passed,
+                executionHeader.CapturedUtc,
+                verificationSnapshot.Header.CapturedUtc,
+                utcNowForDecision);
+        }
+
+        string verificationResultJson = PilotIngressVerificationResultJson.Augment(
+            verification.ResultJson,
+            pathAnalysisEvidence,
+            pilotClosureDecision);
+
+        verification = new RemediationInstanceVerificationResult
+        {
+            Passed = verification.Passed,
+            Failures = verification.Failures,
+            ResultJson = verificationResultJson,
+        };
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
 
@@ -799,7 +884,9 @@ public sealed partial class RemediationInstanceService(
         if (associationFailure is not null)
             return associationFailure;
 
-        if (advisory is not null && advisoryFinding is not null)
+        bool allowAdvisoryClose = pilotClosureDecision is null || pilotClosureDecision.AutomaticClosureAllowed;
+
+        if (advisory is not null && advisoryFinding is not null && allowAdvisoryClose && verification.Passed)
         {
             // Exact-revision compare-and-set: verified instance evidence stays historical
             // if a newer advisory or observation arrived during verification.
