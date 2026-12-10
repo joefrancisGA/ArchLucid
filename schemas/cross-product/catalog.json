@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid cross-product contract catalog (FND-002)",
+  "description": "Isolated semantic-versioned envelopes at the ArchLucid ↔ SecureNow boundary. Not wired to production transport.",
+  "catalogVersion": "1.0.0",
+  "contracts": [
+    {
+      "contract": "architecture.snapshot.published",
+      "schemaVersion": "1.0.0",
+      "directory": "architecture-snapshot-published",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "archlucid",
+      "description": "Immutable published architecture graph snapshot reference (ArchitectureSnapshotRef)."
+    },
+    {
+      "contract": "security.evidence.bound",
+      "schemaVersion": "1.0.0",
+      "directory": "security-evidence-bound",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "archlucid|securenow",
+      "description": "Evidence identity and integrity digest (EvidenceRef envelope)."
+    },
+    {
+      "contract": "security.finding.recorded",
+      "schemaVersion": "1.0.0",
+      "directory": "security-finding-recorded",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "securenow",
+      "description": "Finding bound to a snapshot and evidence references (FindingRef)."
+    },
+    {
+      "contract": "remediation.proposed",
+      "schemaVersion": "1.0.0",
+      "directory": "remediation-proposed",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "securenow",
+      "description": "Typed remediation proposal; not execution authority."
+    },
+    {
+      "contract": "governance.decision.recorded",
+      "schemaVersion": "1.0.0",
+      "directory": "governance-decision-recorded",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "governance",
+      "description": "Approval or rejection decision on a proposal (GovernanceDecision)."
+    },
+    {
+      "contract": "remediation.verification.recorded",
+      "schemaVersion": "1.0.0",
+      "directory": "remediation-verification-recorded",
+      "schemaFile": "1.0.0.schema.json",
+      "producer": "securenow",
+      "description": "Independent verification outcome for a proposal (VerificationOutcome)."
+    }
+  ]
+}

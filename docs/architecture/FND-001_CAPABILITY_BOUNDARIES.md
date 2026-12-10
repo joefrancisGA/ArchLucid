@@ -59,7 +59,7 @@ These are conceptual contracts, **not** an assertion that matching production AP
 - [x] Identify overlap/dual-write and tenant-boundary risks with file-level evidence.
 - [x] Review against existing ADRs (recorded in ADR 0107); no contradictions requiring ADR supersession.
 - [x] Approve ownership decisions — ADR 0107 **Accepted**.
-- [ ] Begin FND-002 with schema fixtures and compatibility tests on an isolated branch (separate backlog row).
+- [x] Begin FND-002 with schema fixtures and compatibility tests — completed via [ADR 0108](adrs/0108-fnd-002-versioned-cross-product-contracts.md) (transport wiring remains follow-up).
 
 
 ## Source-code mapping (master refreshed 2026-12-10)
