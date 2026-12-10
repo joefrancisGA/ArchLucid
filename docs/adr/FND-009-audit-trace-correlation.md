@@ -1,6 +1,10 @@
+> **Scope:** November 2026 audit-correlation draft for contributors. Acceptance lives in ADR 0115; this file does not add an audit store.
+
 # ADR FND-009 — Defense workflow audit correlation
 
-Status: Proposed additive schema-only foundation, 2026-11-22.
+**Superseded for acceptance status by** [ADR 0115](../architecture/adrs/0115-fnd-009-audit-trace-correlation.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0115.
 
 ## Existing authoritative audit architecture
 - `docs/library/AUDIT_EVENT_MODEL.md` describes durable tenant-scoped `dbo.AuditEvents`, scope triple, actor, `EventId`, `CorrelationId`, `RunId` and append-only `IAuditRepository.AppendAsync`.
