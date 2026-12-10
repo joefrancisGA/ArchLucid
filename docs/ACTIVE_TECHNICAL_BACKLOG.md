@@ -49,6 +49,8 @@
 
 - **Closed FND-008 through FND-015 for delivered schema scope (2026-12-10):** Accepted ADR 0114–0121 for the verification, audit-trace, authorization-decision, read-only snapshot, risk, Aspects ledger, dry-run, and rollout/rollback exchange schemas already on master ([engineering closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). No production verifier, PDP, new snapshot API, IE-15 rescore, sandbox, or live rollback. Rows removed from the active Medium 2.0 foundations table.
 
+- **Closed FND-016 for delivered engineering scope (2026-12-10):** Enterprise topology graph ontology exchange schema, catalog record `architecture.topology-graph-ontology`, contract tests, and [ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md) acceptance ([engineering closeout](assurance/FND016_TOPOLOGY_ONTOLOGY_ENGINEERING_CLOSEOUT.md)). Canonical node kinds, edge kinds, trust semantics, and evidence provenance only; no FND-017 ingestion, FND-018 reconciliation, or attack-path engine. Row removed from the active Low 2.0 foundations table. Remediation-safety reference modules under `scripts/integration/fnd016_*.py` are a separate track and unchanged.
+
 - **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
@@ -968,7 +970,6 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-016 | Enterprise topology graph ontology | New proposal (not implemented); Assets, identities, data, network, applications, trust edges |
 | FND-017 | Architecture graph ingestion adapters | New proposal (not implemented); Azure first, AWS/GCP optional, provenance-preserving incremental updates |
 | FND-018 | Declared vs observed topology reconciliation | New proposal (not implemented); Evidence reconciliation, drift and uncertain edges |
 | FND-019 | Temporal graph and change history | New proposal (not implemented); Point-in-time topology, impact diff, lineage, snapshot retention |
@@ -1045,7 +1046,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 through FND-060 and FND-200 through FND-204 remain open proposals.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-017 through FND-060 and FND-200 through FND-204 remain open proposals.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

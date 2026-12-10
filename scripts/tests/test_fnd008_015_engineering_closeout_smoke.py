@@ -50,7 +50,8 @@ class Fnd008Through015SchemaCloseoutSmokeTests(unittest.TestCase):
             self.assertNotIn(fnd, table_ids)
 
         self.assertIn("FND-200", table_ids)
-        self.assertIn("FND-016", table_ids)
+        self.assertIn("FND-017", table_ids)
+        self.assertNotIn("FND-016", table_ids)
 
 
 if __name__ == "__main__":
