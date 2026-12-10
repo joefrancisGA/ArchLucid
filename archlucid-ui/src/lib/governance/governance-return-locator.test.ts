@@ -36,4 +36,35 @@ describe("resolveGovernanceQueueReturnLocator (AO-27)", () => {
     expect(locator.architectureDeskHref).toBeNull();
     expect(locator.reviewJobHref).toBe("/architecture/reviews/run-unlinked");
   });
+
+  it("matches linked review by run id when multiple drafts exist", () => {
+    const locator = resolveGovernanceQueueReturnLocator({
+      runId: "run-target",
+      draftRegistryEntries: [
+        {
+          draftId: "draft-a",
+          displayName: "A",
+          customerStatus: "in-review",
+          ownerLabel: "You",
+          lastUpdatedUtc: "2026-01-01T00:00:00.000Z",
+          linkedReviewId: "run-other",
+          serverUpdatedUtc: "2026-01-01T00:00:00.000Z",
+          parentArchitectureId: "architecture-a",
+        },
+        {
+          draftId: "draft-b",
+          displayName: "B",
+          customerStatus: "in-review",
+          ownerLabel: "You",
+          lastUpdatedUtc: "2026-01-02T00:00:00.000Z",
+          linkedReviewId: "run-target",
+          serverUpdatedUtc: "2026-01-02T00:00:00.000Z",
+          parentArchitectureId: "architecture-b",
+        },
+      ],
+    });
+
+    expect(locator.architectureDeskHref).toBe("/architecture/architectures/architecture-b");
+    expect(locator.reviewJobHref).toContain("run-target");
+  });
 });

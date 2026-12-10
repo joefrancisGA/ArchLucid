@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.europeanCommission.aiCyberActionPlan.themePin.v1",
+  "reportTitle": "EU Action Plan on Cybersecurity and Artificial Intelligence, COM(2026) 577",
+  "pinnedDateUtc": "2026-07-07",
+  "eurLexUrl": "https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=celex%3A52026DC0577",
+  "h2Rank": 21,
+  "scope": "Themes cited in rank #21 of SECURITY_AI_PUBLICATIONS_2026_H2.md. Policy narrative only — not European Commission endorsement, not EU legal conformity assessment, not NIS2 or CRA compliance certification.",
+  "themes": [
+    {
+      "id": "nis2-cra-ai-policy-triangle",
+      "label": "NIS2, Cyber Resilience Act, and advanced-AI policy linkage",
+      "summary": "The action plan situates AI cyber risk beside NIS2 and CRA obligations; ArchLucid documents customer architecture evidence, not regulatory filings."
+    },
+    {
+      "id": "safe-advanced-ai-deployment",
+      "label": "Safe use of advanced AI in European digital infrastructure",
+      "summary": "Buyers ask how cloud AI deployments meet safe-use framing; sealed review packages support accountable architecture decisions."
+    },
+    {
+      "id": "european-model-evaluation-context",
+      "label": "European model evaluation and testing landscape",
+      "summary": "Commission references evaluation capacity; ArchLucid does not run official EU model evaluations or publish EU conformity scores."
+    },
+    {
+      "id": "architecture-review-as-policy-input",
+      "label": "Architecture review as input to policy work — not the conformity record",
+      "summary": "H2 ranking notes a review product can inform EU cyber-AI work; it remains customer-owned evidence, not a Commission submission."
+    },
+    {
+      "id": "separate-from-rank-22-ai-act-50",
+      "label": "Separate from AI Act Article 50 transparency (rank #22)",
+      "summary": "Transparency labelling obligations are a distinct ArchLucid slice; do not merge Article 50 deployer copy into COM(2026) 577 conformity claims."
+    }
+  ]
+}

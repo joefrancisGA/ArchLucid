@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "documentId": "hosting-mode-terraform-leaves",
+  "hostedContainerAppsImageLifecycleIgnoreChanges": {
+    "appliesToHostingMode": "ArchLucidHosted",
+    "terraformRoot": "infra/terraform-container-apps",
+    "ignoreChangesPath": "template[0].container[0].image",
+    "note": "Hosted CD owns runtime image tags. In-tenant SecureNow pins digests and must not copy this lifecycle policy."
+  },
+  "hostingModes": {
+    "ArchLucidHosted": {
+      "compositionRoots": [
+        "infra/terraform-foundation",
+        "infra/terraform-platform",
+        "infra/terraform-app"
+      ],
+      "requiredLeaves": [
+        "infra/terraform-private",
+        "infra/terraform-keyvault",
+        "infra/terraform-sql-failover",
+        "infra/terraform-storage",
+        "infra/terraform-servicebus",
+        "infra/terraform-openai",
+        "infra/terraform-acr",
+        "infra/terraform-entra",
+        "infra/terraform-container-apps",
+        "infra/terraform-edge",
+        "infra/terraform",
+        "infra/terraform-monitoring"
+      ],
+      "optionalLeaves": [
+        "infra/terraform-redis",
+        "infra/terraform-cosmos",
+        "infra/terraform-logicapps"
+      ]
+    },
+    "InTenant": {
+      "compositionRoots": [],
+      "requiredLeaves": [
+        "infra/terraform-securenow-in-tenant"
+      ],
+      "optionalLeaves": [],
+      "forbiddenHostedOnlyLeaves": [
+        "infra/terraform-private",
+        "infra/terraform-keyvault",
+        "infra/terraform-sql-failover",
+        "infra/terraform-storage",
+        "infra/terraform-redis",
+        "infra/terraform-cosmos",
+        "infra/terraform-servicebus",
+        "infra/terraform-logicapps",
+        "infra/terraform-openai",
+        "infra/terraform-acr",
+        "infra/terraform-entra",
+        "infra/terraform-container-apps",
+        "infra/terraform-edge",
+        "infra/terraform",
+        "infra/terraform-monitoring",
+        "infra/terraform-orchestrator"
+      ]
+    }
+  },
+  "leafHostBindings": {
+    "infra/terraform-sql-failover": {
+      "configurationKeys": [
+        "ConnectionStrings:ArchLucid"
+      ],
+      "skipWhenStorageInMemory": true
+    },
+    "infra/terraform-openai": {
+      "configurationKeys": [
+        "AzureOpenAI:Endpoint"
+      ],
+      "skipWhenAgentSimulatorOrEcho": true
+    },
+    "infra/terraform-securenow-in-tenant": {
+      "configurationKeys": [
+        "ConnectionStrings:ArchLucid",
+        "AzureOpenAI:Endpoint",
+        "SecureNow:Hosting"
+      ],
+      "skipWhenStorageInMemory": true,
+      "requiredConfigurationValues": {
+        "SecureNow:Hosting": [
+          "InTenant",
+          "in-tenant",
+          "intenant"
+        ]
+      }
+    }
+  }
+}

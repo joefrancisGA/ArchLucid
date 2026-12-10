@@ -10,6 +10,13 @@ import {
 const REPO_ROOT = join(process.cwd(), "..");
 
 describe("decision-grade-provenance ADR guard (LP-01 / ADR 0082)", () => {
+  it("points inventory at a markdown ADR under docs/architecture", () => {
+    expect(DECISION_GRADE_PROVENANCE_ADR_0082_RELATIVE_PATH).toMatch(
+      /^docs\/architecture\/adrs\/.*\.md$/,
+    );
+    expect(DECISION_GRADE_PROVENANCE_ADR_0082_ACCEPTED_STATUSES).toEqual(["Proposed", "Accepted"]);
+  });
+
   it("ADR 0082 exists with Proposed or Accepted status and does not claim semantic faithfulness", () => {
     const adrPath = join(REPO_ROOT, DECISION_GRADE_PROVENANCE_ADR_0082_RELATIVE_PATH);
 
@@ -27,6 +34,9 @@ describe("decision-grade-provenance ADR guard (LP-01 / ADR 0082)", () => {
 
     expect(statusMatch, "ADR 0082 must declare Proposed or Accepted status").not.toBeNull();
     expect(DECISION_GRADE_PROVENANCE_ADR_0082_ACCEPTED_STATUSES).toContain(statusMatch![1]);
+    expect(DECISION_GRADE_PROVENANCE_ADR_0082_ACCEPTED_STATUSES).toEqual(
+      expect.arrayContaining(["Proposed", "Accepted"]),
+    );
 
     expect(adr).toMatch(/semantic faithfulness/i);
     expect(adr).not.toMatch(/semantic faithfulness (is|as) (structural )?provenance/i);

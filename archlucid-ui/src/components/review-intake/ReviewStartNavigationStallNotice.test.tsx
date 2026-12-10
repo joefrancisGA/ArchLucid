@@ -1,28 +1,18 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewStartNavigationStallNotice } from "@/components/review-intake/ReviewStartNavigationStallNotice";
 import {
   REVIEW_START_NAVIGATION_STALL_MESSAGE,
   REVIEW_START_OPEN_DIRECTLY_CTA,
 } from "@/lib/review-start-progress-copy";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 const assign = vi.fn();
-const originalLocation = window.location;
 
 beforeEach(() => {
   assign.mockReset();
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: { ...originalLocation, assign },
-  });
-});
-
-afterEach(() => {
-  Object.defineProperty(window, "location", {
-    configurable: true,
-    value: originalLocation,
-  });
+  stubWindowLocation({ ...window.location, assign });
 });
 
 describe("ReviewStartNavigationStallNotice", () => {
