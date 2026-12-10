@@ -137,6 +137,7 @@ public sealed class RemediationRiskScoreMathematicsTests
     public void Missing_evidence_does_not_create_an_urgency_or_execution_point_estimate()
     {
         var report = RemediationRiskScoreEvaluator.EvaluateAdvisory(new OperationalSecurityFindingRecord(), [], null, null, null);
+
         foreach (var axis in new[] { report.Urgency, report.ExecutionRisk })
         {
             Assert.Null(axis.Score);
@@ -319,6 +320,7 @@ public sealed class RemediationRiskScoreMathematicsTests
         params (RemediationRiskFactor Factor, decimal Weight)[] selected)
     {
         var result = Enum.GetValues<RemediationRiskFactor>().ToDictionary(factor => factor, _ => 0m);
+
         foreach (var (factor, weight) in selected)
             result[factor] = weight;
         return result;

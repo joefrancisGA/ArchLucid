@@ -29,6 +29,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
     public async Task ListRankedPathsAsync_reports_normalized_pagination(bool hasRank)
     {
         InMemoryRankRepository rankRepository = new();
+
         if (hasRank)
             rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 

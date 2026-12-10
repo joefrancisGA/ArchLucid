@@ -26,6 +26,7 @@ public sealed class SecurityEvidencePathRankQueryService(
         // ASP.NET binds an omitted snapshot filter as null and `0000...` as Guid.Empty.
         // Cut-point loading below already treats empty as unset; ranks must match or the
         // inspector returns no paths for the same request.
+
         if (snapshotId == Guid.Empty)
         {
             snapshotId = null;
@@ -96,11 +97,13 @@ public sealed class SecurityEvidencePathRankQueryService(
         // by (snapshot, path). The previous loop parsed every JSON list again
         // for every ranked path, producing O(paths * cutPoints) work.
         Dictionary<(Guid SnapshotId, Guid PathId), List<SecurityEvidenceCutPointRecord>> cutPointsByPath = [];
+
         foreach (SecurityEvidenceCutPointRecord cutPoint in cutPointPool)
         {
             foreach (Guid citedPathId in GetCitedPathIds(cutPoint))
             {
                 (Guid SnapshotId, Guid PathId) key = (cutPoint.SnapshotId, citedPathId);
+
                 if (!cutPointsByPath.TryGetValue(key, out List<SecurityEvidenceCutPointRecord>? matches))
                 {
                     matches = [];
