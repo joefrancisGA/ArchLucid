@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { REVIEW_HEADER_SHARE_MENU_OPEN_PARAM } from "@/lib/reviews/review-header-share-menu-url";
 
 import { ReviewHeaderShareMenu } from "./ReviewHeaderShareMenu";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 vi.mock("next/link", () => ({
   default: ({
@@ -30,31 +31,9 @@ vi.mock("@/components/usability/ShareableReviewLinkButton", () => ({
   ShareableReviewLinkButton: () => <div data-testid="shareable-review-link-button" />,
 }));
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "reviewTab=overview" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "reviewTab=overview";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness("reviewTab=overview"),
+);
 
 const pathnameMock = vi.hoisted(() => ({ value: "/architecture/reviews/run-b" }));
 
@@ -64,13 +43,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "reviewTab=overview",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("ReviewHeaderShareMenu URL sync", () => {

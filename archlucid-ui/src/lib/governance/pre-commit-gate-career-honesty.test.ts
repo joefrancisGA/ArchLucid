@@ -37,5 +37,16 @@ describe("pre-commit-gate-career-honesty (DR-04)", () => {
         preCommitGateEnabled: true,
       }),
     ).toBe(false);
+    expect(
+      shouldSuppressReadyToFinalizeForPreCommitGateHonesty({
+        workingDesk: false,
+        preCommitGateEnabled: false,
+      }),
+    ).toBe(false);
+    expect(
+      shouldSuppressReadyToFinalizeForPreCommitGateHonesty({
+        preCommitGateEnabled: false,
+      }),
+    ).toBe(false);
   });
 });

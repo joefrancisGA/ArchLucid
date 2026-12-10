@@ -69,6 +69,11 @@ function expectCanonicalGovernanceApprovalHelpHandoff(source: string): void {
 
 describe("governance-approval-help-route (GO)", () => {
 
+  it("uses the canonical /help/governance-approval path", () => {
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).toBe("/help/governance-approval");
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).not.toMatch(/github\.com/i);
+  });
+
   it("marks the specialty guide as noindex with honest metadata", () => {
 
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.robots).toEqual({ index: false, follow: false });
@@ -76,6 +81,7 @@ describe("governance-approval-help-route (GO)", () => {
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.title).toBe(GOVERNANCE_APPROVAL_HELP_PAGE_TITLE);
 
     expect(GOVERNANCE_APPROVAL_HELP_ROUTE_METADATA.description?.toLowerCase()).toContain("submission");
+    expect(GOVERNANCE_APPROVAL_HELP_PATH).toBe("/help/governance-approval");
 
   });
 

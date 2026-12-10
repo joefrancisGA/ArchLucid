@@ -36,4 +36,13 @@ describe("audit-evidence-lineage-demo-fallback", () => {
   it("returns null for unrelated ids", () => {
     expect(tryWorkbookAuditEvidenceLineageDemoFallback("other", "other", "other")).toBeNull();
   });
+
+  it("requires all three workbook ids to match after trimming", () => {
+    const { assessmentId, snapshotId, controlId } = WORKBOOK_AUDIT_EVIDENCE_LINEAGE_DEMO_IDS;
+
+    expect(tryWorkbookAuditEvidenceLineageDemoFallback(assessmentId, snapshotId, "other")).toBeNull();
+    expect(
+      tryWorkbookAuditEvidenceLineageDemoFallback(` ${assessmentId} `, ` ${snapshotId} `, ` ${controlId} `),
+    ).not.toBeNull();
+  });
 });

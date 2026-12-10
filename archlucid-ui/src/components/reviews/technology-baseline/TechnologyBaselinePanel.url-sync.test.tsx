@@ -1,37 +1,16 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TECHNOLOGY_BASELINE_EVIDENCE_REF_ENTRY_ID_PARAM } from "@/lib/reviews/technology-baseline-evidence-ref-disclosure-url";
 import { TECHNOLOGY_BASELINE_ENTRY_PARAM } from "@/lib/reviews/technology-baseline-rationale-url";
 
 import { TechnologyBaselinePanel } from "./TechnologyBaselinePanel";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "reviewTab=overview" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "reviewTab=overview";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness("reviewTab=overview"),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/dddddddd-dddd-dddd-dddd-dddddddddddd",
@@ -50,13 +29,7 @@ const mockGetTechnologyLedger = vi.mocked(getTechnologyLedger);
 const runId = "dddddddd-dddd-dddd-dddd-dddddddddddd";
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "reviewTab=overview",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("TechnologyBaselinePanel URL sync", () => {

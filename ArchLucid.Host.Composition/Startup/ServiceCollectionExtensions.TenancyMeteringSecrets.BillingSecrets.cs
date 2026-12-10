@@ -1,10 +1,10 @@
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.IntegrationSecrets;
 using ArchLucid.Core.Secrets;
+using ArchLucid.Host.Composition.Secrets;
 using ArchLucid.Host.Core.Configuration.IntegrationSecrets;
-using ArchLucid.Host.Core.Configuration.Secrets;
 
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
 namespace ArchLucid.Host.Composition.Startup;
@@ -18,38 +18,27 @@ public static partial class ServiceCollectionExtensions
             configuration.GetSection(IntegrationsAtlassianOAuthOptions.SectionName));
 
         services.AddSingleton<InMemoryIntegrationSecretStore>();
+        services.AddSingleton<ISecretProviderBackend, KeyVaultSecretProviderBackend>();
+        services.AddSingleton<ISecretProviderBackend, EnvironmentVariableSecretProviderBackend>();
 
         services.AddSingleton<ISecretProvider>(sp =>
         {
-            IOptions<ArchLucidSecretOptions> options = sp.GetRequiredService<IOptions<ArchLucidSecretOptions>>();
-            ArchLucidSecretOptions o = options.Value;
-            InMemoryIntegrationSecretStore overlay = sp.GetRequiredService<InMemoryIntegrationSecretStore>();
+            ArchLucidSecretOptions options = sp.GetRequiredService<IOptions<ArchLucidSecretOptions>>().Value;
 
-            if (o.Provider == SecretProviderKind.KeyVault)
-            {
-                return new KeyVaultSecretProvider(
-                    Options.Create(o),
-                    sp.GetRequiredService<IMemoryCache>());
-            }
-
-            ISecretProvider inner = new EnvironmentVariableSecretProvider(sp.GetRequiredService<IConfiguration>());
-
-            return new CompositeSecretProvider(inner, overlay);
+            return SecretProviderBackendResolver.CreateSecretProvider(
+                sp,
+                options,
+                sp.GetServices<ISecretProviderBackend>());
         });
 
         services.AddSingleton<IIntegrationSecretWriter>(sp =>
         {
-            IOptions<ArchLucidSecretOptions> options = sp.GetRequiredService<IOptions<ArchLucidSecretOptions>>();
-            ArchLucidSecretOptions o = options.Value;
+            ArchLucidSecretOptions options = sp.GetRequiredService<IOptions<ArchLucidSecretOptions>>().Value;
 
-            if (o.Provider == SecretProviderKind.KeyVault)
-            {
-                return new KeyVaultIntegrationSecretWriter(
-                    Options.Create(o),
-                    sp.GetRequiredService<IMemoryCache>());
-            }
-
-            return new InMemoryIntegrationSecretWriter(sp.GetRequiredService<InMemoryIntegrationSecretStore>());
+            return SecretProviderBackendResolver.CreateIntegrationSecretWriter(
+                sp,
+                options,
+                sp.GetServices<ISecretProviderBackend>());
         });
     }
 }
