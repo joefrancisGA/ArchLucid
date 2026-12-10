@@ -1,0 +1,24 @@
+# FND-197 phase 3 — cutover slice (engineering)
+
+**Date:** 2026-12-10  
+**Prerequisite:** Phase 2 authorized ([`FND197_PHASE2_OWNER_AUTHORIZATION.md`](FND197_PHASE2_OWNER_AUTHORIZATION.md))
+
+## Delivered in this slice
+
+- **Migration plane:** `SqlMigrationPlanes.IsSecureNowPlaneScript`; tenant plane excludes `Migrations/SecureNow/**`.
+- **Migrator:** `DatabaseMigrator.RunSecureNow` (separate journal; no greenfield `001`–`050` baseline on SecureNow catalog).
+- **Scripts:** `Migrations/SecureNow/001_SecureNowCatalog_JournalAnchor.sql`; `ArchLucid.SecureNow.sql` bootstrap unchanged from phase 2 scaffold.
+- **Config:** `ArchLucid:SqlTopology:DevelopmentSecureNowConnectionString` — optional dev/integration second catalog.
+- **Startup:** `ArchLucidPersistenceStartup.TryRunSecureNowCatalogMigrationsAndBootstrapAsync` (DbUp then `ArchLucid.SecureNow.sql`).
+- **Tests:** `SqlMigrationPlanesTests`, `SecureNowCatalogDdlContractTests`.
+- **Inventory:** [`FND197_CATALOG_FK_INVENTORY.md`](../architecture/FND197_CATALOG_FK_INVENTORY.md).
+
+## Not claimed
+
+- Production topology still uses unified `ArchLucid.sql` when `DevelopmentSecureNowConnectionString` is unset.
+- SecureNow tables **not** removed from unified DDL.
+- **FND-197** active backlog row remains until full band cutover and closeout criteria in [`MODULAR_DEPLOYMENT_REVIEW.md`](../architecture/MODULAR_DEPLOYMENT_REVIEW.md).
+
+## Local exercise (optional second catalog)
+
+Point `ArchLucid:SqlTopology:DevelopmentSecureNowConnectionString` at an empty SQL database on the same server as dev tenant catalog; API startup runs SecureNow DbUp + bootstrap only on that catalog.

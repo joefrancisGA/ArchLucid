@@ -61,6 +61,7 @@
     <EmbeddedResource Include="Migrations\*.sql" />
     <EmbeddedResource Include="Migrations\Baseline\*.sql" />
     <EmbeddedResource Include="Migrations\System\*.sql" />
+    <EmbeddedResource Include="Migrations\SecureNow\*.sql" />
   </ItemGroup>
 
   <ItemGroup>

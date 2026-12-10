@@ -24,4 +24,22 @@ public sealed class SqlMigrationPlanesTests
         SqlMigrationPlanes.IsTenantPlaneScript("ArchLucid.Persistence.Migrations.001_InitialSchema.sql")
             .Should().BeTrue();
     }
+
+    [Fact]
+    public void IsSecureNowPlaneScript_detects_embedded_folder_and_excludes_tenant_plane()
+    {
+        const string name = "ArchLucid.Persistence.Migrations.SecureNow.001_SecureNowCatalog_JournalAnchor.sql";
+
+        SqlMigrationPlanes.IsSecureNowPlaneScript(name).Should().BeTrue();
+        SqlMigrationPlanes.IsTenantPlaneScript(name).Should().BeFalse();
+        SqlMigrationPlanes.IsSystemPlaneScript(name).Should().BeFalse();
+    }
+
+    [Fact]
+    public void Get_ordered_tenant_migrations_exclude_securenow_plane()
+    {
+        IReadOnlyList<string> tenant = DatabaseMigrator.GetOrderedTenantMigrationResourceNames();
+
+        tenant.Should().NotContain(n => n.Contains(".Migrations.SecureNow.", StringComparison.OrdinalIgnoreCase));
+    }
 }

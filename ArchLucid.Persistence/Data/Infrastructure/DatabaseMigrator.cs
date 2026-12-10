@@ -93,6 +93,28 @@ public static class DatabaseMigrator
             static connection => RunTenant(connection),
             cancellationToken);
 
+    /// <summary>
+    ///     Applies <c>Migrations/SecureNow/*.sql</c> only (separate product-line catalog journal). Does not run
+    ///     greenfield baseline <c>001</c>–<c>050</c> repair — SecureNow catalogs bootstrap from
+    ///     <c>Scripts/ArchLucid.SecureNow.sql</c>.
+    /// </summary>
+    public static void RunSecureNow(string connectionString)
+    {
+        string secured = SqlConnectionStringSecurity.EnsureSqlClientEncryptMandatory(connectionString);
+        using (MigrationCatalogMutexScope.Acquire(secured, MigrationRunMutexWait))
+        {
+            RunWithScriptFilter(secured, SqlMigrationPlanes.IsSecureNowPlaneScript);
+            TryEnableReadCommittedSnapshotIfNeeded(secured);
+        }
+    }
+
+    /// <inheritdoc cref="RunSecureNow(string)" />
+    public static Task RunSecureNow(string connectionString, CancellationToken cancellationToken) =>
+        RunWithCancellationAsync(
+            connectionString,
+            static connection => RunSecureNow(connection),
+            cancellationToken);
+
     private static Task RunWithCancellationAsync(
         string connectionString,
         Action<string> migrateSynchronously,

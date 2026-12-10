@@ -31,4 +31,10 @@ public sealed class SqlTopologyOptions
     ///     <see cref="DevelopmentTenantConnectionString" /> when unset, matching pre-split single-identity dev/CI hosts.
     /// </summary>
     public string? DevelopmentTenantBootstrapConnectionString { get; set; }
+
+    /// <summary>
+    ///     Optional SecureNow product-line SQL catalog for dev/integration (TB-2401 phase 3). Unset means product
+    ///     tables remain on the unified tenant <c>ArchLucid.sql</c> catalog only.
+    /// </summary>
+    public string? DevelopmentSecureNowConnectionString { get; set; }
 }
