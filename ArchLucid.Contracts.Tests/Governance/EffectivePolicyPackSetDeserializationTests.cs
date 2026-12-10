@@ -111,6 +111,7 @@ public sealed class EffectivePolicyPackSetDeserializationTests
         restored.Should().NotBeNull();
         restored!.TenantId.Should().Be(result!.TenantId);
         restored.Packs.Should().ContainSingle();
+        result!.Packs[0].PolicyPackId.Should().Be(Guid.Parse("11111111-1111-1111-1111-111111111111"));
         restored.Packs[0].PolicyPackId.Should().Be(result.Packs[0].PolicyPackId);
         restored.Packs[0].Version.Should().Be("1.2.0");
         restored.Packs[0].Name.Should().Be("Security baseline");
