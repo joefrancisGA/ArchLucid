@@ -1,0 +1,20 @@
+{
+  "contract": "remediation.proposed",
+  "schemaVersion": "1.0.0",
+  "messageId": "11111111-1111-4111-8111-111111111111",
+  "occurredAt": "2026-12-10T02:00:00Z",
+  "producer": "securenow",
+  "correlationId": "33333333-3333-4333-8333-333333333333",
+  "payload": {
+    "proposalId": "44444444-4444-4444-8444-444444444444",
+    "findingRefs": ["66666666-6666-4666-8666-666666666666"],
+    "typedChange": {
+      "changeKind": "network.nsg.rule.deny",
+      "summary": "Deny inbound management port from Internet"
+    },
+    "preconditions": [],
+    "rollbackPlan": "Restore prior NSG rule",
+    "validationPlan": "Re-run path analysis"
+  },
+  "evidenceRefs": []
+}

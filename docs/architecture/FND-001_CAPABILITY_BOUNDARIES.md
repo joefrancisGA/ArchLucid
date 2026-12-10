@@ -1,6 +1,18 @@
-# FND-001 — 2.0 capability ownership and bounded contexts (proposal)
+# FND-001 — 2.0 capability ownership and bounded contexts
 
-Status: Proposed; documentation-only, no runtime activation. Release-first: this proposal must not block 1.0.
+Status: **Accepted** (2026-12-10) via [ADR 0107](adrs/0107-fnd-001-capability-ownership-bounded-contexts.md). Documentation-only; no runtime activation. Release-first: does not block 1.0.
+
+## OP-01 capability crosswalk
+
+Logical FND-001 contexts map onto the four enforced capabilities in [`PRODUCT_BOUNDARIES.md`](PRODUCT_BOUNDARIES.md) and [`data/product-capability-map.json`](data/product-capability-map.json). Shared evidence and future remediation are **responsibilities**, not additional deployable capabilities.
+
+| FND-001 context | Primary OP-01 capability | Notes |
+| --- | --- | --- |
+| ArchLucid architecture intelligence | `authority` | Runs, synthesis, sealed manifests, architecture graph |
+| SecureNow defense | `infra-evidence` | Findings, inventory, attack-path and exposure read models |
+| Shared evidence | Cross-cutting | Provenance rules in authority, infra-evidence, and governance; one evidence authority |
+| Governance | `governance` | Policy, approvals, audit decisions, revocation |
+| Remediation/verification (future) | `infra-evidence` + `governance` | Today: remediation-instance HTTP surfaces; no autonomous executor authorized |
 
 ## Ownership
 
@@ -43,14 +55,14 @@ These are conceptual contracts, **not** an assertion that matching production AP
 ## Acceptance and next evidence
 
 - [x] Record proposed context boundaries and invariants.
-- [ ] Map each context to actual source modules and owning interfaces on current master and release branch.
-- [ ] Identify overlap/dual-write and tenant-boundary risks with file-level evidence.
-- [ ] Review against existing ADRs and remove contradictions.
-- [ ] Approve ownership decisions and only then mark FND-001 complete.
-- [ ] Begin FND-002 with schema fixtures and compatibility tests on an isolated branch.
+- [x] Map each context to actual source modules and owning interfaces on current master (see below; refreshed 2026-12-10).
+- [x] Identify overlap/dual-write and tenant-boundary risks with file-level evidence.
+- [x] Review against existing ADRs (recorded in ADR 0107); no contradictions requiring ADR supersession.
+- [x] Approve ownership decisions — ADR 0107 **Accepted**.
+- [x] Begin FND-002 with schema fixtures and compatibility tests — completed via [ADR 0108](adrs/0108-fnd-002-versioned-cross-product-contracts.md) (transport wiring remains follow-up).
 
 
-## Source-code mapping (master inspected 2026-11-22)
+## Source-code mapping (master refreshed 2026-12-10)
 
 This is a **file-level ownership inventory**, not a runtime security certification. Evidence below is drawn from existing master source files; names alone are not evidence of completed cross-product contracts.
 
@@ -76,6 +88,8 @@ This is a **file-level ownership inventory**, not a runtime security certificati
 
 ### FND-001 disposition
 
-**Source-code mapping: completed. Architectural acceptance: conditional.** Context boundaries now have concrete master anchors and identified risks, but a full dependency audit, ADR conflict review, and design approval are not yet demonstrated. Do not mark FND-001 fully accepted or merge merely because the mapping exists.
+**Engineering closeout (2026-12-10):** Ownership contexts, invariants, source anchors, and ADR 0107 acceptance complete the FND-001 row. A repo-wide dependency audit is not claimed; overlap findings below remain enforcement and contract follow-ups.
 
-**FND-002 handoff:** specify versioned `ArchitectureSnapshotRef`, `EvidenceRef`, `RemediationProposal`, `GovernanceDecision`, and `VerificationOutcome` contracts, with tenant/scope invariants, compatibility fixtures, and tests. Keep all executable remediation disabled.
+**Post-closeout verification (not re-open FND-001):** Runtime tenant isolation, audit storage append-only behavior, and autonomous remediation gates stay tracked via existing invariants (INV-001, INV-003), ADR 0037/0082, and FND-002+ contract work.
+
+**FND-002 handoff:** Specify versioned `ArchitectureSnapshotRef`, `EvidenceRef`, `RemediationProposal`, `GovernanceDecision`, and `VerificationOutcome` contracts, with tenant/scope invariants, compatibility fixtures, and tests. Keep all executable remediation disabled.

@@ -137,6 +137,7 @@ python3 scripts/ci/report_test_integrity_diff.py --base "$BASE_SHA" --head "$HEA
   --output test-integrity-report.json
 python3 scripts/assurance/check_independent_oracles.py --head "$HEAD_SHA" \
   --output independent-oracles.json
+python3 scripts/ci/reconcile_oracle_traceability.py verify --head "$HEAD_SHA"
 ```
 
 The integrity report compares the pinned head with its Git merge base. It covers Python AST patterns, selected xUnit/NUnit/MSTest and FluentAssertions matchers, and common Vitest/Jest/Playwright test and assertion forms. It highlights assertion and expected-outcome edits, explicit negatives and tolerances, fixture/mock changes, skips or exclusive tests, named runner filters and discovery/exclusions, analyzer suppressions, and conventional golden/snapshot changes. Code and configuration signals carry base/head line anchors. Golden/snapshot artifacts are identified at file level. Simple exact named-test renames and whitespace changes can be recognized without treating all moves as identical.

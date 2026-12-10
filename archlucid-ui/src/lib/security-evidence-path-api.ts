@@ -5,6 +5,7 @@ import {
   parseFiniteNumber,
 } from "@/lib/parse-finite-number";
 import type {
+  AttackerSecurityStatePathAuthority,
   OperationalSecurityFindingDetail,
   SecurityEvidencePathAttackPathReport,
   SecurityEvidencePathCutPoint,
@@ -22,6 +23,7 @@ import type {
 } from "@/lib/security-evidence-path-types";
 import { readAnalysisCoverage } from "@/lib/analysis-coverage";
 import { SECURITY_EVIDENCE_PATH_CUT_KIND_NOT_STORED } from "@/lib/security-evidence-path-cut-point-presentation";
+import { mapAttackerSecurityStatePathAuthority } from "@/lib/security-evidence-path-authority-display";
 import { securityEvidencePathStoredText } from "@/lib/security-evidence-path-presentation";
 import {
   SECURITY_EVIDENCE_PATH_BLAST_RADIUS_PROSE_NOT_STORED,
@@ -176,6 +178,7 @@ type SecurityEvidencePathRankCore = {
   aiRetrievalStoreWriteExposure?: boolean;
   aiEgressExposure?: boolean;
   aiDeclaredInfluenceExposure?: boolean;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore {
@@ -198,6 +201,9 @@ function mapRankCore(raw: Record<string, unknown>): SecurityEvidencePathRankCore
     aiRetrievalStoreWriteExposure: raw.aiRetrievalStoreWriteExposure === true,
     aiEgressExposure: raw.aiEgressExposure === true,
     aiDeclaredInfluenceExposure: raw.aiDeclaredInfluenceExposure === true,
+    stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+      raw.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+    ),
   };
 }
 
@@ -346,6 +352,9 @@ export async function fetchOperationalSecurityFindingDetail(
         metadataValue: mapOptionalTrimmedString(record.metadataValue),
       };
     }),
+    stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+      raw.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+    ),
   };
 }
 
@@ -511,5 +520,8 @@ export async function fetchSecurityEvidencePathDetail(pathId: string): Promise<S
     routing: routingRaw
       .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
       .map(mapRouting),
+    stateAwarePathAuthority: mapAttackerSecurityStatePathAuthority(
+      raw.stateAwarePathAuthority as Record<string, unknown> | null | undefined,
+    ),
   };
 }

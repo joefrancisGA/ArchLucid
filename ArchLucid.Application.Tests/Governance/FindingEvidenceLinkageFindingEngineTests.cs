@@ -79,4 +79,71 @@ public sealed class FindingEvidenceLinkageFindingEngineTests
 
         linkageFindings.Should().BeEmpty();
     }
+
+    [Fact]
+    public void Evaluate_emits_warning_when_critical_severity_finding_has_no_evidence_anchor()
+    {
+        FindingEvidenceLinkageFindingEngine sut = new();
+        List<Finding> findings =
+        [
+            new()
+            {
+                FindingId = "finding-critical",
+                FindingType = "SecurityGap",
+                Category = "Security",
+                EngineType = "SecurityGapFindingEngine",
+                Severity = FindingSeverity.Critical,
+                Title = "Critical gap",
+                Rationale = "No anchors attached.",
+            },
+        ];
+
+        IReadOnlyList<Finding> linkageFindings = sut.Evaluate("run123", findings);
+
+        linkageFindings.Should().ContainSingle(f => f.FindingType == "EvidenceLinkage");
+    }
+
+    [Fact]
+    public void Evaluate_skips_findings_with_policy_rule_linkage()
+    {
+        FindingEvidenceLinkageFindingEngine sut = new();
+        List<Finding> findings =
+        [
+            new()
+            {
+                FindingId = "finding-4",
+                FindingType = "SecurityGap",
+                Category = "Security",
+                EngineType = "SecurityGapFindingEngine",
+                Severity = FindingSeverity.Error,
+                Title = "Rule-backed",
+                Rationale = "Anchored via policy rule id.",
+                PolicyRuleId = "rule-1",
+            },
+        ];
+
+        sut.Evaluate("run123", findings).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void Evaluate_skips_muted_findings()
+    {
+        FindingEvidenceLinkageFindingEngine sut = new();
+        List<Finding> findings =
+        [
+            new()
+            {
+                FindingId = "finding-muted",
+                FindingType = "SecurityGap",
+                Category = "Security",
+                EngineType = "SecurityGapFindingEngine",
+                Severity = FindingSeverity.Error,
+                Title = "Muted gap",
+                Rationale = "Muted from linkage review.",
+                IsMuted = true,
+            },
+        ];
+
+        sut.Evaluate("run123", findings).Should().BeEmpty();
+    }
 }
