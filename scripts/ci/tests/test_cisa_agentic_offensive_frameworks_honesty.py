@@ -86,6 +86,9 @@ class CisaAgenticOffensiveFrameworksHonestyTests(unittest.TestCase):
             _first_false_cisa_agentic_claim("This is not a CISA alert conformity assessment."),
         )
         self.assertIsNone(
+            _first_false_cisa_agentic_claim("This is not CISA alert compliant."),
+        )
+        self.assertIsNone(
             _first_false_cisa_agentic_claim("SecureNow does not detect offensive frameworks at runtime."),
         )
         self.assertIsNotNone(
