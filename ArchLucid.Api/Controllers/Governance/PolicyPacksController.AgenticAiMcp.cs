@@ -33,7 +33,7 @@ public sealed partial class PolicyPacksController
 
         if (runStatuses is null)
             return this.NotFoundProblem(
-                "Assigned rule proof statuses were not found for this run.",
+                "Assigned rule proof statuses were not found for the run.",
                 ProblemTypes.ResourceNotFound);
 
         AgenticAiMcpProofDispositionCatalogResponse enriched = new()

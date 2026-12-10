@@ -41,6 +41,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         RunDetailDto left = h.NewRun("left");
         RunDetailDto right = h.NewRun("right", label == "valid citations on different assets" ? ArmId + "other" : ArmId);
         Finding rightFinding = Assert.Single(right.FindingsSnapshot!.Findings);
+
         if (label == "conflicting recommendation")
             rightFinding.RecommendedActions = ["Leave the rule in place"];
         else if (label is "legitimate lexical variant" or "invented citation" or "wrong snapshot in proposal")
@@ -64,7 +65,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         string[] originalActions = rightFinding.RecommendedActions.ToArray();
 
         Assert.Equal<Judge.Disposition?>(baseline, await h.Service.ReviewAsync(h.Scope, l, r, null, h.Ct));
-        Assert.Equal<Judge.Disposition?>(withProposal, await h.Service.ReviewAsync(h.Scope, l, r, proposal, h.Ct));
+        Assert.Equal<Judge.Disposition?>(withProposal, await h.Service.ReviewWithDecisioningProposalAsync(h.Scope, l, r, proposal, h.Ct));
         Assert.Equal(originalActions, rightFinding.RecommendedActions);
         Assert.Equal(["grant", "grant", "seal", "seal", "payload", "payload", "asset", "asset"], h.Order.Take(8));
     }
@@ -78,6 +79,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         Selection left = Select(h.NewRun("left"), h.Asset);
         Selection right = Select(h.NewRun("right"), h.Asset);
         h.Allow(left.RunId, denySecond);
+
         if (denySecond)
             h.Allow(right.RunId, false);
 
@@ -103,6 +105,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         h.Allow(l.RunId);
         h.Allow(r.RunId);
         h.AddSeal(left);
+
         if (fault == "other scope")
             right.Run.ScopeProjectId = Guid.NewGuid();
         else if (fault == "wrong snapshot")

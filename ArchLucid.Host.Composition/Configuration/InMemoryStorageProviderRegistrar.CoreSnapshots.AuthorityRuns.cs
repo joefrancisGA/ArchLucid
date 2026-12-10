@@ -53,7 +53,6 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddScoped<InMemoryPostureObservationLedger>();
         services.AddScoped<IPostureObservationLedger>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
         services.AddScoped<IPostureBaselineAdoption>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
-        services.AddScoped<IPostureBaselineHistory>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<ISecureNowAnalysisRecoveryJobs, InMemorySecureNowAnalysisRecoveryJobs>();

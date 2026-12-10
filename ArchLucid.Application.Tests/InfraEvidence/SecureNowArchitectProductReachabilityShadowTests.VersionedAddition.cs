@@ -20,10 +20,12 @@ using Microsoft.Extensions.Time.Testing;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
-[Trait("Suite", "Application")]
 public sealed partial class SecureNowArchitectProductReachabilityShadowTests
 {
     [Fact]

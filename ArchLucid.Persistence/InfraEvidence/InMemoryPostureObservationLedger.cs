@@ -9,7 +9,7 @@ namespace ArchLucid.Persistence.InfraEvidence;
 
 /// <summary>In-memory posture observations for demo/dev hosts. SQL remains the durable ledger.</summary>
 public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scopes)
-    : IPostureObservationLedger, IPostureBaselineAdoption, IPostureBaselineHistory
+    : IPostureObservationLedger, IPostureBaselineAdoption
 {
     private readonly object _gate = new();
     private readonly Dictionary<ObservationKey, StoredObservation> _observations = [];
@@ -33,6 +33,51 @@ public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scope
 
             _observations[key] = new StoredObservation(json, frozen);
             return Task.FromResult(WriteResult.Recorded);
+        }
+    }
+
+    public Task<Guid?> AdoptAsync(ProjectScopeKey scope, Guid captureId, string projectionSha256, string actor,
+        string? notes, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        DemandScope(scope);
+
+        if (captureId == Guid.Empty || !IsSha256(projectionSha256) || string.IsNullOrWhiteSpace(actor) ||
+            actor.Length > 256 || notes is { Length: > 2000 })
+            throw new ArgumentException("An exact capture, projection and authenticated actor are required.");
+
+        Guid designationId = Guid.NewGuid();
+
+        lock (_gate)
+        {
+            KeyValuePair<ObservationKey, StoredObservation>? match = null;
+
+            foreach (KeyValuePair<ObservationKey, StoredObservation> pair in _observations)
+            {
+                if (pair.Key.TenantId == scope.TenantId &&
+                    pair.Key.WorkspaceId == scope.WorkspaceId &&
+                    pair.Key.ProjectId == scope.ProjectId &&
+                    pair.Key.CaptureId == captureId &&
+                    pair.Key.ProjectionSha256 == projectionSha256 &&
+                    pair.Value.Observation.Complete)
+                {
+                    match = pair;
+                    break;
+                }
+            }
+
+            if (match is null)
+                return Task.FromResult<Guid?>(null);
+
+            StoredObservation stored = match.Value.Value;
+            AcceptanceKey acceptanceKey = new(scope.TenantId, scope.WorkspaceId, scope.ProjectId, designationId);
+
+            if (_acceptances.ContainsKey(acceptanceKey))
+                return Task.FromResult<Guid?>(designationId);
+
+            Accepted accepted = new(designationId, TimeProvider.System.GetUtcNow().UtcDateTime, stored.Observation);
+            _acceptances[acceptanceKey] = accepted;
+            return Task.FromResult<Guid?>(designationId);
         }
     }
 
@@ -92,88 +137,6 @@ public sealed class InMemoryPostureObservationLedger(IScopeContextProvider scope
             }
 
             return Task.FromResult<Accepted?>(accepted);
-        }
-    }
-
-    public async Task<Guid?> AdoptAsync(ProjectScopeKey scope, Guid captureId, string projectionSha256, string actor,
-        string? notes, CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        DemandScope(scope);
-
-        if (captureId == Guid.Empty || !IsSha256(projectionSha256) || string.IsNullOrWhiteSpace(actor) ||
-            actor.Length > 256 || notes is { Length: > 2000 })
-            throw new ArgumentException("An exact capture, projection and authenticated actor are required.");
-
-        ObservationKey? observationKey = null;
-
-        lock (_gate)
-        {
-            foreach ((ObservationKey key, StoredObservation stored) in _observations)
-            {
-                if (key.TenantId != scope.TenantId || key.WorkspaceId != scope.WorkspaceId ||
-                    key.ProjectId != scope.ProjectId || key.CaptureId != captureId ||
-                    key.ProjectionSha256 != projectionSha256 || !stored.Observation.Complete)
-                {
-                    continue;
-                }
-
-                observationKey = key;
-                break;
-            }
-        }
-
-        if (observationKey is null)
-            return null;
-
-        Guid designationId = Guid.NewGuid();
-        WriteResult result = await AcceptAsync(
-            scope,
-            designationId,
-            captureId,
-            observationKey.Value.SubscriptionId,
-            projectionSha256,
-            ct).ConfigureAwait(false);
-
-        return result is WriteResult.Recorded or WriteResult.Duplicate ? designationId : null;
-    }
-
-    public Task<Accepted?> ReadLatestAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId, DateTime asOfUtc,
-        CancellationToken ct)
-    {
-        ct.ThrowIfCancellationRequested();
-        DemandScope(scope);
-
-        if (subscriptionId == Guid.Empty || asOfUtc.Kind != DateTimeKind.Utc)
-            throw new ArgumentException("An exact subscription and UTC time are required.");
-
-        lock (_gate)
-        {
-            Accepted? latest = null;
-            Accepted? tied = null;
-
-            foreach ((AcceptanceKey key, Accepted accepted) in _acceptances)
-            {
-                if (key.TenantId != scope.TenantId || key.WorkspaceId != scope.WorkspaceId ||
-                    key.ProjectId != scope.ProjectId ||
-                    accepted.Observation.SubscriptionId != subscriptionId || accepted.AcceptedUtc > asOfUtc)
-                    continue;
-
-                if (latest is null || accepted.AcceptedUtc > latest.AcceptedUtc)
-                {
-                    tied = null;
-                    latest = accepted;
-                    continue;
-                }
-
-                if (accepted.AcceptedUtc == latest.AcceptedUtc)
-                    tied = accepted;
-            }
-
-            if (latest is null || tied is not null)
-                return Task.FromResult<Accepted?>(null);
-
-            return Task.FromResult<Accepted?>(latest);
         }
     }
 

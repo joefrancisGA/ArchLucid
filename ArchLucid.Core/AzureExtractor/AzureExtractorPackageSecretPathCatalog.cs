@@ -304,8 +304,10 @@ public static class AzureExtractorPackageSecretPathCatalog
 
     private static bool IsScalar(JsonElement value)
     {
-        return value.ValueKind is JsonValueKind.Null
-            || AzureInventoryArmTolerantScalarReader.IsSupportedScalarValueKind(value);
+        if (value.ValueKind is JsonValueKind.Null)
+            return true;
+
+        return AzureInventoryArmTolerantScalarReader.IsSupportedScalarValueKind(value);
     }
 
     private static bool HasAncestor(List<string> ancestors, string name)

@@ -5,10 +5,12 @@ using ArchLucid.Contracts.Persistence.Graph;
 using ArchLucid.Core.Findings;
 using ArchLucid.Core.Scoping;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.Findings;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AuthorityFindingGraphSelfCheckTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);

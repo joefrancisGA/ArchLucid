@@ -14,11 +14,11 @@ using ArchLucid.Core.Evidence;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Tenancy;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Host.Composition.Configuration;
 using ArchLucid.Host.Composition.Startup;
 using ArchLucid.Host.Core.Hosting;
 using ArchLucid.Persistence.Audit;
-using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Coordination.Diagnostics;
 using ArchLucid.Persistence.Data.Infrastructure;
 using ArchLucid.Persistence.Data.Repositories;
@@ -50,20 +50,20 @@ namespace ArchLucid.Host.Composition.Tests;
 [Trait("Category", "Unit")]
 public sealed class StorageProviderRegistrationParityTests
 {
-    // The durable recovery path needs SQL transactions, unlike the in-memory inline executor.
+    // SQL-only durability: transactions, campaign coordinator, or durable recovery not mirrored on InMemory.
     private static readonly Type[] SqlDurabilityServiceTypes =
     [
         typeof(IProviderQualityStateStore),
-        typeof(AuthorityPipelineStagesExecutor), // SQL registers the concrete executor in addition to the interface.
         typeof(AuthorityRecoveryPipeline),
         typeof(SecureNowRelationshipRemovalShadow),
         typeof(HistoricalCampaignCoordinator),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
 
-    // Overview aggregates ledger reads that InMemory does not wire on the storage path.
+    // Posture baseline history/overview and SQL ledger ports beyond the shared in-memory observation ledger.
     private static readonly Type[] SqlPostureEvidenceServiceTypes =
     [
+        typeof(IPostureBaselineHistory),
         typeof(SecureNowPostureOverview),
     ];
 
@@ -93,6 +93,10 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(SqlConnectionFactory),
         typeof(ResilientSqlConnectionFactory),
         typeof(IBackgroundWorkerSqlConnectionFactory),
+        typeof(ISecureNowProductLineSqlConnectionFactory),
+        typeof(ITenantSecureNowCatalogDatabaseResolver),
+        typeof(AuthorityPipelineStagesExecutor),
+        typeof(SqlScopedInventoryChangeDeliveryCheckpoint),
         typeof(SqlResilientOperationExecutor),
         typeof(IWarmTenantCatalogReplenishService),
         typeof(IAuditSqlRetryPolicyProvider),
@@ -114,18 +118,17 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(DenyRecordedReplayAuthority),
         typeof(IRecordedReplayAuthority),
         typeof(IsolatedRecordedReplayWorker),
-        typeof(SqlScopedInventoryChangeDeliveryCheckpoint),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =
     [
+        typeof(InMemoryPostureObservationLedger),
         typeof(InMemoryAuditRepository),
         typeof(InMemoryRetrievalGroundingTraceWriter),
         typeof(RunRepositoryCommittedArchitectureReviewFlagReader),
         typeof(InMemoryTenantBrandingProfileRepository),
         typeof(InMemoryAdvisoryDraftOperationRepository),
         typeof(InMemoryCloudResourceIdentityDirectory),
-        typeof(InMemoryPostureObservationLedger),
         // NoOp registered on InMemory storage; Sql path wires TenantMigrationRetrievalOutboxDrainer in host composition.
         typeof(ITenantMigrationRetrievalOutboxDrainer),
     ];

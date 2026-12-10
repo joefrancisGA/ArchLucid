@@ -2,10 +2,12 @@ using ArchLucid.Core.InfraEvidence;
 
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
 
+using Xunit;
+
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class PostureObservationLedgerFormatTests
 {
     private static readonly PostureProjectionComponents Comparison = new(

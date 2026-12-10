@@ -48,10 +48,12 @@ using Moq;
 
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
 
+using Xunit;
+
 namespace ArchLucid.Api.Tests.Security;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed partial class SignedReviewedOperationalPlanSourceTests
 {
     private const string ScenarioCurrent = "current";
