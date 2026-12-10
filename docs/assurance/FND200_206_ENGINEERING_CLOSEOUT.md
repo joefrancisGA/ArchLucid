@@ -7,8 +7,8 @@ This closeout documents the **engineering pilot** for evidence-bound ingress clo
 | ID | Deliverable |
 | --- | --- |
 | FND-200 | `schemas/evidence/path-analysis-evidence/1.0.0.schema.json`, Core `PathAnalysisEvidenceRecordV1`, `PathAnalysisEvidenceAssembler`, verification JSON augmentation |
-| FND-201 | `PilotIngressTicketClosureGate`, `schemas/evidence/ticket-closure-decision/1.0.0.schema.json`, advisory auto-close guard in `RemediationInstanceService.VerifyAsync` |
-| FND-202 | `PilotIngressTicketClosureGateTests` including isolated path-identity guard mutation regression |
+| FND-201 | `PilotIngressTicketClosureGate`, `PilotIngressCloseAuthorization` on `CloseAsync` and advisory close retry, `schemas/evidence/ticket-closure-decision/1.0.0.schema.json` |
+| FND-202 | `PilotIngressTicketClosureGateTests`, JSON oracle `tests/assurance/fnd202/closure-regression-oracle-cases.json`, `PilotIngressClosureRegressionOracleTests` |
 | FND-203 | `Fnd203EvidenceBoundExplanationGuard` (no closure authority) |
 | FND-204 | `scripts/assurance/fnd204_pilot_ai_comparison_harness.py` + `tests/assurance/fnd204/closure-comparison-cases.json` |
 | FND-205 | `scripts/assurance/fnd205_omission_oracle.py` + labeled `tests/assurance/fnd205/omission-oracle-cases.json` |
