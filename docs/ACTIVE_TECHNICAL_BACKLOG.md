@@ -345,7 +345,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 17 | 33 |
+| Medium | 14 | 2 | 18 | 34 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -813,7 +813,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195**–**FND-199** modular-deployment engineering rows are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Brownfield catalog data migration and trimming SecureNow `CREATE` batches from `ArchLucid.sql` remain operator follow-on per [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md).
 
-#### 2.0 foundations — evidence-bound closure and AI assurance (6)
+#### 2.0 foundations — evidence-bound closure and AI assurance (7)
 
 Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
 
@@ -827,6 +827,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
 | FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
 | FND-205 | Detect silent AI omissions using pre-filter evidence | New proposal; Medium **2.0**; Both / Test Aspects; extends **FND-204** with independently labeled input coverage; pilot SecureNow public reachability before adding ArchLucid cross-component cases. |
+| FND-206 | Reconcile independently observed signed journal checkpoints | New proposal; Medium **2.0**; Shared authorization-journal assurance; extends existing checkpoint and monitor tooling with cross-verifier agreement checks. |
 
 ##### FND-200 — Publish verifiable path-analysis evidence
 
@@ -905,6 +906,17 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - Compare baseline and candidate on identical snapshots. With explicit counts and denominators, report expected positive findings surfaced, explicitly inconclusive, or silently omitted, plus false positives on verified negative cases. Keep published-finding accuracy separate. Incomplete evidence must not count as verified absence.
 - Add a negative control that suppresses a known exposure while leaving all published claims correct. The targeted regression must flag the omission even if published-finding accuracy is unchanged. Apply the same evaluation to a pinned ArchLucid case where a constraint violation depends on combining evidence across components.
 - Reuse the focused comparison harness where available. Evaluation only, with no changes to closure authority, production policy, or 1.0 release gates.
+
+##### FND-206 — Reconcile independently observed signed journal checkpoints
+
+**Outcome.** Verify whether independently administered verifiers see a consistent history for the same authorization journal. Existing checkpoint signature and local-anchor checks stay in place. Reuse the [independent integrity watch](architecture/FND010_SCHEDULED_INTEGRITY_WATCH.md) and [managed checkpoint integration](architecture/FND010_MANAGED_CHECKPOINT_RETENTION.md); do not assume that either is deployed or that one verifier's result establishes agreement.
+
+**Acceptance criteria**
+
+- Reconcile authenticated observations through an independently administered witness or reconciliation channel that retains previously observed checkpoints. Bind comparisons to an authenticated journal identity and scope, not key ID or sequence alone. Exchange only the authorized checkpoint metadata and signatures, not journal contents.
+- In an isolated fixture, show that two correctly signed observations of the same journal and sequence each verify alone, but different digests at that sequence trigger a fork alert on comparison. Matching observations pass. Different journals are not compared as forks.
+- For unequal sequences, verify that the later checkpoint extends the earlier history using the existing hash-chain links or equivalent verifiable continuity evidence. An unavailable proof or stale/missing comparison yields **agreement unverified**, not a pass or a proven fork. Exercise both genuine extension and incompatible ancestry.
+- Record scoped incident evidence and test results without enabling production monitoring, changing release gates, or asserting that all journal events were captured before signing.
 
 ### Low
 
