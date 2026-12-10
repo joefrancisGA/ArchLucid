@@ -7,6 +7,7 @@ using ArchLucid.Core.Scoping;
 using ArchLucid.KnowledgeGraph;
 using ArchLucid.Persistence.InfraEvidence;
 using ArchLucid.Persistence.Transactions;
+using ArchLucid.TestSupport.InfraEvidence;
 
 using FluentAssertions;
 
@@ -70,7 +71,7 @@ public sealed class AiEgressCapabilityToFlowTests
 
         OperationalSecurityFindingRecord finding = findingRepository.StoredFindings
             .Should()
-            .ContainSingle(f => f.Title != null && f.Title.Contains("AI egress exposure", StringComparison.OrdinalIgnoreCase))
+            .ContainSingle(f => !string.IsNullOrEmpty(f.Title) && f.Title.Contains("AI egress exposure", StringComparison.OrdinalIgnoreCase))
             .Subject;
 
         findingRepository.StoredMetadata.Should().Contain(row =>
@@ -140,6 +141,7 @@ public sealed class AiEgressCapabilityToFlowTests
 
         OperationalSecurityFindingIngestService ingestService = new(
             findingRepository,
+            OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

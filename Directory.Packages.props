@@ -121,6 +121,8 @@
     <PackageVersion Include="PdfPig" Version="0.1.14" />
     <PackageVersion Include="System.ClientModel" Version="1.17.0" />
     <!-- Oct 2026 Patch Tuesday: GHSA-846f-f764-76mx (Pkcs) and GHSA-c399-9853-6jmj (Xml) High DoS. CPM transitive pin. -->
+    <!-- Dec 2026: GHSA-jhxf-6qff-p2jg (High DoS). CPM transitive pin; patched at 10.0.16. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.13" />
     <PackageVersion Include="System.Security.Cryptography.Xml" Version="10.0.13" />
     <PackageVersion Include="Verify.Xunit" Version="31.12.5" />

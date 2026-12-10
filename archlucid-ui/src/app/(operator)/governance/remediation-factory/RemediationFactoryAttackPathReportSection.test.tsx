@@ -32,7 +32,12 @@ const confirmedPathId = "11111111-1111-1111-1111-111111111111";
 const possiblePathId = "22222222-2222-2222-2222-222222222222";
 const nsgPathId = "33333333-3333-3333-3333-333333333333";
 
-function baseRankSummary(pathId: string, band: string, kind: string) {
+function baseRankSummary(
+  pathId: string,
+  band: string,
+  kind: string,
+  stateAwarePathAuthority: Record<string, unknown> | null = null,
+) {
   return {
     pathId,
     snapshotId,
@@ -49,6 +54,7 @@ function baseRankSummary(pathId: string, band: string, kind: string) {
     pathConfidenceBand: band,
     computedUtc: "2026-01-01T00:00:00Z",
     relatedCutPoints: [],
+    stateAwarePathAuthority,
   };
 }
 
@@ -94,6 +100,43 @@ describe("RemediationFactoryAttackPathReportSection", () => {
 
     expect(screen.queryByText("Could not be fully evaluated")).toBeInTheDocument();
     expect(screen.getByTestId("attack-path-report-unevaluated-empty")).toBeInTheDocument();
+  });
+
+  it("withholds exposure reader copy on vulnerable rows when path authority suppresses claims", () => {
+    render(
+      <RemediationFactoryAttackPathReportSection
+        snapshotId={snapshotId}
+        selectedPathId={null}
+        onSelectPath={vi.fn()}
+        awaitingRankedSnapshot={false}
+        showRankedSnapshotHint={false}
+        reportQuery={{
+          isLoading: false,
+          isError: false,
+          isFetching: false,
+          isSuccess: true,
+          refetch: vi.fn(),
+          data: {
+            snapshotId,
+            vulnerableAttackPaths: [
+              {
+                ...baseRankSummary(confirmedPathId, "Confirmed", "Privilege", {
+                  authorizesExecution: false,
+                  suppressAuthoritativeExposureClaims: true,
+                  exposureClaimMode: "withhold",
+                }),
+                explanationSummary: "Exposed on the network. Deep privilege.",
+              },
+            ],
+            unevaluatedGroups: [],
+          },
+        }}
+      />,
+    );
+
+    const row = screen.getByTestId(`security-evidence-ranked-path-row-${confirmedPathId}`);
+    expect(row).not.toHaveTextContent("Exposed on the network");
+    expect(screen.getByTestId("security-evidence-path-authority-withhold")).toBeInTheDocument();
   });
 
   it("renders possible path only under could not be fully evaluated", () => {

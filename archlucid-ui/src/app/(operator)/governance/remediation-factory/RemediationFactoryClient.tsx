@@ -64,7 +64,9 @@ import {
   focusRemediationFactoryEvidence,
   focusRemediationFactoryQueueRow,
 } from "@/lib/governance/governance-findings-queue-keyboard-focus";
+import { SecurityEvidencePathAuthorityNotice } from "@/components/security/SecurityEvidencePathAuthorityNotice";
 import { fetchRemediationScoreExplanation } from "@/lib/remediation-factory-api";
+import { formatRemediationPriorityReaderSurfaceSentence } from "@/lib/remediation-priority-reader-surface";
 import {
   REMEDIATION_FACTORY_SIMULATOR_NOT_INVENTORY_CAPTURE_LINE,
   REMEDIATION_FACTORY_SIMULATOR_RANK_DISCIPLINE,
@@ -320,6 +322,16 @@ function RemediationSimulatorOutput(props: {
       </p>
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-simulator-not-inventory-capture">
         {REMEDIATION_FACTORY_SIMULATOR_NOT_INVENTORY_CAPTURE_LINE}
+      </p>
+      <SecurityEvidencePathAuthorityNotice
+        authority={props.explanation.stateAwarePathAuthority}
+        testId="remediation-simulator-authority-withhold"
+      />
+      <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid="remediation-simulator-reader-sentence">
+        {formatRemediationPriorityReaderSurfaceSentence(
+          props.explanation.breakdownJson,
+          props.explanation.stateAwarePathAuthority,
+        )}
       </p>
       {partialCapture ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="remediation-simulator-partial-capture">

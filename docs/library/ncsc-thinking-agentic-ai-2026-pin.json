@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncscThinkingAgenticAi.themePin.v1",
+  "reportTitle": "Thinking carefully before adopting agentic AI",
+  "publishedDate": "2026-06-01",
+  "sourcePdf": "https://www.ncsc.gov.uk/sites/default/files/2026-06/Thinking-carefully-before-adopting-agentic-AI.pdf",
+  "h2Rank": 29,
+  "scope": "Five pre-adoption checklist themes from UK NCSC June 2026 guidance (rank #29). Buyer program framing only — not NCSC endorsement, not an NCSC conformity assessment, and not automated enforcement of customer credential policy.",
+  "themes": [
+    {
+      "id": "named-human-owner-before-production",
+      "label": "Named human owner before production use",
+      "summary": "NCSC expects accountable ownership before agents touch real systems; ArchLucid documents customer-stated roles, not HR records."
+    },
+    {
+      "id": "least-privilege-agent-access",
+      "label": "Least privilege for agent identities",
+      "summary": "Pack and path evidence support privilege discussions on captured inventory — not live IAM changes."
+    },
+    {
+      "id": "short-lived-credentials",
+      "label": "Short-lived credentials where feasible",
+      "summary": "Customer declares federation and token posture in review intake; product does not rotate customer secrets."
+    },
+    {
+      "id": "incident-plan-before-real-systems",
+      "label": "Incident readiness before go-live",
+      "summary": "Sealed reviews can hold IR narratives and architecture dependencies; not incident ticketing or SOC automation."
+    },
+    {
+      "id": "etsi-en-304-223-reference-not-cert",
+      "label": "ETSI EN 304 223 cited externally — not product mapping",
+      "summary": "NCSC references ETSI baseline; ArchLucid does not ship EN 304 223 control mappings in this slice."
+    }
+  ]
+}

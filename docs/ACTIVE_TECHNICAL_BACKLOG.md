@@ -19,6 +19,20 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-171 for delivered registered-oracle traceability (2026-12-10):** Refreshed `independent-oracles.json` worked-case digests at HEAD, recorded `TEST-ASPECTS-0116` ledger rows for all eight registered oracle paths, and shipped `reconcile_oracle_traceability.py` with CI workflow and contract tests ([engineering closeout](assurance/FND171_ENGINEERING_CLOSEOUT.md)). Exhaustive whole-repository Test Aspects LOC breadth remains long-form intent, not this slice.
+
+- **Closed FND-005 for delivered engineering scope (2026-12-10):** Canonical evidence JSON Schema, [`evidence/catalog.json`](../schemas/evidence/catalog.json), `test_fnd005_*.py` reference verifiers, and [ADR 0111](architecture/adrs/0111-fnd-005-canonical-security-evidence.md) acceptance ([engineering closeout](assurance/FND005_ENGINEERING_CLOSEOUT.md)). No production evidence store wiring. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-002 for delivered engineering scope (2026-12-10):** Six semver cross-product JSON Schema envelopes, [`catalog.json`](../schemas/cross-product/catalog.json), fixture compatibility tests, and [ADR 0108](architecture/adrs/0108-fnd-002-versioned-cross-product-contracts.md) acceptance ([engineering closeout](assurance/FND002_ENGINEERING_CLOSEOUT.md); inventory [`FND-002_SOURCE_CONTRACT_INVENTORY.md`](architecture/FND-002_SOURCE_CONTRACT_INVENTORY.md)). Not wired to transport or .NET producers. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-001 for delivered engineering scope (2026-12-10):** Capability ownership, eight cross-context invariants, OP-01 crosswalk, refreshed source anchors, and [ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) acceptance ([`FND-001_CAPABILITY_BOUNDARIES.md`](architecture/FND-001_CAPABILITY_BOUNDARIES.md); [engineering closeout](assurance/FND001_ENGINEERING_CLOSEOUT.md)). No runtime change. Row removed from the active Medium 2.0 foundations table.
+
 - **Proposed FND-185–FND-193 (2026-12-08):** SecureNow AI agent exposure on the existing path engines. Plan: [`architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize implementation. Buyer narrative and any later meter stay on the GTM backlog after **FND-187** is inspectable.
 
 - **Closed FND-142 through FND-145 for delivered systemic remediation engineering (2026-12-09):** Root-cause slices 1–3, causal advisory slices 1–2 (portfolio binder), durable milestone evaluation API, and offline FND-145 oracle CI (`cursor/fnd-critical-wave-1-7-2916`); see [FND142](assurance/FND142_ENGINEERING_CLOSEOUT.md), [FND143](assurance/FND143_ENGINEERING_CLOSEOUT.md), [FND144](assurance/FND144_ENGINEERING_CLOSEOUT.md), [FND145](assurance/FND145_ENGINEERING_CLOSEOUT.md) closeouts. Rows removed from the active Critical table.
@@ -75,9 +89,9 @@
 
 - **Closed FND-146 through FND-150 for delivered operational second-order slice (2026-12-09):** Public failure-domain, counterfactual operational delta, contingency concentration, and second-order remediation safety gate APIs; signed second-order planning + remediation workbench approval gate; concentration regression alignment; component receipt plus **TRX-reconciled mounted receipt** (`fnd146-150-mounted-review-receipt.json`, `record_fnd146_150_mounted_receipt.sh`) ([engineering closeout](assurance/FND146_FND150_ENGINEERING_CLOSEOUT.md), [FND-150 harness](assurance/FND150_SECOND_ORDER_RISK.md)). Remaining long-form intent (production attack-path pipelines, live rollout evidence) stays on historical `TECH_BACKLOG.md` narrative, not the active Critical table.
 
-- **Closed FND-167 for delivered test discovery and execution reconciliation (2026-12-09):** Vitest and fast-core corset shard inventory verification, TRX execution summaries, time-bounded quarantine registry, and `reconcile_test_scope.py` CLI with CI workflow and negative-control tests ([engineering closeout](assurance/FND167_ENGINEERING_CLOSEOUT.md)). Row removed from the active High table. Repo-wide TRX aggregation and **FND-171** Test Aspects breadth remain long-form intent.
+- **Closed FND-167 for delivered test discovery and execution reconciliation (2026-12-09):** Vitest and fast-core corset shard inventory verification, TRX execution summaries, time-bounded quarantine registry, and `reconcile_test_scope.py` CLI with CI workflow and negative-control tests ([engineering closeout](assurance/FND167_ENGINEERING_CLOSEOUT.md)). Row removed from the active High table. Repo-wide TRX aggregation remains long-form intent (**FND-171** registered-oracle traceability closed 2026-12-10).
 
-- **Closed FND-157, FND-168, FND-170, and FND-172 for delivered test-governance slice (2026-12-09):** FND-157 evidence-acquisition candidate contracts and planner; FND-168 golden-cohort baseline review packet (existing CI script); FND-170 TRX-reconciled FND-148 component verification receipt (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`); FND-172 topology merge metamorphic oracle reinforcement and PR independent-oracle lane ([engineering closeout](assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md)). Rows removed from the active High table. Full-repository Test Aspects audit breadth (**FND-171**) and mounted FND-148 product consumers remain on long-form intent.
+- **Closed FND-157, FND-168, FND-170, and FND-172 for delivered test-governance slice (2026-12-09):** FND-157 evidence-acquisition candidate contracts and planner; FND-168 golden-cohort baseline review packet (existing CI script); FND-170 TRX-reconciled FND-148 component verification receipt (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`); FND-172 topology merge metamorphic oracle reinforcement and PR independent-oracle lane ([engineering closeout](assurance/FND157_168_170_172_ENGINEERING_CLOSEOUT.md)). Rows removed from the active High table. Mounted FND-148 product consumers remain on long-form intent (**FND-171** registered-oracle traceability closed 2026-12-10).
 
 - **Closed FND-158 through FND-161 for delivered adaptive-investigation slice (2026-12-09):** `EvidenceAcquisitionInvestigationScheduler`, review budget admission bridge, `ExposureSeverityHonesty`, `AnalyticalRunAdequacy`, existing `ReviewBoundedWorkTests` and FND-162 fixture suite ([engineering closeout](assurance/FND158_FND161_ENGINEERING_CLOSEOUT.md)).
 
@@ -244,7 +258,15 @@
 
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
 
-- **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md). Rank/report/finding materialization enforcement and FND-156 receipts remain open.
+- **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
+
+- **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).
+
+- **FND-155 finding materialization slice 3 (2026-12-10):** `StateAwarePathAuthority` on finding detail and remediation prioritization ranked/score reads. See [engineering slice](assurance/FND155_SLICE3_FINDING_MATERIALIZATION_AUTHORITY.md).
+
+- **FND-155 UI authority honesty slice 4 (2026-12-10):** Operator UI and remediation factory priority queue honor `SuppressAuthoritativeExposureClaims`. See [engineering slice](assurance/FND155_SLICE4_UI_AUTHORITY_HONESTY.md).
+
+- **FND-155 engineering closeout (2026-12-10):** Slices 1–4 API/UI/export; remediation score simulator authority notice. See [closeout](assurance/FND155_ENGINEERING_CLOSEOUT.md).
 
 - **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
 
@@ -295,7 +317,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 23 | 39 |
+| Medium | 14 | 2 | 17 | 33 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -746,16 +768,10 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (15)
+#### 2.0 foundations (9)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-001 | Architecture capability map and bounded contexts | New proposal (not implemented); Define ArchLucid intelligence, SecureNow defense, shared platform, evidence, and governance ownership |
-| FND-002 | Versioned cross-product contracts | New proposal (not implemented); Schema-first contracts, semantic versioning, compatibility and deprecation rules |
-| FND-003 | Extension and plugin SDK contracts | New proposal (not implemented); Capability discovery, isolation, quotas, manifest validation, compatibility |
-| FND-004 | Feature flags and experimental isolation | New proposal (not implemented); Disabled-by-default 2.0 experiments; build-time and runtime guards |
-| FND-005 | Security evidence canonical schema | New proposal (not implemented); Evidence identifiers, source provenance, timestamps, confidence, retention |
-| FND-006 | Finding identity and deduplication | New proposal (not implemented); Stable fingerprinting across scans, tenants, runs and code revisions |
 | FND-007 | Remediation proposal schema | New proposal (not implemented); Typed changes, preconditions, blast radius, expected outcome, rollback |
 | FND-008 | Verification outcome schema | New proposal (not implemented); Tests, attestation, regressions, confidence, residual risk and provenance |
 | FND-009 | Audit event and trace correlation | New proposal (not implemented); End-to-end immutable audit correlation from discovery to approval |
@@ -918,7 +934,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [ ] Write minimal ADRs for FND-001 through FND-015 without initiating major 2.0 implementation.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)); FND-002 through FND-015 ADRs remain open without major 2.0 implementation.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference
