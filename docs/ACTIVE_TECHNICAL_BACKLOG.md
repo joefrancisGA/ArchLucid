@@ -262,6 +262,7 @@
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
 - **FND-143 remediation optimizer slice 11 (2026-12-09):** Python mint → .NET signed spool reader CI round-trip (`test_fnd143_mint_csharp_round_trip.py`). See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-143 remediation optimizer slice 10 (2026-12-09):** Custodian mint script for systemic reviewed-capture spool envelopes. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
+- **FND-149 portfolio safety slice 13 (2026-12-09):** Run export FND-149 annex regression tests (builder, sync download API, blob-push processor). See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 12 (2026-12-09):** Portfolio-compare offline export `validate-export` harness (`validate_fnd149_portfolio_compare_export.py`). See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 11 (2026-12-09):** FND-149 portfolio-compare offline export run ZIP annex (owner config gate, sync download + blob-push outbox). See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).
 - **FND-149 portfolio safety slice 10 (2026-12-09):** Portfolio-compare offline per-option concentration export API + CLI. See [engineering slice](assurance/FND149_PORTFOLIO_SAFETY_SLICE.md).

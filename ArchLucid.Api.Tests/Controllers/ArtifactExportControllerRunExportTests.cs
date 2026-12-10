@@ -1127,6 +1127,102 @@ public sealed class ArtifactExportControllerRunExportTests
     }
 
     [Fact]
+    public async Task DownloadRunExport_returns_400_when_fnd149_annex_requested_without_owner_config()
+    {
+        Guid runId = Guid.NewGuid();
+        ArtifactExportController sut = CreateController(
+            out Mock<IAuthorityQueryService> authority,
+            out _,
+            out _,
+            manifestHashService: SealedManifestHashTestSupport.CreateManifestHashService());
+
+        authority
+            .Setup(q => q.GetRunDetailForExportAsync(It.IsAny<ScopeContext>(), runId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunDetailDto
+            {
+                Run = new RunRecord
+                {
+                    RunId = runId,
+                    GoldenManifestId = Guid.NewGuid(),
+                    LegacyRunStatus = nameof(ArchitectureRunStatus.Committed),
+                },
+                FindingCoverageSummary = new RunFindingCoverageSummary { EnginesSucceeded = 50 },
+            });
+
+        IActionResult result = await sut.DownloadRunExport(
+            runId,
+            includeFnd149PortfolioCompareOfflineExport: true,
+            releaseSha: new string('d', 40),
+            ct: CancellationToken.None);
+
+        BadRequestObjectResult badRequest = result.Should().BeOfType<BadRequestObjectResult>().Subject;
+        badRequest.StatusCode.Should().Be(StatusCodes.Status400BadRequest);
+    }
+
+    [Fact]
+    public async Task DownloadRunExport_passes_fnd149_annex_build_options_when_owner_config_enabled()
+    {
+        Guid runId = Guid.NewGuid();
+        ScopeContext scope = new()
+        {
+            TenantId = Guid.NewGuid(),
+            WorkspaceId = Guid.NewGuid(),
+            ProjectId = Guid.NewGuid()
+        };
+        string releaseSha = new('e', 40);
+
+        Mock<IRunExportPackageBuilder> builder = new();
+        builder
+            .Setup(b => b.BuildAsync(
+                scope,
+                runId,
+                null,
+                It.Is<RunExportPackageBuildOptions>(o =>
+                    o.IncludeFnd149PortfolioCompareOfflineExport
+                    && o.ReleaseSha == releaseSha),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(RunExportPackageResult.Success(
+                [0x50, 0x4b],
+                "application/zip",
+                "export.zip",
+                Guid.NewGuid()));
+
+        IConfiguration configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ArchLucid:MermaidCli:Enabled"] = "false",
+                ["ArchLucid:Governance:PreCommitGateEnabled"] = "true",
+                ["ArchLucid:AgentOutput:QualityGate:Mode"] = "WarnOnly",
+                ["AgentExecution:Mode"] = "Simulator",
+                [RunExportAssuranceAnnexKeys.AllowFnd149PortfolioCompareOfflineExport] = "true",
+            })
+            .Build();
+
+        ArtifactExportController sut = CreateController(
+            out _,
+            out Mock<IAuditService> audit,
+            out _,
+            scope,
+            builder.Object,
+            manifestHashService: SealedManifestHashTestSupport.CreateManifestHashService(),
+            configuration: configuration);
+
+        IActionResult result = await sut.DownloadRunExport(
+            runId,
+            includeFnd149PortfolioCompareOfflineExport: true,
+            releaseSha: releaseSha,
+            ct: CancellationToken.None);
+
+        result.Should().BeOfType<FileContentResult>();
+        builder.VerifyAll();
+        audit.Verify(
+            a => a.LogAsync(
+                It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RunExported && e.RunId == runId),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
     public async Task DownloadRunExport_emits_RunExported_and_returns_zip()
     {
         Guid runId = Guid.NewGuid();
