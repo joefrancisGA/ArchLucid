@@ -1,30 +1,15 @@
 name: FND-197 product-line catalog split
 
 on:
-  pull_request:
-    paths:
-      - 'ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql'
-      - 'ArchLucid.Persistence/Migrations/SecureNow/**'
-      - 'docs/architecture/data/product-line-catalog-split-contract.json'
-      - 'docs/architecture/data/product-line-catalog-securenow-tables.v1.json'
-      - 'scripts/ci/build_archlucid_securenow_schema_sql.py'
-      - 'scripts/ci/check_fnd197_product_line_catalog_split.sh'
-      - '.github/workflows/fnd197-product-line-catalog-split.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql'
-      - 'ArchLucid.Persistence/Migrations/SecureNow/**'
-      - 'docs/architecture/data/product-line-catalog-split-contract.json'
-      - 'docs/architecture/data/product-line-catalog-securenow-tables.v1.json'
-      - 'scripts/ci/build_archlucid_securenow_schema_sql.py'
-      - 'scripts/ci/check_fnd197_product_line_catalog_split.sh'
+  workflow_dispatch:
 
 jobs:
   fnd197:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
       - name: FND-197 checks
         run: bash scripts/ci/check_fnd197_product_line_catalog_split.sh

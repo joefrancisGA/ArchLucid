@@ -121,7 +121,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 ### FND-197 — Catalog cut after owner authorization
 
-**Delivered:** [`ArchLucid.SecureNow.sql`](../../ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql), `Migrations/SecureNow/`, `ISecureNowProductLineSqlConnectionFactory`, and [`FND197 engineering closeout`](../assurance/FND197_ENGINEERING_CLOSEOUT.md). TB-2401 `physicalCatalogSplitAuthorized` is true; runtime routing requires `PhysicalProductLineCatalogSplitEnabled` plus a SecureNow connection template.
+**Delivered:** [`ArchLucid.SecureNow.sql`](../../ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql), `Migrations/SecureNow/`, `ISecureNowProductLineSqlConnectionFactory`, and [FND197 engineering closeout](../assurance/FND197_ENGINEERING_CLOSEOUT.md). TB-2401 `physicalCatalogSplitAuthorized` is true; runtime routing requires `PhysicalProductLineCatalogSplitEnabled` plus a SecureNow connection template.
 
 **Residual:** Brownfield data migration from unified catalogs; trimming SecureNow `CREATE` batches from `ArchLucid.sql`; `AnalysisStageRecovery` remains on the architecture catalog (authority recovery).
 

@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for delivered FND-197 physical SecureNow product-line catalog split; not production cutover runbook or brownfield data migration.
+
 # FND-197 engineering closeout — product-line catalog cut
 
 **Backlog:** FND-197 (Medium 2.0 modular deployment foundations)  
