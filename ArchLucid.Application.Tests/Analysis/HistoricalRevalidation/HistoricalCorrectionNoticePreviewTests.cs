@@ -2,8 +2,12 @@ using ArchLucid.Application.Analysis.HistoricalRevalidation;
 using ArchLucid.Core.Analysis.HistoricalRevalidation;
 using ArchLucid.Core.Scoping;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.Analysis.HistoricalRevalidation;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class HistoricalCorrectionNoticePreviewTests
 {
     private static readonly ProjectScopeKey Scope =
