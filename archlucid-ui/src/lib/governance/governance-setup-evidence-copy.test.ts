@@ -20,5 +20,10 @@ describe("governance-setup-evidence-copy", () => {
     for (const link of GOVERNANCE_SETUP_ORIENTATION_SOURCES) {
       expect(link.href).not.toBe(GOVERNANCE_SETUP_CANONICAL_PATH);
     }
+
+    const sourceHrefs = GOVERNANCE_SETUP_SOURCES.map((source) => source.href);
+
+    expect(new Set(sourceHrefs).size).toBe(sourceHrefs.length);
+    expect(GOVERNANCE_SETUP_SOURCES.every((source) => source.label.trim().length > 0)).toBe(true);
   });
 });
