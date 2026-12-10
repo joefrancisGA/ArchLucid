@@ -16,6 +16,7 @@ describe("resolveGovernanceFindingsSponsorHandoffHref", () => {
     const href = resolveGovernanceFindingsSponsorHandoffHref("run-peer");
 
     expect(href).toBe(`/architecture/reviews/${encodeURIComponent("run-peer")}?reviewTab=review-package`);
+    expect(href).toContain("reviewTab=review-package");
   });
 
   it("uses nested review base when pathname matches the scoped nested desk", () => {

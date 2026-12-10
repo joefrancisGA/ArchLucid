@@ -74,6 +74,19 @@ describe("governance-setup-guide-steps", () => {
     expect(summary.isComplete).toBe(false);
   });
 
+  it("never counts untracked steps toward completedCount", () => {
+    const summary = summarizeGovernanceSetupProgress([
+      "not-started",
+      "complete",
+      "not-started",
+      "not-started",
+      "not-started",
+    ]);
+
+    expect(summary.completedCount).toBe(0);
+    expect(summary.untrackedCount).toBe(2);
+  });
+
   it("maps foundation indicators to checklist completion", () => {
     const statuses = ["complete", "not-started", "complete", "not-started", "not-started"] as const;
 

@@ -38,6 +38,7 @@ describe("approval-queue deferred imports (TB-934 / wave 10)", () => {
     expect(pageSource).toContain("GovernanceWorkflowPageContentDeferred");
     expect(pageSource).not.toContain("next/dynamic");
     expect(pageSource).not.toContain('"use client"');
+    expect(pageSource).toContain("GovernanceApprovalQueuePage");
   });
 
   it("keeps below-fold workflow panels off the content static import graph", () => {
