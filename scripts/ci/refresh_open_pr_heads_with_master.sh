@@ -36,21 +36,35 @@ for row in "${ROWS[@]}"; do
 
   git checkout -B "_pr-refresh-${number}" "origin/${branch}" --quiet
 
-  if git merge origin/master -m "chore(ci): merge master into ${branch} for trunk guard refresh" --no-edit; then
-    git push origin "HEAD:${branch}"
-    UPDATED+=("#${number}")
-  else
+  if ! git merge origin/master -m "chore(ci): merge master into ${branch} for trunk guard refresh" --no-edit; then
     git merge --abort 2>/dev/null || true
     CONFLICTS+=("#${number} ${branch}")
+    continue
   fi
+
+  if git push origin "HEAD:${branch}"; then
+    UPDATED+=("#${number}")
+    continue
+  fi
+
+  git fetch origin "$branch" --quiet 2>/dev/null || true
+  if git merge "origin/${branch}" -m "chore(ci): reconcile remote ${branch} after master merge" --no-edit \
+    && git push origin "HEAD:${branch}"; then
+    UPDATED+=("#${number} (reconciled)")
+    continue
+  fi
+
+  git merge --abort 2>/dev/null || true
+  PUSH_FAILED+=("#${number} ${branch}")
 done
 
 git checkout "${ORIGINAL_BRANCH}" --quiet 2>/dev/null || git checkout master --quiet
 
 echo "Updated: ${#UPDATED[@]} — ${UPDATED[*]:-none}"
 echo "Conflicts: ${#CONFLICTS[@]} — ${CONFLICTS[*]:-none}"
+echo "Push failed: ${#PUSH_FAILED[@]} — ${PUSH_FAILED[*]:-none}"
 echo "Skipped: ${#SKIPPED[@]} — ${SKIPPED[*]:-none}"
 
-if [ "${#CONFLICTS[@]}" -gt 0 ]; then
+if [ "${#CONFLICTS[@]}" -gt 0 ] || [ "${#PUSH_FAILED[@]}" -gt 0 ]; then
   exit 2
 fi
