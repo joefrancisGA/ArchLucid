@@ -40,6 +40,15 @@ describe("working-career-rehearsal-door-broadcast (CG-012)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("posts career door choices on the shared operator channel", () => {
+    postWorkingCareerRehearsalDoorBroadcast("career");
+
+    expect(channels[0]?.postMessage).toHaveBeenCalledWith({
+      type: WORKING_CAREER_REHEARSAL_DOOR_BROADCAST_TYPE,
+      door: "career",
+    });
+  });
+
   it("posts the door on the LW-083 operator channel without tokens", () => {
     postWorkingCareerRehearsalDoorBroadcast("rehearsal");
 
@@ -80,8 +89,12 @@ describe("working-career-rehearsal-door-broadcast (CG-012)", () => {
 
     handler?.({ data: { type: "activity" } } as MessageEvent);
     handler?.({ data: { type: "auth-cleared" } } as MessageEvent);
+    handler?.({
+      data: { type: WORKING_CAREER_REHEARSAL_DOOR_BROADCAST_TYPE, door: "career", token: "secret" },
+    } as MessageEvent);
 
-    expect(listener).not.toHaveBeenCalled();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith("career");
   });
 
   it("isWorkingCareerRehearsalDoorBroadcastMessage rejects unknown payloads", () => {
