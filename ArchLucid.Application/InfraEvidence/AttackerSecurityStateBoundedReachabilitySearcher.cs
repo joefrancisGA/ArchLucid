@@ -1,4 +1,5 @@
 using ArchLucid.Contracts.InfraEvidence;
+using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.InfraEvidence;
 
@@ -9,7 +10,8 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
         AttackerSecurityStateTraceResponse trace,
         string? goalNodeId = null,
         int maxExpansions = AttackerSecurityStateBoundedReachabilityResponse.DefaultMaxExpansions,
-        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null)
+        AttackerSecurityStateBoundedReachabilityIncrementalContext? incrementalContext = null,
+        ProjectScopeKey? scopeKey = null)
     {
         ArgumentNullException.ThrowIfNull(trace);
 
@@ -21,10 +23,14 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
             string executionDigest =
                 AttackerSecurityStateBoundedReachabilityExecutionDigest.Build(trace, resolvedGoal, boundedMaxExpansions);
 
-            if (string.Equals(executionDigest, incrementalContext.LastExecutionDigest, StringComparison.Ordinal)
-                && incrementalContext.LastResponse is not null)
+            if (TryReuseIncrementalExecution(
+                    incrementalContext,
+                    scopeKey,
+                    trace.PathId,
+                    executionDigest,
+                    out AttackerSecurityStateBoundedReachabilityResponse? reused))
             {
-                return CloneForPriorExecutionReuse(incrementalContext.LastResponse);
+                return reused;
             }
         }
 
@@ -68,12 +74,60 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
 
         if (incrementalContext is not null)
         {
-            incrementalContext.LastExecutionDigest =
+            string executionDigest =
                 AttackerSecurityStateBoundedReachabilityExecutionDigest.Build(trace, resolvedGoal, boundedMaxExpansions);
-            incrementalContext.LastResponse = CloneForStorage(completed);
+
+            if (scopeKey is not null)
+            {
+                incrementalContext.RememberExecution(
+                    scopeKey,
+                    trace.PathId,
+                    executionDigest,
+                    completed);
+            }
+            else
+            {
+                incrementalContext.LastExecutionDigest = executionDigest;
+                incrementalContext.LastResponse = CloneForIncrementalStorage(completed);
+            }
         }
 
         return completed;
+    }
+
+    internal static AttackerSecurityStateBoundedReachabilityResponse CloneForIncrementalStorage(
+        AttackerSecurityStateBoundedReachabilityResponse source) =>
+        CloneForStorage(source);
+
+    private static bool TryReuseIncrementalExecution(
+        AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext,
+        ProjectScopeKey? scopeKey,
+        Guid pathId,
+        string executionDigest,
+        out AttackerSecurityStateBoundedReachabilityResponse reused)
+    {
+        if (string.Equals(executionDigest, incrementalContext.LastExecutionDigest, StringComparison.Ordinal)
+            && incrementalContext.LastResponse is not null)
+        {
+            reused = CloneForPriorExecutionReuse(incrementalContext.LastResponse);
+
+            return true;
+        }
+
+        if (scopeKey is not null
+            && incrementalContext.TryRestoreFromCache(scopeKey, pathId, executionDigest, out AttackerSecurityStateBoundedReachabilityResponse? cached)
+            && cached is not null)
+        {
+            incrementalContext.LastExecutionDigest = executionDigest;
+            incrementalContext.LastResponse = cached;
+            reused = CloneForPriorExecutionReuse(cached);
+
+            return true;
+        }
+
+        reused = null!;
+
+        return false;
     }
 
     private static AttackerSecurityStateBoundedReachabilityResponse CloneForPriorExecutionReuse(

@@ -36,7 +36,8 @@ public static class AttackerSecurityStatePathAuthorityGateEvaluator
                 trace,
                 goalNodeId: null,
                 maxExpansions,
-                incrementalContext);
+                incrementalContext,
+                scopeKey: scope);
 
         return Map(reachability);
     }

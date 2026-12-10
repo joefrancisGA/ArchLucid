@@ -113,6 +113,8 @@ public static class InfraEvidenceCompositionModule
         services.AddScoped<ICutPointAnalysisEngine, CutPointAnalysisEngine>();
         services.AddScoped<ISecurityEvidencePathRoutingSyncService, SecurityEvidencePathRoutingSyncService>();
         services.AddScoped<ISecurityEvidencePathInspectorQueryService, SecurityEvidencePathInspectorQueryService>();
+        services.AddSingleton<IAttackerSecurityStateBoundedReachabilityExecutionCache,
+            AttackerSecurityStateBoundedReachabilityExecutionMemoryCache>();
         services.AddScoped<AttackerSecurityStateBoundedReachabilityIncrementalContext>();
         services.AddScoped<IAttackerSecurityStateTraceQueryService, AttackerSecurityStateTraceQueryService>();
         services.AddScoped<ISecurityEvidencePathRankQueryService, SecurityEvidencePathRankQueryService>();

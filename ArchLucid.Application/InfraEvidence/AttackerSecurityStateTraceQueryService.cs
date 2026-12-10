@@ -83,7 +83,8 @@ public sealed class AttackerSecurityStateTraceQueryService(
             trace,
             goalNodeId,
             maxExpansions,
-            _boundedReachabilityIncrementalContext);
+            _boundedReachabilityIncrementalContext,
+            scopeKey: scope.ToProjectScopeKey());
     }
 
     public async Task<AttackerSecurityStatePathAuthorityResponse?> TryGetPathAuthorityGateAsync(
@@ -105,7 +106,8 @@ public sealed class AttackerSecurityStateTraceQueryService(
                 trace,
                 goalNodeId: null,
                 maxExpansions,
-                _boundedReachabilityIncrementalContext);
+                _boundedReachabilityIncrementalContext,
+                scopeKey: scope.ToProjectScopeKey());
 
         return AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
     }

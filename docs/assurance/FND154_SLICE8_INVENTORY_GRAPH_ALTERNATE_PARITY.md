@@ -10,7 +10,7 @@
 
 ## Still open
 
-- Cross-request incremental checkpoint persistence (TB-2411 / analysis recovery).
+- Cross-request execution cache: [slice 9](FND154_SLICE9_CROSS_REQUEST_EXECUTION_CACHE.md); durable analysis-recovery lease checkpoints remain open.
 - App-settings credential-read reverse pairing beyond single-hop `CanRead` witnesses.
 
 ## Verification
