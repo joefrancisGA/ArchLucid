@@ -46,6 +46,7 @@ describe("CG-016 chooser one source of truth", () => {
 
   it("uses one test id family for command bar and findings", () => {
     const canonical = readFileSync(join(UI_ROOT, CANONICAL_CHOOSER), "utf8");
+    const reexport = readFileSync(join(UI_ROOT, GOVERNANCE_REEXPORT), "utf8");
     const as077 = readFileSync(
       join(
         REPO_ROOT,
@@ -58,6 +59,7 @@ describe("CG-016 chooser one source of truth", () => {
     expect(canonical).toContain("WORKING_CAREER_REHEARSAL_CHOOSER_TEST_ID");
     expect(canonical).toContain("data-chooser-source");
     expect(as077).toContain("As077_top_bar_mounts_working_door_chooser");
+    expect(reexport).not.toContain(WORKING_CAREER_REHEARSAL_CHOOSER_TEST_ID);
     expect(canonical).toContain("data-chooser-source={source}");
   });
 });

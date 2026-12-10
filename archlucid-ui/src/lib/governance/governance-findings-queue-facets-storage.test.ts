@@ -78,6 +78,21 @@ describe("governance-findings-queue-facets-storage", () => {
     });
   });
 
+  it("patch merges searchQuery without dropping sibling fields", () => {
+    writeGovernanceFindingsQueueFacets({
+      registerFilter: "open",
+      jobView: "deferred",
+      searchQuery: "payments",
+    });
+
+    patchGovernanceFindingsQueueFacets({ searchQuery: "encryption" });
+
+    const facets = readGovernanceFindingsQueueFacets();
+    expect(facets.searchQuery).toBe("encryption");
+    expect(facets.registerFilter).toBe("open");
+    expect(facets.jobView).toBe("deferred");
+  });
+
   it("patch merges without dropping sibling fields", () => {
     writeGovernanceFindingsQueueFacets({
       registerFilter: "open",
