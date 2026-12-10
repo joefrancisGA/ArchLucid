@@ -52,6 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
 | 95 | Aspects-frontend-batch-0114 | #10533 | `cursor/test-aspects-frontend-batch-0114-ae22` |
 | 94 | Aspects-effective-pack-set | #10531 | `cursor/test-aspects-effective-pack-set-deser-577a` |
