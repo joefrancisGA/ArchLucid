@@ -12,6 +12,8 @@ SecureNow already ranks evidence-backed paths. This plan points those paths at A
 
 The buyer-facing name is a SecureNow capability, **AI agent exposure**. Campaign copy and any later meter stay on the GTM backlog after **FND-187** can be shown on a cited snapshot. This plan does not create a separate product.
 
+**ENISA SOC agent roadmap (November 2026 draft):** seven-phase deployment gates in ENISA’s agentic cyber-operations report map to cited-path evidence in [`../library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md`](../library/ENISA_AGENTIC_CYBER_OPS_SECURENOW_CROSSWALK.md). That crosswalk does not implement ENISA phase approval in-product.
+
 ## Order
 
 | Order | ID | Outcome | Depends on |

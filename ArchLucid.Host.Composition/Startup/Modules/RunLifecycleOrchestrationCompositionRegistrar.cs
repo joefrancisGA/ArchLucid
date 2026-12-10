@@ -19,4 +19,13 @@ internal static partial class RunLifecycleOrchestrationCompositionRegistrar
         RegisterReplayAsync(services, configuration);
         RegisterExportsGovernance(services, configuration);
     }
+
+    /// <summary>FND-196: cross-capability ports normally registered with the authority pipeline.</summary>
+    internal static void RegisterAuthorityOmissionBootProofPorts(
+        IServiceCollection services,
+        IConfiguration configuration)
+    {
+        RegisterAuthorityOmissionBootProofFindingGovernancePorts(services);
+        RegisterExportsGovernanceGovernanceNotifications(services, configuration);
+    }
 }

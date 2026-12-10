@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.microsoftDdr.threatThemePin.v1",
+  "reportTitle": "Microsoft Digital Defense Report 2026",
+  "pinnedDateUtc": "2026-10-01",
+  "executiveSummaryUrl": "https://www.microsoft.com/en-us/security/security-insider/threat-landscape/2026-digital-defense-report",
+  "scope": "Themes cited in rank #7 of SECURITY_AI_PUBLICATIONS_2026_H2.md and the October 2026 Security Insider executive summary. Not a Microsoft threat-intelligence feed subscription or Defender telemetry crosswalk.",
+  "themes": [
+    {
+      "id": "identity-control-plane",
+      "label": "Identity as the primary control plane (including non-human and agent identities)",
+      "summary": "Threat actors abuse valid accounts and overprivileged identities; AI agents with excessive permissions create new paths to data and infrastructure."
+    },
+    {
+      "id": "trust-chain-abuse",
+      "label": "Follow trust — supply chain, developer workflows, and packages",
+      "summary": "Compromised packages and trusted software distribution remain high-scale initial-access paths alongside identity."
+    },
+    {
+      "id": "exposure-velocity-gap",
+      "label": "Exposure management vs. weaponization speed",
+      "summary": "Vulnerability volume and weaponization timelines compress faster than typical enterprise remediation windows."
+    },
+    {
+      "id": "ai-attack-acceleration",
+      "label": "AI compressing attack timelines and scale",
+      "summary": "AI assists reconnaissance, phishing, exploit development, and post-compromise activity; autonomy and misalignment risks grow with agency."
+    },
+    {
+      "id": "intelligence-to-action",
+      "label": "Intelligence-to-action gap",
+      "summary": "Defenders need connected context across identity, cloud, endpoints, and applications — not another disconnected dashboard."
+    }
+  ]
+}
