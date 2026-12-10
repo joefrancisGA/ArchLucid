@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 120 | Aspects-hypothesis-response | #10608 | `cursor/test-aspects-hypothesis-response-deser-577a` |
 | 119 | Aspects-finding-lookup-request | #10607 | `cursor/test-aspects-finding-lookup-request-deser-577a` |
 | 118 | Aspects-mermaid-mode-preview | #10598 | `cursor/test-aspects-mermaid-mode-preview-deser-577a` |
 | 117 | Aspects-mermaid-identity-hints | #10592 | `cursor/test-aspects-mermaid-identity-hints-deser-577a` |
