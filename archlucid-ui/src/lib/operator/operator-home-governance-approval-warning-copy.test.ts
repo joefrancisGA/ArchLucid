@@ -10,5 +10,7 @@ describe("formatOperatorHomeGovernanceApprovalWarningCount", () => {
 
   it("treats non-finite counts as zero warnings", () => {
     expect(formatOperatorHomeGovernanceApprovalWarningCount(Number.NaN)).toBe("0 approval warnings");
+    expect(formatOperatorHomeGovernanceApprovalWarningCount(0)).toBe("0 approval warnings");
+    expect(formatOperatorHomeGovernanceApprovalWarningCount(-2)).toBe("0 approval warnings");
   });
 });

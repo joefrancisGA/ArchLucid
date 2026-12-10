@@ -30,13 +30,13 @@ public sealed class IntendedReachabilitySeverityTableTests
     }
 
     [Fact]
-    public void Resolve_non_production_scope_uses_honest_business_criticality_label()
+    public void Resolve_non_production_scope_does_not_assign_high_severity()
     {
         PrivilegePathSeverityResult result = IntendedReachabilitySeverityTable.Resolve(
             hasInsufficientEvidenceHop: false,
             scopeTaggedProduction: false);
 
-        result.BusinessCriticality.Should().Be("Business criticality was not stored.");
         result.Severity.Should().BeEmpty();
+        result.BusinessCriticality.Should().Be(FourRealityDriftNarrative.BusinessCriticalityNotStoredLabel);
     }
 }

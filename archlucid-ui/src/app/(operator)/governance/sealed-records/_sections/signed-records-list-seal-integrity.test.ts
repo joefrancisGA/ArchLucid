@@ -51,6 +51,31 @@ describe("signed-records-list-seal-integrity", () => {
     });
   });
 
+  it("flags committed manifests without a stored hash as needs attention", () => {
+    expect(
+      deriveSignedRecordsListSealIntegrity({
+        ...committedManifest,
+        manifestHash: "   ",
+      }),
+    ).toEqual({
+      kind: "needs-attention",
+      label: "Needs attention",
+    });
+  });
+
+  it("labels committed manifests with warnings as finalized with monitoring", () => {
+    expect(
+      deriveSignedRecordsListSealIntegrity({
+        ...committedManifest,
+        warningCount: 1,
+        hasWarnings: true,
+      }),
+    ).toEqual({
+      kind: "approved-with-monitoring",
+      label: "Finalized with warnings",
+    });
+  });
+
   it("marks resolved golden manifests as sealed", () => {
     expect(
       deriveSignedRecordsListSealIntegrity({

@@ -38,5 +38,8 @@ describe("model-governance-ai-usage-vocabulary (TB-2286)", () => {
     expect(resolveModelGovernanceAiUsagePeerLink("ai-usage")).toEqual(
       MODEL_GOVERNANCE_AI_USAGE_GOVERNANCE_LINK,
     );
+    expect(resolveModelGovernanceAiUsagePeerLink("model-governance").href).not.toBe(
+      resolveModelGovernanceAiUsagePeerLink("ai-usage").href,
+    );
   });
 });

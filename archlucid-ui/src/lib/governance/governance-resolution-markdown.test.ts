@@ -37,8 +37,11 @@ describe("governance-resolution-markdown", () => {
 
     expect(md).toContain("Point-in-time export");
     expect(md).toContain("2026-05-19T12:00:00.000Z");
+    expect(md).toContain("`t-1`");
+    expect(md).toContain("`w-1`");
     expect(md).toContain("`p-1`");
     expect(md).toContain("Pack count: 2");
+    expect(md).not.toContain("Winning pack was not stored.");
   });
 
   it("states when conflict winner pack was not stored", () => {

@@ -19,6 +19,7 @@ def main() -> int:
         REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInstanceServiceCloseTests.cs",
         REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInstanceServiceVerifyTests.cs",
         REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInMemoryRepositories.cs",
+        REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressTrustedSecureNowCoverageBuilder.cs",
     ]
 
     for path in required:

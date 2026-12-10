@@ -11,6 +11,8 @@ describe("governance-blocking-finding-count-display", () => {
     expect(isGovernanceBlockingFindingCountStored(2)).toBe(true);
     expect(isGovernanceBlockingFindingCountStored(null)).toBe(false);
     expect(isGovernanceBlockingFindingCountStored(undefined)).toBe(false);
+    expect(isGovernanceBlockingFindingCountStored(Number.NaN)).toBe(false);
+    expect(isGovernanceBlockingFindingCountStored(Number.POSITIVE_INFINITY)).toBe(false);
   });
 
   it("exposes stable omission copy", () => {

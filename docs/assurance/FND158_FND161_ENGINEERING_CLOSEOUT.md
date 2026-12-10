@@ -8,7 +8,7 @@
 | --- | --- |
 | **158** | `EvidenceAcquisitionInvestigationScheduler` — value-per-cost heuristic scheduling (unknown costs fall back to marginal value), budget filtering, replan after completed probes; `EvidenceAcquisitionReviewWorkBridge` into review admission units. |
 | **159** | Existing `ReviewWorkBudget`, `ReviewWorkAdmission`, and `ReviewBoundedWorkTests` (critical floor, settle/release, concurrency); public `InvestigationResourceBudget` contract; bridge from FND-157 candidates. `fnd162-budget-reservation` assurance + `compare_review_work_to_oracle.py` (source-linked replay). Per-id closeout: [FND159_ENGINEERING_CLOSEOUT.md](FND159_ENGINEERING_CLOSEOUT.md). |
-| **160** | `ExposureSeverityHonesty` contract and `ExposureSeverityHonestyProjector` — verified vs plausible severity, budget/search limits, escalation flag without presenting inconclusive critical work as confirmed. |
+| **160** | `ExposureSeverityHonesty` contract and `ExposureSeverityHonestyProjector` — verified vs plausible severity, budget/search limits, escalation flag without presenting inconclusive critical work as confirmed ([per-id closeout](FND160_ENGINEERING_CLOSEOUT.md)). |
 | **161** | `AnalyticalRunAdequacy` contract and `AnalyticalRunAdequacyMapper` from `ReviewWorkReceipt` — exact/approximate mode, stopping outcome, no definitive conclusion unless exact completed verified run. |
 
 Planner tweak: `ReviewEvidenceWorkPlanner.Rank` prefers `Required` reads before relevance sorting.
@@ -34,7 +34,7 @@ python3 scripts/assurance/compare_review_work_to_oracle.py \
 
 ## Out of scope (unchanged long-form intent)
 
-- Hosted multi-resource worker orchestration beyond API/tick review admission (FND-162 product receipts closed separately; see [FND-162 assurance](FND162_ADAPTIVE_INVESTIGATION.md))
+- Hosted multi-resource worker orchestration beyond API/tick review admission (FND-162 C# product receipts closed separately; see [FND-162 engineering closeout](FND162_ENGINEERING_CLOSEOUT.md) and [assurance doc](FND162_ADAPTIVE_INVESTIGATION.md))
 - Token/compute dimensions beyond API calls and worker milliseconds in production hosts
 - UI/API surfacing of `ExposureSeverityHonesty` on all finding/export paths
 - FND-158–161 full job orchestration across Azure ingestion pipelines

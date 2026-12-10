@@ -38,11 +38,13 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
     private static readonly DateTime ExecutionCapturedUtc = new(2026, 12, 10, 18, 0, 0, DateTimeKind.Utc);
     private static readonly DateTime ChangeImplementedUtc = new(2026, 12, 10, 18, 30, 0, DateTimeKind.Utc);
     private static readonly DateTime VerificationCapturedUtc = new(2026, 12, 10, 19, 0, 0, DateTimeKind.Utc);
+    private static readonly string AdvisoryArtifactSha256 = new('c', 64);
+    private static readonly DateTime AdvisoryObservedUtc = ChangeImplementedUtc.AddMinutes(-30);
 
     [Fact]
     public async Task VerifyAsync_persists_path_analysis_evidence_and_closure_decision_even_when_verification_fails()
     {
-        PilotIngressVerifyHarness harness = BuildHarness(verificationPaths: []);
+        PilotIngressVerifyHarness harness = await BuildHarnessAsync(verificationPaths: []);
         Mock<IOperationalSecurityFindingRepository> findingRepository = harness.FindingRepository;
 
         RemediationInstanceOperationResult result = await harness.Service.VerifyAsync(
@@ -75,10 +77,96 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
     }
 
     [Fact]
+    public async Task VerifyAsync_allows_automatic_closure_and_closes_advisory_when_trusted_path_is_blocked()
+    {
+        PilotIngressVerifyHarness harness = await BuildHarnessAsync(
+            verificationPaths: [],
+            trustedSecureNowCoverage: true,
+            includeAdvisory: true);
+
+        RemediationInstanceOperationResult result = await harness.Service.VerifyAsync(
+            harness.Scope,
+            InstanceId,
+            VerificationSnapshotId,
+            "verifier");
+
+        result.Succeeded.Should().BeTrue();
+        RemediationInstanceRecord persisted = harness.InstanceRepository.Instances.Single();
+        persisted.Status.Should().Be(RemediationInstanceStatus.Verified);
+        persisted.VerificationResultJson.Should().NotBeNullOrWhiteSpace();
+
+        using JsonDocument document = JsonDocument.Parse(persisted.VerificationResultJson!);
+        document.RootElement.GetProperty("pilotTicketClosureDecision").GetProperty("automaticClosureAllowed").GetBoolean()
+            .Should().BeTrue();
+        document.RootElement.GetProperty("pathAnalysisEvidence").GetProperty("result").GetInt32()
+            .Should().Be((int)PathAnalysisResultV1.Blocked);
+
+        harness.FindingRepository.Verify(
+            repository => repository.TryCloseVerifiedAdvisoryInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.IsAny<OperationalSecurityFindingRecord>(),
+                InstanceId,
+                VerificationSnapshotId,
+                VerificationCapturedUtc,
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task VerifyAsync_denies_automatic_closure_when_original_path_hash_still_on_verification_snapshot()
+    {
+        SecurityEvidencePathRecord stillPresentPath = new()
+        {
+            PathId = Guid.NewGuid(),
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            SnapshotId = VerificationSnapshotId,
+            PathKind = PathKind.IntendedReachability,
+            PathConfidenceBand = PathConfidenceBand.HighlyLikely,
+            CanonicalHopHashSha256 = CanonicalHash,
+            WeakestHopOrdinal = 0,
+            WeakestHopReason = "still public",
+            CreatedUtc = VerificationCapturedUtc,
+            UpdatedUtc = VerificationCapturedUtc,
+        };
+
+        PilotIngressVerifyHarness harness = await BuildHarnessAsync(
+            verificationPaths: [stillPresentPath],
+            trustedSecureNowCoverage: true,
+            includeAdvisory: true);
+
+        RemediationInstanceOperationResult result = await harness.Service.VerifyAsync(
+            harness.Scope,
+            InstanceId,
+            VerificationSnapshotId,
+            "verifier");
+
+        result.Succeeded.Should().BeFalse();
+
+        using JsonDocument document = JsonDocument.Parse(
+            harness.InstanceRepository.Instances.Single().VerificationResultJson!);
+        document.RootElement.GetProperty("pilotTicketClosureDecision").GetProperty("automaticClosureAllowed").GetBoolean()
+            .Should().BeFalse();
+
+        harness.FindingRepository.Verify(
+            repository => repository.TryCloseVerifiedAdvisoryInScopeAsync(
+                It.IsAny<ProjectScopeKey>(),
+                It.IsAny<OperationalSecurityFindingRecord>(),
+                It.IsAny<Guid>(),
+                It.IsAny<Guid>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<DateTime>(),
+                It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task VerifyAsync_pilot_decision_is_deterministic_for_identical_inputs()
     {
-        string jsonA = await RunVerifyAndReadJsonAsync(BuildHarness(verificationPaths: []));
-        string jsonB = await RunVerifyAndReadJsonAsync(BuildHarness(verificationPaths: []));
+        string jsonA = await RunVerifyAndReadJsonAsync(await BuildHarnessAsync(verificationPaths: []));
+        string jsonB = await RunVerifyAndReadJsonAsync(await BuildHarnessAsync(verificationPaths: []));
 
         using JsonDocument a = JsonDocument.Parse(jsonA);
         using JsonDocument b = JsonDocument.Parse(jsonB);
@@ -94,8 +182,10 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
         return harness.InstanceRepository.Instances.Single().VerificationResultJson!;
     }
 
-    private static PilotIngressVerifyHarness BuildHarness(
-        IReadOnlyList<SecurityEvidencePathRecord> verificationPaths)
+    private static async Task<PilotIngressVerifyHarness> BuildHarnessAsync(
+        IReadOnlyList<SecurityEvidencePathRecord> verificationPaths,
+        bool trustedSecureNowCoverage = false,
+        bool includeAdvisory = false)
     {
         RemediationPathNarrative narrative = new()
         {
@@ -150,6 +240,7 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
                     [
                         "snapshot.resource.present",
                         "property:enablePublicNetworkAccess=false",
+                        $"property:{AdvisoryRemediationEvidence.ObservedDeployedArtifactProperty}={AdvisoryArtifactSha256}",
                     ],
                 },
                 Rollback = new RemediationPatternRollbackDefinition { RunbookRef = "rb-ingress" },
@@ -165,9 +256,14 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
         Guid resourceRowId = Guid.NewGuid();
         PilotIngressInMemorySnapshotRepository snapshotRepository = new();
         snapshotRepository.Snapshots[ExecutionSnapshotId] = CreateSnapshot(
-            ExecutionSnapshotId, resourceRowId, ExecutionCapturedUtc);
+            ExecutionSnapshotId, resourceRowId, ExecutionCapturedUtc, completeInventoryCapture: trustedSecureNowCoverage);
         snapshotRepository.Snapshots[VerificationSnapshotId] = CreateSnapshot(
-            VerificationSnapshotId, resourceRowId, VerificationCapturedUtc, includeDisabledPublicAccess: true);
+            VerificationSnapshotId,
+            resourceRowId,
+            VerificationCapturedUtc,
+            includeDisabledPublicAccess: true,
+            includeObservedAdvisoryArtifact: includeAdvisory,
+            completeInventoryCapture: trustedSecureNowCoverage);
 
         SecurityEvidencePathRecord pathHeader = new()
         {
@@ -213,21 +309,62 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
             .ReturnsAsync(verificationPaths);
 
         Mock<IOperationalSecurityFindingRepository> findingRepository = new();
+        byte[] findingPayloadHash = Enumerable.Repeat((byte)1, 32).ToArray();
+        OperationalSecurityFindingRecord finding = new()
+        {
+            FindingId = FindingId,
+            TenantId = TenantId,
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            CloudResourceId = CloudResourceId,
+            Status = OperationalSecurityFindingStatus.Open,
+            PayloadHashSha256 = findingPayloadHash,
+            LastObservedUtc = AdvisoryObservedUtc,
+        };
+
         findingRepository
             .Setup(repository => repository.TryGetByIdInScopeAsync(It.IsAny<ProjectScopeKey>(), FindingId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new OperationalSecurityFindingRecord
-            {
-                FindingId = FindingId,
-                TenantId = TenantId,
-                WorkspaceId = WorkspaceId,
-                ProjectId = ProjectId,
-                CloudResourceId = CloudResourceId,
-                Status = OperationalSecurityFindingStatus.Open,
-                PayloadHashSha256 = Enumerable.Repeat((byte)1, 32).ToArray(),
-            });
+            .ReturnsAsync(finding);
         findingRepository
             .Setup(repository => repository.ListMetadataByFindingInScopeAsync(It.IsAny<ProjectScopeKey>(), FindingId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync([]);
+            .ReturnsAsync(includeAdvisory
+                ?
+                [
+                    new OperationalSecurityFindingMetadataRecord
+                    {
+                        MetadataKey = AdvisoryRemediationEvidence.MetadataKey,
+                        MetadataValue = JsonSerializer.Serialize(new AdvisoryRemediationEvidence
+                        {
+                            AdvisoryId = "advisory-ingress",
+                            SourceUrl = "https://example.invalid/advisories/ingress",
+                            Owner = AdvisoryRemediationOwner.Customer,
+                            ProviderFix = AdvisoryProviderFix.Unknown,
+                            CustomerAction = AdvisoryCustomerAction.Required,
+                            FixedDeploymentArtifactSha256 = AdvisoryArtifactSha256,
+                        }),
+                    },
+                ]
+                : []);
+
+        if (includeAdvisory)
+        {
+            findingRepository
+                .Setup(repository => repository.TryCloseVerifiedAdvisoryInScopeAsync(
+                    It.IsAny<ProjectScopeKey>(),
+                    finding,
+                    InstanceId,
+                    VerificationSnapshotId,
+                    VerificationCapturedUtc,
+                    It.IsAny<DateTime>(),
+                    It.IsAny<CancellationToken>()))
+                .ReturnsAsync(true);
+        }
+
+        SecureNowCoverageReceiptReader coverageReader = trustedSecureNowCoverage
+            ? await PilotIngressTrustedSecureNowCoverageBuilder.BuildForSnapshotAsync(
+                new ScopeContext { TenantId = TenantId, WorkspaceId = WorkspaceId, ProjectId = ProjectId },
+                snapshotRepository.Snapshots[VerificationSnapshotId])
+            : new SecureNowCoverageReceiptReader();
 
         RemediationInstanceService service = new(
             new ProjectScopedRemediationInstanceRepositoryAdapter(instanceRepository),
@@ -244,7 +381,7 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
             Mock.Of<IAuthorityQueryService>(),
             Mock.Of<IManifestHashService>(),
             Mock.Of<IVerifiedRemediationControlAssociationRepository>(),
-            pilotIngressCoverageReceiptReader: new SecureNowCoverageReceiptReader());
+            pilotIngressCoverageReceiptReader: coverageReader);
 
         return new PilotIngressVerifyHarness
         {
@@ -259,7 +396,9 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
         Guid snapshotId,
         Guid resourceRowId,
         DateTime capturedUtc,
-        bool includeDisabledPublicAccess = false)
+        bool includeDisabledPublicAccess = false,
+        bool includeObservedAdvisoryArtifact = false,
+        bool completeInventoryCapture = false)
     {
         List<AzureInventoryResourcePropertyReadModel> properties = [];
 
@@ -273,6 +412,18 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
             });
         }
 
+        if (includeObservedAdvisoryArtifact)
+        {
+            properties.Add(new AzureInventoryResourcePropertyReadModel
+            {
+                ResourceRowId = resourceRowId,
+                PropertyKey = AdvisoryRemediationEvidence.ObservedDeployedArtifactProperty,
+                PropertyValue = AdvisoryArtifactSha256,
+            });
+        }
+
+        byte[] contentHash = Enumerable.Repeat((byte)0xCD, 32).ToArray();
+
         return new AzureInventorySnapshotDetailReadModel
         {
             Header = new AzureInventorySnapshotRecord
@@ -285,6 +436,17 @@ public sealed class PilotIngressRemediationInstanceServiceVerifyTests
                 SubscriptionId = "sub",
                 CapturedUtc = capturedUtc,
                 CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+                CaptureMethod = completeInventoryCapture
+                    ? AzureInventoryCaptureMethod.HostedReader
+                    : AzureInventoryCaptureMethod.Unknown,
+                CaptureVersion = completeInventoryCapture ? "capture-v1" : null,
+                CollectorVersion = completeInventoryCapture ? "collector-v1" : null,
+                ResourceCount = completeInventoryCapture ? 1 : 0,
+                RelationshipCount = 0,
+                ErrorCount = 0,
+                WarningCount = 0,
+                CompletenessScore = completeInventoryCapture ? 1m : 0m,
+                ContentHashSha256 = completeInventoryCapture ? contentHash : [],
             },
             Resources =
             [

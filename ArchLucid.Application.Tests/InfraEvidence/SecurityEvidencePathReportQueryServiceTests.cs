@@ -1,3 +1,6 @@
+using System.Text.Json;
+
+using ArchLucid.Application.Analysis;
 using ArchLucid.Application.InfraEvidence;
 using ArchLucid.Contracts.ArchitectureIntelligence;
 using ArchLucid.Core.InfraEvidence;
@@ -56,14 +59,17 @@ public sealed class SecurityEvidencePathReportQueryServiceTests
         Mock<ISecurityEvidencePathRankRepository> ranks = new(MockBehavior.Strict);
         Mock<ISecurityEvidencePathSearchCoverageRepository> coverage = new(MockBehavior.Strict);
         Mock<ISecurityEvidencePathExplanationRepository> explanations = new(MockBehavior.Strict);
-        snapshots.Setup(r => r.TryGetBySnapshotIdAsync(scope, snapshotId, CancellationToken.None))
-            .ReturnsAsync(new AzureInventorySnapshotRecord
-            {
-                SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
-                ProjectId = foreignSnapshot ? Guid.NewGuid() : scope.ProjectId,
-            });
+        AzureInventorySnapshotRecord snapshotRecord = new()
+        {
+            SnapshotId = snapshotId, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+            ProjectId = foreignSnapshot ? Guid.NewGuid() : scope.ProjectId,
+        };
+        snapshots.Setup(r => r.TryGetBySnapshotIdAsync(scope, snapshotId, CancellationToken.None)).ReturnsAsync(snapshotRecord);
+        snapshots.Setup(r => r.TryGetCanonicalSnapshotDetailAsync(scope, snapshotId, CancellationToken.None))
+            .ReturnsAsync(new AzureInventorySnapshotDetailReadModel { Header = snapshotRecord, Resources = [] });
         paths.Setup(r => r.ListBySnapshotAsync(key, CancellationToken.None))
             .ReturnsAsync([CreatePath(pathId), CreatePath(legacyPathId), CreatePath(unrankedPathId)]);
+        paths.Setup(r => r.ListWithHopsBySnapshotAsync(key, CancellationToken.None)).ReturnsAsync([]);
         paths.Setup(r => r.ListHopEdgeTypesBySnapshotAsync(key, CancellationToken.None)).ReturnsAsync([]);
         paths.Setup(r => r.ListHopsByPathInScopeAsync(scope.ToProjectScopeKey(), It.IsAny<Guid>(), CancellationToken.None))
             .ReturnsAsync([]);
@@ -147,5 +153,104 @@ public sealed class SecurityEvidencePathReportQueryServiceTests
         {
             PathId = id, SnapshotId = snapshotId, RankOrder = order,
         };
+    }
+
+    [Fact]
+    public async Task Mismatched_path_receipt_withholds_verified_coverage_without_reading_a_sibling_snapshot()
+    {
+        ScopeContext scope = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
+        Guid snapshotA = Guid.NewGuid();
+        Guid snapshotB = Guid.NewGuid();
+        Guid pathA = Guid.NewGuid();
+        ProjectSnapshotScopeKey keyA = ProjectSnapshotScopeKey.Create(scope.ToProjectScopeKey(), snapshotA);
+        const string markerA = "snapshot-a-terminal";
+        const string markerBOnly = "snapshot-b-only-terminal";
+
+        Mock<IAzureInventorySnapshotRepository> snapshots = new(MockBehavior.Strict);
+        AzureInventorySnapshotRecord header = new()
+        {
+            SnapshotId = snapshotA, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId, ProjectId = scope.ProjectId,
+            SubscriptionId = Guid.NewGuid().ToString("D"), CapturedUtc = DateTime.UtcNow, CaptureStatus = AzureInventoryCaptureStatus.Succeeded,
+            CaptureMethod = AzureInventoryCaptureMethod.HostedReader, CaptureVersion = "v1", CollectorVersion = "v1",
+            ResourceCount = 2, RelationshipCount = 1, CompletenessScore = 1m, ContentHashSha256 = Enumerable.Repeat((byte)0xAA, 32).ToArray(),
+        };
+        snapshots.Setup(repository => repository.TryGetBySnapshotIdAsync(scope, snapshotA, CancellationToken.None)).ReturnsAsync(header);
+        snapshots.Setup(repository => repository.TryGetCanonicalSnapshotDetailAsync(scope, snapshotA, CancellationToken.None))
+            .ReturnsAsync(new AzureInventorySnapshotDetailReadModel { Header = header, Resources = [] });
+
+        Mock<ISecurityEvidencePathRepository> paths = new(MockBehavior.Strict);
+        paths.Setup(repository => repository.ListBySnapshotAsync(keyA, CancellationToken.None))
+            .ReturnsAsync([new SecurityEvidencePathRecord
+            {
+                PathId = pathA, SnapshotId = snapshotA, PathKind = PathKind.Privilege, PathConfidenceBand = PathConfidenceBand.Confirmed,
+            }]);
+        paths.Setup(repository => repository.ListHopEdgeTypesBySnapshotAsync(keyA, CancellationToken.None)).ReturnsAsync([]);
+        paths.Setup(repository => repository.ListHopsByPathInScopeAsync(scope.ToProjectScopeKey(), pathA, CancellationToken.None))
+            .ReturnsAsync([new SecurityEvidencePathHopRecord
+            {
+                PathId = pathA, HopOrdinal = 1, ToNodeId = markerA, FromNodeId = "principal", EdgeType = "CAN_READ",
+                TenantId = scope.TenantId, HopConfidenceBand = PathConfidenceBand.Confirmed,
+            }]);
+        paths.Setup(repository => repository.ListWithHopsBySnapshotAsync(keyA, CancellationToken.None))
+            .ReturnsAsync([new SecurityEvidencePathWithHops(
+                new SecurityEvidencePathRecord
+                {
+                    PathId = pathA, SnapshotId = snapshotA, TenantId = scope.TenantId, WorkspaceId = scope.WorkspaceId,
+                    ProjectId = scope.ProjectId, PathKind = PathKind.Privilege, PathConfidenceBand = PathConfidenceBand.Confirmed,
+                },
+                [new SecurityEvidencePathHopRecord
+                {
+                    PathId = pathA, HopOrdinal = 1, ToNodeId = markerA, FromNodeId = "principal", EdgeType = "CAN_READ",
+                    TenantId = scope.TenantId, HopConfidenceBand = PathConfidenceBand.Confirmed,
+                }])]);
+
+        Mock<ISecurityEvidencePathRankRepository> ranks = new(MockBehavior.Strict);
+        ranks.Setup(repository => repository.ListBySnapshotAsync(keyA, CancellationToken.None))
+            .ReturnsAsync([new SecurityEvidencePathRankRecord { PathId = pathA, SnapshotId = snapshotA, RankOrder = 1 }]);
+
+        Mock<ISecurityEvidencePathSearchCoverageRepository> coverage = new(MockBehavior.Strict);
+        coverage.Setup(repository => repository.ListBySnapshotAsync(scope, snapshotA, CancellationToken.None)).ReturnsAsync([]);
+
+        Mock<ISecurityEvidencePathExplanationRepository> explanations = new(MockBehavior.Strict);
+        explanations.Setup(repository => repository.ListLatestVerificationByPathsAsync(
+                scope, snapshotA, It.Is<IReadOnlyList<Guid>>(ids => ids.SequenceEqual(new[] { pathA })), CancellationToken.None))
+            .ReturnsAsync([]);
+
+        SecureNowDependencyReceipt siblingReceipt = new(
+            SecureNowDependencyReceipt.CurrentSchema, snapshotB, new string('e', 64), new string('c', 64), new string('p', 64));
+        SecureNowAnalysisRecoveryJob job = new() { Outcome = AnalysisStageOutcome.Succeeded, InputVersion = "input-v1" };
+        AnalysisRecoveryClaim claim = new()
+        {
+            State = "succeeded", InputVersion = "input-v1", ResultReference = JsonSerializer.Serialize(siblingReceipt),
+        };
+        Mock<ISecureNowAnalysisRecoveryJobs> jobs = new(MockBehavior.Strict);
+        jobs.Setup(repository => repository.TryGetAsync(scope.ToProjectScopeKey(), snapshotA, CancellationToken.None)).ReturnsAsync(job);
+        Mock<IAnalysisRecoveryRepository> checkpoints = new(MockBehavior.Strict);
+        checkpoints.Setup(repository => repository.ReadAsync(
+                new AnalysisRecoveryStageKey(scope.ToProjectScopeKey(), "securenow", snapshotA, "job"), CancellationToken.None))
+            .ReturnsAsync(claim);
+
+        SecureNowDependencyInputs inputs = new(
+            new AnalysisDependencyConfiguration(new Microsoft.Extensions.Configuration.ConfigurationBuilder().Build()),
+            snapshots.Object, paths.Object, coverage.Object,
+            Mock.Of<ArchLucid.Application.InfraEvidence.SecurityAssetAssertions.ISecurityAssetAssertionResolver>(),
+            ranks.Object, Mock.Of<IRemediationPatternRepository>(), checkpoints.Object,
+            Mock.Of<ArchLucid.Core.Persistence.ApplicationPorts.Architecture.IArchitectureDiagramReconciliationRepository>(),
+            TimeProvider.System);
+
+        SecurityEvidencePathReportQueryService sut = new(snapshots.Object, paths.Object, ranks.Object, coverage.Object,
+            explanations.Object, jobs.Object, checkpoints.Object, inputs);
+        var report = await sut.TryGetReportAsync(scope, snapshotA);
+
+        report.Should().NotBeNull();
+        report!.SnapshotId.Should().Be(snapshotA);
+        report.AnalysisCoverage!.CanAssertAbsence.Should().BeFalse();
+        report.AnalysisCoverage.ReasonCodes.Should().Contain("stale_inventory_binding");
+        report.VulnerableAttackPaths.Should().ContainSingle(path => path.SnapshotId == snapshotA);
+        JsonSerializer.Serialize(report).Should().NotContain(markerBOnly);
+        paths.Verify(repository => repository.ListBySnapshotAsync(
+            It.Is<ProjectSnapshotScopeKey>(key => key.SnapshotId == snapshotA), CancellationToken.None), Times.Once);
+        paths.Verify(repository => repository.ListBySnapshotAsync(
+            It.Is<ProjectSnapshotScopeKey>(key => key.SnapshotId == snapshotB), CancellationToken.None), Times.Never);
     }
 }

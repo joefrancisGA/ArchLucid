@@ -68,6 +68,8 @@ public sealed class WaiverExpiryNotificationPlannerTests
         IReadOnlyList<WaiverExpiryNotification> planned = WaiverExpiryNotificationPlanner.Plan(waivers, NowUtc);
 
         planned.Select(static notification => notification.BoundaryDays).Should().Equal(30, 7);
+        planned.Should().OnlyContain(notification => notification.DaysRemaining <= 30);
+        planned.Select(static notification => notification.Waiver.RiskExceptionId).Should().OnlyHaveUniqueItems();
     }
 
     [Fact]

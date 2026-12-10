@@ -97,6 +97,8 @@ public sealed class PolicyPackCoverageProofEvaluatorTests
 
         proof.AssignmentCount.Should().Be(1);
         proof.UnprovenAssignmentCount.Should().Be(1);
+        proof.UnprovenAgentRules.Should().BeEmpty();
+        proof.UnprovenAgentRuleSummaries.Should().BeEmpty();
     }
 
     [Fact]

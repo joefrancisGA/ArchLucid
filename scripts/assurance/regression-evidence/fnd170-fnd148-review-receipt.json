@@ -1,5 +1,5 @@
 {
-  "revision": "744a2137bf0c54253e29625647cf51a5df99a328",
+  "revision": "8ef3ca67bfce3303f2178295f60ef87cc536d8fe",
   "status": "verified",
   "consumers": [
     {
@@ -12,8 +12,8 @@
           "outcome": "Passed",
           "attempt": 1,
           "level": "component",
-          "revision": "744a2137bf0c54253e29625647cf51a5df99a328",
-          "sha256": "f5b1627b2f5d31899a05a9d51739da2a8b5608c9c4939ce4942e0dadfea3d4b9",
+          "revision": "8ef3ca67bfce3303f2178295f60ef87cc536d8fe",
+          "sha256": "99c79b14ac80378e45303b98c3d46b3fdaddae4d866bd4056ce5d6a22883bec9",
           "command": "dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency|FullyQualifiedName~OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared --logger trx;LogFileName=fnd170-fnd148-component.trx --results-directory scripts/assurance/regression-evidence/fnd170-fnd148-evidence"
         }
       ],
@@ -29,8 +29,8 @@
           "outcome": "Passed",
           "attempt": 1,
           "level": "component",
-          "revision": "744a2137bf0c54253e29625647cf51a5df99a328",
-          "sha256": "f5b1627b2f5d31899a05a9d51739da2a8b5608c9c4939ce4942e0dadfea3d4b9",
+          "revision": "8ef3ca67bfce3303f2178295f60ef87cc536d8fe",
+          "sha256": "99c79b14ac80378e45303b98c3d46b3fdaddae4d866bd4056ce5d6a22883bec9",
           "command": "dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore --filter FullyQualifiedName~OperationalDependencyConcentrationTests.Two_alternatives_survive_a_replica_loss_but_not_their_common_dependency|FullyQualifiedName~OperationalDependencyConcentrationTests.Incomplete_topology_preserves_uncertainty_and_foreign_snapshot_is_not_compared --logger trx;LogFileName=fnd170-fnd148-component.trx --results-directory scripts/assurance/regression-evidence/fnd170-fnd148-evidence"
         }
       ],

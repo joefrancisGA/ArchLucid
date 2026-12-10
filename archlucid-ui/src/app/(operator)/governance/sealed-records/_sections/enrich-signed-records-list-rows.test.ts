@@ -92,8 +92,10 @@ describe("enrichSignedRecordsListRows", () => {
 
     const rows = await enrichSignedRecordsListRows([baseRow]);
 
+    expect(getManifestSummary).not.toHaveBeenCalled();
     expect(rows[0]?.recordLookupFailure).toBe("pending-resolution");
     expect(rows[0]?.signedRecordHref).toBeNull();
+    expect(rows[0]?.manifestId).toBeNull();
   });
 
   it("limits parallel manifest lookups to the configured concurrency ceiling (TB-1944)", async () => {
