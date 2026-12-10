@@ -16,7 +16,7 @@ internal static class SecondOrderRiskAttackPathCounterfactualEvaluator
             return [];
         }
 
-        string? focusedCandidateId = TryExtractCandidateId(recommendedOptionId.Trim());
+        string? focusedCandidateId = SecondOrderRiskRecommendedOptionBinding.TryExtractCandidateId(recommendedOptionId);
 
         if (focusedCandidateId is null)
         {
@@ -76,42 +76,6 @@ internal static class SecondOrderRiskAttackPathCounterfactualEvaluator
         }
 
         return gaps;
-    }
-
-    private static string? TryExtractCandidateId(string recommendedOptionId)
-    {
-        const string sharedPrefix = "shared-module:";
-        const string resourcePrefix = "resource:";
-        const string guardrailPrefix = "guardrail:";
-
-        if (recommendedOptionId.StartsWith(sharedPrefix, StringComparison.Ordinal))
-        {
-            return recommendedOptionId[sharedPrefix.Length..].Trim();
-        }
-
-        if (recommendedOptionId.StartsWith(resourcePrefix, StringComparison.Ordinal))
-        {
-            return ExtractCandidateBeforeSuffix(recommendedOptionId[resourcePrefix.Length..]);
-        }
-
-        if (recommendedOptionId.StartsWith(guardrailPrefix, StringComparison.Ordinal))
-        {
-            return ExtractCandidateBeforeSuffix(recommendedOptionId[guardrailPrefix.Length..]);
-        }
-
-        return null;
-    }
-
-    private static string? ExtractCandidateBeforeSuffix(string remainder)
-    {
-        int delimiter = remainder.IndexOf(':', StringComparison.Ordinal);
-
-        if (delimiter <= 0)
-        {
-            return remainder.Trim().Length == 0 ? null : remainder.Trim();
-        }
-
-        return remainder[..delimiter].Trim();
     }
 
     private static string NormalizePathId(string pathId) =>

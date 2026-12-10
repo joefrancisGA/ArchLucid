@@ -317,6 +317,7 @@ class SecondOrderRiskTests(unittest.TestCase):
                 "deltaIntroduced": [],
                 "deltaRemoved": [],
                 "deltaUnresolved": [],
+                "deltaRetained": [],
             },
         }
         report = suite.validate_export(document, REVISION)

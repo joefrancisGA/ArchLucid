@@ -40,4 +40,12 @@ public sealed class SecondOrderOfflineHarnessParityReceipt
         get => deltaUnresolved;
         set => deltaUnresolved = ContractCollectionDefaults.Coalesce(value);
     }
+
+    private List<string> deltaRetained = [];
+
+    public List<string> DeltaRetained
+    {
+        get => deltaRetained;
+        set => deltaRetained = ContractCollectionDefaults.Coalesce(value);
+    }
 }

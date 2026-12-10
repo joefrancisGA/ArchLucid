@@ -29,10 +29,11 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
         List<string> introduced = [];
         List<string> removed = [];
         List<string> unresolved = [];
+        List<string> retained = [];
 
         foreach (string gap in advisoryGaps)
         {
-            MapGapToken(gap, introduced, removed, unresolved);
+            MapGapToken(gap, introduced, removed, unresolved, retained);
         }
 
         string predictionGate = ResolvePredictionGate(receipt.SecondOrderBlocksRecommendation, receipt.EvidenceGaps, advisoryGaps);
@@ -51,6 +52,7 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
                 DeltaIntroduced = introduced.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
                 DeltaRemoved = removed.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
                 DeltaUnresolved = unresolved.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
+                DeltaRetained = retained.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
             },
         };
     }
@@ -75,6 +77,7 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             || advisoryGaps.Any(static gap => gap.StartsWith("concentration_completeness:", StringComparison.Ordinal))
             || advisoryGaps.Any(static gap => gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal))
             || advisoryGaps.Any(static gap => gap.StartsWith("attack_path_counterfactual:", StringComparison.Ordinal))
+            || advisoryGaps.Any(static gap => gap.StartsWith("attack_path_incremental:unresolved:", StringComparison.Ordinal))
             || SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption(advisoryGaps))
         {
             return "hold";
@@ -87,7 +90,8 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
         string gap,
         List<string> introduced,
         List<string> removed,
-        List<string> unresolved)
+        List<string> unresolved,
+        List<string> retained)
     {
         if (gap.StartsWith("concentration_definite:", StringComparison.Ordinal))
         {
@@ -125,6 +129,24 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
         if (gap.StartsWith("attack_path_counterfactual:introduced:", StringComparison.Ordinal))
         {
             introduced.Add($"path/{gap["attack_path_counterfactual:introduced:".Length..]}");
+            return;
+        }
+
+        if (gap.StartsWith("attack_path_incremental:invalidated:", StringComparison.Ordinal))
+        {
+            removed.Add($"path/{gap["attack_path_incremental:invalidated:".Length..]}");
+            return;
+        }
+
+        if (gap.StartsWith("attack_path_incremental:retained:", StringComparison.Ordinal))
+        {
+            retained.Add($"path/{gap["attack_path_incremental:retained:".Length..]}");
+            return;
+        }
+
+        if (gap.StartsWith("attack_path_incremental:unresolved:", StringComparison.Ordinal))
+        {
+            unresolved.Add($"path/{gap["attack_path_incremental:unresolved:".Length..]}");
             return;
         }
 

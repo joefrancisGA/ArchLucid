@@ -295,11 +295,11 @@ def validate_export(document, revision):
     operations.unique_names(document["secondOrderAdvisoryGaps"], 128, "secondOrderAdvisoryGaps")
     operations.unique_names(document["evidenceGaps"], 128, "evidenceGaps")
     parity = document["offlineHarnessParity"]
-    rules.fields(parity, "syntheticScope mappedPredictionGate deltaIntroduced deltaRemoved deltaUnresolved",
+    rules.fields(parity, "syntheticScope mappedPredictionGate deltaIntroduced deltaRemoved deltaUnresolved deltaRetained",
                  "offline harness parity")
     rules.require(parity["syntheticScope"] == SCOPE, "parity synthetic scope mismatch")
     choice(parity["mappedPredictionGate"], ACTIONS, "mapped prediction gate")
-    for key in ("deltaIntroduced", "deltaRemoved", "deltaUnresolved"):
+    for key in ("deltaIntroduced", "deltaRemoved", "deltaUnresolved", "deltaRetained"):
         operations.unique_names(parity[key], 128, key)
     if document["secondOrderBlocksRecommendation"]:
         rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
