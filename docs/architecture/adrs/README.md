@@ -104,6 +104,8 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0106](0106-securenow-reachability-verdicts-from-evidence.md) | SecureNow reachability verdicts come from scoped evidence, not model prose (**Status: Proposed** 2026-12-07) |
 | [0107](0107-fnd-001-capability-ownership-bounded-contexts.md) | FND-001 capability ownership and bounded contexts crosswalk onto OP-01 capabilities (**Status: Accepted** 2026-12-10; closes FND-001 engineering row) |
 | [0108](0108-fnd-002-versioned-cross-product-contracts.md) | FND-002 semver cross-product JSON Schema catalog (**Status: Accepted** 2026-12-10; closes FND-002 engineering row) |
+| [0109](0109-fnd-003-extension-plugin-sdk-manifest.md) | FND-003 disabled-only extension manifest schema (**Status: Accepted** 2026-12-10) |
+| [0110](0110-fnd-004-experimental-capability-isolation.md) | FND-004 inert ExperimentalCapabilityGate + static guards (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
 

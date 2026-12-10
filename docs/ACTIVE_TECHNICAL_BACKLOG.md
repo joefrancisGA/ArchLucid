@@ -19,6 +19,10 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
+
+- **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
+
 - **Closed FND-002 for delivered engineering scope (2026-12-10):** Six semver cross-product JSON Schema envelopes, [`catalog.json`](../schemas/cross-product/catalog.json), fixture compatibility tests, and [ADR 0108](architecture/adrs/0108-fnd-002-versioned-cross-product-contracts.md) acceptance ([engineering closeout](assurance/FND002_ENGINEERING_CLOSEOUT.md); inventory [`FND-002_SOURCE_CONTRACT_INVENTORY.md`](architecture/FND-002_SOURCE_CONTRACT_INVENTORY.md)). Not wired to transport or .NET producers. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-001 for delivered engineering scope (2026-12-10):** Capability ownership, eight cross-context invariants, OP-01 crosswalk, refreshed source anchors, and [ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) acceptance ([`FND-001_CAPABILITY_BOUNDARIES.md`](architecture/FND-001_CAPABILITY_BOUNDARIES.md); [engineering closeout](assurance/FND001_ENGINEERING_CLOSEOUT.md)). No runtime change. Row removed from the active Medium 2.0 foundations table.
@@ -299,7 +303,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 21 | 37 |
+| Medium | 14 | 2 | 19 | 35 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -750,12 +754,10 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (13)
+#### 2.0 foundations (11)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-003 | Extension and plugin SDK contracts | New proposal (not implemented); Capability discovery, isolation, quotas, manifest validation, compatibility |
-| FND-004 | Feature flags and experimental isolation | New proposal (not implemented); Disabled-by-default 2.0 experiments; build-time and runtime guards |
 | FND-005 | Security evidence canonical schema | New proposal (not implemented); Evidence identifiers, source provenance, timestamps, confidence, retention |
 | FND-006 | Finding identity and deduplication | New proposal (not implemented); Stable fingerprinting across scans, tenants, runs and code revisions |
 | FND-007 | Remediation proposal schema | New proposal (not implemented); Typed changes, preconditions, blast radius, expected outcome, rollback |
