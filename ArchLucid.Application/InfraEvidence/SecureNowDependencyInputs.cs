@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 
 using ArchLucid.Application.Analysis;
@@ -29,9 +30,12 @@ public sealed class SecureNowDependencyInputs(
     internal async Task<SecureNowDependencyVersions> ConfigurationAsync(ProjectScopeKey scope, Guid snapshotId, CancellationToken ct)
     {
         DateTime asOfUtc = clock.UtcNowDateTime();
-        var assertionIds = await assertions.GetActiveCrownJewelAssertionIdsAsync(scope, asOfUtc, ct);
-        var declaredInfluenceAssertionIds =
-            await assertions.GetActiveDeclaredInfluenceAssertionIdsAsync(scope, asOfUtc, ct);
+        IReadOnlySet<Guid> assertionIds =
+            await assertions.GetActiveCrownJewelAssertionIdsAsync(scope, asOfUtc, ct)
+            ?? ImmutableHashSet<Guid>.Empty;
+        IReadOnlySet<Guid> declaredInfluenceAssertionIds =
+            await assertions.GetActiveDeclaredInfluenceAssertionIdsAsync(scope, asOfUtc, ct)
+            ?? ImmutableHashSet<Guid>.Empty;
         var weights = await ranks.TryGetWeightsAsync(scope.TenantId, ct);
         var patterns = await remediationPatterns.ListApprovedVersionsForTenantAsync(scope.TenantId, ct);
 

@@ -41,6 +41,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         RunDetailDto left = h.NewRun("left");
         RunDetailDto right = h.NewRun("right", label == "valid citations on different assets" ? ArmId + "other" : ArmId);
         Finding rightFinding = Assert.Single(right.FindingsSnapshot!.Findings);
+
         if (label == "conflicting recommendation")
             rightFinding.RecommendedActions = ["Leave the rule in place"];
         else if (label is "legitimate lexical variant" or "invented citation" or "wrong snapshot in proposal")
@@ -78,6 +79,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         Selection left = Select(h.NewRun("left"), h.Asset);
         Selection right = Select(h.NewRun("right"), h.Asset);
         h.Allow(left.RunId, denySecond);
+
         if (denySecond)
             h.Allow(right.RunId, false);
 
@@ -103,6 +105,7 @@ public sealed class EvidenceBoundFindingPairReviewServiceTests
         h.Allow(l.RunId);
         h.Allow(r.RunId);
         h.AddSeal(left);
+
         if (fault == "other scope")
             right.Run.ScopeProjectId = Guid.NewGuid();
         else if (fault == "wrong snapshot")

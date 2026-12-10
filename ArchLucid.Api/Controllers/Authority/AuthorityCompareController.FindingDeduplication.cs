@@ -33,6 +33,7 @@ public sealed partial class AuthorityCompareController
         }
 
         ScopeContext scope = scopeProvider.GetCurrentScope();
+
         if (!options.Value.Allows(scope))
         {
             return this.NotFoundProblem(

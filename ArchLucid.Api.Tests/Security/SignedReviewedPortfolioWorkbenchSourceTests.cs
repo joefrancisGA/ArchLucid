@@ -68,16 +68,19 @@ public sealed class SignedReviewedPortfolioWorkbenchSourceTests
                 1, Now.AddMinutes(-1), scenario == "no-actor-grant" ? [$"jwt:{issuer:D}:{Guid.NewGuid():D}"] : [actor], input);
             byte[] payload = JsonSerializer.SerializeToUtf8Bytes(proof, SignedReviewedOperationalPlanSource.Wire);
             byte[] signature = signer.SignData(payload, HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation);
+
             if (scenario == "bad-signature") signature[0] ^= 1;
             string project = Path.Combine(directory.FullName, scope.TenantId.ToString("N"), scope.WorkspaceId.ToString("N"),
                 scope.ProjectId.ToString("N"));
             Directory.CreateDirectory(project);
+
             if (scenario != "withdrawn")
                 File.WriteAllBytes(Path.Combine(project, scope.ProjectId.ToString("N") + SignedReviewedPortfolioWorkbenchSource.Suffix),
                     JsonSerializer.SerializeToUtf8Bytes(new OperationalRouteEvidenceEnvelope("fixture-key", payload, signature)));
 
             var source = new SignedReviewedPortfolioWorkbenchSource(configuration, accessor, new Clock());
             var result = await source.ReadAsync(scope, CancellationToken.None);
+
             if (available)
                 Assert.Equal(input.Pin, Assert.IsType<ReviewedPortfolioWorkbenchInput>(result).Pin);
             else

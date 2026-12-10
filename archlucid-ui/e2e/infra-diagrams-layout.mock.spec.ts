@@ -618,13 +618,14 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(inferredMatch).toHaveCount(0);
   expect(writes).toEqual([confirmPath, answerPath]);
 
-  await details.click();
-  await bar.getByRole("button", { name: "Open", exact: true }).click();
+  await bar.getByTestId("infra-diagrams-question-details").locator("summary").click();
+  const filterGroup = bar.getByRole("group", { name: "Question filters" });
+  await expect(filterGroup).toBeVisible({ timeout: 30_000 });
+  await filterGroup.getByRole("button", { name: "Open", exact: true }).click();
   await expect(questionText).toHaveCount(0);
   await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
 
-  await details.click();
-  await bar.getByRole("button", { name: "Answered", exact: true }).click();
+  await filterGroup.getByRole("button", { name: "Answered", exact: true }).click();
   await expect(questionText).toHaveText(packQuestion.questionText);
   await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
   await expect(answerReadback).toContainText("Stored answer: Register");
