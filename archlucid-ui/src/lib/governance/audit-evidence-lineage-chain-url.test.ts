@@ -15,6 +15,7 @@ describe("audit-evidence-lineage-chain-url", () => {
     expect(parseAuditEvidenceLineageChainOpenFromSearch(null)).toBe(false);
     expect(parseAuditEvidenceLineageChainOpenFromSearch("")).toBe(false);
     expect(parseAuditEvidenceLineageChainOpenFromSearch("  ")).toBe(false);
+    expect(parseAuditEvidenceLineageChainOpenFromSearch("yes")).toBe(false);
   });
 
   it("defaults working seats to expanded and buyer-polished seats to collapsed", () => {
@@ -31,5 +32,15 @@ describe("audit-evidence-lineage-chain-url", () => {
     expect(
       auditEvidenceLineageChainHrefFromSearch("lineageChainOpen=1", false, "/governance/audit-evidence/a/s/c"),
     ).toBe("/governance/audit-evidence/a/s/c?lineageChainOpen=0");
+
+    const href = auditEvidenceLineageChainHrefFromSearch(
+      "focus=run-1&lineageChainOpen=0",
+      true,
+      "/governance/audit-evidence/a/s/c",
+    );
+    const url = new URL(href, "http://example.test");
+
+    expect(url.searchParams.get("lineageChainOpen")).toBe("1");
+    expect(url.searchParams.get("focus")).toBe("run-1");
   });
 });

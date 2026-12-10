@@ -80,6 +80,9 @@ def _first_false_cisa_agentic_claim(text: str) -> re.Match[str] | None:
 class CisaAgenticOffensiveFrameworksHonestyTests(unittest.TestCase):
     def test_false_claim_scan_skips_negated_disclaimers(self) -> None:
         self.assertIsNone(
+            _first_false_cisa_agentic_claim("This is not CISA alert certified."),
+        )
+        self.assertIsNone(
             _first_false_cisa_agentic_claim("This is not a CISA alert conformity assessment."),
         )
         self.assertIsNone(

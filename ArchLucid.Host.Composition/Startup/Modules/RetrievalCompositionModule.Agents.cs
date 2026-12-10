@@ -1,6 +1,7 @@
 using ArchLucid.AgentRuntime;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Llm;
+using ArchLucid.Retrieval.FineTuning.Orchestration;
 using ArchLucid.Core.Resilience;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Host.Composition.AzureOpenAI;
@@ -96,6 +97,8 @@ partial class RetrievalCompositionModule
 
                 return new CircuitBreakingOpenAiEmbeddingClient(inner, gate, embeddingRetry, logger);
             });
+            services.AddSingleton<IEmbeddingGenerationClient>(static sp =>
+                sp.GetRequiredService<IOpenAiEmbeddingClient>());
             services.Configure<EmbeddingContentHashCacheOptions>(
                 configuration.GetSection(EmbeddingContentHashCacheOptions.SectionPath));
             services.AddSingleton<AzureOpenAiEmbeddingService>();

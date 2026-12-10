@@ -29,7 +29,7 @@ public static class AttackerSecurityStateTransitionEvaluator
 
         foreach (AttackerSecurityStateTransition transition in trace.Transitions)
         {
-            AttackerSecurityStateTransitionEvaluation evaluation = EvaluateTransition(current, transition);
+            AttackerSecurityStateTransitionEvaluation evaluation = EvaluateSingleTransition(current, transition);
             response.TransitionEvaluations.Add(evaluation);
 
             if (evaluation.StateAfter is not null)
@@ -60,7 +60,7 @@ public static class AttackerSecurityStateTransitionEvaluator
         return response;
     }
 
-    private static AttackerSecurityStateTransitionEvaluation EvaluateTransition(
+    public static AttackerSecurityStateTransitionEvaluation EvaluateSingleTransition(
         AttackerSecurityStateSnapshot current,
         AttackerSecurityStateTransition transition)
     {

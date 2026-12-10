@@ -4,7 +4,7 @@
 
 **Index:** [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md) · **Pin:** [`cisa-agentic-offensive-frameworks-alert-pin.json`](cisa-agentic-offensive-frameworks-alert-pin.json) · **Crosswalk:** [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md)
 
-**Related:** path rank — [`SECURENOW_PATH_RANKING.md`](SECURENOW_PATH_RANKING.md) · architect plane — [`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md) · MITRE ATT&CK v20 (rank #5) — [`MITRE_ATTACK_V20_RESPONSE_PLAN.md`](MITRE_ATTACK_V20_RESPONSE_PLAN.md)
+**Related:** path rank — [`SECURENOW_PATH_RANKING.md`](SECURENOW_PATH_RANKING.md) · architect plane — [`SECURENOW_ARCHITECT_PLANE.md`](SECURENOW_ARCHITECT_PLANE.md) · MITRE ATT&CK v20 honesty (H2 rank #5, when shipped) — [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)
 
 ## Why this alert matters
 

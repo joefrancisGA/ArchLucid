@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.enisaFrontierAi.themePin.v1",
+  "reportTitle": "ENISA view on cybersecurity in the frontier AI era",
+  "publishedDate": "2026-07-07",
+  "sourcePdf": "https://www.enisa.europa.eu/sites/default/files/2026-07/ENISA%20view%20on%20cybersecurity%20in%20the%20frontier%20AI%20era_en_0.pdf",
+  "h2Rank": 10,
+  "scope": "Five interpretative themes from ENISA’s July 2026 frontier-AI view (rank #10, SECURITY_AI_PUBLICATIONS_2026_H2.md). Mapping to ArchLucid review and SecureNow ranking only — not ENISA endorsement and not an ENISA conformity assessment.",
+  "themes": [
+    {
+      "id": "risk-based-triage",
+      "enisaTheme": "Shift defender effort toward fast, risk-based triage",
+      "archlucidPosture": "Committed review packages and policy-pack gates prioritize architecture risk themes; findings cite manifest evidence rather than ad hoc chat triage.",
+      "secureNowPosture": "IE-15 finding priority and SA09 path rank are deterministic, persisted, and explainable on captured inventory."
+    },
+    {
+      "id": "security-architecture-not-scanner-only",
+      "enisaTheme": "Security architecture must lead, not scanner output alone",
+      "archlucidPosture": "Sealed architecture reviews answer reach, dependency, and control questions on the committed package.",
+      "secureNowPosture": "Architect plane ranks privilege, reach, blast radius, and cut-points on cited paths — not CVE tables alone."
+    },
+    {
+      "id": "machine-speed-defender-workflow",
+      "enisaTheme": "Defensive work must keep pace with machine-speed offense",
+      "archlucidPosture": "Repeat-review compare and drift visibility shorten second-pass packaging versus re-prompting frontier models on changed packets.",
+      "secureNowPosture": "Ranking and inspect APIs return without LLM-in-the-loop for sort order; AI explains cited paths only (SA-17)."
+    },
+    {
+      "id": "european-buyer-framing",
+      "enisaTheme": "EU/UK policy context for frontier AI cyber risk",
+      "archlucidPosture": "Shipped AI governance pack retains EU AI Act thematic strings in frameworkMappings — thematic, not legal classification.",
+      "secureNowPosture": "Inventory and path evidence supports customer architecture decisions; ENISA PDF is not ingested as a control catalog."
+    },
+    {
+      "id": "separate-from-rank-6-agentic-soc",
+      "enisaTheme": "Distinct from SOC agentic-deployment roadmap publications",
+      "archlucidPosture": "Rank #6 agentic cyber-ops draft has its own phase pin when that slice merges; rank #10 does not duplicate seven-phase automation.",
+      "secureNowPosture": "FND-185–191 AI workload exposure supports identity/reach questions but does not operate customer SOC agents."
+    }
+  ]
+}
