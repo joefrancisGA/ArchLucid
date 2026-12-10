@@ -11,11 +11,11 @@ import {
 
 describe("audit-evidence-lookup-identifier-draft", () => {
   beforeEach(() => {
-    window.localStorage.clear();
+    clearAuditEvidenceLookupIdentifierDraft();
   });
 
   afterEach(() => {
-    window.localStorage.clear();
+    clearAuditEvidenceLookupIdentifierDraft();
   });
 
   it("round-trips v1 identifier draft through localStorage", () => {
