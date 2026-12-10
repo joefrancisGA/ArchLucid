@@ -26,6 +26,7 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
             if (TryReuseIncrementalExecution(
                     incrementalContext,
                     scopeKey,
+                    trace.SnapshotId,
                     trace.PathId,
                     executionDigest,
                     out AttackerSecurityStateBoundedReachabilityResponse? reused))
@@ -81,6 +82,7 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
             {
                 incrementalContext.RememberExecution(
                     scopeKey,
+                    trace.SnapshotId,
                     trace.PathId,
                     executionDigest,
                     completed);
@@ -102,6 +104,7 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
     private static bool TryReuseIncrementalExecution(
         AttackerSecurityStateBoundedReachabilityIncrementalContext incrementalContext,
         ProjectScopeKey? scopeKey,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         out AttackerSecurityStateBoundedReachabilityResponse reused)
@@ -115,7 +118,12 @@ public static class AttackerSecurityStateBoundedReachabilitySearcher
         }
 
         if (scopeKey is not null
-            && incrementalContext.TryRestoreFromCache(scopeKey, pathId, executionDigest, out AttackerSecurityStateBoundedReachabilityResponse? cached)
+            && incrementalContext.TryRestoreFromCache(
+                scopeKey,
+                snapshotId,
+                pathId,
+                executionDigest,
+                out AttackerSecurityStateBoundedReachabilityResponse? cached)
             && cached is not null)
         {
             incrementalContext.LastExecutionDigest = executionDigest;

@@ -11,7 +11,7 @@
 
 ## Still open
 
-- Durable analysis-recovery checkpoint write/read inside an active `AnalysisRecoveryFenceContext` (lease-gated persistence).
+- Recovery checkpoint read-through: [slice 10](FND154_SLICE10_RECOVERY_CHECKPOINT_READTHROUGH.md); lease-gated checkpoint writes remain open.
 - Distributed cache coherence across API instances.
 
 ## Verification

@@ -16,6 +16,7 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
     private static readonly Guid WorkspaceId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
     private static readonly Guid ProjectId = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc");
     private static readonly Guid PathId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
+    private static readonly Guid SnapshotId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
     private static readonly ProjectScopeKey Scope = ProjectScopeKey.Create(TenantId, WorkspaceId, ProjectId);
 
     [Fact]
@@ -28,6 +29,8 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
                 SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a"),
                 SymbolicTraceBuilder.Transition("finish", "station", "done", "role-a", "role-a"),
             ]);
+        trace.SnapshotId = SnapshotId;
+        trace.PathId = PathId;
         AttackerSecurityStateBoundedReachabilityExecutionMemoryCache cache = new();
         AttackerSecurityStateBoundedReachabilityIncrementalContext firstContext = new(cache);
         AttackerSecurityStateBoundedReachabilityIncrementalContext secondContext = new(cache);

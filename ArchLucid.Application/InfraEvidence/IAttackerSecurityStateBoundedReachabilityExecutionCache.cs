@@ -8,12 +8,14 @@ public interface IAttackerSecurityStateBoundedReachabilityExecutionCache
 {
     bool TryGet(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         out AttackerSecurityStateBoundedReachabilityResponse? response);
 
     void Remember(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         AttackerSecurityStateBoundedReachabilityResponse response);

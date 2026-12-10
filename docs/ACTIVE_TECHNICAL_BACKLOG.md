@@ -298,6 +298,8 @@
 
 - **FND-154 cross-request execution cache slice 9 (2026-12-10):** Process-wide tenant-scoped bounded reachability execution cache for reuse across HTTP requests. See [engineering slice](assurance/FND154_SLICE9_CROSS_REQUEST_EXECUTION_CACHE.md).
 
+- **FND-154 recovery checkpoint read-through slice 10 (2026-12-10):** Analysis-recovery succeeded checkpoint hydration for bounded reachability inside an active fence. See [engineering slice](assurance/FND154_SLICE10_RECOVERY_CHECKPOINT_READTHROUGH.md).
+
 - **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md).
 
 - **FND-155 rank/report authority slice 2 (2026-12-09):** `StateAwarePathAuthority` on ranked path list/detail; attack-path report JSON export enriches vulnerable summaries. See [engineering slice](assurance/FND155_SLICE2_RANK_REPORT_AUTHORITY.md).

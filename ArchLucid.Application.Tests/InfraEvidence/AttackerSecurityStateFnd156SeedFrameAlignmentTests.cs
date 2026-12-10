@@ -100,6 +100,26 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     }
 
     [Theory]
+    [MemberData(nameof(BranchingWitnessFrames))]
+    public void Branching_witness_authority_gate_matches_fnd156_seed_frame(string worldId, string frameId)
+    {
+        (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
+            BuildBranchingWitnessTraceFromSeedFrame(worldId, frameId);
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions: 64);
+
+        AttackerSecurityStatePathAuthorityResponse authority =
+            AttackerSecurityStatePathAuthorityGateEvaluator.Map(reachability);
+
+        authority.AuthorizesExecution.Should().BeFalse();
+        authority.PathFeasibilityStatus.Should().Be(expected.Status);
+        authority.ReasonCode.Should().Be(expected.Reason);
+        authority.ReportingGate.Should().Be(expected.Gate);
+        authority.SuppressAuthoritativeExposureClaims.Should().BeFalse();
+    }
+
+    [Theory]
     [InlineData("verified-handoff", "known-handoff")]
     public void Bounded_reachability_and_authority_align_with_fnd156_feasible_seed_frame(
         string worldId,

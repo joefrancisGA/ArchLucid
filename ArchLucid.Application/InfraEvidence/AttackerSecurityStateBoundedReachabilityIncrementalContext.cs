@@ -28,6 +28,7 @@ public sealed class AttackerSecurityStateBoundedReachabilityIncrementalContext
 
     public bool TryRestoreFromCache(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         out AttackerSecurityStateBoundedReachabilityResponse? response)
@@ -39,11 +40,12 @@ public sealed class AttackerSecurityStateBoundedReachabilityIncrementalContext
             return false;
         }
 
-        return _executionCache.TryGet(scope, pathId, executionDigest, out response);
+        return _executionCache.TryGet(scope, snapshotId, pathId, executionDigest, out response);
     }
 
     public void RememberExecution(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         AttackerSecurityStateBoundedReachabilityResponse response)
@@ -56,7 +58,7 @@ public sealed class AttackerSecurityStateBoundedReachabilityIncrementalContext
 
         if (_executionCache is not null)
         {
-            _executionCache.Remember(scope, pathId, executionDigest, response);
+            _executionCache.Remember(scope, snapshotId, pathId, executionDigest, response);
         }
     }
 }

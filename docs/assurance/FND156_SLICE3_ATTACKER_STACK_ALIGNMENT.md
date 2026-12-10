@@ -12,7 +12,7 @@
 
 - Hop **begin/end** and **scope** checks are enforced via [FND-152 slice 3](FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
 - `coverage: false` linear frames align via [FND-153 slice 3](FND153_SLICE3_INCOMPLETE_LOCAL_VIEW.md).
-- Branching-graph witness frames align via [FND-154 slice 3](FND154_SLICE3_BRANCHING_GRAPH_REUSE.md) (`same-node-same-time-different-permits` today; remaining branching seeds still oracle-only until swept).
+- Branching-graph witness frames align via [FND-154 slice 3](FND154_SLICE3_BRANCHING_GRAPH_REUSE.md) and `AttackerSecurityStateFnd156SeedFrameAlignmentTests` branching path-feasibility, bounded-search, and authority sweeps (all witness frames in `symbolic-worlds.json`).
 - Live inventory hop projection receipts (distinct from symbolic JSON).
 
 ## Automated linear coverage sweep

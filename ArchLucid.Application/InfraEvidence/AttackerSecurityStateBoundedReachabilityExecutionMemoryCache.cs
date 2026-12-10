@@ -15,13 +15,14 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
 
     public bool TryGet(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         out AttackerSecurityStateBoundedReachabilityResponse? response)
     {
         ArgumentNullException.ThrowIfNull(executionDigest);
 
-        if (!_entries.TryGetValue(new CacheKey(scope, pathId, executionDigest), out AttackerSecurityStateBoundedReachabilityResponse? stored)
+        if (!_entries.TryGetValue(new CacheKey(scope, snapshotId, pathId, executionDigest), out AttackerSecurityStateBoundedReachabilityResponse? stored)
             || stored is null)
         {
             response = null;
@@ -36,6 +37,7 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
 
     public void Remember(
         ProjectScopeKey scope,
+        Guid snapshotId,
         Guid pathId,
         string executionDigest,
         AttackerSecurityStateBoundedReachabilityResponse response)
@@ -48,7 +50,7 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
             TrimEntries();
         }
 
-        CacheKey key = new(scope, pathId, executionDigest);
+        CacheKey key = new(scope, snapshotId, pathId, executionDigest);
         _entries[key] = AttackerSecurityStateBoundedReachabilitySearcher.CloneForIncrementalStorage(response);
     }
 
@@ -60,5 +62,9 @@ public sealed class AttackerSecurityStateBoundedReachabilityExecutionMemoryCache
         }
     }
 
-    private readonly record struct CacheKey(ProjectScopeKey Scope, Guid PathId, string ExecutionDigest);
+    private readonly record struct CacheKey(
+        ProjectScopeKey Scope,
+        Guid SnapshotId,
+        Guid PathId,
+        string ExecutionDigest);
 }
