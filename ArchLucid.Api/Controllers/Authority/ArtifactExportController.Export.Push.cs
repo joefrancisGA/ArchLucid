@@ -90,6 +90,20 @@ public sealed partial class ArtifactExportController
         if (careerBlockedResult is not null)
             return careerBlockedResult;
 
+        IActionResult? annexProblem = TryResolveRunExportAssuranceAnnexProblem(
+            request.IncludeFnd147SecondOrderOfflineExport,
+            request.ReleaseSha);
+
+        if (annexProblem is not null)
+        {
+            return annexProblem;
+        }
+
+        RunExportPackageBuildOptions? buildOptions = TryBuildRunExportAssuranceAnnexOptions(
+            request.IncludeFnd147SecondOrderOfflineExport,
+            request.ReleaseSha,
+            request.Product);
+
         await runExportBlobPushOutbox.EnqueueAsync(
             runId,
             scope.TenantId,
@@ -98,6 +112,9 @@ public sealed partial class ArtifactExportController
             request.DestinationSasUrl,
             actorKey,
             requesterId,
+            buildOptions?.IncludeFnd147SecondOrderOfflineExport == true,
+            buildOptions?.ReleaseSha,
+            buildOptions?.Product,
             ct);
 
         await auditService.LogAsync(

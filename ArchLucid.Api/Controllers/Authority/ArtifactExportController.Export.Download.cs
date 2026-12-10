@@ -300,50 +300,26 @@ public sealed partial class ArtifactExportController
         bool includeFnd147SecondOrderOfflineExport,
         string? releaseSha)
     {
-        if (!includeFnd147SecondOrderOfflineExport)
+        bool allow = configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false);
+        string? error = RunExportAssuranceAnnexSupport.TryGetRequestValidationError(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            allow);
+
+        if (error is null)
         {
             return null;
         }
 
-        if (!configuration.GetValue(RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport, false))
-        {
-            return BadRequest(new
-            {
-                error =
-                    "FND-147 second-order offline export annex is disabled. Set ArchLucid:Assurance:RunExport:AllowFnd147SecondOrderOfflineExport to enable.",
-            });
-        }
-
-        if (string.IsNullOrWhiteSpace(releaseSha)
-            || releaseSha.Length != 40
-            || !releaseSha.All(Uri.IsHexDigit))
-        {
-            return BadRequest(new
-            {
-                error = "releaseSha query parameter must be a 40-character git revision when includeFnd147SecondOrderOfflineExport is true.",
-            });
-        }
-
-        return null;
+        return BadRequest(new { error });
     }
 
     private static RunExportPackageBuildOptions? TryBuildRunExportAssuranceAnnexOptions(
         bool includeFnd147SecondOrderOfflineExport,
         string? releaseSha,
-        string? product)
-    {
-        if (!includeFnd147SecondOrderOfflineExport || string.IsNullOrWhiteSpace(releaseSha))
-        {
-            return null;
-        }
-
-        string productName = string.IsNullOrWhiteSpace(product) ? "ArchLucid" : product.Trim();
-
-        return new RunExportPackageBuildOptions
-        {
-            IncludeFnd147SecondOrderOfflineExport = true,
-            ReleaseSha = releaseSha.Trim(),
-            Product = productName,
-        };
-    }
+        string? product) =>
+        RunExportAssuranceAnnexSupport.TryBuildPackageOptions(
+            includeFnd147SecondOrderOfflineExport,
+            releaseSha,
+            product);
 }

@@ -30,7 +30,10 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
         string destinationSasUrl,
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
-        CancellationToken ct)
+        bool includeFnd147SecondOrderOfflineExport = false,
+        string? fnd147ReleaseSha = null,
+        string? fnd147Product = null,
+        CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationSasUrl);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedByActorKey);
@@ -41,9 +44,13 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
         const string sql = """
                            INSERT INTO dbo.RunExportBlobPushOutbox
                            (OutboxId, RunId, TenantId, WorkspaceId, ProjectId, DestinationSasUrl,
-                            RequestedByActorKey, RequestedByDirectoryUserId, CreatedUtc)
+                            RequestedByActorKey, RequestedByDirectoryUserId,
+                            IncludeFnd147SecondOrderOfflineExport, Fnd147ReleaseSha, Fnd147Product,
+                            CreatedUtc)
                            VALUES (@OutboxId, @RunId, @TenantId, @WorkspaceId, @ProjectId, @DestinationSasUrl,
-                                   @RequestedByActorKey, @RequestedByDirectoryUserId, SYSUTCDATETIME());
+                                   @RequestedByActorKey, @RequestedByDirectoryUserId,
+                                   @IncludeFnd147SecondOrderOfflineExport, @Fnd147ReleaseSha, @Fnd147Product,
+                                   SYSUTCDATETIME());
                            """;
 
         await using SqlConnection connection = await connectionFactory.CreateOpenConnectionAsync(ct);
@@ -59,7 +66,10 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                     ProjectId = projectId,
                     DestinationSasUrl = destinationSasUrl,
                     RequestedByActorKey = requestedByActorKey,
-                    RequestedByDirectoryUserId = requestedByDirectoryUserId
+                    RequestedByDirectoryUserId = requestedByDirectoryUserId,
+                    IncludeFnd147SecondOrderOfflineExport = includeFnd147SecondOrderOfflineExport,
+                    Fnd147ReleaseSha = fnd147ReleaseSha,
+                    Fnd147Product = fnd147Product,
                 },
                 cancellationToken: ct));
     }
@@ -95,6 +105,9 @@ public sealed class DapperRunExportBlobPushOutboxRepository(ISqlConnectionFactor
                                   inserted.DestinationSasUrl,
                                   inserted.RequestedByActorKey,
                                   inserted.RequestedByDirectoryUserId,
+                                  inserted.IncludeFnd147SecondOrderOfflineExport,
+                                  inserted.Fnd147ReleaseSha,
+                                  inserted.Fnd147Product,
                                   inserted.CreatedUtc,
                                   inserted.AttemptCount,
                                   inserted.LockedUntilUtc,

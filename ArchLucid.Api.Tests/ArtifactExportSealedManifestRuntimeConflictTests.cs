@@ -80,7 +80,7 @@ public sealed class ArtifactExportSealedManifestRuntimeConflictTests
 
         ArtifactExportController sut = BuildController(authority: authority.Object);
 
-        IActionResult action = await sut.DownloadRunExport(RunId, CancellationToken.None);
+        IActionResult action = await sut.DownloadRunExport(RunId, ct: CancellationToken.None);
 
         AssertSealedManifestConflict409(action);
     }
@@ -93,12 +93,12 @@ public sealed class ArtifactExportSealedManifestRuntimeConflictTests
 
         Mock<IRunExportPackageBuilder> builder = new(MockBehavior.Strict);
         builder
-            .Setup(b => b.BuildAsync(Scope, RunId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(Scope, RunId, null, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(RunExportPackageResult.Conflict(builderConflictMessage, ProblemTypes.Conflict));
 
         ArtifactExportController sut = BuildController(runExportPackageBuilder: builder.Object);
 
-        IActionResult action = await sut.DownloadRunExport(RunId, CancellationToken.None);
+        IActionResult action = await sut.DownloadRunExport(RunId, ct: CancellationToken.None);
 
         ObjectResult conflict = action.Should().BeOfType<ObjectResult>().Subject;
         conflict.StatusCode.Should().Be(StatusCodes.Status409Conflict);
@@ -116,12 +116,12 @@ public sealed class ArtifactExportSealedManifestRuntimeConflictTests
 
         Mock<IRunExportPackageBuilder> builder = new(MockBehavior.Strict);
         builder
-            .Setup(b => b.BuildAsync(Scope, RunId, null, It.IsAny<CancellationToken>()))
+            .Setup(b => b.BuildAsync(Scope, RunId, null, null, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new ConflictException(lifecycleConflictMessage));
 
         ArtifactExportController sut = BuildController(runExportPackageBuilder: builder.Object);
 
-        IActionResult action = await sut.DownloadRunExport(RunId, CancellationToken.None);
+        IActionResult action = await sut.DownloadRunExport(RunId, ct: CancellationToken.None);
 
         ObjectResult conflict = action.Should().BeOfType<ObjectResult>().Subject;
         conflict.StatusCode.Should().Be(StatusCodes.Status409Conflict);

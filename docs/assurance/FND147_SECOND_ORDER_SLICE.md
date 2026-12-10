@@ -51,6 +51,10 @@
 - Bounded **`portfolio_dependency_edge_invalidation_transitive:{from}:{to}`** when multi-hop traced dependencies reach scoped or coupled nodes beyond the direct dropped dependent edge.
 - Evidence gap **`portfolio_dependency_graph_resource_unmapped`** when dropped `targetCloudResourceId` values do not resolve to any graph node.
 
+## Delivered in slice 10
+
+- Blob-push run export parity: `POST …/export/push` accepts `includeFnd147SecondOrderOfflineExport`, `releaseSha`, and optional `product` on the request body; outbox worker builds the same assurance annex into the pushed ZIP when owner config remains enabled.
+
 ## Next slices (ordered)
 
-1. Blob-push run export parity for optional assurance annex when authorized.
+1. (none in this doc — continue FND-149 / FND-150 program slices per parent backlog).

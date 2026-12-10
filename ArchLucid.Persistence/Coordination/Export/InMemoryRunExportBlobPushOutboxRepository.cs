@@ -59,6 +59,12 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
 
         public required Guid RequestedByDirectoryUserId { get; init; }
 
+        public bool IncludeFnd147SecondOrderOfflineExport { get; init; }
+
+        public string? Fnd147ReleaseSha { get; init; }
+
+        public string? Fnd147Product { get; init; }
+
         public DateTime CreatedUtc
         {
             get;
@@ -115,7 +121,10 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
         string destinationSasUrl,
         string requestedByActorKey,
         Guid requestedByDirectoryUserId,
-        CancellationToken ct)
+        bool includeFnd147SecondOrderOfflineExport = false,
+        string? fnd147ReleaseSha = null,
+        string? fnd147Product = null,
+        CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(destinationSasUrl);
         ArgumentException.ThrowIfNullOrWhiteSpace(requestedByActorKey);
@@ -133,6 +142,9 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
             DestinationSasUrl = destinationSasUrl,
             RequestedByActorKey = requestedByActorKey,
             RequestedByDirectoryUserId = requestedByDirectoryUserId,
+            IncludeFnd147SecondOrderOfflineExport = includeFnd147SecondOrderOfflineExport,
+            Fnd147ReleaseSha = fnd147ReleaseSha,
+            Fnd147Product = fnd147Product,
             CreatedUtc = _utcNow()
         };
 
@@ -284,6 +296,9 @@ public sealed class InMemoryRunExportBlobPushOutboxRepository : IRunExportBlobPu
             DestinationSasUrl = row.DestinationSasUrl,
             RequestedByActorKey = row.RequestedByActorKey,
             RequestedByDirectoryUserId = row.RequestedByDirectoryUserId,
+            IncludeFnd147SecondOrderOfflineExport = row.IncludeFnd147SecondOrderOfflineExport,
+            Fnd147ReleaseSha = row.Fnd147ReleaseSha,
+            Fnd147Product = row.Fnd147Product,
             CreatedUtc = row.CreatedUtc,
             AttemptCount = row.AttemptCount,
             LockedUntilUtc = row.LockedUntilUtc,

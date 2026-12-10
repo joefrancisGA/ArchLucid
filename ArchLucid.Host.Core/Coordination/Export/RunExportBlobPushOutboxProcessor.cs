@@ -12,6 +12,7 @@ using ArchLucid.Host.Core.Coordination;
 using ArchLucid.Persistence.Coordination.Export;
 using ArchLucid.Persistence.Queries;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -197,13 +198,46 @@ public sealed class RunExportBlobPushOutboxProcessor(
                 authorization, scopeContext, outbox, auditService, entry, cancellationToken).ConfigureAwait(false))
             return;
 
+        IConfiguration configuration = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        bool allowFnd147Annex = configuration.GetValue(
+            RunExportAssuranceAnnexKeys.AllowFnd147SecondOrderOfflineExport,
+            false);
+        RunExportPackageBuildOptions? buildOptions = RunExportAssuranceAnnexSupport.TryBuildWorkerPackageOptions(
+            entry.IncludeFnd147SecondOrderOfflineExport,
+            entry.Fnd147ReleaseSha,
+            entry.Fnd147Product,
+            allowFnd147Annex,
+            out string? annexDeadLetterReason);
+
+        if (annexDeadLetterReason is not null)
+        {
+            await RecordDirectDeadLetterAsync(
+                outbox,
+                auditService,
+                entry,
+                annexDeadLetterReason,
+                () =>
+                {
+                    if (Logger.IsEnabled(LogLevel.Warning))
+                    {
+                        Logger.LogWarning(
+                            "Run export blob push outbox dead-lettered outbox {OutboxId}, run {RunId}: assurance annex unavailable at processing time.",
+                            entry.OutboxId,
+                            entry.RunId);
+                    }
+                },
+                cancellationToken);
+
+            return;
+        }
+
         IRunExportPackageBuilder packageBuilder =
             scope.ServiceProvider.GetRequiredService<IRunExportPackageBuilder>();
         RunExportPackageResult packageResult = await packageBuilder.BuildAsync(
             scopeContext,
             entry.RunId,
             renderedDiagramPng: null,
-            buildOptions: null,
+            buildOptions: buildOptions,
             cancellationToken);
 
         if (!packageResult.Found)

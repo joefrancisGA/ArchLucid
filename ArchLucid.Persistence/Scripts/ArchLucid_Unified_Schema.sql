@@ -11773,6 +11773,23 @@ IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'RequestedByDirectoryUserId') IS 
 
 GO
 
+IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'IncludeFnd147SecondOrderOfflineExport') IS NULL
+    ALTER TABLE dbo.RunExportBlobPushOutbox
+        ADD IncludeFnd147SecondOrderOfflineExport BIT NOT NULL
+            CONSTRAINT DF_RunExportBlobPushOutbox_IncludeFnd147SecondOrderOfflineExport DEFAULT ((0));
+
+GO
+
+IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'Fnd147ReleaseSha') IS NULL
+    ALTER TABLE dbo.RunExportBlobPushOutbox ADD Fnd147ReleaseSha CHAR(40) NULL;
+
+GO
+
+IF COL_LENGTH(N'dbo.RunExportBlobPushOutbox', N'Fnd147Product') IS NULL
+    ALTER TABLE dbo.RunExportBlobPushOutbox ADD Fnd147Product NVARCHAR(128) NULL;
+
+GO
+
 IF OBJECT_ID(N'dbo.RuntimeAttestationWatermarks', N'U') IS NULL
 BEGIN
     CREATE TABLE dbo.RuntimeAttestationWatermarks
