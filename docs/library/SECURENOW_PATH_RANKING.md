@@ -128,6 +128,20 @@ Plan: [`ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md`](ANTHROPIC_MISUSE_SEPT2026_R
 
 **Safe wording:** path rank supports **honest residual-risk** conversations about **who can reach hosted AI resources on the inventory you captured**; it is not proof that misuse was prevented or detected.
 
+### EU AI cyber action plan correspondence (COM 2026/577)
+
+Rank **#21** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. The Commission action plan links **advanced AI cyber risk** with **NIS2** and the **Cyber Resilience Act**. **`SA09-rank-v1` is not a regulatory conformity engine** and does not map to NIS2 incident duties or CRA notified-body obligations.
+
+| Action-plan theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| NIS2 / CRA / AI policy bridge | Partial analogy: **technical exposure**, **privilege depth** on Azure AI workloads | Architecture snapshot — not legal registration |
+| Safe advanced AI deployment | **Deterministic triage** on cited paths | Not EU trusted-AI certification |
+| European model evaluation | — | **Unmapped** — no official EU evaluation score |
+| Architecture review as policy input | Cited paths in findings | Customer-owned evidence — not a Commission filing |
+| AI Act Article 50 (rank **#22**) | Separate future slice | **Do not** claim transparency compliance via COM pin |
+
+Plan: [`EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md`](EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md). Crosswalk: [`EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md`](EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md). Pin: [`eu-ai-cyber-action-plan-2026-theme-pin.json`](eu-ai-cyber-action-plan-2026-theme-pin.json).
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)
