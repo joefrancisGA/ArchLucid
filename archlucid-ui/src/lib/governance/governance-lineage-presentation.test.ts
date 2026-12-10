@@ -83,6 +83,10 @@ describe("governance-lineage-presentation", () => {
       kind: "approved",
       label: "Approved",
     });
+    expect(governanceApprovalStatusTagPresentation("Submitted")).toEqual({
+      kind: "in-progress",
+      label: "Submitted",
+    });
     expect(governanceRiskPostureStatusTagPresentation("Approved with monitoring")).toEqual({
       kind: "approved-with-monitoring",
       label: "Approved with monitoring",
