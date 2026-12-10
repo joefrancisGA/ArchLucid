@@ -37,7 +37,10 @@
 **Rank 17 (UK NCSC agentic AI risk):** [`NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md`](NCSC_AGENTIC_AI_RISK_2026_RESPONSE_PLAN.md) · product crosswalk [`NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md`](NCSC_AGENTIC_AI_RISK_2026_PRODUCT_CROSSWALK.md) · pin [`ncsc-agentic-ai-risk-2026-pin.json`](ncsc-agentic-ai-risk-2026-pin.json).
 
 **Rank 18 (NIST SP 800-18 Rev. 2):** [`NIST_SP_800_18_REV2_RESPONSE_PLAN.md`](NIST_SP_800_18_REV2_RESPONSE_PLAN.md) · review-package crosswalk [`NIST_SP_800_18_REV2_REVIEW_PACKAGE_CROSSWALK.md`](NIST_SP_800_18_REV2_REVIEW_PACKAGE_CROSSWALK.md) · pin [`nist-sp-800-18-rev2-pin.json`](nist-sp-800-18-rev2-pin.json).
+
 **Rank 19 (CISA agentic offensive frameworks alert):** [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md) · pin [`cisa-agentic-offensive-frameworks-alert-pin.json`](cisa-agentic-offensive-frameworks-alert-pin.json) · SecureNow crosswalk [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md).
+
+**Rank 20 (Anthropic misuse report, September 2026):** [`ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md`](ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md) · theme pin [`anthropic-misuse-sept2026-theme-pin.json`](anthropic-misuse-sept2026-theme-pin.json) · product crosswalk [`ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md`](ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 

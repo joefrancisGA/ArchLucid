@@ -112,6 +112,22 @@ Rank **#19** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIO
 
 Pin and crosswalk: [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md) · [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md).
 
+### Anthropic misuse report correspondence (September 2026)
+
+Rank **#20** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. Anthropic’s report describes **vendor-side disruption** of abuse on their platform, including cyber-operation style misuse. **`SA09-rank-v1` does not detect misuse**, attribute threat actors, or replicate provider abuse programs.
+
+| Report theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Vendor disruption narrative | — | **Unmapped** — provider action is out of band |
+| Residual hosted-model risk | Partial analogy: **technical exposure**, **privilege depth**, paths to AI endpoints | Explains **reach on the snapshot** — not model-output safety |
+| Cyber operations misuse | Partial analogy: exposure/privilege/capability-to-flow | **May reach** risky integrations — not campaign attribution |
+| Architecture evidence vs. TI feed | **Deterministic rank** on committed inventory | Not an Anthropic threat-intelligence subscription |
+| OWASP / ATT&CK slices (rank **#3** / **#5**) | Separate pins and crosswalks | **Do not** merge into “Anthropic validated” rank prose |
+
+Plan: [`ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md`](ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md). Product crosswalk: [`ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md`](ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md). Pin: [`anthropic-misuse-sept2026-theme-pin.json`](anthropic-misuse-sept2026-theme-pin.json).
+
+**Safe wording:** path rank supports **honest residual-risk** conversations about **who can reach hosted AI resources on the inventory you captured**; it is not proof that misuse was prevented or detected.
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)
