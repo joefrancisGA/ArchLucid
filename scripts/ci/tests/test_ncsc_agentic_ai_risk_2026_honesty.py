@@ -53,7 +53,11 @@ def _first_false_ncsc_claim(text: str) -> re.Match[str] | None:
 
 
 def _markdown_plain(text: str) -> str:
-    return text.replace("*", "").lower()
+    # Normalize away harmless Markdown formatting differences so disclaimer checks
+    # are resilient to wrapping/spacing/emphasis changes.
+    text = re.sub(r"[*_`]+", "", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    return text.lower()
 
 
 class NcscAgenticAiRisk2026HonestyTests(unittest.TestCase):
