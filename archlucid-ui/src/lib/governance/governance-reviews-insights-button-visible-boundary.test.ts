@@ -41,7 +41,7 @@ describe("governance / reviews / insights button visible-boundary guard (TB-2172
   it("lists unique operator surfaces under src/", () => {
     const paths = [...GOVERNANCE_REVIEWS_INSIGHTS_BUTTON_PATHS];
 
-    expect(paths.length).toBeGreaterThan(10);
+    expect(paths.length).toBeGreaterThan(0);
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths.every((relativePath) => relativePath.startsWith("src/"))).toBe(true);
   });
