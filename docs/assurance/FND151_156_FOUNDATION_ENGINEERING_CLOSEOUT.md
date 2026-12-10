@@ -1,16 +1,26 @@
+> **Scope:** Contributor — engineering closeout for delivered FND-151–156 slices on master; hosted promotion and live-path adapters remain GTM/owner work.
+
 # FND-151–156 foundation engineering closeout — attacker security state
 
-**Status:** Engineering **closed** for **FND-151 slice 1** foundation contracts and transition evaluator (2026-12-09). **FND-152**–**FND-156** remain long-form product pipelines (composition, reachability, gates, reference oracle).
+**Status:** Engineering **closed** for delivered slices through FND-156 symbolic compare (merged [#10513](https://github.com/joefrancisGA/ArchLucid/pull/10513), 2026-12-09).
 
-## Shipped (FND-151)
+## Shipped
 
-- `AttackerSecurityStateSnapshot`, `SecurityStateTransitionRequest`, `SecurityStateTransitionVerdict`
-- `AttackerSecurityStateTransitionEvaluator` — evidenced capability and expiry checks only
-- `AttackerSecurityStateTransitionEvaluatorTests`
+| ID | Delivered |
+|----|-----------|
+| **FND-151** | Attacker state trace contracts + `GET …/attacker-state-trace` |
+| **FND-152** | Transition evaluation + `GET …/attacker-state-transition-evaluation` |
+| **FND-153** | Path feasibility + witness + `GET …/attacker-state-path-feasibility` |
+| **FND-154** | Bounded reachability + `GET …/attacker-state-bounded-reachability` |
+| **FND-155** | Authority gate (slices 1–4): path/rank/finding/prioritization APIs, attack-path JSON export, operator UI — [closeout](FND155_ENGINEERING_CLOSEOUT.md) |
+| **FND-156** | Product pipeline receipts; full symbolic suite; Python `compare` in tests |
 
-## Out of scope
+Slice docs: `docs/assurance/FND151_SLICE1_*` through `FND156_SLICE2_FULL_SUITE_COMPARE.md`.
 
-- Whole-path feasibility composition (**FND-153**)
-- Stateful reachability / pruning (**FND-154**)
-- Authority gates on ranked paths (**FND-155**)
-- SecureNow exhaustive reference oracle (**FND-156**)
+## Owner / follow-on (not claimed closed here)
+
+- FND-152 inventory-backed effective authorization on live Azure RBAC paths.
+- FND-156 hosted promotion pins and release-custody compare receipts.
+- Live evidence-path → symbolic graph adapter (fixtures only for FND-156 oracle wiring today).
+
+All attacker-state and receipt surfaces keep `AuthorizesExecution: false` and `PromotionAuthorized: false`.

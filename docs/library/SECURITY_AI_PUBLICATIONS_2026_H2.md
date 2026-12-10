@@ -56,6 +56,8 @@
 
 **Rank 27 (ENISA AI-assisted software development, draft):** [`ENISA_AI_ASSISTED_SOFTWARE_DEV_RESPONSE_PLAN.md`](ENISA_AI_ASSISTED_SOFTWARE_DEV_RESPONSE_PLAN.md) · draft pin [`enisa-ai-assisted-software-dev-draft-pin.json`](enisa-ai-assisted-software-dev-draft-pin.json) · platform crosswalk [`ENISA_AI_ASSISTED_SOFTWARE_DEV_PLATFORM_CROSSWALK.md`](ENISA_AI_ASSISTED_SOFTWARE_DEV_PLATFORM_CROSSWALK.md).
 
+**Rank 28 (EU AI Act timeline after Omnibus):** [`EU_AI_ACT_OMNIBUS_TIMELINE_RESPONSE_PLAN.md`](EU_AI_ACT_OMNIBUS_TIMELINE_RESPONSE_PLAN.md) · timeline pin [`eu-ai-act-omnibus-timeline-pin.json`](eu-ai-act-omnibus-timeline-pin.json) · architecture crosswalk [`EU_AI_ACT_OMNIBUS_TIMELINE_ARCHITECTURE_CROSSWALK.md`](EU_AI_ACT_OMNIBUS_TIMELINE_ARCHITECTURE_CROSSWALK.md).
+
 **Rank 30 (ENISA frontier AI models for code review):** [`ENISA_FRONTIER_CODE_REVIEW_RESPONSE_PLAN.md`](ENISA_FRONTIER_CODE_REVIEW_RESPONSE_PLAN.md) · advisory pin [`enisa-frontier-code-review-2026-pin.json`](enisa-frontier-code-review-2026-pin.json) · architecture crosswalk [`ENISA_FRONTIER_CODE_REVIEW_ARCHITECTURE_CROSSWALK.md`](ENISA_FRONTIER_CODE_REVIEW_ARCHITECTURE_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
