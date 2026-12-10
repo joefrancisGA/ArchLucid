@@ -125,6 +125,12 @@ def first_non_negated_pattern_match(text: str, pattern: re.Pattern[str]) -> Matc
 
     return None
 
+# Look back a limited number of characters to detect nearby negation/disclaimer phrasing
+# immediately preceding a potential "false claim" match (e.g., "not …", "don't claim/assert/say …").
+# 160 chars is a pragmatic window sized to cover common short disclaimers plus a small amount of
+# intervening text (the regex also bounds the number of words). Increasing it too much can cause
+# negation to be picked up from earlier, unrelated sentences/paragraphs; decreasing it can miss
+# valid "I do not claim/I'm not saying …" disclaimers that should suppress a match.
 HONESTY_FALSE_CLAIM_LOOKBACK_CHARS = 160
 
 NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
