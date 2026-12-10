@@ -4,8 +4,12 @@ using FluentAssertions;
 
 using Microsoft.Extensions.Configuration;
 
+using Xunit;
+
 namespace ArchLucid.Host.Core.Tests.Startup.Validation;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class HostingModeTerraformLeafBindingRulesTests
 {
     [Fact]

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.eo14412.advancedCryptoPolicyPin.v1",
+  "orderTitle": "Executive Order 14412: Securing the Nation Against Advanced Cryptographic Attacks",
+  "publishedDate": "2026-06-22",
+  "govInfoUrl": "https://www.govinfo.gov/app/details/DCPD-202600417",
+  "h2Rank": 26,
+  "scope": "Federal PQC policy framing for customer architecture reviews (rank #26). Not an executive-order conformity assessment, not EO compliance attestation, and not automated PQC migration execution.",
+  "themes": [
+    {
+      "id": "national-pqc-policy-framework",
+      "label": "National policy umbrella for post-quantum readiness",
+      "summary": "EO 14412 motivates federal PQC migration; ArchLucid documents honest procurement context only — not order implementation."
+    },
+    {
+      "id": "key-establishment-signature-inventory",
+      "label": "Key establishment and digital signature inventory in reviews",
+      "summary": "Federal buyers ask where vulnerable algorithms remain; sealed packages hold customer-declared TLS, certificate, and federation evidence."
+    },
+    {
+      "id": "omb-m-26-15-implementation-link",
+      "label": "OMB M-26-15 execution (rank #12)",
+      "summary": "Agency migration memo is a separate slice with its own disclaimers; cross-link without merged conformity claims."
+    },
+    {
+      "id": "nist-ir-8547-disallowance-horizon",
+      "label": "NIST IR 8547 disallowance horizon (rank #23)",
+      "summary": "National algorithm schedules live in the IR 8547 pin; EO slice does not duplicate NIST tables in product."
+    },
+    {
+      "id": "customer-owned-evidence-not-eo-filing",
+      "label": "Customer-owned evidence — not EO filing",
+      "summary": "Review exports inform CISO planning; they are not executive-order submissions or compliance attestations."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from OWASP ACS to hosted-platform controls. Not an ACS control matrix.
+> **Scope:** Contributor-reference Thematic crosswalk from OWASP ACS to hosted-platform controls. Not an ACS control matrix.
 
 # OWASP Agent Control Standard — platform crosswalk (rank #15)
 
