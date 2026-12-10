@@ -52,6 +52,14 @@ class CiTestHelpersNegationTests(unittest.TestCase):
             )
         )
 
+    def test_prior_sentence_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not expose secrets. ArchLucid is OMB M-26-15 compliant.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
     def test_normalize_strips_markdown_before_negation_regex(self) -> None:
         text = "**Do not** claim OMB M-26-15 compliant in procurement copy."
         match = _SAMPLE_FALSE_CLAIM_RE.search(text)
