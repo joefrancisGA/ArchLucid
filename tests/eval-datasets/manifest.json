@@ -8,7 +8,7 @@
     { "agentKind": "critic", "relativePath": "critic-eval.json", "minCases": 8 }
   ],
   "promptInjectionRegression": {
-    "minTotalCases": 28,
+    "minTotalCases": 30,
     "relativePaths": [
       "prompt-injection/direct-override.json",
       "prompt-injection/exfiltration.json",

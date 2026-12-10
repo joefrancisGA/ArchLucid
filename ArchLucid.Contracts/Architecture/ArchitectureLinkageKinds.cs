@@ -51,6 +51,7 @@ public static class ArchitectureLinkageKinds
             public const string TerraformModuleInstance = "terraformModuleInstance";
             public const string TerraformResource = "terraformResource";
             public const string ObservedRuntimeResource = "observedRuntimeResource";
+            public const string InventoryCloudResource = "inventoryCloudResource";
         }
 
         public static class Edges
@@ -61,6 +62,7 @@ public static class ArchitectureLinkageKinds
             public const string ConfiguredBy = "configuredBy";
             public const string ObservedFrom = "observedFrom";
             public const string ExplicitDependsOn = "explicitDependsOn";
+            public const string LinkedToInventory = "linkedToInventory";
         }
     }
 

@@ -13,10 +13,10 @@ namespace ArchLucid.Host.Composition.Startup;
 public static partial class ServiceCollectionExtensions
 {
     /// <summary>
-    /// Optional Cosmos polyglot overrides (graph snapshots, agent traces, audit).
-    /// Platform storage defaults precede these overrides. The coordinator adds its trace default only when one is not registered.
+    /// Platform-owned agent traces and optional Cosmos overrides for graph snapshots and audit.
+    /// Preserve a caller-provided trace store unless Cosmos traces are explicitly configured.
     /// </summary>
-    private static void RegisterCosmosPolyglotPersistence(
+    private static void RegisterPolyglotPersistence(
         IServiceCollection services,
         IConfiguration configuration,
         ArchLucidHostingRole hostingRole)
@@ -24,13 +24,20 @@ public static partial class ServiceCollectionExtensions
         ArchLucidOptions archOpts = ArchLucidConfigurationBridge.ResolveArchLucidOptions(configuration);
         CosmosDbOptions cosmosSnapshot =
             configuration.GetSection(CosmosDbOptions.SectionName).Get<CosmosDbOptions>() ?? new CosmosDbOptions();
+        bool inMemory = ArchLucidOptions.EffectiveIsInMemory(archOpts.StorageProvider);
+
+        if (!cosmosSnapshot.AgentTracesEnabled)
+        {
+            if (inMemory)
+                services.TryAddSingleton<IAgentExecutionTraceRepository, InMemoryAgentExecutionTraceRepository>();
+            else
+                services.TryAddScoped<IAgentExecutionTraceRepository, AgentExecutionTraceRepository>();
+        }
 
         if (!cosmosSnapshot.AnyCosmosFeatureEnabled)
             return;
 
         services.AddSingleton<CosmosClientFactory>();
-
-        bool inMemory = ArchLucidOptions.EffectiveIsInMemory(archOpts.StorageProvider);
 
         if (cosmosSnapshot.GraphSnapshotsEnabled)
 

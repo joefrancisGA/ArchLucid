@@ -1,5 +1,9 @@
+using System.Text.Json;
+
+using ArchLucid.Application.Architecture;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.ArtifactSynthesis.Packaging;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Queries;
 
@@ -9,7 +13,8 @@ namespace ArchLucid.Application.Analysis;
 public sealed class RunExportPackageBuilder(
     IRunExportAuthorityMaterialLoader exportAuthorityMaterialLoader,
     IArtifactQueryService artifactQueryService,
-    IArtifactPackagingService artifactPackagingService) : IRunExportPackageBuilder
+    IArtifactPackagingService artifactPackagingService,
+    IDeploymentConfigurationProvenanceQueryService deploymentProvenanceQueryService) : IRunExportPackageBuilder
 {
     private const string RunNotFoundProblemType = "https://archlucid.example.org/errors#run-not-found";
     private const string ManifestNotFoundProblemType = "https://archlucid.example.org/errors#manifest-not-found";
@@ -26,6 +31,16 @@ public sealed class RunExportPackageBuilder(
 
     private readonly IArtifactPackagingService _artifactPackagingService =
         artifactPackagingService ?? throw new ArgumentNullException(nameof(artifactPackagingService));
+
+    private readonly IDeploymentConfigurationProvenanceQueryService _deploymentProvenanceQueryService =
+        deploymentProvenanceQueryService
+        ?? throw new ArgumentNullException(nameof(deploymentProvenanceQueryService));
+
+    private static readonly JsonSerializerOptions DeploymentProvenanceExportJsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+    };
 
     /// <inheritdoc />
     public async Task<RunExportPackageResult> BuildAsync(
@@ -68,6 +83,8 @@ public sealed class RunExportPackageBuilder(
             material.ManifestId,
             ct);
 
+        string? deploymentProvenanceJson = await TrySerializeDeploymentProvenanceAsync(runId, ct).ConfigureAwait(false);
+
         ArtifactPackage package = _artifactPackagingService.BuildRunExportPackage(
             runId,
             material.ManifestId,
@@ -75,12 +92,27 @@ public sealed class RunExportPackageBuilder(
             material.ManifestJson,
             material.TraceJson,
             material.ReadmeContext,
-            renderedArchitectureDiagramPng: renderedDiagramPng);
+            renderedArchitectureDiagramPng: renderedDiagramPng,
+            deploymentProvenanceJson: deploymentProvenanceJson);
 
         return RunExportPackageResult.Success(
             package.Content,
             package.ContentType,
             package.PackageFileName,
             material.ManifestId);
+    }
+
+    private async Task<string?> TrySerializeDeploymentProvenanceAsync(Guid runId, CancellationToken cancellationToken)
+    {
+        DeploymentConfigurationProvenanceResponse? provenance = await _deploymentProvenanceQueryService
+            .TryGetByRunIdAsync(runId.ToString("D"), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (provenance is null || provenance.Graphs.Count == 0)
+        {
+            return null;
+        }
+
+        return JsonSerializer.Serialize(provenance, DeploymentProvenanceExportJsonOptions);
     }
 }

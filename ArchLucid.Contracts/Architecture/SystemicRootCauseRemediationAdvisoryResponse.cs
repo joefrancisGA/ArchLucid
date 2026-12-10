@@ -38,4 +38,11 @@ public sealed class SystemicRootCauseRemediationAdvisoryResponse
         get;
         set;
     }
+
+    /// <summary>Present when a reviewed portfolio proposal was bound to layer options (FND-143 slice 2).</summary>
+    public string? ReviewedPortfolioProposalSha256
+    {
+        get;
+        set;
+    }
 }

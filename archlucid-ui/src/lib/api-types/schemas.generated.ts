@@ -1874,6 +1874,89 @@ export interface components {
             /** Format: uuid */
             snapshotId: string;
         };
+        AttackerSecurityStatePathFeasibilityResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            gate: string;
+            goalNodeId?: null | string;
+            /** Format: uuid */
+            pathId?: string;
+            reasonCode: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            status: string;
+            witness?: components["schemas"]["AttackerSecurityStatePathWitnessStep"][];
+        };
+        AttackerSecurityStatePathWitnessStep: {
+            nodeId: string;
+            /** Format: int32 */
+            permitUntilTick?: number;
+            principalId: string;
+            /** Format: int32 */
+            tick?: number;
+            viaTransitionId?: null | string;
+        };
+        AttackerSecurityStateSnapshot: {
+            nodeId: string;
+            /** Format: int32 */
+            permitUntilTick?: number;
+            principalId: string;
+            /** Format: int32 */
+            tick?: number;
+        };
+        AttackerSecurityStateTraceEvaluationResponse: {
+            authorizesExecution?: boolean;
+            chainOutcomeKind: string;
+            chainReasonCode: string;
+            /** Format: int32 */
+            contractVersion?: number;
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            transitionEvaluations?: components["schemas"]["AttackerSecurityStateTransitionEvaluation"][];
+        };
+        AttackerSecurityStateTraceResponse: {
+            authorizesExecution?: boolean;
+            /** Format: int32 */
+            contractVersion?: number;
+            initialState?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            /** Format: uuid */
+            pathId?: string;
+            /** Format: uuid */
+            snapshotId?: string;
+            traceGaps?: string[];
+            transitions?: components["schemas"]["AttackerSecurityStateTransition"][];
+        };
+        AttackerSecurityStateTransition: {
+            conditionKind: string;
+            evidenceKind: string;
+            evidenceReference?: string;
+            fromNodeId: string;
+            /** Format: int32 */
+            grantUntilTick?: number;
+            individualHopConfidence: string;
+            nextPrincipalId: string;
+            principalId: string;
+            projectionGaps?: string[];
+            requiresPermit?: boolean;
+            scopeKey: string;
+            toNodeId: string;
+            transitionId: string;
+            /** Format: int32 */
+            validFromTick?: number;
+            /** Format: int32 */
+            validToTick?: number;
+        };
+        AttackerSecurityStateTransitionEvaluation: {
+            evaluationGaps?: string[];
+            outcomeKind: string;
+            reasonCode: string;
+            stateAfter?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            stateBefore?: null | components["schemas"]["AttackerSecurityStateSnapshot"];
+            transitionId: string;
+        };
         /** @enum {string} */
         AuditEvaluationOutcome: "InsufficientEvidence" | "TechnicallySupported" | "TechnicallyNotSupported";
         AuditEvent: {

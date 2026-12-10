@@ -54,6 +54,32 @@ public sealed class InMemoryPlatformTenantAuthRecoveryGrantRepositoryCoverageTes
     }
 
     [Fact]
+    public async Task GetActiveByTenantAndDomainAsync_does_not_leak_grants_across_tenants()
+    {
+        InMemoryPlatformTenantAuthRecoveryGrantRepository sut = new();
+        Guid tenantA = Guid.NewGuid();
+        Guid tenantB = Guid.NewGuid();
+        DateTimeOffset now = TimeProvider.System.GetUtcNow();
+
+        await sut.InsertAsync(
+            new PlatformTenantAuthRecoveryGrantRecord
+            {
+                TenantId = tenantA,
+                NormalizedDomain = "example.com",
+                Reason = "lost-idp",
+                EvidenceReference = "ticket-2",
+                GrantedByActorId = "ops",
+                GrantedUtc = now,
+                ExpiresUtc = now.AddHours(2),
+            },
+            CancellationToken.None);
+
+        (await sut.GetActiveByTenantAndDomainAsync(tenantB, "example.com", now, CancellationToken.None))
+            .Should()
+            .BeNull();
+    }
+
+    [Fact]
     public async Task InsertAsync_throws_when_grant_id_already_exists()
     {
         InMemoryPlatformTenantAuthRecoveryGrantRepository sut = new();
