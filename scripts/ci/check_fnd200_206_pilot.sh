@@ -13,5 +13,5 @@ bash scripts/ci/run_fnd200_pilot_ingress_sql_verify.sh
 
 export PATH="${HOME}/.dotnet:${PATH}"
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj \
-  --filter 'FullyQualifiedName~ArchLucid.Application.Tests.InfraEvidence.PilotIngress|FullyQualifiedName~PilotIngressRemediationInstanceServiceCloseTests' \
+  --filter 'FullyQualifiedName~ArchLucid.Application.Tests.InfraEvidence.PilotIngress' \
   -v minimal

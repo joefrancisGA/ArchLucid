@@ -17,6 +17,8 @@ def main() -> int:
         REPO / "scripts/ci/run_fnd200_pilot_ingress_sql_verify.sh",
         REPO / "ArchLucid.Persistence.Tests/InfraEvidence/SqlPilotIngressClosureVerificationJsonTests.cs",
         REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInstanceServiceCloseTests.cs",
+        REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInstanceServiceVerifyTests.cs",
+        REPO / "ArchLucid.Application.Tests/InfraEvidence/PilotIngress/PilotIngressRemediationInMemoryRepositories.cs",
     ]
 
     for path in required:
