@@ -8,6 +8,7 @@ import { GUIDED_INTAKE_SCOPE_CONFIRMATION_BLOCKER } from "@/lib/guided-intake-co
 
 import { resetGuidedIntakeExampleTemplatePrefillAppliedIdsForTests } from "./guided-intake-example-template-prefill-once";
 import { useGuidedIntakeBriefForm } from "./use-guided-intake-brief-form";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const scopeGateSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -33,16 +34,12 @@ const scopeGateSearchParamsHarness = vi.hoisted(() => {
 
       state.windowQuery = state.query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applySearchParamsQuery(query: string): void {
       state.query = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     setWindowLocationSearch(query: string): void {
       state.windowQuery = query;

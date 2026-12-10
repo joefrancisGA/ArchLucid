@@ -36,4 +36,17 @@ describe("resolveApprovalQueueTriageFirstPending", () => {
       resolveApprovalQueueTriageFirstPending([approval({ status: "Approved" })]),
     ).toBeNull();
   });
+
+  it("treats pending and in-review statuses case-insensitively", () => {
+    const target = resolveApprovalQueueTriageFirstPending([
+      approval({ approvalRequestId: "req-pending", status: " Pending ", requestedUtc: "2026-02-01T00:00:00Z" }),
+      approval({ approvalRequestId: "req-inreview", status: "InReview", requestedUtc: "2026-01-15T00:00:00Z" }),
+    ]);
+
+    expect(target?.approvalRequestId).toBe("req-inreview");
+  });
+
+  it("returns null for an empty queue", () => {
+    expect(resolveApprovalQueueTriageFirstPending([])).toBeNull();
+  });
 });

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ReviewAskDock } from "@/components/reviews/ReviewAskDock";
@@ -7,32 +7,11 @@ import {
   REVIEW_ASK_DOCK_OPEN_PARAM,
   REVIEW_ASK_DOCK_THREAD_PARAM,
 } from "@/lib/reviews/review-ask-dock-url";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "reviewTab=overview" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "reviewTab=overview";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness("reviewTab=overview"),
+);
 
 const pathnameMock = vi.hoisted(() => ({ value: "/architecture/reviews/run-b" }));
 
@@ -58,13 +37,7 @@ vi.mock("@/components/ask/AskRunCoverageHonestyStrip", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "reviewTab=overview",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("ReviewAskDock URL sync", () => {

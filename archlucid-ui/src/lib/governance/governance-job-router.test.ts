@@ -51,6 +51,7 @@ describe("governance-job-router (TB-2199 / TB-2230)", () => {
 
     expect(GOVERNANCE_JOB_ASSIGNED_TO_ME_FINDINGS.id).toBe("assigned-to-me-findings");
     expect(GOVERNANCE_JOB_ASSIGNED_TO_ME_FINDINGS.href).toBe(GOVERNANCE_ASSIGNED_TO_ME_FINDINGS_PATH);
+    expect(GOVERNANCE_ASSIGNED_TO_ME_FINDINGS_PATH).toContain("/assigned-to-me");
 
     expect(GOVERNANCE_JOB_RECORD_DECISIONS.id).toBe("record-decisions");
     expect(GOVERNANCE_JOB_RECORD_DECISIONS.href).toBe(DECISION_REGISTER_CANONICAL_PATH);
