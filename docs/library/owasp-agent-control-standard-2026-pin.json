@@ -23,7 +23,7 @@
       "id": "tool-allowlist-comparison",
       "owaspTheme": "Tool and capability boundaries as primary control",
       "platformPosture": "M-115 / M-148 trust boundary: model does not receive open-ended tool loops for platform mutations.",
-      "secureNowPosture": "SecureNow stays evidence-plane only; ACS runtime enforcement is platform scope, not path-rank scope."
+      "archlucidPosture": "SecureNow stays evidence-plane only; ACS runtime enforcement is platform scope, not path-rank scope."
     },
     {
       "id": "separate-from-llm-top10-rank-3",
