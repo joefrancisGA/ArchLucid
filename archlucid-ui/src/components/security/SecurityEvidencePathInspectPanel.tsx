@@ -28,7 +28,9 @@ import {
 import { useOperationalSecurityFindingDetailQuery } from "@/hooks/use-operational-security-finding-detail-query";
 import { useAgentExecutionMode } from "@/hooks/use-agent-execution-mode";
 import { useSecurityEvidencePathDetailQuery } from "@/hooks/use-security-evidence-path-detail-query";
+import { SecurityEvidencePathAuthorityNotice } from "@/components/security/SecurityEvidencePathAuthorityNotice";
 import { useSecurityEvidencePathRankQuery } from "@/hooks/use-security-evidence-path-rank-query";
+import { shouldSuppressAuthoritativeExposureClaims } from "@/lib/security-evidence-path-authority-display";
 import { useSecurityEvidencePathReportQuery } from "@/hooks/use-security-evidence-path-report-query";
 import { readVerifiedSnapshotResourceCoverageFromAttackPathReport } from "@/lib/analysis-coverage";
 import { OPERATOR_TYPOGRAPHY, OPERATOR_LINK } from "@/lib/design-tokens-shell-typography";
@@ -419,7 +421,10 @@ function PathConfidenceWhy(props: { readonly band: string }): React.JSX.Element 
 }
 
 function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail }) {
-  const overallProse = formatSecurityEvidencePathRankOverallProse(props.rank.dimensionProse.overall);
+  const withholdExposureClaims = shouldSuppressAuthoritativeExposureClaims(props.rank.stateAwarePathAuthority);
+  const overallProse = withholdExposureClaims
+    ? null
+    : formatSecurityEvidencePathRankOverallProse(props.rank.dimensionProse.overall);
   const nextStoredContext = formatSecurityEvidencePathRankNextStoredContext(props.rank.nextStoredPathRankContext);
   const dimensionEntries = [
     { key: "technicalExposure", label: "Technical exposure", value: props.rank.dimensionProse.technicalExposure },
@@ -429,7 +434,9 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
     { key: "confidenceBand", label: "Confidence band", value: props.rank.dimensionProse.confidenceBand },
   ];
 
-  const visibleDimensionLines = listSecurityEvidencePathRankDimensionLines(dimensionEntries);
+  const visibleDimensionLines = withholdExposureClaims
+    ? []
+    : listSecurityEvidencePathRankDimensionLines(dimensionEntries);
 
   return (
     <div className="rounded border border-border bg-muted/30 p-3" data-testid="security-evidence-path-rank">
@@ -445,6 +452,12 @@ function PathRankSection(props: { readonly rank: SecurityEvidencePathRankDetail 
       <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)} data-testid="security-evidence-path-rank-mode-discipline">
         {SECURENOW_PATH_INSPECT_RANK_MODE_DISCIPLINE}
       </p>
+      <div className="mt-2">
+        <SecurityEvidencePathAuthorityNotice
+          authority={props.rank.stateAwarePathAuthority}
+          testId="security-evidence-path-rank-authority-withhold"
+        />
+      </div>
       <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.helper)} data-testid="security-evidence-path-rank-stored-discipline">
         {SECURENOW_PATH_INSPECT_RANK_STORED_PATH_DISCIPLINE}
       </p>
@@ -1150,6 +1163,10 @@ export function SecurityEvidencePathInspectPanel(props: {
             <PathConfidenceWhy band={pathQuery.data.pathConfidenceBand} />
             <PathBandWeakestHopLimitNote pathBand={pathQuery.data.pathConfidenceBand} weakestHop={pathQuery.data.weakestHop} />
           </div>
+          <SecurityEvidencePathAuthorityNotice
+            authority={findingQuery.data?.stateAwarePathAuthority ?? pathRankQuery.data?.stateAwarePathAuthority}
+            testId="security-evidence-path-finding-authority-withhold"
+          />
 
           {decisionReadiness != null ? (
             <div className="space-y-2 rounded border border-border bg-muted/30 p-3" data-testid="security-evidence-path-decision-readiness">

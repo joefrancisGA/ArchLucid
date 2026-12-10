@@ -135,11 +135,22 @@ export type OperationalSecurityFindingMetadataRow = {
   metadataValue: string | null;
 };
 
+export type AttackerSecurityStatePathAuthority = {
+  authorizesExecution: boolean;
+  contractVersion: number | null;
+  pathFeasibilityStatus: string;
+  reasonCode: string;
+  reportingGate: string;
+  searchComplete: boolean;
+  suppressAuthoritativeExposureClaims: boolean;
+};
+
 export type OperationalSecurityFindingDetail = {
   findingId: string;
   pathId: string | null;
   title: string | null;
   metadata: ReadonlyArray<OperationalSecurityFindingMetadataRow>;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export type SecurityEvidencePathRankSummary = {
@@ -162,6 +173,7 @@ export type SecurityEvidencePathRankSummary = {
   aiEgressExposure?: boolean;
   aiDeclaredInfluenceExposure?: boolean;
   relatedCutPoints: ReadonlyArray<SecurityEvidencePathCutPoint>;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export type SecurityEvidencePathRankedPage = {
@@ -214,6 +226,7 @@ export type SecurityEvidencePathRankDetail = {
   };
   computedUtc: string;
   nextStoredPathRankContext: string;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export type SecurityEvidencePathProposedRemediation = {

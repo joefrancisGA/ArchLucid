@@ -13,7 +13,7 @@ All surfaces keep `AuthorizesExecution: false`.
 
 ## Still open
 
-- UI copy that must respect `SuppressAuthoritativeExposureClaims` on finding and rank rows.
+- Operator UI honesty for rank/finding reader copy — see [slice 4](FND155_SLICE4_UI_AUTHORITY_HONESTY.md).
 - Export bundles that materialize findings outside these API DTOs.
 
 ## Verification
