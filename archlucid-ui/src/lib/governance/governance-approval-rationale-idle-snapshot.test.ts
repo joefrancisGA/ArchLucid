@@ -82,4 +82,20 @@ describe("governance-approval-rationale idle snapshot (LW-073)", () => {
 
     expect(consumeIdleDeskRestoreFormSnapshot(snapshotKey, "/governance/approval-queue")).toBeNull();
   });
+
+  it("does not restore snapshots when the return path does not match", () => {
+    const snapshotKey = buildLivelihoodIdleFormSnapshotKey("governance-approval-rationale", "approval-req-2");
+
+    registerLivelihoodIdleFormSnapshot(snapshotKey, {
+      surfaceId: "governance-approval-rationale",
+      returnPath: "/governance/workflow",
+      entityKey: "approval-req-2",
+      fields: { reviewComment: "Hold", reviewedBy: "reviewer@example.com" },
+      savedAtUtc: "2026-09-10T12:00:00.000Z",
+    });
+
+    persistIdleDeskRestoreBeforeSessionClear("/governance/workflow");
+
+    expect(consumeIdleDeskRestoreFormSnapshot(snapshotKey, "/governance/approval-queue")).toBeNull();
+  });
 });
