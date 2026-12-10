@@ -61,13 +61,29 @@ public sealed class AttackerSecurityStatePathFeasibilityValidatorTests
         AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
             initialPrincipal: "role-a",
             transitions: [SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a")]);
-        trace.TraceGaps.Add("initial_principal_unresolved");
+        trace.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.InitialPrincipalUnresolved);
 
         AttackerSecurityStatePathFeasibilityResponse result =
             AttackerSecurityStatePathFeasibilityValidator.Validate(trace);
 
         result.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Inconclusive);
         result.ReasonCode.Should().Be("coverage");
+    }
+
+    [Fact]
+    public void Validate_incomplete_local_view_trace_gap_is_unknown_coverage()
+    {
+        AttackerSecurityStateTraceResponse trace = SymbolicTraceBuilder.Build(
+            initialPrincipal: "role-a",
+            transitions: [SymbolicTraceBuilder.Transition("enter", "start", "station", "role-a", "role-a")]);
+        trace.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+
+        AttackerSecurityStatePathFeasibilityResponse result =
+            AttackerSecurityStatePathFeasibilityValidator.Validate(trace);
+
+        result.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Unknown);
+        result.ReasonCode.Should().Be("coverage");
+        result.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
     }
 
     [Fact]

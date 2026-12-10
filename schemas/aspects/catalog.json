@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid Aspects schema catalog (FND-013)",
+  "description": "Measurement ledger envelopes. Path/blob line unions are not global unique LOC.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "aspects.measurement-ledger",
+      "schemaVersion": "1.0.0",
+      "directory": "measurement-ledger",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Pinned-window Aspects report. Zero denominator requires null density."
+    }
+  ]
+}

@@ -71,4 +71,24 @@ public sealed class ReviewRunEngineProvenanceMergerTests
         merged.TaskEvaluationSnapshotsAtSelection.Should().ContainSingle();
         merged.TaskEvaluationSnapshotsAtSelection![0].TaskType.Should().Be("Topology");
     }
+
+    [Fact]
+    public void MergeSelectionWithExecution_uses_execution_run_timestamp_when_newer()
+    {
+        ReviewRunEngineProvenance selection = new()
+        {
+            ModelAliasId = "alias-a",
+            RunTimestampUtc = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+        };
+        ReviewRunEngineProvenance execution = new()
+        {
+            ProviderKind = "azure-openai",
+            RunTimestampUtc = new DateTime(2026, 1, 2, 0, 0, 0, DateTimeKind.Utc),
+        };
+
+        ReviewRunEngineProvenance merged =
+            ReviewRunEngineProvenanceMerger.MergeSelectionWithExecution(selection, execution);
+
+        merged.RunTimestampUtc.Should().Be(execution.RunTimestampUtc);
+    }
 }

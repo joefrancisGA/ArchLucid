@@ -2,8 +2,8 @@
 """Launch one backend Aspects delta review on a schedule.
 
 Each tick reviews only current-blob files the ledger does not already cover,
-capped at 120 files. Dry-run unless --apply. Four ticks per day is the
-workflow default (max 4, at least 300 minutes apart).
+capped at 120 files. Dry-run unless --apply. The workflow default is once per
+day (max 1 launch, at least 1440 minutes apart).
 """
 from __future__ import annotations
 
@@ -198,8 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         apply=args.apply,
         launches_today=launches_today,
         minutes_since_last_launch=minutes_since,
-        max_per_day=_env_int("ASPECTS_DELTA_MAX_PER_DAY", 4),
-        min_interval_minutes=_env_int("ASPECTS_DELTA_MIN_INTERVAL_MINUTES", 300),
+        max_per_day=_env_int("ASPECTS_DELTA_MAX_PER_DAY", 1),
+        min_interval_minutes=_env_int("ASPECTS_DELTA_MIN_INTERVAL_MINUTES", 1440),
         model=os.environ.get("ASPECTS_DELTA_MODEL", "composer-2.5").strip() or "composer-2.5",
         repo_url=repo,
     )

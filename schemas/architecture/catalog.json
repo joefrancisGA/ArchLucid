@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid architecture schema catalog (FND-011)",
+  "description": "Read-only snapshot exchange documents. readOnly is a contract flag, not authorization.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "architecture.read-only-snapshot",
+      "schemaVersion": "1.0.0",
+      "directory": "read-only-snapshot",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Versioned read-only graph exchange with freshness and lineage."
+    }
+  ]
+}

@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 109 | Aspects-sponsor-portfolio-signals | #10572 |
 | 62 | Aspects-posture-summary | #10365 |
 | 61 | Aspects-effective-packs | #10358 |
 | 60 | Aspects-resolution-deser | #10355 |
@@ -52,6 +53,25 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 118 | Aspects-mermaid-mode-preview | #10598 | `cursor/test-aspects-mermaid-mode-preview-deser-577a` |
+| 117 | Aspects-mermaid-identity-hints | #10592 | `cursor/test-aspects-mermaid-identity-hints-deser-577a` |
+| 116 | Aspects-mermaid-collapse-report | #10587 | `cursor/test-aspects-mermaid-collapse-report-deser-577a` |
+| 115 | Aspects-inference-questionnaire | #10585 | `cursor/test-aspects-inference-questionnaire-deser-577a` |
+| 114 | Aspects-diagram-peel-catalog | #10580 | `cursor/test-aspects-diagram-peel-catalog-deser-577a` |
+| 113 | Aspects-remediation-stream-page | #10577 | `cursor/test-aspects-remediation-stream-page-deser-577a` |
+| 112 | Aspects-finding-stream-page | #10576 | `cursor/test-aspects-finding-stream-page-deser-577a` |
+| 111 | Aspects-audit-lineage-link | #10574 | `cursor/test-aspects-audit-lineage-link-deser-577a` |
+| 110 | Aspects-insight-signal-status | #10573 | `cursor/test-aspects-insight-signal-status-deser-577a` |
+| 108 | Aspects-draft-elicitation-question | #10568 | `cursor/test-aspects-draft-elicitation-question-deser-577a` |
+| 107 | Aspects-km-clarification-answers | #10567 | `cursor/test-aspects-km-clarification-answers-deser-577a` |
+| 106 | Aspects-share-list | #10566 | `cursor/test-aspects-share-list-deser-577a` |
+| 105 | Aspects-seal-delta | #10565 | `cursor/test-aspects-seal-delta-deser-577a` |
+| 104 | Aspects-identity-list-page | #10564 | `cursor/test-aspects-identity-list-page-deser-577a` |
+| 103 | Aspects-simulated-alert-outcome | #10562 | `cursor/test-aspects-simulated-alert-outcome-deser-577a` |
+| 102 | Aspects-rule-candidate-compare | #10561 | `cursor/test-aspects-rule-candidate-compare-deser-577a` |
+| 101 | Aspects-noise-score-breakdown | #10558 | `cursor/test-aspects-noise-score-breakdown-deser-577a` |
+| 100 | Aspects-run-tool-forensics | #10557 | `cursor/test-aspects-run-tool-forensics-deser-577a` |
+| 99 | Aspects-admin-deployment-status | #10556 | `cursor/test-aspects-admin-deployment-status-deser-577a` |
 | 98 | Aspects-admin-auth-diagnostics | #10540 | `cursor/test-aspects-admin-auth-diagnostics-deser-577a` |
 | 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |

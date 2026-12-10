@@ -71,7 +71,7 @@ The eleven independently labeled synthetic Git pairs yielded eight detections. T
 
 ## FND-165 closure
 
-**Closed for advisory scope on 2026-11-27 by owner decision.** The pilot, cross-language guard, and follow-up calibration shipped in [#8333](https://github.com/joefrancisGA/ArchLucid/pull/8333), [#8339](https://github.com/joefrancisGA/ArchLucid/pull/8339), and [#8343](https://github.com/joefrancisGA/ArchLucid/pull/8343). The known misses and calibration limits above remain documented. The guard is report-only and is not a prerequisite for merging. Any proposal to make it blocking is a separate decision requiring additional calibration and explicit owner approval. This closure does not record a passing hosted run or close FND-171.
+**Closed for advisory scope on 2026-11-27 by owner decision.** The pilot, cross-language guard, and follow-up calibration shipped in [#8333](https://github.com/joefrancisGA/ArchLucid/pull/8333), [#8339](https://github.com/joefrancisGA/ArchLucid/pull/8339), and [#8343](https://github.com/joefrancisGA/ArchLucid/pull/8343). Engineering closeout for TG-AUD-03 dispatch and backlog hygiene: [FND165_ENGINEERING_CLOSEOUT.md](FND165_ENGINEERING_CLOSEOUT.md) (2026-12-10). The known misses and calibration limits above remain documented. The guard is report-only and is not a prerequisite for merging. Any proposal to make it blocking is owner work under **G-ASSURANCE-48**, not this engineering slice.
 
 ## FND-171 follow-up scope and boundary
 
@@ -95,3 +95,7 @@ The existing focused project workflow checks the changed enumerator, original or
 **Closed for the delivered independent-oracle scope on 2026-11-27 by owner decision.** [#8339](https://github.com/joefrancisGA/ArchLucid/pull/8339) added oracle provenance, [#8343](https://github.com/joefrancisGA/ArchLucid/pull/8343) expanded the cross-product cases and scoped project workflow, and [#8349](https://github.com/joefrancisGA/ArchLucid/pull/8349) delivered the approved production boundary. All 16 provenance records resolved on merged revision `32da76e0fd62de68cd62024604166fa247ba258e`. The source-linked Release comparison above records the five expected failures on the baseline and 15 passes after the correction.
 
 The [hosted project verification](https://github.com/joefrancisGA/ArchLucid/actions/runs/46074119466) was still queued with no results artifact at the closure check. A targeted build of the merged Application test project, retried locally with single-project compilation and analyzers disabled for the fallback, stopped at compilation when `csc` exited 137. No project-level test result was produced. This backlog decision does not record a hosted pass or certify the full Application test suite. FND-172 bounded slice is closed; see [FND157_168_170_172 engineering closeout](FND157_168_170_172_ENGINEERING_CLOSEOUT.md).
+
+## FND-171 registered-oracle traceability (engineering closed 2026-12-10)
+
+The [FND-171 engineering closeout](FND171_ENGINEERING_CLOSEOUT.md) links every path in `independent-oracles.json` to a verified Test Aspects ledger row and adds `scripts/ci/reconcile_oracle_traceability.py` for fail-closed verification at HEAD. That closes registered requirements-to-test provenance for the manifest scope. It does not certify exhaustive Test Aspects coverage of all test LOC in the repository.

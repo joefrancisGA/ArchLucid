@@ -1,6 +1,10 @@
+> **Scope:** November 2026 rollout and rollback draft for contributors. Acceptance lives in ADR 0121; this file does not perform a live rollback.
+
 # ADR FND-015 — Rollout and rollback contract
 
-Status: Proposed schema-only 2.0 foundation. No runtime integration or customer environment mutation.
+**Superseded for acceptance status by** [ADR 0121](../architecture/adrs/0121-fnd-015-rollout-rollback.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Proposed draft; see ADR 0121. No runtime integration or customer environment mutation.
 
 ## Existing source mapping
 IE-13 `docs/library/REMEDIATION_INSTANCE_WORKFLOW.md` defines preflight, approval, advisory execution and later-snapshot verification. `docs/runbooks/MIGRATION_ROLLBACK.md` documents restore-first DBA-controlled migration recovery.

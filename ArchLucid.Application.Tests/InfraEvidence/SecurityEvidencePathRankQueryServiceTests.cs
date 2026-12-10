@@ -29,11 +29,13 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
     public async Task ListRankedPathsAsync_reports_normalized_pagination(bool hasRank)
     {
         InMemoryRankRepository rankRepository = new();
+
         if (hasRank)
             rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
         SecurityEvidencePathRankQueryService sut = new(
-            CreateSamplePathRepository(), rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+            CreateSamplePathRepository(), rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankedPageResponse response = await sut.ListRankedPathsAsync(
             CreateScope(), SnapshotId, page: 0, pageSize: 0, cancellationToken: CancellationToken.None);
@@ -44,6 +46,46 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
     }
 
     [Fact]
+    public async Task ListRankedPathsAsync_includes_state_aware_path_authority_when_hops_exist()
+    {
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+
+        SecurityEvidencePathRankQueryService sut = new(
+            pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
+
+        SecurityEvidencePathRankedPageResponse response = await sut.ListRankedPathsAsync(
+            CreateScope(), SnapshotId, page: 1, pageSize: 10, cancellationToken: CancellationToken.None);
+
+        SecurityEvidencePathRankSummaryResponse item = response.Items.Should().ContainSingle().Subject;
+        item.StateAwarePathAuthority.Should().NotBeNull();
+        item.StateAwarePathAuthority!.AuthorizesExecution.Should().BeFalse();
+        item.StateAwarePathAuthority.SuppressAuthoritativeExposureClaims.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TryGetPathRankAsync_includes_state_aware_path_authority_when_hops_exist()
+    {
+        ScopeContext scope = CreateScope();
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
+
+        SecurityEvidencePathRankDetailResponse? detail =
+            await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
+
+        detail.Should().NotBeNull();
+        detail!.StateAwarePathAuthority.Should().NotBeNull();
+        detail.StateAwarePathAuthority!.AuthorizesExecution.Should().BeFalse();
+        detail.StateAwarePathAuthority.SuppressAuthoritativeExposureClaims.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task TryGetPathRankAsync_returns_dimension_prose_without_llm()
     {
         ScopeContext scope = CreateScope();
@@ -51,7 +93,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -108,7 +151,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             ComputedUtc = DateTime.UtcNow,
         };
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -154,7 +198,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             ComputedUtc = DateTime.UtcNow,
         };
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankDetailResponse? detail =
             await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
@@ -172,7 +217,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankedPageResponse page =
             await sut.ListRankedPathsAsync(scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
@@ -190,7 +236,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         InMemoryPathRepository pathRepository = CreateSamplePathRepository();
         InMemoryRankRepository rankRepository = new();
         rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
-        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankedPageResponse omitted = await sut.ListRankedPathsAsync(
             scope, snapshotId: null, page: 1, pageSize: 50, CancellationToken.None);
@@ -237,7 +284,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             CutKey = "invalid-citations",
         });
 
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
         SecurityEvidencePathRankedPageResponse page = await sut.ListRankedPathsAsync(
             scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
 
@@ -257,7 +305,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             RuleVersion = SecurityEvidencePathRankConstants.RuleVersion,
             BreakdownJson = "[]", ExplanationSummary = "Stale rank", RankOrder = 1,
         };
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, new InMemoryCutPointRepository(), CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         (await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None)).Should().BeNull();
         SecurityEvidencePathRankedPageResponse page = await sut.ListRankedPathsAsync(
@@ -291,7 +340,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             CollapsedPathIdsJson = "not-json",
         });
 
-        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository());
+        SecurityEvidencePathRankQueryService sut = new(paths, ranks, cutPoints, CreateEmptyFindingRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
         SecurityEvidencePathRankedPageResponse page =
             await sut.ListRankedPathsAsync(scope, SnapshotId, page: 1, pageSize: 50, CancellationToken.None);
 
@@ -348,7 +398,8 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
             pathRepository,
             rankRepository,
             new InMemoryCutPointRepository(),
-            findingRepository.Object);
+            findingRepository.Object,
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty());
 
         SecurityEvidencePathRankedPageResponse page =
             await sut.ListRankedPathsAsync(CreateScope(), SnapshotId, page: 1, pageSize: 25);

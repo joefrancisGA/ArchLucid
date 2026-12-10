@@ -11,7 +11,8 @@ public sealed class SecurityEvidencePathInspectorQueryService(
     ISecurityEvidencePathRepository pathRepository,
     IProjectScopedOperationalSecurityFindingRepository findingRepository,
     ISecurityEvidenceCutPointRepository cutPointRepository,
-    ISecurityEvidencePathRoutingRepository routingRepository) : ISecurityEvidencePathInspectorQueryService
+    ISecurityEvidencePathRoutingRepository routingRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository) : ISecurityEvidencePathInspectorQueryService
 {
     public async Task<PagedResponse<SecurityEvidencePathSummaryResponse>> ListPathsAsync(
         ScopeContext scope,
@@ -122,10 +123,20 @@ public sealed class SecurityEvidencePathInspectorQueryService(
                 .AnalyzeCommonModeDependencies(commonModePaths)
                 .Where(hypothesis => hypothesis.CitedPathIds.Contains(path.PathId)));
 
-        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
-            hops.Count > 0
-                ? AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope)
-                : null;
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority = null;
+
+        if (hops.Count > 0)
+        {
+            IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverageRows =
+                await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                    .ConfigureAwait(false);
+
+            stateAwarePathAuthority = AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(
+                path,
+                hops,
+                projectScope,
+                searchCoverageRows: searchCoverageRows);
+        }
 
         return new SecurityEvidencePathDetailResponse
         {

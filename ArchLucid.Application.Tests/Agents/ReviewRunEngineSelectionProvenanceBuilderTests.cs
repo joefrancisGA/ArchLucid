@@ -40,6 +40,8 @@ public sealed class ReviewRunEngineSelectionProvenanceBuilderTests
 
         provenance.TaskEvaluationSnapshotsAtSelection.Should().ContainSingle();
         provenance.TaskEvaluationSnapshotsAtSelection[0].TaskType.Should().Be("topology");
+        provenance.RunTimestampUtc.Should().Be(runCreated);
+        provenance.ModelAliasId.Should().Be("alias-review");
     }
 
     [Fact]

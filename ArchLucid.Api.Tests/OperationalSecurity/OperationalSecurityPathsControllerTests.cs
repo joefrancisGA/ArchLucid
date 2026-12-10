@@ -61,6 +61,46 @@ public sealed class OperationalSecurityPathsControllerTests
     }
 
     [Fact]
+    public async Task GetAttackerStateTrace_returns_ok_without_authorizing_execution()
+    {
+        Guid pathId = Guid.Parse("44444444-4444-4444-4444-444444444444");
+
+        AttackerSecurityStateTraceResponse trace = new()
+        {
+            PathId = pathId,
+            AuthorizesExecution = false,
+            ContractVersion = AttackerSecurityStateContractVersion.Current,
+        };
+
+        Mock<IAttackerSecurityStateTraceQueryService> traceQuery = new();
+        traceQuery
+            .Setup(service => service.TryGetTraceAsync(Scope, pathId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(trace);
+
+        Mock<IScopeContextProvider> scopeProvider = new();
+        scopeProvider.Setup(provider => provider.GetCurrentScope()).Returns(Scope);
+
+        OperationalSecurityPathsController controller = new(
+            Mock.Of<ISecurityEvidencePathInspectorQueryService>(),
+            traceQuery.Object,
+            Mock.Of<ISecurityEvidencePathRankQueryService>(),
+            Mock.Of<ISecurityEvidencePathReportQueryService>(),
+            Mock.Of<ISecurityEvidencePathExplanationService>(),
+            Mock.Of<ISecureNowPilotPathDispositionService>(),
+            scopeProvider.Object,
+            Mock.Of<IActorContext>())
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
+
+        IActionResult result = await controller.GetAttackerStateTrace(pathId, CancellationToken.None);
+
+        OkObjectResult ok = result.Should().BeOfType<OkObjectResult>().Subject;
+        ok.Value.Should().BeOfType<AttackerSecurityStateTraceResponse>()
+            .Which.AuthorizesExecution.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task GetAttackerStateTransitionEvaluation_returns_ok_when_evaluation_present()
     {
         Guid pathId = Guid.Parse("66666666-6666-6666-6666-666666666666");

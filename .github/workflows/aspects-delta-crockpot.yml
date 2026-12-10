@@ -1,12 +1,12 @@
-# Four-times-daily backend Aspects delta.
+# Once-daily backend Aspects delta.
 #
 # Each tick launches at most one Cloud Agent. The agent reviews only backend
 # files whose current master blob is not yet in the accumulated ledger, capped
 # at 120 files. It does not reread covered files and does not run Stryker.
 #
 # Kill switch: repository variable ASPECTS_DELTA_CROCKPOT_DISABLED=true
-# Daily cap: ASPECTS_DELTA_MAX_PER_DAY (default 4)
-# Min spacing: ASPECTS_DELTA_MIN_INTERVAL_MINUTES (default 300)
+# Daily cap: ASPECTS_DELTA_MAX_PER_DAY (default 1)
+# Min spacing: ASPECTS_DELTA_MIN_INTERVAL_MINUTES (default 1440; blocks same-day double launch)
 # Model: ASPECTS_DELTA_MODEL (default composer-2.5; allowlist composer-2.5 or cursor-grok-4.6-high)
 #
 # Requires repository secret CURSOR_API_KEY.
@@ -14,8 +14,8 @@ name: Aspects delta crockpot
 
 on:
   schedule:
-    # 00:15, 06:15, 12:15, 18:15 UTC. Four ticks; the 300 minute floor stops a catch-up double launch.
-    - cron: "15 */6 * * *"
+    # 12:15 UTC daily (07:15 US Eastern during EST). Cap and min-interval env vars gate manual reruns.
+    - cron: "15 12 * * *"
   workflow_dispatch:
     inputs:
       apply:
@@ -125,8 +125,8 @@ jobs:
           CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           ASPECTS_DELTA_CROCKPOT_DISABLED: ${{ vars.ASPECTS_DELTA_CROCKPOT_DISABLED || '' }}
-          ASPECTS_DELTA_MAX_PER_DAY: ${{ vars.ASPECTS_DELTA_MAX_PER_DAY || '4' }}
-          ASPECTS_DELTA_MIN_INTERVAL_MINUTES: ${{ vars.ASPECTS_DELTA_MIN_INTERVAL_MINUTES || '300' }}
+          ASPECTS_DELTA_MAX_PER_DAY: ${{ vars.ASPECTS_DELTA_MAX_PER_DAY || '1' }}
+          ASPECTS_DELTA_MIN_INTERVAL_MINUTES: ${{ vars.ASPECTS_DELTA_MIN_INTERVAL_MINUTES || '1440' }}
           ASPECTS_DELTA_MODEL: ${{ vars.ASPECTS_DELTA_MODEL || 'composer-2.5' }}
           ASPECTS_DELTA_LAUNCHES_TODAY: ${{ steps.tally.outputs.launches_today }}
           ASPECTS_DELTA_MINUTES_SINCE_LAST: ${{ steps.tally.outputs.minutes_since_last }}

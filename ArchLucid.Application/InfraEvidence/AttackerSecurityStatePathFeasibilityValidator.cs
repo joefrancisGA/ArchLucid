@@ -23,9 +23,12 @@ public static class AttackerSecurityStatePathFeasibilityValidator
 
         if (trace.TraceGaps.Count > 0)
         {
-            response.Status = AttackerSecurityStatePathFeasibilityStatusKind.Inconclusive;
             response.ReasonCode = "coverage";
             response.Gate = AttackerSecurityStatePathFeasibilityGateKind.Withhold;
+            response.Status = trace.TraceGaps.All(static gap =>
+                    string.Equals(gap, AttackerSecurityStateTraceGapCodes.IncompleteLocalView, StringComparison.Ordinal))
+                ? AttackerSecurityStatePathFeasibilityStatusKind.Unknown
+                : AttackerSecurityStatePathFeasibilityStatusKind.Inconclusive;
             return response;
         }
 
@@ -111,6 +114,8 @@ public static class AttackerSecurityStatePathFeasibilityValidator
             "from_node_mismatch" => "no-compatible-state",
             "evidence_denied" => "no-compatible-state",
             "condition_not_met" => "no-compatible-state",
+            "transition_outside_validity_window" => "no-compatible-state",
+            "transition_scope_mismatch" => "no-compatible-state",
             _ => "no-compatible-state",
         };
 

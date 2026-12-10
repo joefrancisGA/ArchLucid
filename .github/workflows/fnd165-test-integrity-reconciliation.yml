@@ -1,0 +1,21 @@
+name: FND-165 test integrity reconciliation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  reconcile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: FND-165 contract tests
+        run: |
+          python3 -m unittest scripts.ci.tests.test_report_test_integrity_diff -v
+          python3 -m unittest scripts.ci.tests.test_test_integrity_review -v
+          python3 scripts/tests/test_fnd165_engineering_closeout_smoke.py -v
