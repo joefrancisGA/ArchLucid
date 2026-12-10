@@ -39,7 +39,7 @@ public sealed class InfraEvidenceAiWorkloadIdentityBindingsController(
 
         if (response is null)
             return this.NotFoundProblem(
-                "AI workload identity bindings were not found for this snapshot.",
+                "AI workload identity bindings were not found for the snapshot.",
                 ProblemTypes.ResourceNotFound);
 
         return Ok(response);

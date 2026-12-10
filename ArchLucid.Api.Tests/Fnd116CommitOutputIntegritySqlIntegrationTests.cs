@@ -21,7 +21,8 @@ public sealed class Fnd116CommitOutputIntegritySqlIntegrationTests(
     [SkippableFact]
     public async Task Commit_blocking_merge_engine_failure_maps_evidence_conflict_on_finalize()
     {
-        string runId = await CreateExecutedRunIdAsync(TestRequestIds.ForScenario("FND116-commit-output"));
+        string runId = await CreateExecutedRunIdAsync(
+            TestRequestIds.ForScenario("commit-output-integrity-conflict-gate"));
 
         await FinalizeConflictSqlIntegrationFixture.PinWorkingDeskModeForDevUserAsync(Factory);
         await FinalizeConflictSqlIntegrationFixture.PinCommitBlockingMergeEngineFailureAsync(Factory, runId);
@@ -35,7 +36,8 @@ public sealed class Fnd116CommitOutputIntegritySqlIntegrationTests(
     [SkippableFact]
     public async Task Get_readiness_with_commit_blocking_merge_engine_failure_matches_finalize_detail()
     {
-        string runId = await CreateExecutedRunIdAsync(TestRequestIds.ForScenario("FND116-commit-output"));
+        string runId = await CreateExecutedRunIdAsync(
+            TestRequestIds.ForScenario("commit-output-integrity-conflict-gate"));
 
         await FinalizeConflictSqlIntegrationFixture.PinWorkingDeskModeForDevUserAsync(Factory);
         await FinalizeConflictSqlIntegrationFixture.PinCommitBlockingMergeEngineFailureAsync(Factory, runId);

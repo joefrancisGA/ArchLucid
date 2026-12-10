@@ -23,6 +23,7 @@ using ArchLucid.Core.Evidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.Data.Repositories;
 using ArchLucid.Persistence.Evidence;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.SecureNow;
 using ArchLucid.Provenance;
 
@@ -45,8 +46,10 @@ internal sealed partial class SqlStorageProviderRegistrar
         services.AddScoped<IProvenanceGraphAccessService, ProvenanceGraphAccessService>();
         services.AddScoped<IProvenanceQueryService, ProvenanceQueryService>();
         services.AddScoped<IAzureExtractorPackageRepository, SqlAzureExtractorPackageRepository>();
-        services.AddScoped<ICollectionRunRepository, SqlCollectionRunRepository>();
-        services.AddScoped<ICollectionTriggerClaimRepository, SqlCollectionTriggerClaimRepository>();
+        services.AddScoped<ICollectionRunRepository>(static sp =>
+            new SqlCollectionRunRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ICollectionTriggerClaimRepository>(static sp =>
+            new SqlCollectionTriggerClaimRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
         services.AddScoped<ICollectionRunArtifactReader>(static sp =>
         {
             BlobServiceClient? blobServiceClient = sp.GetService<BlobServiceClient>();
@@ -81,20 +84,29 @@ internal sealed partial class SqlStorageProviderRegistrar
         services.AddScoped<IAuditManualEvidenceRepository, SqlAuditManualEvidenceRepository>();
         services.AddScoped<IAuditControlTimelineRepository, SqlAuditControlTimelineRepository>();
         services.AddScoped<ISecurityCrosswalkRepository, SqlSecurityCrosswalkRepository>();
-        services.AddScoped<IOperationalSecurityFindingRepository, SqlOperationalSecurityFindingRepository>();
+        services.AddScoped<IOperationalSecurityFindingRepository>(static sp =>
+            new SqlOperationalSecurityFindingRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
         services.AddScoped<IProjectScopedOperationalSecurityFindingRepository>(static sp =>
             new ProjectScopedOperationalSecurityFindingRepositoryAdapter(sp.GetRequiredService<IOperationalSecurityFindingRepository>()));
-        services.AddScoped<ISecurityEvidencePathRepository, SqlSecurityEvidencePathRepository>();
-        services.AddScoped<ISecurityEvidencePathSearchCoverageRepository, SqlSecurityEvidencePathSearchCoverageRepository>();
-        services.AddScoped<ISecurityEvidencePathRankRepository, SqlSecurityEvidencePathRankRepository>();
-        services.AddScoped<ISecurityEvidenceCutPointRepository, SqlSecurityEvidenceCutPointRepository>();
-        services.AddScoped<ISecurityEvidencePathRoutingRepository, SqlSecurityEvidencePathRoutingRepository>();
-        services.AddScoped<ISecurityEvidencePathExplanationRepository, SqlSecurityEvidencePathExplanationRepository>();
-        services.AddScoped<IOperationalSecurityExceptionRepository, SqlOperationalSecurityExceptionRepository>();
+        services.AddScoped<ISecurityEvidencePathRepository>(static sp =>
+            new SqlSecurityEvidencePathRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ISecurityEvidencePathSearchCoverageRepository>(static sp =>
+            new SqlSecurityEvidencePathSearchCoverageRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ISecurityEvidencePathRankRepository>(static sp =>
+            new SqlSecurityEvidencePathRankRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ISecurityEvidenceCutPointRepository>(static sp =>
+            new SqlSecurityEvidenceCutPointRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ISecurityEvidencePathRoutingRepository>(static sp =>
+            new SqlSecurityEvidencePathRoutingRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<ISecurityEvidencePathExplanationRepository>(static sp =>
+            new SqlSecurityEvidencePathExplanationRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
+        services.AddScoped<IOperationalSecurityExceptionRepository>(static sp =>
+            new SqlOperationalSecurityExceptionRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
         services.AddScoped<ISecurityAssetAssertionRepository, SqlSecurityAssetAssertionRepository>();
         services.AddScoped<ISecurityDeclaredConnectionRepository, SqlSecurityDeclaredConnectionRepository>();
         services.AddScoped<IOperatorInferredConnectionRepository, SqlOperatorInferredConnectionRepository>();
-        services.AddScoped<ISecureNowQuestionDispositionRepository, SqlSecureNowQuestionDispositionRepository>();
+        services.AddScoped<ISecureNowQuestionDispositionRepository>(static sp =>
+            new SqlSecureNowQuestionDispositionRepository(sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>()));
         services.AddScoped<IRemediationPatternRepository, SqlRemediationPatternRepository>();
         services.AddScoped<IRemediationPatternMatchRepository, SqlRemediationPatternMatchRepository>();
         services.AddScoped<IRemediationInstanceRepository, SqlRemediationInstanceRepository>();

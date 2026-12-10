@@ -18,7 +18,6 @@ using ArchLucid.Decisioning.Interfaces;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
-using ArchLucid.TestSupport.Governance;
 using ArchLucid.TestSupport.SealedManifest;
 
 using FluentAssertions;
@@ -236,7 +235,7 @@ public sealed class GovernanceStickinessDispositionSealedManifestRuntimeConflict
             actor.Object,
             dispositionService,
             Mock.Of<IRiskExceptionService>(),
-            RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
+            Governance.RiskExceptionConditionalApprovalRecordingServiceTestDoubles.CreateIdle(),
             Mock.Of<IArchitectureRiskRegisterService>(),
             Mock.Of<IArchitectureDecisionRegisterService>(),
             Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),

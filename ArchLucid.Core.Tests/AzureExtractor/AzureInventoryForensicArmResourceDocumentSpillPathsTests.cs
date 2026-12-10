@@ -1,9 +1,11 @@
 using ArchLucid.Core.AzureExtractor;
 
+using Xunit;
+
 namespace ArchLucid.Core.Tests.AzureExtractor;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class AzureInventoryForensicArmResourceDocumentSpillPathsTests
 {
     [Fact]

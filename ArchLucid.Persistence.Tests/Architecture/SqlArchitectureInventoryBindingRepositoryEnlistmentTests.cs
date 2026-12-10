@@ -9,10 +9,12 @@ using FluentAssertions;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Persistence.Tests.Architecture;
 
-[Trait("Category", "Unit")]
 [Trait("Suite", "Core")]
+[Trait("Category", "Integration")]
 public sealed class SqlArchitectureInventoryBindingRepositoryEnlistmentTests
 {
     private static readonly ScopeContext Scope = new()
