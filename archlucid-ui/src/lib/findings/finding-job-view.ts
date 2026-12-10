@@ -13,6 +13,17 @@ import {
   isVerifyHypothesisReviewFinding,
 } from "@/lib/review-quality/finding-quality-signals";
 import {
+  prioritizeVerifyHypothesisInvestigationFindings,
+  readVerifyHypothesisInvestigationReview,
+  VERIFY_HYPOTHESIS_INVESTIGATION_REVIEW_PROPERTY,
+} from "@/lib/findings/verify-hypothesis-investigation-review";
+
+export {
+  prioritizeVerifyHypothesisInvestigationFindings,
+  readVerifyHypothesisInvestigationReview,
+  VERIFY_HYPOTHESIS_INVESTIGATION_REVIEW_PROPERTY,
+};
+import {
   coerceArchitectureFindingSeverity,
   humanReviewStatusDisplay,
   type QuickDecisionFinding,
@@ -307,6 +318,18 @@ export function filterReviewFindingsForJobView(
 ): QuickDecisionFinding[] {
   return findings.filter((finding) => (!finding.isMuted || (jobView === "resolve-contradictions" && isUnresolvedAuthorityConflictFinding(finding)))
     && matchesReviewFindingJobView(finding, jobView));
+}
+
+/** TB-2414 / verify-hypotheses lane: investigation-eligible rows first; does not re-score severity or confidence. */
+export function applyVerifyHypothesesJobViewSort(
+  findings: readonly QuickDecisionFinding[],
+  jobView: FindingJobView,
+): QuickDecisionFinding[] {
+  if (jobView !== "verify-hypotheses") {
+    return [...findings];
+  }
+
+  return prioritizeVerifyHypothesisInvestigationFindings(findings);
 }
 
 export function filterGovernanceRowsForJobView(
