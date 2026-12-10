@@ -912,7 +912,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-035 | Adversarial evaluation harness | New proposal (not implemented); Authorized simulated attack-vs-defense experiments and reproducible cohorts |
 | FND-036 | Defensive advantage measurement | New proposal (not implemented); Time to exploitation versus verified remediation with censored outcomes |
 | FND-037 | Risk reduction impact estimator | New proposal (not implemented); Estimate people protected with causal evidence and uncertainty bounds |
-| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift |
+| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift; [advisory conformal routing pilot](#fnd-038--conformal-prediction-for-advisory-review-routing) |
 | FND-039 | Model governance and prompt-injection defenses | New proposal (not implemented); Trust boundaries, tool scopes, retrieval provenance and audit |
 | FND-040 | Multi-model routing and model fallbacks | New proposal (not implemented); Evaluation-gated providers, budgets, latency and fail-closed behavior |
 | FND-041 | Agent memory and learning safeguards | New proposal (not implemented); Evidence-backed updates, feedback review, drift and poisoning controls |
@@ -949,6 +949,16 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | TB-2414 | Information-gain investigation order | TECH_BACKLOG_OPEN.md; P2 **V2**; after **TB-2411** and diagnostic hypotheses |
 | TB-2415 | Pareto architecture alternatives | TECH_BACKLOG_OPEN.md; P2 **V2**; after **TB-2412** and **TB-2413** |
 | TB-2416 | Requirements-constrained architecture synthesis | TECH_BACKLOG_OPEN.md; P3 **V2**; after **TB-2415**; not a current-product design guarantee |
+
+##### FND-038 — Conformal prediction for advisory review routing
+
+**Proposed pilot.** Start with one SecureNow review-routing workflow (for example refresh network evidence vs. review the recorded path). Use independently adjudicated route labels and compare prediction sets with the current top-one recommendation and a simple review-all baseline. Apply the approach to an ArchLucid routing workflow only if the SecureNow pilot demonstrates value. Keep all outputs advisory, with no authority to close a finding or trigger remediation.
+
+**Acceptance criteria**
+
+- Define which routes count as correct before calibration. Separate calibration and final evaluation by environment where feasible. Keep related cases together, and report the target coverage, sample size, sampling assumptions, and any drift or dependence that limits interpretation.
+- Report how often the set contains an adjudicated correct route, how often it returns one or multiple choices, and how often it offers no usable recommendation. Show counts and denominators for relevant slices such as provider and cross-subscription cases. Do not claim per-tenant or per-case coverage from an aggregate result. Mark sparse or shifted slices unvalidated and route them for review.
+- Recommend further use only if the set adds useful routing guidance at the chosen coverage target. A set that routinely returns every route is not useful merely because it achieves coverage. Compare workload and misses against both baselines using targeted offline evaluation.
 
 ## Acceptance and reconciliation checklist
 
