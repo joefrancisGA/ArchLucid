@@ -28,4 +28,15 @@ public sealed class IntendedReachabilitySeverityTableTests
         result.BlastRadius.Should().Be(FourRealityDriftNarrative.BlastRadiusNotMeasuredLabel);
         result.BusinessCriticality.Should().Be("Production");
     }
+
+    [Fact]
+    public void Resolve_non_production_scope_does_not_assign_high_severity()
+    {
+        PrivilegePathSeverityResult result = IntendedReachabilitySeverityTable.Resolve(
+            hasInsufficientEvidenceHop: false,
+            scopeTaggedProduction: false);
+
+        result.Severity.Should().BeEmpty();
+        result.BusinessCriticality.Should().Be(FourRealityDriftNarrative.BusinessCriticalityNotStoredLabel);
+    }
 }
