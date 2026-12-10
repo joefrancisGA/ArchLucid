@@ -45,22 +45,27 @@ describe("declared-connections-table-filter", () => {
 
   it("filters rows by resolved display status including NearExpiry", () => {
     const nowMs = Date.parse("2026-01-01T00:00:00Z");
-
+    const farRow = {
+      ...activeRow,
+      expirationUtc: new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString(),
+    };
     const nearExpiryRow = {
       ...activeRow,
       connectionId: "connection-near",
       expirationUtc: new Date(nowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
-    expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
+    expect(countDeclaredConnectionsByStatus([farRow, nearExpiryRow])).toMatchObject({
       all: 2,
       Active: 1,
       NearExpiry: 1,
     });
 
+    expect(filterDeclaredConnectionsByStatus([farRow, nearExpiryRow], "NearExpiry")).toHaveLength(1);
+
     const filtered = filterDeclaredConnectionsByStatus(
       [
-        { ...activeRow, expirationUtc: new Date(nowMs + 30 * 24 * 60 * 60 * 1000).toISOString() },
+        farRow,
         nearExpiryRow,
         { ...activeRow, connectionId: "connection-3", status: "Revoked" },
       ],
