@@ -1,5 +1,7 @@
 /** UI types for IE-UX-05 remediation factory workbench. */
 
+import type { AttackerSecurityStatePathAuthority } from "@/lib/security-evidence-path-types";
+
 export type RemediationInstanceStatus =
   | "Classified"
   | "PreflightPassed"
@@ -140,6 +142,7 @@ export type RemediationPrioritizedFinding = {
   cloudResourceId: string | null;
   controlId: string | null;
   patternKey: string | null;
+  stateAwarePathAuthority: AttackerSecurityStatePathAuthority | null;
 };
 
 export const REMEDIATION_EXECUTE_DISCLAIMER =

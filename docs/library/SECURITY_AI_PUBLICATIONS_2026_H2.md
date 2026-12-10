@@ -54,6 +54,10 @@
 
 **Rank 26 (Executive Order 14412 — advanced cryptographic attacks):** [`EO_14412_ADVANCED_CRYPTO_RESPONSE_PLAN.md`](EO_14412_ADVANCED_CRYPTO_RESPONSE_PLAN.md) · policy pin [`eo-14412-advanced-crypto-policy-pin.json`](eo-14412-advanced-crypto-policy-pin.json) · architecture crosswalk [`EO_14412_ARCHITECTURE_REVIEW_CROSSWALK.md`](EO_14412_ARCHITECTURE_REVIEW_CROSSWALK.md).
 
+**Rank 27 (ENISA AI-assisted software development, draft):** [`ENISA_AI_ASSISTED_SOFTWARE_DEV_RESPONSE_PLAN.md`](ENISA_AI_ASSISTED_SOFTWARE_DEV_RESPONSE_PLAN.md) · draft pin [`enisa-ai-assisted-software-dev-draft-pin.json`](enisa-ai-assisted-software-dev-draft-pin.json) · platform crosswalk [`ENISA_AI_ASSISTED_SOFTWARE_DEV_PLATFORM_CROSSWALK.md`](ENISA_AI_ASSISTED_SOFTWARE_DEV_PLATFORM_CROSSWALK.md).
+
+**Rank 28 (EU AI Act timeline after Omnibus):** [`EU_AI_ACT_OMNIBUS_TIMELINE_RESPONSE_PLAN.md`](EU_AI_ACT_OMNIBUS_TIMELINE_RESPONSE_PLAN.md) · timeline pin [`eu-ai-act-omnibus-timeline-pin.json`](eu-ai-act-omnibus-timeline-pin.json) · architecture crosswalk [`EU_AI_ACT_OMNIBUS_TIMELINE_ARCHITECTURE_CROSSWALK.md`](EU_AI_ACT_OMNIBUS_TIMELINE_ARCHITECTURE_CROSSWALK.md).
+
 **Rank 33 (NCSC AI and cyber intrusion):** [`NCSC_AI_CYBER_INTRUSION_RESPONSE_PLAN.md`](NCSC_AI_CYBER_INTRUSION_RESPONSE_PLAN.md) · intrusion pin [`ncsc-ai-cyber-intrusion-pin.json`](ncsc-ai-cyber-intrusion-pin.json) · SecureNow crosswalk [`NCSC_AI_CYBER_INTRUSION_SECURENOW_CROSSWALK.md`](NCSC_AI_CYBER_INTRUSION_SECURENOW_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.

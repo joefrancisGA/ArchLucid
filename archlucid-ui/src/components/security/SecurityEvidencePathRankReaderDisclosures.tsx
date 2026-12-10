@@ -3,11 +3,12 @@
 import { useState } from "react";
 
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens-shell-typography";
-import { formatSecurityEvidencePathRankReaderSentence } from "@/lib/security-evidence-path-rank-reader-sentence";
+import { SecurityEvidencePathAuthorityNotice } from "@/components/security/SecurityEvidencePathAuthorityNotice";
 import {
   formatSecurityEvidencePathCompositeSortKeyLine,
   formatSecurityEvidencePathRankRuleLine,
 } from "@/lib/security-evidence-path-rank-display";
+import { formatSecurityEvidencePathRankReaderSurfaceSentence } from "@/lib/security-evidence-path-rank-reader-surface";
 import type { SecurityEvidencePathRankSummary } from "@/lib/security-evidence-path-types";
 import { cn } from "@/lib/utils";
 
@@ -21,15 +22,20 @@ export function SecurityEvidencePathRankReaderDisclosures(props: {
     | "blastRadiusScore"
     | "businessConsequenceScore"
     | "compositeSortScore"
+    | "stateAwarePathAuthority"
   >;
 }) {
   const ruleLine = formatSecurityEvidencePathRankRuleLine(props.rank.explanationSummary);
   const [ruleOpen, setRuleOpen] = useState(false);
   const [sortKeyOpen, setSortKeyOpen] = useState(false);
-  const sentence = formatSecurityEvidencePathRankReaderSentence(props.rank);
+  const sentence = formatSecurityEvidencePathRankReaderSurfaceSentence(
+    props.rank,
+    props.rank.stateAwarePathAuthority,
+  );
 
   return (
     <div className="space-y-1" data-testid={`security-evidence-path-rank-reader-disclosures-${props.rank.pathId}`}>
+      <SecurityEvidencePathAuthorityNotice authority={props.rank.stateAwarePathAuthority} />
       <p className={cn("m-0", OPERATOR_TYPOGRAPHY.body)} data-testid={`security-evidence-path-rank-reader-${props.rank.pathId}`}>
         {sentence}
       </p>
