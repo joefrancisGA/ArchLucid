@@ -83,9 +83,10 @@ describe("governance-findings-queue-facets-storage", () => {
 
     patchGovernanceFindingsQueueFacets({ searchQuery: "encryption" });
 
-    expect(readGovernanceFindingsQueueFacets().searchQuery).toBe("encryption");
-    expect(readGovernanceFindingsQueueFacets().registerFilter).toBe("open");
-    expect(readGovernanceFindingsQueueFacets().jobView).toBe("deferred");
+    const facets = readGovernanceFindingsQueueFacets();
+    expect(facets.searchQuery).toBe("encryption");
+    expect(facets.registerFilter).toBe("open");
+    expect(facets.jobView).toBe("deferred");
   });
 
   it("patch merges without dropping sibling fields", () => {
