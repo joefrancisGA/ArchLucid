@@ -122,6 +122,7 @@ internal sealed class AgentCompletionFallbackChain
 
                     cancellationToken.ThrowIfCancellationRequested();
                     // Once output is visible, another generation cannot replace it.
+
                     if (emittedChunk)
                         throw;
 

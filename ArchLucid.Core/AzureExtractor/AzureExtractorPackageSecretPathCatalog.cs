@@ -64,6 +64,7 @@ public static class AzureExtractorPackageSecretPathCatalog
 
         // A JSON object stored under a credential key is walked so sibling fields stay.
         // A parse failure still drops the original value.
+
         if (IsPackageCredentialKey(leaf) && !LooksLikeJson(text))
         {
             return Placeholder;

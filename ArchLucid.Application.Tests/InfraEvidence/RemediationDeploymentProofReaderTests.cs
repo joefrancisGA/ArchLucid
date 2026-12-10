@@ -63,6 +63,7 @@ public sealed class RemediationDeploymentProofReaderTests
 
         var result = await RemediationDeploymentProofReader.ReadAsync(repository.Object, scope, instance, CancellationToken.None);
         Assert.Equal(expected, result?.State);
+
         if (expected is null)
             repository.VerifyNoOtherCalls();
         else
