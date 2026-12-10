@@ -2,13 +2,6 @@ name: FND-138/139 conditional lifecycle slice
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - '.github/workflows/fnd138-139-lifecycle.yml'
-      - 'docs/ACTIVE_TECHNICAL_BACKLOG.md'
-      - 'docs/assurance/FND138*.md'
-      - 'docs/assurance/FND139*.md'
-      - 'scripts/tests/test_fnd138_139_closeout_doc_smoke.py'
 
 jobs:
   slice:

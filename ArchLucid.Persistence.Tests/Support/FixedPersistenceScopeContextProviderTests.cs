@@ -28,6 +28,9 @@ public sealed class FixedPersistenceScopeContextProviderTests
         FixedPersistenceScopeContextProvider sut = new(scope);
 
         sut.GetCurrentScope().Should().BeEquivalentTo(scope);
-        sut.ResolveCurrentScope().Tenant.Source.Should().Be(ScopeSource.Ambient);
+        ScopeResolution resolution = sut.ResolveCurrentScope();
+        resolution.Tenant.Source.Should().Be(ScopeSource.Ambient);
+        resolution.Workspace.Source.Should().Be(ScopeSource.Ambient);
+        resolution.Project.Source.Should().Be(ScopeSource.Ambient);
     }
 }
