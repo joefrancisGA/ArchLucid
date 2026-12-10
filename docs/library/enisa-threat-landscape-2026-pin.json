@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.enisaThreatLandscape.themePin.v1",
+  "reportTitle": "ENISA Threat Landscape 2026",
+  "publishedDate": "2026-09-22",
+  "sourceLandingPage": "https://www.enisa.europa.eu/publications/enisa-threat-landscape-2026",
+  "h2Rank": 13,
+  "incidentSampleNote": "ENISA analyzes 8,257 incidents from calendar year 2025 in the public report narrative — contextual threat trends, not ArchLucid incident telemetry.",
+  "scope": "Five interpretative themes from ENISA Threat Landscape 2026 (rank #13, SECURITY_AI_PUBLICATIONS_2026_H2.md). Mapping to ArchLucid review and SecureNow ranking only — not ENISA endorsement and not an ENISA conformity assessment.",
+  "themes": [
+    {
+      "id": "supplier-cloud-dependency-impact",
+      "enisaTheme": "Supplier and cloud dependencies drive downstream security impact",
+      "archlucidPosture": "Committed architecture packages surface third-party SaaS, managed identities, and cross-subscription links on the inventory the customer sealed.",
+      "secureNowPosture": "Path engines rank privilege, reach, and blast radius through cloud and partner edges — with cited hops, not vendor marketing claims."
+    },
+    {
+      "id": "third-party-blast-radius",
+      "enisaTheme": "Downstream impact spreads through dependency chains",
+      "archlucidPosture": "Policy-pack and review findings call out dependency and data-flow questions on the manifest snapshot.",
+      "secureNowPosture": "SA09 dimensions and cut-point narratives explain how compromise at one node could affect downstream assets on captured topology."
+    },
+    {
+      "id": "ai-expanded-kill-chain",
+      "enisaTheme": "AI is expected to cover more of the attack kill chain",
+      "archlucidPosture": "Architecture intake treats customer documents and connectors as untrusted context (OWASP LLM rank #3 is separate).",
+      "secureNowPosture": "MITRE ATT&CK v20 AI techniques may appear on cited paths when inventory supports them — a finding still needs a cited path, not narrative alone."
+    },
+    {
+      "id": "incident-trend-context",
+      "enisaTheme": "Annual incident statistics set defender priorities for EU/UK buyers",
+      "archlucidPosture": "Repeat-review compare shows drift between sealed packages; we do not replay ENISA’s incident corpus or predict next-quarter campaigns.",
+      "secureNowPosture": "Deterministic ranking explains exposure on the customer’s captured estate — not population-wide incident forecasting."
+    },
+    {
+      "id": "separate-from-other-enisa-h2-slices",
+      "enisaTheme": "Distinct from frontier-AI view (rank #10) and SOC agentic draft (rank #6)",
+      "archlucidPosture": "Each ENISA H2 rank keeps its own pin; threat-landscape themes do not subsume seven-phase SOC automation or frontier triage copy.",
+      "secureNowPosture": "Crosswalk cites architect-plane evidence only — no ENISA threat-landscape feed ingestion or live SOC orchestration."
+    }
+  ]
+}
