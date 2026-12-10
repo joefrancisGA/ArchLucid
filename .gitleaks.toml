@@ -249,6 +249,20 @@ regexes = [
   "fnd122\\.fixture",
 ]
 
+# Terraform test framework plan fixture: break-glass SQL password is a documented
+# non-production placeholder (TF_VAR_sql_admin_password is never committed in tfvars).
+[[allowlists]]
+description = "SecureNow in-tenant hosting-profile Terraform test: synthetic sql_admin_password plan fixture, not a deployed credential; hashicorp-tf-password false positive"
+targetRules = ["hashicorp-tf-password"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(?:^|/)infra/terraform-securenow-in-tenant/tests/hosting-profile\.tftest\.hcl$''',
+]
+regexes = [
+  '''sql_admin_password\s*=\s*"unused-test-password"''',
+]
+
 
 [[allowlists]]
 description = "CliRunCreationRetryTests (master FND-065): StableKey is a synthetic idempotency-key UUID fixture, not an API secret; generic-api-key false positive in full-history scan"
