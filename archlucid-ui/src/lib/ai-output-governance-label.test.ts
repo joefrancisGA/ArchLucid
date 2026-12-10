@@ -22,4 +22,17 @@ describe("deriveAiOutputGovernanceLabel", () => {
 
     expect(model.kind).toBe("advisory");
   });
+
+  it("treats whitespace-only FindingId as advisory", () => {
+    const model = deriveAiOutputGovernanceLabel({ findingId: "   " });
+
+    expect(model.kind).toBe("advisory");
+    expect(model.title).toContain("not persisted");
+  });
+
+  it("includes governed title for tracked findings", () => {
+    const model = deriveAiOutputGovernanceLabel({ findingId: "finding-abc" });
+
+    expect(model.title).toContain("FindingId");
+  });
 });
