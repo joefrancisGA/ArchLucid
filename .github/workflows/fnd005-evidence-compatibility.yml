@@ -1,0 +1,36 @@
+name: FND-005 Evidence Compatibility
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'schemas/evidence/**'
+      - 'scripts/integration/fnd005_*.py'
+      - 'scripts/tests/test_fnd005_*.py'
+      - '.github/workflows/fnd005-evidence-compatibility.yml'
+  push:
+    branches:
+      - master
+    paths:
+      - 'schemas/evidence/**'
+      - 'scripts/integration/fnd005_*.py'
+      - 'scripts/tests/test_fnd005_*.py'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  evidence-compatibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0' 'cryptography>=44,<47'
+      - run: python -m unittest discover -s scripts/tests -p 'test_fnd005_*.py' -v

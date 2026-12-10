@@ -1,6 +1,8 @@
 # ADR FND-002 — Versioned cross-product contracts
 
-Status: Proposed, documentation-only foundation (2026-11-22).
+**Superseded for acceptance status by** [ADR 0108](../architecture/adrs/0108-fnd-002-versioned-cross-product-contracts.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft text.
+
+Status: Proposed draft (2026-11-22); see ADR 0108 for the accepted decision and catalog paths.
 Scope: ArchLucid ↔ SecureNow; no production behavior or autonomous execution is enabled.
 
 ## Decision
