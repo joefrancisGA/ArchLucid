@@ -78,6 +78,21 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     }
 
     [Fact]
+    public async Task TryGetPathFeasibilityAsync_unknown_role_actions_hop_withholds_claim()
+    {
+        InventoryRbacPathRepository repository = InventoryRbacPathRepository.CreateWithUnknownRoleActionsHop();
+        AttackerSecurityStateTraceQueryService sut = new(repository);
+
+        AttackerSecurityStatePathFeasibilityResponse? feasibility =
+            await sut.TryGetPathFeasibilityAsync(CreateScope(), PathId);
+
+        feasibility.Should().NotBeNull();
+        feasibility!.AuthorizesExecution.Should().BeFalse();
+        feasibility.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Unknown);
+        feasibility.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
+    }
+
+    [Fact]
     public async Task TryGetTraceAsync_returns_null_when_path_out_of_scope()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
@@ -140,6 +155,63 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
                     HopConfidenceBand = PathConfidenceBand.Confirmed,
                     InferenceSource = GraphEdgeInferenceSources.InventoryRbacDataPlaneMap,
                     EvidenceReference = "arm:role-definition:Storage%20Blob%20Data%20Reader",
+                },
+            ];
+
+            SecurityEvidencePathRecord header = new()
+            {
+                PathId = PathId,
+                TenantId = TenantId,
+                WorkspaceId = WorkspaceId,
+                ProjectId = ProjectId,
+                SnapshotId = SnapshotId,
+                PathKind = PathKind.Privilege,
+                PathConfidenceBand = PathConfidenceBand.Confirmed,
+                CreatedUtc = utcNow,
+                UpdatedUtc = utcNow,
+            };
+
+            SecurityEvidencePathGuard.ValidatedPath validated =
+                SecurityEvidencePathGuard.ValidateAndMaterialize(header, hops);
+
+            return new InventoryRbacPathRepository
+            {
+                StoredPath = validated.Path,
+                StoredHops = validated.Hops.ToList(),
+            };
+        }
+
+        public static InventoryRbacPathRepository CreateWithUnknownRoleActionsHop()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            List<SecurityEvidencePathHopRecord> hops =
+            [
+                new()
+                {
+                    HopRowId = Guid.NewGuid(),
+                    PathId = PathId,
+                    TenantId = TenantId,
+                    HopOrdinal = 1,
+                    FromNodeId = "a",
+                    ToNodeId = "b",
+                    EdgeType = "role-assignment",
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                    HopConfidenceBand = PathConfidenceBand.Confirmed,
+                    EvidenceReference = "arm:role-definition:CustomRole",
+                },
+                new()
+                {
+                    HopRowId = Guid.NewGuid(),
+                    PathId = PathId,
+                    TenantId = TenantId,
+                    HopOrdinal = 2,
+                    FromNodeId = "b",
+                    ToNodeId = "c",
+                    EdgeType = "unknown-role-actions",
+                    ProvenanceKind = ProvenanceKind.ObservedFact,
+                    HopConfidenceBand = PathConfidenceBand.Confirmed,
+                    InferenceSource = GraphEdgeInferenceSources.InventoryRbacAssignment,
+                    EvidenceReference = "inventory:role:unmapped",
                 },
             ];
 
