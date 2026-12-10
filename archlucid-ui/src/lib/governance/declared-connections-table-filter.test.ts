@@ -46,7 +46,11 @@ describe("declared-connections-table-filter", () => {
     };
 
     const filtered = filterDeclaredConnectionsByStatus(
-      [activeRow, nearExpiryRow, { ...activeRow, connectionId: "connection-3", status: "Revoked" }],
+      [
+        { ...activeRow, expirationUtc: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString() },
+        nearExpiryRow,
+        { ...activeRow, connectionId: "connection-3", status: "Revoked" },
+      ],
       "NearExpiry",
     );
 
