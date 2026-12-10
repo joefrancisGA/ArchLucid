@@ -61,7 +61,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 - ADR 0037 stays in force: database-per-tenant, no SQL RLS, scope guards remain in the image.
 - TB-2400 stays a compile check. **FND-196** is the missing boot proof.
 - TB-2401 stays the catalog contract. **FND-197** does not set `physicalCatalogSplitAuthorized`. The physical DDL cut waits for that owner flag.
-- **FND-001** (capability map) is a broader proposal. These rows do not close it.
+- **FND-001** (capability map) closed via [ADR 0107](adrs/0107-fnd-001-capability-ownership-bounded-contexts.md) (2026-12-10). FND-195–FND-199 name replaceable units only.
 
 ## Security, scalability, reliability, and cost
 
@@ -103,7 +103,7 @@ Ease is how much of the swap is already configuration or an existing port. Safet
 
 **Done when:** The registry lists those five units, the existing type or config key for each, and the units that are explicitly out of scope (a plugin loader, a second image, a second production Container App). Production DI, Terraform, and SQL are unchanged.
 
-**Out of scope:** Implementing a new adapter. Closing **FND-001** or **FND-003**.
+**Out of scope:** Implementing a new adapter. Closing **FND-003** (plugin SDK). **FND-001** closed separately via ADR 0107.
 
 ### FND-196 — Capability omission boot proof
 
