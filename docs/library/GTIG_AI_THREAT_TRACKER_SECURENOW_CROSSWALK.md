@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from GTIG’s September 2026 AI Threat Tracker narrative to SecureNow architect evidence. Not a technique catalog import.
+> **Scope:** Contributor-reference. Thematic crosswalk from GTIG’s September 2026 AI Threat Tracker narrative to SecureNow architect evidence. Not a technique catalog import.
 
 # GTIG AI Threat Tracker — SecureNow crosswalk (rank #11)
 

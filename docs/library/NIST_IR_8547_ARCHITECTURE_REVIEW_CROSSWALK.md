@@ -1,4 +1,4 @@
-> **Scope:** Architecture-review crosswalk for NIST IR 8547 transition schedules. Not legal advice.
+> **Scope:** Contributor-reference. Architecture-review crosswalk for NIST IR 8547 transition schedules. Not legal advice.
 
 # NIST IR 8547 — architecture-review crosswalk (rank #23)
 

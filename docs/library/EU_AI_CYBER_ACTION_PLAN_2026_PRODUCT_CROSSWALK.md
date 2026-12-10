@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from COM(2026) 577 to ArchLucid and SecureNow. Not a legal conformity matrix.
+> **Scope:** Contributor-reference. Thematic crosswalk from COM(2026) 577 to ArchLucid and SecureNow. Not a legal conformity matrix.
 
 # EU AI cyber action plan — product crosswalk (rank #21)
 

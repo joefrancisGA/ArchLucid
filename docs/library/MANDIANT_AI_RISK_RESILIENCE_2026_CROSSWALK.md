@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from Mandiant / Google Cloud “AI risk and resilience in 2026” to ArchLucid and SecureNow. Not a control matrix.
+> **Scope:** Contributor-reference. Thematic crosswalk from Mandiant / Google Cloud “AI risk and resilience in 2026” to ArchLucid and SecureNow. Not a control matrix.
 
 # Mandiant AI risk and resilience 2026 — product crosswalk (rank #14)
 
