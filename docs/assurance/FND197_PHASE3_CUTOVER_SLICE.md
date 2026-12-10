@@ -13,6 +13,12 @@
 - **Tests:** `SqlMigrationPlanesTests`, `SecureNowCatalogDdlContractTests`.
 - **Inventory:** [`FND197_CATALOG_FK_INVENTORY.md`](../architecture/FND197_CATALOG_FK_INVENTORY.md).
 
+### Slice 4 (2026-12-10)
+
+- **`ISecureNowProductLineSqlConnectionFactory`:** catalog isolation via `SqlCatalogRoutingGuard.RequireSecureNowProductLineCatalog` when `PhysicalProductLineCatalogSplitEnabled`.
+- **Provision:** `EnsureCatalogExistsAsync` before SecureNow product-line bootstrap on tenant catalog provisioning.
+- **Tests:** `SecureNowProductLineSqlConnectionFactoryTests`.
+
 ### Slice 3 (2026-12-10)
 
 - **Production template:** [`fnd197-production-topology-template.v1.json`](../architecture/data/fnd197-production-topology-template.v1.json) — config flag, naming, Terraform env placeholders (not wired in prod).
