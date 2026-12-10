@@ -10,6 +10,13 @@ import {
 const REPO_ROOT = join(process.cwd(), "..");
 
 describe("promote-activate-submit same-tx ADR guard (LP-08 / ADR 0083)", () => {
+  it("points inventory at a markdown ADR under docs/architecture", () => {
+    expect(PROMOTE_ACTIVATE_SAME_TX_ADR_0083_RELATIVE_PATH).toMatch(
+      /^docs\/architecture\/adrs\/.*\.md$/,
+    );
+    expect(PROMOTE_ACTIVATE_SAME_TX_ADR_0083_ACCEPTED_STATUSES).toEqual(["Proposed", "Accepted"]);
+  });
+
   it("ADR 0083 exists with Proposed or Accepted status and names submit promote activate co-commit", () => {
     const adrPath = join(REPO_ROOT, PROMOTE_ACTIVATE_SAME_TX_ADR_0083_RELATIVE_PATH);
 

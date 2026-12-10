@@ -18,8 +18,17 @@ describe("governance-assigned-to-me-queue-status", () => {
   });
 
   it("surfaces positive counts as needs-attention", () => {
-    expect(resolveGovernanceAssignedToMeQueueStatusPresentation(2, "assigned-register").kind).toBe(
-      "needs-attention",
+    expect(resolveGovernanceAssignedToMeQueueStatusPresentation(2, "assigned-register")).toEqual({
+      kind: "needs-attention",
+      label: "2 open findings assigned",
+    });
+    expect(resolveGovernanceAssignedToMeQueueStatusPresentation(1, "assigned-register").label).toBe(
+      "1 open finding assigned",
     );
+
+    expect(resolveGovernanceAssignedToMeQueueStatusPresentation(1, "assigned-register")).toEqual({
+      kind: "needs-attention",
+      label: "1 open finding assigned",
+    });
   });
 });

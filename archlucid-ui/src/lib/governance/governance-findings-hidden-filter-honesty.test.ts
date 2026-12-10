@@ -38,6 +38,18 @@ describe("governance-findings-hidden-filter-honesty (CA-40)", () => {
     expect(result.hasHidden).toBe(true);
   });
 
+  it("reports no hidden rows when scoped and displayed sets match", () => {
+    const rows = [
+      row({ findingId: "f-1", classification: FINDING_CLASSIFICATION_CHECKLIST_COVERAGE, insightDensityScore: 10 }),
+    ];
+
+    const result = deriveGovernanceFindingsHiddenFilterHonesty(rows, rows);
+
+    expect(result.hasHidden).toBe(false);
+    expect(result.hiddenCount).toBe(0);
+    expect(result.line).toBeNull();
+  });
+
   it("uses stronger copy when a hidden decision-grade row exists", () => {
     const scopedRows = [
       row({ findingId: "f-1", classification: FINDING_CLASSIFICATION_DECISION_GRADE }),
@@ -51,5 +63,14 @@ describe("governance-findings-hidden-filter-honesty (CA-40)", () => {
 
     expect(result.line).toContain("1 finding hidden by filters");
     expect(result.line).toContain("decision-grade row is hidden");
+  });
+
+  it("reports no hidden rows when scoped and displayed sets match", () => {
+    const rows = [row({ findingId: "f-1" })];
+    const result = deriveGovernanceFindingsHiddenFilterHonesty(rows, rows);
+
+    expect(result.hasHidden).toBe(false);
+    expect(result.hiddenCount).toBe(0);
+    expect(result.line).toBeNull();
   });
 });

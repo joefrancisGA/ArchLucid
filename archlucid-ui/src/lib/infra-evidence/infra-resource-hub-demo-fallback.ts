@@ -42,6 +42,7 @@ const WORKBOOK_INFRA_RESOURCE_HUB_DEMO_RECORD: CloudResourceEvidenceHubResponse 
     properties: { sku: "Standard" },
     tags: { environment: "workbook-demo" },
   },
+  aiWorkloadExposure: null,
   operationalSecurityFindings: {
     streamKind: "OperationalSecurity",
     streamLabel: "Operational security",
