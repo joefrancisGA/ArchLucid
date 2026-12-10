@@ -56,6 +56,17 @@ describe("CG-014 new Working tenant Career intent ratchet", () => {
     expect(csharp).not.toMatch(/public const string Default = Rehearsal/);
   });
 
+  it("prefers an explicit server door over the implicit Career default", () => {
+    expect(
+      resolveWorkingCareerRehearsalDoorFromServerAndInterrupt({
+        serverDoor: "rehearsal",
+        serverIsExplicit: true,
+        interruptDoor: null,
+        implicitDefault: NEW_WORKING_TENANT_CAREER_REHEARSAL_DOOR_DEFAULT,
+      }),
+    ).toBe("rehearsal");
+  });
+
   it("uses implicit GET Career without PUTting on first-run empty storage", async () => {
     getUserPreferencesMock.mockResolvedValue({
       workingCareerRehearsalDoor: "career",
