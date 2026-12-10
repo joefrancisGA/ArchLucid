@@ -58,7 +58,8 @@ internal static class ConditionalRiskAcceptanceRevalidationOperationalDependency
             Order(surfaces),
             changes.CurrentPolicyRevision,
             changes.AtTick,
-            changes.IncompleteLineage);
+            changes.IncompleteLineage,
+            changes.ConfirmedResourceReplacements);
     }
 
     private static void ExpandReverseDependents(

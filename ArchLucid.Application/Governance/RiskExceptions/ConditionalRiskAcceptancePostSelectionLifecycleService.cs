@@ -205,6 +205,9 @@ public sealed class ConditionalRiskAcceptancePostSelectionLifecycleService(
         int atTick,
         CancellationToken cancellationToken)
     {
+        if (inventoryContext.ConfirmedResourceReplacements.Contains(row.ResourceId.ToString("D")))
+            return ConditionalRiskAcceptanceConditionValidity.Outcome.ReviewRequired;
+
         ConditionalApprovalHistoryRead read = await conditionalApprovalReader.ReadLatestAsync(
             scope,
             row.RiskExceptionId,
