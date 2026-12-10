@@ -8,7 +8,7 @@
 
 ## Still open
 
-- Correlating search-coverage receipts (`SecurityEvidencePathSearchCoverageRecord`) per path id.
+- None for path-confidence-only projection; snapshot search caps are [slice 5](FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
 
 ## Verification
 

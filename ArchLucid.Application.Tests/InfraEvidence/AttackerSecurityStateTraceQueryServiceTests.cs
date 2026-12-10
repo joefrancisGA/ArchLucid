@@ -23,7 +23,7 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     public async Task TryGetTraceAsync_projects_inventory_rbac_hops_with_met_conditions()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         AttackerSecurityStateTraceResponse? trace = await sut.TryGetTraceAsync(CreateScope(), PathId);
 
@@ -37,7 +37,7 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     public async Task TryGetTraceEvaluationAsync_supported_for_inventory_rbac_chain()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         AttackerSecurityStateTraceEvaluationResponse? evaluation =
             await sut.TryGetTraceEvaluationAsync(CreateScope(), PathId);
@@ -51,7 +51,7 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     public async Task TryGetPathFeasibilityAsync_model_supported_at_terminal_inventory_hop()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         AttackerSecurityStatePathFeasibilityResponse? feasibility =
             await sut.TryGetPathFeasibilityAsync(CreateScope(), PathId);
@@ -66,7 +66,7 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     public async Task TryGetPathAuthorityGateAsync_allows_model_supported_reporting_for_inventory_chain()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         AttackerSecurityStatePathAuthorityResponse? authority =
             await sut.TryGetPathAuthorityGateAsync(CreateScope(), PathId, maxExpansions: 8);
@@ -81,7 +81,7 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     public async Task TryGetPathFeasibilityAsync_unknown_role_actions_hop_withholds_claim()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.CreateWithUnknownRoleActionsHop();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         AttackerSecurityStatePathFeasibilityResponse? feasibility =
             await sut.TryGetPathFeasibilityAsync(CreateScope(), PathId);
@@ -93,10 +93,39 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
     }
 
     [Fact]
+    public async Task TryGetTraceAsync_adds_incomplete_local_view_when_snapshot_search_hit_cap()
+    {
+        InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
+        StubSearchCoverageRepository coverage = StubSearchCoverageRepository.WithMaxPathsCapReached(SnapshotId);
+        AttackerSecurityStateTraceQueryService sut = new(repository, coverage);
+
+        AttackerSecurityStateTraceResponse? trace = await sut.TryGetTraceAsync(CreateScope(), PathId);
+
+        trace.Should().NotBeNull();
+        trace!.TraceGaps.Should().Contain(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+    }
+
+    [Fact]
+    public async Task TryGetPathFeasibilityAsync_withholds_unknown_coverage_when_snapshot_search_hit_cap()
+    {
+        InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
+        StubSearchCoverageRepository coverage = StubSearchCoverageRepository.WithMaxPathsCapReached(SnapshotId);
+        AttackerSecurityStateTraceQueryService sut = new(repository, coverage);
+
+        AttackerSecurityStatePathFeasibilityResponse? feasibility =
+            await sut.TryGetPathFeasibilityAsync(CreateScope(), PathId);
+
+        feasibility.Should().NotBeNull();
+        feasibility!.Status.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Unknown);
+        feasibility.ReasonCode.Should().Be("coverage");
+        feasibility.Gate.Should().Be(AttackerSecurityStatePathFeasibilityGateKind.Withhold);
+    }
+
+    [Fact]
     public async Task TryGetTraceAsync_returns_null_when_path_out_of_scope()
     {
         InventoryRbacPathRepository repository = InventoryRbacPathRepository.Create();
-        AttackerSecurityStateTraceQueryService sut = new(repository);
+        AttackerSecurityStateTraceQueryService sut = new(repository, StubSearchCoverageRepository.Empty);
 
         ScopeContext wrongProject = new()
         {
@@ -296,5 +325,49 @@ public sealed class AttackerSecurityStateTraceQueryServiceTests
             ProjectSnapshotScopeKey scope,
             CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+    }
+
+    private sealed class StubSearchCoverageRepository : ISecurityEvidencePathSearchCoverageRepository
+    {
+        private readonly IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows;
+
+        private StubSearchCoverageRepository(IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows)
+        {
+            this.rows = rows;
+        }
+
+        public static StubSearchCoverageRepository Empty => new([]);
+
+        public static StubSearchCoverageRepository WithMaxPathsCapReached(Guid snapshotId) =>
+            new(
+            [
+                new SecurityEvidencePathSearchCoverageRecord
+                {
+                    SearchCoverageId = Guid.NewGuid(),
+                    TenantId = TenantId,
+                    WorkspaceId = WorkspaceId,
+                    ProjectId = ProjectId,
+                    SnapshotId = snapshotId,
+                    EngineName = "privilege-path",
+                    LimitKind = SecurityEvidencePathSearchLimitKind.MaxPaths,
+                    LimitValue = 64,
+                    PathsEmitted = 64,
+                    CreatedUtc = DateTime.UtcNow,
+                },
+            ]);
+
+        public Task ReplaceForEngineAsync(
+            ScopeContext scope,
+            Guid snapshotId,
+            string engineName,
+            IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows,
+            CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public Task<IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>> ListBySnapshotAsync(
+            ScopeContext scope,
+            Guid snapshotId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(snapshotId == SnapshotId ? rows : []);
     }
 }
