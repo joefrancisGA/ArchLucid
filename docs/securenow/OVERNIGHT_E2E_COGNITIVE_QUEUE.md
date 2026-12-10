@@ -52,7 +52,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 102 | Aspects-rule-candidate-compare | *(pending push)* | `cursor/test-aspects-rule-candidate-compare-deser-577a` |
+| 102 | Aspects-rule-candidate-compare | #10561 | `cursor/test-aspects-rule-candidate-compare-deser-577a` |
 | 98 | Aspects-admin-auth-diagnostics | #10540 | `cursor/test-aspects-admin-auth-diagnostics-deser-577a` |
 | 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
