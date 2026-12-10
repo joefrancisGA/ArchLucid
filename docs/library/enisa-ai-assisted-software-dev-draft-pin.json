@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.enisaAiAssistedSoftwareDev.themePin.v1",
+  "reportTitle": "ENISA Technical Advisory — AI-assisted software development (draft)",
+  "publishedDate": "2026-09-01",
+  "sourcePdf": "https://www.enisa.europa.eu/sites/default/files/2026-09/ENISA%20Technical%20Advisory-AI-assisted-software-development-draft.pdf",
+  "h2Rank": 27,
+  "documentStatus": "draft",
+  "scope": "Five interpretative themes from ENISA’s September 2026 draft advisory (rank #27). Hosted platform and review honesty only — not ENISA endorsement, not an ENISA conformity assessment, and not a secure-code certification for customer applications.",
+  "themes": [
+    {
+      "id": "functional-code-not-security-evidence",
+      "label": "Functional code is not secure-by-design evidence",
+      "summary": "Assistant-generated code that builds or runs does not prove threat modeling, authorization design, or abuse-case coverage."
+    },
+    {
+      "id": "security-in-task-prompt",
+      "label": "Security constraints in the task",
+      "summary": "Security requirements belong in what operators ask agents to do; prompts are one layer, not the only control."
+    },
+    {
+      "id": "security-in-human-review",
+      "label": "Security in human review",
+      "summary": "Review must cover security properties, not only style or compile success; sealed architecture review is separate from IDE diffs."
+    },
+    {
+      "id": "security-in-verification",
+      "label": "Security in verification",
+      "summary": "Tests and CI must include security-relevant cases; ArchLucid runs platform gates on its own codebase, not customer app pipelines."
+    },
+    {
+      "id": "draft-advisory-separate-from-final",
+      "label": "Draft advisory — not final ENISA requirements",
+      "summary": "Procurement cites draft status honestly; pin updates when ENISA publishes a final advisory."
+    }
+  ]
+}
