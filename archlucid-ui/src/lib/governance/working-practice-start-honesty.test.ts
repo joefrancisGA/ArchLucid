@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   shouldShowWorkingPracticeStartHonesty,
   WORKING_PRACTICE_START_HONESTY_SENTENCE,
+  WORKING_PRACTICE_START_HONESTY_TEST_ID,
 } from "@/lib/governance/working-practice-start-honesty";
 
 describe("working practice start honesty (IH-026)", () => {
@@ -33,5 +34,7 @@ describe("working practice start honesty (IH-026)", () => {
   it("names Practice and rejects Record-complete screenshot language", () => {
     expect(WORKING_PRACTICE_START_HONESTY_SENTENCE).toMatch(/Practice/i);
     expect(WORKING_PRACTICE_START_HONESTY_SENTENCE).toMatch(/Record-complete/i);
+    expect(WORKING_PRACTICE_START_HONESTY_SENTENCE).toMatch(/rehearsal-stamped/i);
+    expect(WORKING_PRACTICE_START_HONESTY_TEST_ID).toBe("working-practice-start-honesty");
   });
 });
