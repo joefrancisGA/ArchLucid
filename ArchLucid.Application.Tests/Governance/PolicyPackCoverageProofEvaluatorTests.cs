@@ -10,6 +10,22 @@ namespace ArchLucid.Application.Tests.Governance;
 public sealed class PolicyPackCoverageProofEvaluatorTests
 {
     [Fact]
+    public void Evaluate_returns_zero_counts_when_pack_assignments_are_empty()
+    {
+        ExecutedEffectiveGovernanceSnapshotDescriptor descriptor = new()
+        {
+            PackAssignments = [],
+        };
+
+        string scopeJson = ExecutedEffectiveGovernanceSnapshotJson.Serialize(descriptor);
+
+        PolicyPackCoverageProofResult proof = PolicyPackCoverageProofEvaluator.Evaluate(scopeJson, []);
+
+        proof.AssignmentCount.Should().Be(0);
+        proof.UnprovenAssignmentCount.Should().Be(0);
+    }
+
+    [Fact]
     public void Evaluate_counts_assignments_from_web_camel_case_governance_scope_json()
     {
         Guid packId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");

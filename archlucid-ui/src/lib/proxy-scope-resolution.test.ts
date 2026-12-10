@@ -109,6 +109,16 @@ describe("proxy-scope-resolution", () => {
     process.env.ARCHLUCID_PROXY_ALLOW_CLIENT_SCOPE_HEADERS = "true";
 
     expect(isProxyClientScopeForwardingAllowed()).toBe(true);
+
+    const headers = new Headers({
+      "x-tenant-id": "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee",
+      "x-workspace-id": "bbbbbbbb-bbbb-4bbb-bbbb-bbbbbbbbbbbb",
+      "x-project-id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+    });
+
+    const resolved = resolveProxyUpstreamScopeHeaders(headers);
+
+    expect(resolved["x-tenant-id"]).toBe("aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
   });
 
   it("resolveAnonymousPublicProxyScopeHeaders forwards inbound scope only", () => {
