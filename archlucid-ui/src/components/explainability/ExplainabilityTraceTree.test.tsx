@@ -59,7 +59,7 @@ describe("ExplainabilityTraceTree", () => {
 
     render(<ExplainabilityTraceTree data={lowConfidence} />);
 
-    expect(screen.getByText(/only one supporting source was identified/)).toBeInTheDocument();
+    expect(screen.getByText(/one evidence reference was stored/)).toBeInTheDocument();
     expect(screen.getByText(/2 parts of the reasoning trace were left empty/)).toBeInTheDocument();
   });
 
@@ -79,7 +79,7 @@ describe("ExplainabilityTraceTree", () => {
 
     expect(screen.getByText("Sources were not stored for this finding.")).toBeInTheDocument();
     expect(screen.queryByText(EXPLAINABILITY_TRACE_EVIDENCE_EMPTY_COPY)).not.toBeInTheDocument();
-    expect(screen.getByText(/supporting sources were not stored/)).toBeInTheDocument();
+    expect(screen.getByText(/evidence references were not stored/)).toBeInTheDocument();
   });
 
   it("states when evidence references were stored empty without heuristic copy (P-01)", () => {

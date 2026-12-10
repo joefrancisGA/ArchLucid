@@ -132,7 +132,7 @@ describe("finding-explainability-summary", () => {
   });
 
   describe("findingConfidenceExplanation", () => {
-    it("explains why a low bucket is low instead of only labelling it", () => {
+    it("displays low stored confidence alongside trace and evidence details", () => {
       const explanation = findingConfidenceExplanation({
         level: "Low",
         evidenceRefCount: 1,
@@ -140,11 +140,11 @@ describe("finding-explainability-summary", () => {
       });
 
       expect(explanation.label).toBe("Low");
-      expect(explanation.reason).toContain("only one supporting source was identified");
+      expect(explanation.reason).toContain("one evidence reference was stored");
       expect(explanation.reason).toContain("2 parts of the reasoning trace were left empty");
     });
 
-    it("reports strong corroboration when evidence is plural and the trace is complete", () => {
+    it("does not infer independent corroboration from multiple references and a complete trace", () => {
       const explanation = findingConfidenceExplanation({
         level: "High",
         evidenceRefCount: 4,
@@ -152,11 +152,12 @@ describe("finding-explainability-summary", () => {
       });
 
       expect(explanation.label).toBe("High");
-      expect(explanation.reason).toContain("4 supporting sources were identified");
+      expect(explanation.reason).toContain("4 evidence references were stored");
+      expect(explanation.reason).toContain("Multiple references do not establish independent corroboration.");
       expect(explanation.reason).toContain("every part of the reasoning trace was captured");
     });
 
-    it("covers partial corroboration and the single-missing-dimension wording", () => {
+    it("distinguishes an empty reference list and one missing trace dimension", () => {
       const explanation = findingConfidenceExplanation({
         level: "Medium",
         evidenceRefCount: 0,
@@ -165,7 +166,7 @@ describe("finding-explainability-summary", () => {
 
       expect(explanation.label).toBe("Medium");
       expect(explanation.reason).toContain("Stored confidence is Medium.");
-      expect(explanation.reason).toContain("no supporting source was recorded");
+      expect(explanation.reason).toContain("no evidence references were stored");
       expect(explanation.reason).toContain("one part of the reasoning trace was left empty");
     });
 
@@ -191,15 +192,15 @@ describe("finding-explainability-summary", () => {
       expect(explanation.reason).not.toContain("every part of the reasoning trace was captured");
     });
 
-    it("does not claim zero sources when evidence was omitted", () => {
+    it("does not claim zero references when evidence was omitted", () => {
       const explanation = findingConfidenceExplanation({
         level: "Low",
         evidenceRefCount: null,
         missingTraceFieldCount: 0,
       });
 
-      expect(explanation.reason).toContain("supporting sources were not stored");
-      expect(explanation.reason).not.toContain("no supporting source was recorded");
+      expect(explanation.reason).toContain("evidence references were not stored");
+      expect(explanation.reason).not.toContain("no evidence references were stored");
     });
 
     it("treats unrecognized levels as unscored", () => {
