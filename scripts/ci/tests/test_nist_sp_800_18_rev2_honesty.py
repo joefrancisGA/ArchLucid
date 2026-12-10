@@ -76,13 +76,14 @@ class NistSp80018Rev2HonestyTests(unittest.TestCase):
     def test_docs_exist_without_false_ssp_or_ato_wording(self) -> None:
         self.assertTrue(RESPONSE_PLAN.is_file(), "SP 800-18 response plan missing")
         self.assertTrue(CROSSWALK.is_file(), "SP 800-18 crosswalk missing")
+        response_plan_text = RESPONSE_PLAN.read_text(encoding="utf-8")
         combined = _join_corpus(
-            RESPONSE_PLAN.read_text(encoding="utf-8"),
+            response_plan_text,
             CROSSWALK.read_text(encoding="utf-8"),
             PIN.read_text(encoding="utf-8"),
         )
         self.assertIsNone(_first_false_sp800_18_claim(combined))
-        self.assertIn("REVIEW_RECORD_INTEGRITY.md", RESPONSE_PLAN.read_text(encoding="utf-8"))
+        self.assertIn("REVIEW_RECORD_INTEGRITY.md", response_plan_text)
 
     def test_h2_index_links_nist_sp_800_18_response_plan(self) -> None:
         self.assertTrue(H2_INDEX.is_file(), "H2 security publications index missing")
