@@ -296,8 +296,6 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
         const frameRect = frame.getBoundingClientRect();
         const plate = frame.querySelector("rect.rg-frame-plate");
         const label = frame.querySelector("text.rg-frame-label");
-        const plateRect = plate?.getBoundingClientRect();
-        const labelRect = label?.getBoundingClientRect();
         const style = window.getComputedStyle(frame);
 
         return {
@@ -313,7 +311,9 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
           plateStroke: plate?.getAttribute("stroke") ?? null,
           plateDash: plate?.getAttribute("stroke-dasharray"),
           labelAbovePlateTop:
-            labelRect !== undefined && plateRect !== undefined ? labelRect.top >= plateRect.top : false,
+            label !== null && plate !== null
+              ? Number(label.getAttribute("y")) > Number(plate.getAttribute("y"))
+              : false,
           insideCamera:
             frameRect.left >= cameraRect.left - 1
             && frameRect.top >= cameraRect.top - 1
@@ -620,14 +620,14 @@ test("keeps legacy question provenance and saved answers distinct after reload",
 
   const filterGroup = bar.getByRole("group", { name: "Question filters" });
   await expect(filterGroup).toBeVisible({ timeout: 30_000 });
-  await filterGroup.getByRole("button", { name: "Open", exact: true }).click();
-  await expect(questionText).toHaveCount(0);
-  await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
-
   await filterGroup.getByRole("button", { name: "Answered", exact: true }).click();
   await expect(questionText).toHaveText(packQuestion.questionText);
   await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
   await expect(answerReadback).toContainText("Stored answer: Register");
+
+  await filterGroup.getByRole("button", { name: "Open", exact: true }).click();
+  await expect(questionText).toHaveCount(0);
+  await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
   await expect(inferredMatch).toHaveCount(0);
 });
 

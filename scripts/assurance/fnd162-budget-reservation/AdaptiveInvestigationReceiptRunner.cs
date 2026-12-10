@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
@@ -58,7 +59,9 @@ internal static class AdaptiveInvestigationReceiptRunner
             Worlds = worldReceipts,
         };
 
-        Console.WriteLine(JsonSerializer.Serialize(receipt, OutputOptions));
+        string receiptJson = JsonSerializer.Serialize(receipt, OutputOptions);
+        byte[] payload = Encoding.UTF8.GetBytes($"{receiptJson}{Environment.NewLine}");
+        await Console.OpenStandardOutput().WriteAsync(payload);
     }
 
     private static async Task<WorldReceipt> RunWorldAsync(FixtureWorld fixture, string scopeKey)
