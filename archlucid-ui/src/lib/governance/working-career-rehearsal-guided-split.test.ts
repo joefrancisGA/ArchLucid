@@ -22,6 +22,13 @@ const WORKING_CAREER_REHEARSAL_CHOOSER_TEST_FILES = [
 ] as const;
 
 describe("working-career-rehearsal guided split (AS-081 / WS-23)", () => {
+  it("lists distinct chooser test files under src/", () => {
+    const files = [...WORKING_CAREER_REHEARSAL_CHOOSER_TEST_FILES];
+
+    expect(new Set(files).size).toBe(files.length);
+    expect(files.every((relativePath) => relativePath.startsWith("src/"))).toBe(true);
+  });
+
   it("WorkingCareerRehearsalChooser is gated to Working workspace mode only", () => {
     const chooserSource = readFileSync(
       join(UI_ROOT, WORKING_CAREER_REHEARSAL_CHOOSER_RELATIVE_PATH),

@@ -6405,6 +6405,98 @@
         ],
         "type": "object"
       },
+      "AttackerSecurityStateBoundedReachabilityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "expandedStateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "goalNodeId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "incompleteReasonCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maxExpansions": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathFeasibility": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathFeasibilityResponse"
+              }
+            ]
+          },
+          "pathId": {
+            "format": "uuid",
+            "type": "string"
+          },
+          "reusedStateCount": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "searchComplete": {
+            "type": "boolean"
+          },
+          "snapshotId": {
+            "format": "uuid",
+            "type": "string"
+          }
+        },
+        "required": [
+          "authorizesExecution"
+        ],
+        "type": "object"
+      },
+      "AttackerSecurityStatePathAuthorityResponse": {
+        "properties": {
+          "authorizesExecution": {
+            "type": "boolean"
+          },
+          "contractVersion": {
+            "format": "int32",
+            "type": "integer"
+          },
+          "pathFeasibilityStatus": {
+            "type": "string"
+          },
+          "reasonCode": {
+            "type": "string"
+          },
+          "reportingGate": {
+            "type": "string"
+          },
+          "searchComplete": {
+            "type": "boolean"
+          },
+          "suppressAuthoritativeExposureClaims": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pathFeasibilityStatus",
+          "reasonCode",
+          "reportingGate"
+        ],
+        "type": "object"
+      },
       "AttackerSecurityStatePathFeasibilityResponse": {
         "properties": {
           "authorizesExecution": {
@@ -38548,6 +38640,16 @@
           "snapshotId": {
             "format": "uuid",
             "type": "string"
+          },
+          "stateAwarePathAuthority": {
+            "anyOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AttackerSecurityStatePathAuthorityResponse"
+              }
+            ]
           },
           "weakestHop": {
             "anyOf": [

@@ -3,6 +3,7 @@ import { createElement, useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { ScopeUnderstandingBullet } from "@/lib/architecture/architecture-scope-understanding-check";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const scopeGateSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -28,16 +29,12 @@ const scopeGateSearchParamsHarness = vi.hoisted(() => {
 
       state.windowQuery = state.query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applySearchParamsQuery(query: string): void {
       state.query = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     setWindowLocationSearch(query: string): void {
       state.windowQuery = query;

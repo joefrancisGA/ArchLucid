@@ -38,6 +38,7 @@ import {
   clearOperatorScopeStorage,
   writeOperatorScopeToStorage,
 } from "@/lib/operator/operator-scope-storage";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 const IDLE_MS = SESSION_IDLE_TIMEOUT_MS;
 
@@ -47,10 +48,7 @@ describe("SessionIdleTimeoutGuard", () => {
     workspaceModeMock.mode = "guided";
     workspaceModeMock.isWorkingMode = false;
     workspaceModeMock.mounted = true;
-    Object.defineProperty(window, "location", {
-      value: { pathname: "/architecture/reviews/123", search: "?tab=findings" },
-      writable: true,
-    });
+    stubWindowLocation({ pathname: "/architecture/reviews/123", search: "?tab=findings" });
   });
 
   afterEach(() => {

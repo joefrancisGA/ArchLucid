@@ -1,5 +1,6 @@
 using ArchLucid.Persistence.Orchestration.AnalysisRecovery;
 using ArchLucid.Core.Persistence.ApplicationPorts.AnalysisRecovery;
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Application.Advisory;
 using ArchLucid.Application.ArchitectureIntelligence;
 using ArchLucid.Application.Audit;
