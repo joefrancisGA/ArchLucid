@@ -11,8 +11,8 @@ public sealed class DisabledFineTuningJobOrchestrator : IFineTuningJobOrchestrat
     /// <inheritdoc />
     public Task<FineTunedModelRegistryEntry> SubmitJobAsync(
         Guid tenantId,
-        string trainingJsonl,
-        string baseModelDeploymentName,
+        IReadOnlyList<FineTuningTrainingRecord> trainingRecords,
+        string baseModel,
         CancellationToken cancellationToken)
     {
         throw new InvalidOperationException(

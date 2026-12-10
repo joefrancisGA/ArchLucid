@@ -37,5 +37,7 @@ describe("splitAuthenticationSignInHelpMarkdown", () => {
     expect(AUTHENTICATION_SIGN_IN_HELP_SECONDARY_ACTIONS.acceptInvitation.href).toBe(
       "#accepting-an-invitation",
     );
+    expect(AUTHENTICATION_SIGN_IN_HELP_SECONDARY_ACTIONS.startEvaluation.label.length).toBeGreaterThan(0);
+    expect(AUTHENTICATION_SIGN_IN_HELP_SECONDARY_ACTIONS.acceptInvitation.label.length).toBeGreaterThan(0);
   });
 });
