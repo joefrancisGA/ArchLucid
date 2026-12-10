@@ -1,4 +1,4 @@
-> **Scope:** Architecture-review crosswalk for EO 14412 policy framing. Customer workload only. Not legal advice.
+> **Scope:** Contributor-reference architecture-review crosswalk for EO 14412 policy framing. Customer workload only. Not legal advice.
 
 # EO 14412 — architecture review crosswalk (rank #26)
 
