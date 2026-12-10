@@ -806,7 +806,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195**–**FND-199** modular-deployment engineering rows are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Brownfield catalog data migration and trimming SecureNow `CREATE` batches from `ArchLucid.sql` remain operator follow-on per [FND197 closeout](assurance/FND197_ENGINEERING_CLOSEOUT.md).
 
-#### 2.0 foundations — evidence-bound closure and AI assurance (5)
+#### 2.0 foundations — evidence-bound closure and AI assurance (6)
 
 Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
 
@@ -819,6 +819,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-202 | Prove the load-balancer closure regression detects a broken guard | New proposal; Medium **2.0**; Both / Test Aspects; depends on **FND-200** and **FND-201**; exercise persisted outcomes and demonstrate the wrong-path case kills the isolated guard mutation. Targeted verification only. |
 | FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
 | FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
+| FND-205 | Detect silent AI omissions using pre-filter evidence | New proposal; Medium **2.0**; Both / Test Aspects; extends **FND-204** with independently labeled input coverage; pilot SecureNow public reachability before adding ArchLucid cross-component cases. |
 
 ##### FND-200 — Publish verifiable path-analysis evidence
 
@@ -865,6 +866,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 
 - Use semantic retrieval for discovery, then bind claims to exact tenant/resource IDs and graph relationships. Similar names and embeddings cannot substitute for identity.
 - Point each material claim in the pilot explanation to an evidence record, or explicitly mark it as unverified. Show the original path, known observation time, and a useful next verification step when evidence is incomplete.
+- Test **reliance on decisive evidence**, separately from whether a citation supports the answer. Use matched synthetic fixtures with direct exposure disabled and exactly one candidate indirect path. Hold identity, scope, prompt, model, and unrelated evidence fixed. Vary only the authoritative observation of that path: confirmed reachable, confirmed blocked with complete path coverage, or missing. Require the explanation to track the independently labeled outcomes (reachable, not reachable, inconclusive), revise or withdraw the material claim and evidence reference as appropriate, and preserve the same conclusion when only an irrelevant display name changes. Record these checks separately from citation-support scores (TB-021). This tests observable behavior in the fixtures, not the model's internal reasoning. It grants no closure authority.
 - Treat tags, descriptions, tickets, and imported text as untrusted context. Model output cannot grant permissions, invoke a privileged transition, or stand in for the deterministic closure rule.
 - Test a pair of similarly named load balancers and one misleading metadata example. Verify the explanation stays bound to the selected path and cannot change the closure outcome.
 
@@ -877,9 +879,25 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 **Acceptance criteria**
 
 - Capture the model, prompt, retrieval/index configuration, and evaluation corpus versions where available. Replay the relevant cases when any of those inputs change.
+- Separate **visible regression fixtures** from **independent validation**. For claims of improvement on unseen cases, freeze the candidate and comparison protocol (baseline, prompt/model/retrieval/schema versions, rubric, and metrics) before opening the holdout results. Reuse the [Architecture Tournament holdout boundary](assurance/ARCHITECTURE_TOURNAMENT_FRAMEWORK.md), adapted to the product and claim. Record the cohort revision, which candidates were scored, and what scores or case-level feedback were disclosed. If any of that feedback informs selection, tuning, or rubric changes, use a fresh independent cohort to validate the selected or revised candidate. Keep exposed cases as regressions and label their results accordingly. If no fresh cohort is available, report the independent claim as unverified. This does not restrict ordinary golden-cohort CI or add a release gate.
+- Add a bounded **same-input stability** check on pinned, non-customer fixtures. Freeze the model and decoding settings, exact model input (including retrieved evidence), and downstream policy. Repeat fresh inference serially and under controlled concurrency on the same serving target. Record the serving fingerprint or deployment identity when available, and record the run counts and conditions. On a hosted endpoint without batch telemetry, report observed instability without attributing it to batching.
+- Compare normalized finding identity, disposition, proposed action, and any persisted decision or ticket state reached in the fixture. A wording-only difference is not a failure. Flag semantic drift for review and fail the pilot if unchanged verified evidence produces inconsistent authoritative state. Include controls showing that rewording passes and a changed disposition is detected.
+- Keep **audit playback** separate from **fresh inference**. Where the original reviewer-facing output is retained, use that authorized, provenance-linked artifact for playback. A fresh response is a new evaluation and cannot substitute for the historical artifact, even when inputs and settings match.
+- Treat **structured-output mode and schema revisions** as behavioral inputs. On pinned SecureNow fixtures with incomplete public-path evidence and ArchLucid fixtures with conflicting constraint evidence, compare strict JSON Schema with the JSON-object fallback while holding the deployment, prompt, evidence, decoding settings, and downstream policy fixed. Record the requested and actual mode, schema version or digest, and fallback reason. Exercise the actual retry path with a stubbed schema rejection, and use paired model evaluations where both modes are supported. Verify that valid JSON in either mode cannot turn missing or conflicting evidence into a conclusive disposition or authorize an unsupported action. Compare evidence references, disposition, and allowed downstream action independently of formatting or prose.
 - Score deterministic outcomes independently from explanation quality. Report wrong closures, inconclusive rate, and closure coverage separately, with counts and denominators. Report evidence binding and usefulness of the suggested next step separately.
 - Use deterministic assertions for identity, freshness, completion, and ticket state. If an LLM judge rates explanations, check for order sensitivity in pairwise judgments and review disagreements rather than treating judge agreement as proof.
 - Record baseline and candidate results. Wrong-path or incomplete-evidence closure in the pilot is a failing check regardless of aggregate improvement.
+
+##### FND-205 — Detect silent AI omissions using pre-filter evidence
+
+**Outcome.** A candidate cannot appear more accurate merely by hiding difficult cases. This is the focused omission-coverage slice of **FND-038** and feeds **FND-204** model/retrieval comparison. Proposed owner: Test Aspects, with SecureNow and ArchLucid claim owners validating the expected outcomes.
+
+**Acceptance criteria**
+
+- Pin a small set of input evidence snapshots and independently label expected outcomes before AI retrieval, ranking, or suppression. Start with SecureNow direct and indirect public reachability (including a disabled direct endpoint with a live load-balancer path), verified non-reachability, and incomplete evidence. Use deterministic checks or independently adjudicated labels, not the tested model's output.
+- Compare baseline and candidate on identical snapshots. With explicit counts and denominators, report expected positive findings surfaced, explicitly inconclusive, or silently omitted, plus false positives on verified negative cases. Keep published-finding accuracy separate. Incomplete evidence must not count as verified absence.
+- Add a negative control that suppresses a known exposure while leaving all published claims correct. The targeted regression must flag the omission even if published-finding accuracy is unchanged. Apply the same evaluation to a pinned ArchLucid case where a constraint violation depends on combining evidence across components.
+- Reuse the focused comparison harness where available. Evaluation only, with no changes to closure authority, production policy, or 1.0 release gates.
 
 ### Low
 
@@ -909,7 +927,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | FND-035 | Adversarial evaluation harness | New proposal (not implemented); Authorized simulated attack-vs-defense experiments and reproducible cohorts |
 | FND-036 | Defensive advantage measurement | New proposal (not implemented); Time to exploitation versus verified remediation with censored outcomes |
 | FND-037 | Risk reduction impact estimator | New proposal (not implemented); Estimate people protected with causal evidence and uncertainty bounds |
-| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift |
+| FND-038 | False-positive and false-negative evaluation | New proposal (not implemented); Calibration, reviewer adjudication, coverage gaps and drift; [advisory conformal routing pilot](#fnd-038--conformal-prediction-for-advisory-review-routing) |
 | FND-039 | Model governance and prompt-injection defenses | New proposal (not implemented); Trust boundaries, tool scopes, retrieval provenance and audit |
 | FND-040 | Multi-model routing and model fallbacks | New proposal (not implemented); Evaluation-gated providers, budgets, latency and fail-closed behavior |
 | FND-041 | Agent memory and learning safeguards | New proposal (not implemented); Evidence-backed updates, feedback review, drift and poisoning controls |
@@ -946,6 +964,16 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 | TB-2414 | Information-gain investigation order | TECH_BACKLOG_OPEN.md; P2 **V2**; after **TB-2411** and diagnostic hypotheses |
 | TB-2415 | Pareto architecture alternatives | TECH_BACKLOG_OPEN.md; P2 **V2**; after **TB-2412** and **TB-2413** |
 | TB-2416 | Requirements-constrained architecture synthesis | TECH_BACKLOG_OPEN.md; P3 **V2**; after **TB-2415**; not a current-product design guarantee |
+
+##### FND-038 — Conformal prediction for advisory review routing
+
+**Proposed pilot.** Start with one SecureNow review-routing workflow (for example refresh network evidence vs. review the recorded path). Use independently adjudicated route labels and compare prediction sets with the current top-one recommendation and a simple review-all baseline. Apply the approach to an ArchLucid routing workflow only if the SecureNow pilot demonstrates value. Keep all outputs advisory, with no authority to close a finding or trigger remediation.
+
+**Acceptance criteria**
+
+- Define which routes count as correct before calibration. Separate calibration and final evaluation by environment where feasible. Keep related cases together, and report the target coverage, sample size, sampling assumptions, and any drift or dependence that limits interpretation.
+- Report how often the set contains an adjudicated correct route, how often it returns one or multiple choices, and how often it offers no usable recommendation. Show counts and denominators for relevant slices such as provider and cross-subscription cases. Do not claim per-tenant or per-case coverage from an aggregate result. Mark sparse or shifted slices unvalidated and route them for review.
+- Recommend further use only if the set adds useful routing guidance at the chosen coverage target. A set that routinely returns every route is not useful merely because it achieves coverage. Compare workload and misses against both baselines using targeted offline evaluation.
 
 ## Acceptance and reconciliation checklist
 
