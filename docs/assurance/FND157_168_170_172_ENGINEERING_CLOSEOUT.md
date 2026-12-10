@@ -7,7 +7,7 @@
 | FND | Deliverable |
 | --- | --- |
 | **157** | `EvidenceAcquisitionInvestigationCandidate`, `EvidenceAcquisitionMarginalValue`, and `EvidenceAcquisitionCandidatePlanner` (scope, staleness, prerequisite, redundant-probe filtering; ordinal vs calibrated marginal value without inventing utilities). TB-2414 `InformationGainInvestigationCandidate` mapping preserved. |
-| **168** | `review_golden_cohort_baseline_change.py` review packet (existing) + closeout smoke and unit tests under `scripts/ci/test_review_golden_cohort_baseline_change.py`. |
+| **168** | `review_golden_cohort_baseline_change.py` review packet (existing) + closeout smoke and unit tests under `scripts/ci/test_review_golden_cohort_baseline_change.py` ([per-id closeout](FND168_ENGINEERING_CLOSEOUT.md)). |
 | **170** | TRX-reconciled component verification receipt for FND-148 operational dependency checks (`record_fnd170_fnd148_verification_receipt.sh`, `fnd170-fnd148-review-receipt.json`). Mounted product consumer remains **out of scope** (see legacy incomplete row in scoped review evidence). |
 | **172** | Strengthened topology merge metamorphic oracle (`TopologyAnalyzerMergeMetamorphicTests`) requiring `compute-without-network-anchor` on no-op merge; network-anchor control case documented in `INDEPENDENT_ORACLE_WORKED_CASES.md`. |
 
