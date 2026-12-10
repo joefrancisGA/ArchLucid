@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from OMB M-26-15 to ArchLucid architecture-review evidence. Customer workload only.
+> **Scope:** Contributor-reference Thematic crosswalk from OMB M-26-15 to ArchLucid architecture-review evidence. Customer workload only.
 
 # OMB M-26-15 — architecture review crosswalk (rank #12)
 
