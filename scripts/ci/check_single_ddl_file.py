@@ -14,6 +14,7 @@ ALLOWED_ROOT_DDL = frozenset(
     {
         "ArchLucid.sql",
         "ArchLucid.Master.sql",
+        "ArchLucid.SecureNow.sql",
         "ArchLucid.System.sql",
         "ArchLucid_Unified_Schema.sql",
     }

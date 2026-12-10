@@ -1,0 +1,15 @@
+name: FND-197 product-line catalog split
+
+on:
+  workflow_dispatch:
+
+jobs:
+  fnd197:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: FND-197 checks
+        run: bash scripts/ci/check_fnd197_product_line_catalog_split.sh
