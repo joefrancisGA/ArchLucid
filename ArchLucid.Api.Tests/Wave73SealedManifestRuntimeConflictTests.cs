@@ -29,6 +29,7 @@ using ArchLucid.Host.Core.Jobs;
 using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
+using ArchLucid.TestSupport.Governance;
 using ArchLucid.TestSupport.SealedManifest;
 
 using FluentAssertions;
@@ -330,7 +331,7 @@ public sealed class Wave73SealedManifestRuntimeConflictTests
             actor.Object,
             Mock.Of<IFindingDispositionService>(),
             riskExceptionService,
-            Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+            RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
             Mock.Of<IArchitectureRiskRegisterService>(),
             Mock.Of<IArchitectureDecisionRegisterService>(),
             Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),

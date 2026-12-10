@@ -27,6 +27,7 @@ using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Queries;
 using ArchLucid.Persistence.Models;
 
+using ArchLucid.TestSupport.Governance;
 using ArchLucid.TestSupport.SealedManifest;
 
 using FluentAssertions;
@@ -301,7 +302,7 @@ public sealed class GovernanceStickinessControllerTests
                     actor.Object,
                     dispositions.Object,
                     riskExceptionService.Object,
-                    Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+                    RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
                     riskRegisterService.Object,
                     decisionRegister.Object,
                     recurrenceRepository.Object,
@@ -344,7 +345,7 @@ public sealed class GovernanceStickinessControllerTests
                     actorContext,
                     Mock.Of<IFindingDispositionService>(),
                     Mock.Of<IRiskExceptionService>(),
-                    Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+                    RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
                     riskRegister,
                     Mock.Of<IArchitectureDecisionRegisterService>(),
                     Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),
@@ -1473,7 +1474,7 @@ public sealed class GovernanceStickinessControllerTests
                 actor.Object,
                 Mock.Of<IFindingDispositionService>(),
                 riskExceptions.Object,
-                Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+                RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
                 riskRegister.Object,
                 Mock.Of<IArchitectureDecisionRegisterService>(),
                 Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),
@@ -1628,7 +1629,7 @@ public sealed class GovernanceStickinessControllerTests
                 actor.Object,
                 Mock.Of<IFindingDispositionService>(),
                 riskExceptions.Object,
-                Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+                RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
                 riskRegister.Object,
                 Mock.Of<IArchitectureDecisionRegisterService>(),
                 Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),
@@ -1781,7 +1782,7 @@ public sealed class GovernanceStickinessControllerTests
                 actor.Object,
                 Mock.Of<IFindingDispositionService>(),
                 riskExceptions.Object,
-                Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+                RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
                 riskRegister.Object,
                 Mock.Of<IArchitectureDecisionRegisterService>(),
                 Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),

@@ -14,6 +14,8 @@ using static ArchLucid.Core.Analysis.HistoricalRevalidation.HistoricalCampaign;
 
 namespace ArchLucid.Application.Tests.Replay.Campaigns;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed class HistoricalProductDefectRegistryTests
 {
     private static readonly string Digest = new('a', 64);

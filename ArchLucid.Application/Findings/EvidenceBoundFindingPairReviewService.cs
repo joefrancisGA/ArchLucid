@@ -31,10 +31,16 @@ public sealed class EvidenceBoundFindingPairReviewService(
 
     /// <summary>HTTP-facing disposition name; keeps Decisioning types off the API assembly.</summary>
     public async Task<string?> ReviewDispositionNameAsync(
-        ScopeContext scope, Selection left, Selection right, CancellationToken ct)
+        ScopeContext scope, Selection left, Selection right, CancellationToken ct) =>
+        await ReviewDispositionNameAsync(scope, left, right, proposal: null, ct);
+
+    /// <summary>HTTP-facing disposition name; keeps Decisioning types off the API assembly.</summary>
+    public async Task<string?> ReviewDispositionNameAsync(
+        ScopeContext scope, Selection left, Selection right,
+        EvidenceBoundFindingDeduplication.Proposal? proposal, CancellationToken ct)
     {
         EvidenceBoundFindingDeduplication.Disposition? disposition =
-            await ReviewAsync(scope, left, right, proposal: null, ct);
+            await ReviewAsync(scope, left, right, proposal, ct);
         return disposition?.ToString();
     }
 

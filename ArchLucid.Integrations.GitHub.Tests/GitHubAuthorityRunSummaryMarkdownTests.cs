@@ -1,5 +1,7 @@
 namespace ArchLucid.Integrations.GitHub.Tests;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class GitHubAuthorityRunSummaryMarkdownTests
 {
     [Fact]

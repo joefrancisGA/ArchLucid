@@ -15,6 +15,8 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed class GoldenTargetTopologyDraftStageTests
 {
     [Theory]

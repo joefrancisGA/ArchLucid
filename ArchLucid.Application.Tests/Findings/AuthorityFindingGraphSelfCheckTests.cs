@@ -7,6 +7,8 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Tests.Findings;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class AuthorityFindingGraphSelfCheckTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);

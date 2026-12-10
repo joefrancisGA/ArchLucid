@@ -22,6 +22,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace ArchLucid.Api.Tests;
 
+[Trait("Category", "Integration")]
+[Trait("Suite", "Core")]
 public sealed partial class SecureNowFullWorkerRestartSqlIntegrationTests
 {
     private const string RemovalArmPrefix = "/subscriptions/" + Subscription + "/resourcegroups/fnd125/providers/";

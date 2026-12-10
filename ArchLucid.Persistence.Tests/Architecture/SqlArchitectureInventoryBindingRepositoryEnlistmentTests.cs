@@ -11,6 +11,8 @@ using Moq;
 
 namespace ArchLucid.Persistence.Tests.Architecture;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class SqlArchitectureInventoryBindingRepositoryEnlistmentTests
 {
     private static readonly ScopeContext Scope = new()

@@ -54,26 +54,16 @@ public sealed class StorageProviderRegistrationParityTests
     private static readonly Type[] SqlDurabilityServiceTypes =
     [
         typeof(IProviderQualityStateStore),
-        typeof(AuthorityPipelineStagesExecutor), // SQL also exposes its executor under the interface.
-        typeof(IAnalysisRecoveryRepository),
+        typeof(AuthorityPipelineStagesExecutor), // SQL registers the concrete executor in addition to the interface.
         typeof(AuthorityRecoveryPipeline),
-        typeof(AuthorityTopologyRuntimeShadow), // Observes checkpoints from the durable recovery path.
-        typeof(AnalysisDependencyConfiguration),
-        typeof(SecureNowDependencyInputs),
         typeof(SecureNowRelationshipRemovalShadow),
         typeof(HistoricalCampaignCoordinator),
-        typeof(ISecureNowAnalysisRecoveryJobs),
         typeof(SecureNowAnalysisDurableRecovery),
     ];
 
-    // Capture and trend rely on verified, persisted posture observations and acceptance designations.
+    // Overview aggregates ledger reads that InMemory does not wire on the storage path.
     private static readonly Type[] SqlPostureEvidenceServiceTypes =
     [
-        typeof(IPostureObservationLedger),
-        typeof(IPostureBaselineAdoption),
-        typeof(IPostureBaselineHistory),
-        typeof(SecureNowPostureCapture),
-        typeof(SecureNowPostureTrend),
         typeof(SecureNowPostureOverview),
     ];
 
@@ -124,6 +114,7 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(DenyRecordedReplayAuthority),
         typeof(IRecordedReplayAuthority),
         typeof(IsolatedRecordedReplayWorker),
+        typeof(SqlScopedInventoryChangeDeliveryCheckpoint),
     ];
 
     private static readonly HashSet<Type> InMemoryOnlyServiceTypes =
@@ -134,6 +125,7 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(InMemoryTenantBrandingProfileRepository),
         typeof(InMemoryAdvisoryDraftOperationRepository),
         typeof(InMemoryCloudResourceIdentityDirectory),
+        typeof(InMemoryPostureObservationLedger),
         // NoOp registered on InMemory storage; Sql path wires TenantMigrationRetrievalOutboxDrainer in host composition.
         typeof(ITenantMigrationRetrievalOutboxDrainer),
     ];

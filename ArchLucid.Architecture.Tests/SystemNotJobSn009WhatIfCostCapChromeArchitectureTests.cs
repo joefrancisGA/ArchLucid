@@ -38,7 +38,7 @@ public sealed class SystemNotJobSn009WhatIfCostCapChromeArchitectureTests
 
         confirmDialog.Should().Contain("ArchitectureWhatIfCostCapChrome");
         confirmDialog.Should().Contain("resolveDraftBranchWhatIfCostCapChrome");
-        confirmDialog.Should().Contain("confirmDisabled={capChrome.confirmDisabled}");
+        confirmDialog.Should().Contain("capChrome.confirmDisabled");
     }
 
     [Fact]

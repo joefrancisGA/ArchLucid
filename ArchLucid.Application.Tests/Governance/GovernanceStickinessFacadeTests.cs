@@ -10,6 +10,7 @@ using ArchLucid.Core.Persistence.Ports;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Advisory.Scheduling;
 using ArchLucid.Persistence.Interfaces;
+using ArchLucid.TestSupport.Governance;
 
 using FluentAssertions;
 
@@ -339,7 +340,7 @@ public sealed class GovernanceStickinessFacadeTests
             actor ?? new Mock<IActorContext>().Object,
             new Mock<IFindingDispositionService>().Object,
             new Mock<IRiskExceptionService>().Object,
-            Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+            RiskExceptionConditionalApprovalRecordingTestSupport.Create(),
             riskRegister ?? new Mock<IArchitectureRiskRegisterService>().Object,
             new Mock<IArchitectureDecisionRegisterService>().Object,
             recurrenceSchedules ?? new Mock<IArchitectureReviewRecurrenceScheduleRepository>().Object,
