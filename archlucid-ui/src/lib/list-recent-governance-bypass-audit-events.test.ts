@@ -24,10 +24,31 @@ describe("listRecentGovernanceBypassAuditEvents", () => {
     const events = await listRecentGovernanceBypassAuditEvents({ days: 30, take: 25 });
 
     expect(events).toHaveLength(1);
+    const call = searchAuditEvents.mock.calls[0]?.[0] as {
+      eventType: string;
+      take: number;
+      fromUtc: string;
+      toUtc: string;
+    };
+
+    expect(call.eventType).toBe("GovernanceBypassInvoked");
+    expect(call.take).toBe(25);
+    expect(Date.parse(call.toUtc)).toBeGreaterThan(Date.parse(call.fromUtc));
+  });
+
+  it("honors custom rolling window and take", async () => {
+    searchAuditEvents.mockResolvedValue({
+      items: [],
+      hasMore: false,
+      nextCursor: null,
+      requestedTake: 5,
+    });
+
+    await listRecentGovernanceBypassAuditEvents({ days: 7, take: 5 });
+
     expect(searchAuditEvents).toHaveBeenCalledWith(
       expect.objectContaining({
-        eventType: "GovernanceBypassInvoked",
-        take: 25,
+        take: 5,
       }),
     );
   });
