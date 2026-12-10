@@ -1,4 +1,4 @@
-> **Scope:** Thematic crosswalk from Anthropic’s September 2026 misuse report to ArchLucid and SecureNow. Not a control matrix.
+> **Scope:** Contributor-reference Thematic crosswalk from Anthropic’s September 2026 misuse report to ArchLucid and SecureNow. Not a control matrix.
 
 # Anthropic misuse report — product crosswalk (rank #20)
 

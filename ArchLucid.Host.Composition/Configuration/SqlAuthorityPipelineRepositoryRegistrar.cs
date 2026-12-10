@@ -5,6 +5,7 @@ using ArchLucid.Application.Runs.Orchestration;
 using ArchLucid.Application.Runs.Orchestration.Pipeline;
 using ArchLucid.Core.Authority;
 using ArchLucid.Core.Concurrency;
+using ArchLucid.Core.Scoping;
 using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalImpact;
 using ArchLucid.Core.Persistence.ApplicationPorts.HistoricalRevalidation;
@@ -15,6 +16,7 @@ using ArchLucid.Host.Composition.Orchestration;
 using ArchLucid.Host.Core.Audit;
 using ArchLucid.Host.Core.Authority;
 using ArchLucid.Persistence.Audit;
+using ArchLucid.Persistence.Connections;
 using ArchLucid.Persistence.Concurrency;
 using ArchLucid.Persistence.Coordination.Compare;
 using ArchLucid.Persistence.Coordination.Replay;
@@ -65,13 +67,25 @@ internal static class SqlAuthorityPipelineRepositoryRegistrar
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<SecureNowRelationshipRemovalShadow>();
-        services.AddScoped<IPostureObservationLedger, SqlPostureObservationLedger>();
-        services.AddScoped<IPostureBaselineAdoption, SqlPostureObservationLedger>();
-        services.AddScoped<IPostureBaselineHistory, SqlPostureObservationLedger>();
+        services.AddScoped<IPostureObservationLedger>(static sp =>
+            new SqlPostureObservationLedger(
+                sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>(),
+                sp.GetRequiredService<IScopeContextProvider>()));
+        services.AddScoped<IPostureBaselineAdoption>(static sp =>
+            new SqlPostureObservationLedger(
+                sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>(),
+                sp.GetRequiredService<IScopeContextProvider>()));
+        services.AddScoped<IPostureBaselineHistory>(static sp =>
+            new SqlPostureObservationLedger(
+                sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>(),
+                sp.GetRequiredService<IScopeContextProvider>()));
         services.AddScoped<SecureNowPostureCapture>();
         services.AddScoped<SecureNowPostureTrend>();
         services.AddScoped<SecureNowPostureOverview>();
-        services.AddScoped<ISecureNowAnalysisRecoveryJobs, SqlSecureNowAnalysisRecoveryJobs>();
+        services.AddScoped<ISecureNowAnalysisRecoveryJobs>(static sp =>
+            new SqlSecureNowAnalysisRecoveryJobs(
+                sp.GetRequiredService<ISecureNowProductLineSqlConnectionFactory>(),
+                sp.GetRequiredService<IScopeContextProvider>()));
         services.AddScoped<SqlScopedInventoryChangeDeliveryCheckpoint>();
         services.AddScoped<SecureNowAnalysisDurableRecovery>();
         services.AddScoped<IAuthorityCommittedPipelineFinalizer, AuthorityCommittedPipelineFinalizer>();
