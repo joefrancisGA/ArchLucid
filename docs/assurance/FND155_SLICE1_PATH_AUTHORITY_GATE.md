@@ -1,4 +1,4 @@
-> **Scope:** Contributor — engineering slice for FND-155 reporting authority on path detail reads; rank/report/finding materialization enforcement remains open.
+> **Scope:** Contributor — engineering slice for FND-155 reporting authority on path detail reads; rank/report/finding/UI propagation is slices 2–4 ([closeout](FND155_ENGINEERING_CLOSEOUT.md)).
 
 # FND-155 slice 1 — path authority gate and path-detail reporting
 
@@ -12,8 +12,7 @@
 
 ## Still open
 
-- Ranked list / attack-path report / finding materialization enforcement (export and UI surfaces).
-- FND-156 product/mode pipeline receipts.
+- See [engineering closeout](FND155_ENGINEERING_CLOSEOUT.md) for non-DTO export follow-on only.
 
 ## Verification
 

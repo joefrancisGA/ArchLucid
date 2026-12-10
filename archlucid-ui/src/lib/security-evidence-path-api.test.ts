@@ -180,6 +180,35 @@ describe("security-evidence-path-api", () => {
     expect(report).toBeNull();
   });
 
+  it("maps stateAwarePathAuthority on attack-path report vulnerable summaries", async () => {
+    vi.mocked(proxyJsonGet).mockResolvedValue({
+      succeeded: true,
+      snapshotId: "snap-1",
+      vulnerableAttackPaths: [
+        {
+          pathId: "path-1",
+          snapshotId: "snap-1",
+          explanationSummary: "rank",
+          ruleVersion: "v1",
+          pathKind: "Privilege",
+          pathConfidenceBand: "Confirmed",
+          computedUtc: "2026-01-01T00:00:00Z",
+          stateAwarePathAuthority: {
+            authorizesExecution: false,
+            suppressAuthoritativeExposureClaims: true,
+            exposureClaimMode: "withhold",
+          },
+        },
+      ],
+      unevaluatedGroups: [],
+    });
+
+    const report = await fetchSecurityEvidencePathAttackPathReport("snap-1");
+
+    expect(report?.vulnerableAttackPaths[0]?.stateAwarePathAuthority?.suppressAuthoritativeExposureClaims).toBe(true);
+    expect(report?.vulnerableAttackPaths[0]?.stateAwarePathAuthority?.authorizesExecution).toBe(false);
+  });
+
   it("filters blank unevaluated path ids", async () => {
     vi.mocked(proxyJsonGet).mockResolvedValue({
       succeeded: true,

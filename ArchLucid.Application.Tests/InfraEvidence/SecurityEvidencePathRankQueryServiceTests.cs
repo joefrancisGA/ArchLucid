@@ -29,6 +29,7 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
     public async Task ListRankedPathsAsync_reports_normalized_pagination(bool hasRank)
     {
         InMemoryRankRepository rankRepository = new();
+
         if (hasRank)
             rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
 
@@ -41,6 +42,44 @@ public sealed class SecurityEvidencePathRankQueryServiceTests
         response.Page.Should().Be(1);
         response.PageSize.Should().Be(1);
         response.Items.Should().HaveCount(hasRank ? 1 : 0);
+    }
+
+    [Fact]
+    public async Task ListRankedPathsAsync_includes_state_aware_path_authority_when_hops_exist()
+    {
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+
+        SecurityEvidencePathRankQueryService sut = new(
+            pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+
+        SecurityEvidencePathRankedPageResponse response = await sut.ListRankedPathsAsync(
+            CreateScope(), SnapshotId, page: 1, pageSize: 10, cancellationToken: CancellationToken.None);
+
+        SecurityEvidencePathRankSummaryResponse item = response.Items.Should().ContainSingle().Subject;
+        item.StateAwarePathAuthority.Should().NotBeNull();
+        item.StateAwarePathAuthority!.AuthorizesExecution.Should().BeFalse();
+        item.StateAwarePathAuthority.SuppressAuthoritativeExposureClaims.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task TryGetPathRankAsync_includes_state_aware_path_authority_when_hops_exist()
+    {
+        ScopeContext scope = CreateScope();
+        InMemoryPathRepository pathRepository = CreateSamplePathRepository();
+        InMemoryRankRepository rankRepository = new();
+        rankRepository.StoredRanks[(TenantId, PathId)] = CreateSampleRank();
+
+        SecurityEvidencePathRankQueryService sut = new(pathRepository, rankRepository, new InMemoryCutPointRepository(), CreateEmptyFindingRepository());
+
+        SecurityEvidencePathRankDetailResponse? detail =
+            await sut.TryGetPathRankAsync(scope, PathId, CancellationToken.None);
+
+        detail.Should().NotBeNull();
+        detail!.StateAwarePathAuthority.Should().NotBeNull();
+        detail.StateAwarePathAuthority!.AuthorizesExecution.Should().BeFalse();
+        detail.StateAwarePathAuthority.SuppressAuthoritativeExposureClaims.Should().BeTrue();
     }
 
     [Fact]
