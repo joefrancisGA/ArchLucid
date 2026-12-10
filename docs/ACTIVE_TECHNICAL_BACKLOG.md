@@ -29,6 +29,8 @@
 
 - **FND-197 phase 2 authorized (2026-12-10):** Owner approved physical product-line catalog split groundwork via [ADR 0113 (TB-2401)](architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md); `physicalCatalogSplitAuthorized: true` in [`product-line-catalog-split-contract.json`](architecture/data/product-line-catalog-split-contract.json); phase record [`FND197_PHASE2_OWNER_AUTHORIZATION.md`](assurance/FND197_PHASE2_OWNER_AUTHORIZATION.md).
 
+- **Closed FND-152 for delivered engineering scope (2026-12-10):** Deterministic transition evaluation slices 1–3 — identity replay, inventory `ConditionKind` mapping, and temporal/scope checks with `GET …/attacker-state-transition-evaluation` ([engineering closeout](assurance/FND152_ENGINEERING_CLOSEOUT.md)). Live Entra / effective authorization outside snapshot materialization remains **GTM / long-form**, not an open engineering slice.
+
 - **Closed FND-165 for delivered advisory test-integrity diff reporting (2026-12-10):** Manual `workflow_dispatch` lane with validated `base_sha` / `head_sha`, `report_test_integrity_diff.py`, disposition contract tests, reconciliation workflow, and [engineering closeout](assurance/FND165_ENGINEERING_CLOSEOUT.md) aligning TG-AUD-03 with the 2026-11-27 advisory calibration. Report-only by policy; merge blocking and per-PR automation → **G-ASSURANCE-48**.
 
 - **Closed FND-171 for delivered registered-oracle traceability (2026-12-10):** Refreshed `independent-oracles.json` worked-case digests at HEAD, recorded `TEST-ASPECTS-0116` ledger rows for all eight registered oracle paths, and shipped `reconcile_oracle_traceability.py` with CI workflow and contract tests ([engineering closeout](assurance/FND171_ENGINEERING_CLOSEOUT.md)). Exhaustive whole-repository Test Aspects LOC breadth remains long-form intent, not this slice.
@@ -279,6 +281,8 @@
 - **FND-152 inventory transition condition slice 2 (2026-12-10):** Inventory RBAC hop inference maps transition `ConditionKind`; `unknown-role-actions` stays withhold. See [engineering slice](assurance/FND152_SLICE2_INVENTORY_TRANSITION_CONDITION.md).
 
 - **FND-152 temporal validity and scope slice 3 (2026-12-10):** Enforce hop `ValidFromTick`/`ValidToTick` windows and path-scope consistency in transition evaluation. See [engineering slice](assurance/FND152_SLICE3_TEMPORAL_SCOPE_TRANSITION_CHECKS.md).
+
+- **FND-152 engineering closeout (2026-12-10):** Slices 1–3 delivered; live Entra effective authorization outside snapshot materialization remains owner/GTM. See [closeout](assurance/FND152_ENGINEERING_CLOSEOUT.md).
 
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
