@@ -146,7 +146,9 @@ public sealed class SecondOrderRiskAssuranceReceiptQueryService(
             receipt.EvidenceGaps.Add("securenow_inventory_snapshot_unpinned");
         }
 
-        if (string.Equals(product, "SecureNow", StringComparison.Ordinal) && resolved?.SecureNowInventoryPath != true)
+        if (string.Equals(product, "SecureNow", StringComparison.Ordinal)
+            && resolved is not null
+            && !resolved.SecureNowInventoryPath)
         {
             receipt.EvidenceGaps.Add("securenow_inventory_graph_not_used");
         }
