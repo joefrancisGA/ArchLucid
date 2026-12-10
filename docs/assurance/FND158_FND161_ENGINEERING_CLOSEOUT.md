@@ -6,7 +6,7 @@
 
 | FND | Deliverable |
 | --- | --- |
-| **158** | `EvidenceAcquisitionInvestigationScheduler` — value-per-cost heuristic scheduling (unknown costs fall back to marginal value), budget filtering, replan after completed probes; `EvidenceAcquisitionReviewWorkBridge` into review admission units. |
+| **158** | `EvidenceAcquisitionInvestigationScheduler` — value-per-cost heuristic scheduling (unknown costs fall back to marginal value), budget filtering, replan after completed probes; `EvidenceAcquisitionReviewWorkBridge` into review admission units. Per-id closeout: [FND158_ENGINEERING_CLOSEOUT.md](FND158_ENGINEERING_CLOSEOUT.md). |
 | **159** | Existing `ReviewWorkBudget`, `ReviewWorkAdmission`, and `ReviewBoundedWorkTests` (critical floor, settle/release, concurrency); public `InvestigationResourceBudget` contract; bridge from FND-157 candidates. `fnd162-budget-reservation` assurance + `compare_review_work_to_oracle.py` (source-linked replay). Per-id closeout: [FND159_ENGINEERING_CLOSEOUT.md](FND159_ENGINEERING_CLOSEOUT.md). |
 | **160** | `ExposureSeverityHonesty` contract and `ExposureSeverityHonestyProjector` — verified vs plausible severity, budget/search limits, escalation flag without presenting inconclusive critical work as confirmed ([per-id closeout](FND160_ENGINEERING_CLOSEOUT.md)). |
 | **161** | `AnalyticalRunAdequacy` contract and `AnalyticalRunAdequacyMapper` from `ReviewWorkReceipt` — exact/approximate mode, stopping outcome, no definitive conclusion unless exact completed verified run. Per-id doc: [FND-161 engineering closeout](FND161_ENGINEERING_CLOSEOUT.md). |
