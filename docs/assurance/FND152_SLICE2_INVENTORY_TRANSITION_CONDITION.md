@@ -17,4 +17,4 @@
 ## Verification
 
 - `AttackerSecurityStateTransitionInventoryConditionResolverTests`
-- `AttackerSecurityStateTraceProjectorTests` (inventory RBAC data-plane hop, `unknown-role-actions`, projector→evaluator chain)
+- `AttackerSecurityStateTraceProjectorTests` (inventory RBAC data-plane hop, `unknown-role-actions`, projector→evaluator / FND-153 feasibility / FND-155 authority chains)
