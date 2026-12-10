@@ -44,10 +44,30 @@ def join_honesty_corpus(*parts: str) -> str:
     return "\n\n".join(parts)
 
 
+def sentence_scoped_honesty_prefix(prefix: str) -> str:
+    """Keep only the claim sentence/paragraph so prior disclaimers do not suppress matches."""
+    cursor = 0
+
+    for match in re.finditer(r"\n\s*\n|[.!?]+\s+", prefix):
+        if match.group().startswith("\n"):
+            cursor = match.end()
+            continue
+
+        period_index = match.start()
+
+        if period_index >= 2 and prefix[period_index - 2 : period_index + 1].lower() == "no.":
+            continue
+
+        cursor = match.end()
+
+    return prefix[cursor:].lstrip()
+
+
 def normalize_honesty_negation_prefix(prefix: str) -> str:
-    """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
+    """Normalize disclaimer text before negation-prefix matching."""
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
     normalized = normalized.replace(">", " ")
+    normalized = normalized.replace("|", " ")
     normalized = re.sub(r"[,;.!?]", " ", normalized)
     normalized = re.sub(r"[:]", " ", normalized)
     normalized = re.sub(r"[\u2010-\u2015\u2212—–-]", " ", normalized)
@@ -57,12 +77,13 @@ def normalize_honesty_negation_prefix(prefix: str) -> str:
 
 
 def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
-    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip()
+    prefix = text[max(0, match_start - HONESTY_FALSE_CLAIM_LOOKBACK_CHARS) : match_start].rstrip(" \t\f\v")
 
     if not prefix:
         return False
 
-    normalized_prefix = normalize_honesty_negation_prefix(prefix)
+    scoped_prefix = sentence_scoped_honesty_prefix(prefix)
+    normalized_prefix = normalize_honesty_negation_prefix(scoped_prefix)
 
     return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
 

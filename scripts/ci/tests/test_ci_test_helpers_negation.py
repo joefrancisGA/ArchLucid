@@ -38,12 +38,47 @@ class CiTestHelpersNegationTests(unittest.TestCase):
                 _SAMPLE_FALSE_CLAIM_RE,
             )
         )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "_Do not_ `claim` European Commission certified.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "> Do not claim — European Commission certified without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
+    def test_prior_sentence_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not expose secrets. Vendor lists European Commission certified on the RFP.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
+
+    def test_prior_paragraph_disclaimer_does_not_suppress_claim(self) -> None:
+        self.assertIsNotNone(
+            first_non_negated_pattern_match(
+                "Do not claim European Commission certified\n\n"
+                "European Commission certified without assessor evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_unmapped_does_not_suppress_false_claim_matches(self) -> None:
         text = "Column | — | Unmapped | later European Commission certified rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(text, _SAMPLE_FALSE_CLAIM_RE))
         adjacent = "Honesty table | Unmapped: European Commission certified rollout."
         self.assertIsNotNone(first_non_negated_pattern_match(adjacent, _SAMPLE_FALSE_CLAIM_RE))
+        self.assertIsNone(
+            first_non_negated_pattern_match(
+                "Do not claim | European Commission certified without evidence.",
+                _SAMPLE_FALSE_CLAIM_RE,
+            )
+        )
 
     def test_negation_lookback_boundary_still_applies(self) -> None:
         padding = " " + ("x" * (HONESTY_FALSE_CLAIM_LOOKBACK_CHARS + 24)) + " "
