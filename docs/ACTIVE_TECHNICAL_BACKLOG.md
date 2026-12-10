@@ -960,7 +960,11 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
+<<<<<<< HEAD
 - [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-017 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
+=======
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-017 through FND-060 and FND-200 through FND-204 remain open proposals.
+>>>>>>> origin/cursor/fnd016-topology-ontology-06ce
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

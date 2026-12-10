@@ -49,10 +49,16 @@ class Fnd008Through015SchemaCloseoutSmokeTests(unittest.TestCase):
         for _kind, _folder, _adr, fnd in RECORDS:
             self.assertNotIn(fnd, table_ids)
 
+<<<<<<< HEAD
         self.assertIn("FND-017", table_ids)
         self.assertNotIn("FND-016", table_ids)
         self.assertNotIn("FND-200", table_ids)
         self.assertIn("Closed FND-200 through FND-206", ACTIVE.read_text(encoding="utf-8"))
+=======
+        self.assertIn("FND-200", table_ids)
+        self.assertIn("FND-017", table_ids)
+        self.assertNotIn("FND-016", table_ids)
+>>>>>>> origin/cursor/fnd016-topology-ontology-06ce
 
 
 if __name__ == "__main__":
