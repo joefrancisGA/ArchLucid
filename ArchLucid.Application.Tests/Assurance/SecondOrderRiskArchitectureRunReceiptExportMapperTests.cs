@@ -29,6 +29,58 @@ public sealed class SecondOrderRiskArchitectureRunReceiptExportMapperTests
     }
 
     [Fact]
+    public void Map_partitions_incremental_attack_path_gaps_across_harness_deltas()
+    {
+        const string invalidated = "dddddddd-dddd-dddd-dddd-dddddddddddd";
+        const string retained = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+        const string unresolved = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb";
+
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "ArchLucid",
+            RunId = Guid.NewGuid().ToString("D"),
+            SecondOrderAdvisoryGaps =
+            [
+                $"attack_path_incremental:invalidated:{invalidated}",
+                $"attack_path_incremental:retained:{retained}",
+                $"attack_path_incremental:unresolved:{unresolved}",
+            ],
+            EvidenceGaps = ["synthetic_second_order_worlds_not_emulated"],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+        export.OfflineHarnessParity.DeltaRemoved.Should().Contain($"path/{invalidated}");
+        export.OfflineHarnessParity.DeltaRetained.Should().Contain($"path/{retained}");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain($"path/{unresolved}");
+    }
+
+    [Fact]
+    public void Map_maps_portfolio_incremental_evidence_gaps_to_delta_unresolved()
+    {
+        SecondOrderRiskAssuranceReceiptResponse receipt = new()
+        {
+            Product = "ArchLucid",
+            RunId = Guid.NewGuid().ToString("D"),
+            EvidenceGaps =
+            [
+                "portfolio_dependency_edge_unmapped_for_dropped_resources",
+                "portfolio_dependency_graph_resource_unmapped",
+                "synthetic_second_order_worlds_not_emulated",
+            ],
+        };
+
+        SecondOrderRiskArchitectureRunReceiptExportDocument export =
+            SecondOrderRiskArchitectureRunReceiptExportMapper.Map(receipt, ReleaseSha);
+
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain("incremental/portfolio_dependency_edges_unmapped");
+        export.OfflineHarnessParity.DeltaUnresolved.Should().Contain("incremental/portfolio_graph_resources_unmapped");
+        export.OfflineHarnessParity.MappedPredictionGate.Should().Be("hold");
+    }
+
+    [Fact]
     public void Exported_document_passes_python_validate_export()
     {
         SecondOrderRiskAssuranceReceiptResponse receipt = new()

@@ -36,6 +36,11 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             MapGapToken(gap, introduced, removed, unresolved, retained);
         }
 
+        foreach (string gap in receipt.EvidenceGaps)
+        {
+            MapEvidenceGapToken(gap, unresolved);
+        }
+
         string predictionGate = ResolvePredictionGate(receipt.SecondOrderBlocksRecommendation, receipt.EvidenceGaps, advisoryGaps);
 
         return new SecondOrderRiskArchitectureRunReceiptExportDocument
@@ -77,7 +82,7 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             || advisoryGaps.Any(static gap => gap.StartsWith("concentration_completeness:", StringComparison.Ordinal))
             || advisoryGaps.Any(static gap => gap.StartsWith("privilege_concentration_hypothesis:", StringComparison.Ordinal))
             || advisoryGaps.Any(static gap => gap.StartsWith("attack_path_counterfactual:", StringComparison.Ordinal))
-            || advisoryGaps.Any(static gap => gap.StartsWith("attack_path_incremental:unresolved:", StringComparison.Ordinal))
+            || advisoryGaps.Any(static gap => gap.StartsWith("attack_path_incremental:", StringComparison.Ordinal))
             || SystemicRootCausePortfolioSecondOrderGapPolicy.RequiresHumanApprovalForReadyOption(advisoryGaps))
         {
             return "hold";
@@ -175,6 +180,27 @@ public static class SecondOrderRiskArchitectureRunReceiptExportMapper
             && !gap.StartsWith("shared_failure_domain_hypothesis:", StringComparison.Ordinal))
         {
             introduced.Add($"shared/{gap["shared_failure_domain:".Length..]}");
+        }
+    }
+
+    private static void MapEvidenceGapToken(string gap, List<string> unresolved)
+    {
+        string? claim = gap switch
+        {
+            "portfolio_dependency_edge_unmapped_for_dropped_resources" =>
+                "incremental/portfolio_dependency_edges_unmapped",
+            "portfolio_dependency_graph_resource_unmapped" =>
+                "incremental/portfolio_graph_resources_unmapped",
+            "portfolio_recommended_action_resources_unmapped" =>
+                "incremental/portfolio_action_resources_unmapped",
+            "attack_path_hop_bodies_unavailable_for_privilege_coupling" =>
+                "incremental/attack_path_hop_bodies_unavailable",
+            _ => null,
+        };
+
+        if (claim is not null)
+        {
+            unresolved.Add(claim);
         }
     }
 }

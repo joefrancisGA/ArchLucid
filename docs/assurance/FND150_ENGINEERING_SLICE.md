@@ -49,6 +49,11 @@
 
 - Second-order receipts emit bounded **`attack_path_counterfactual:removed|introduced:*`** tokens from recommended option vs correlated candidate paths (**FND-147** coupling).
 
+## Delivered in slice 11
+
+- Architecture-run export **`validate-export`** enforces incremental parity: every `attack_path_incremental:*` advisory gap appears in the matching harness **`deltaRemoved`** / **`deltaRetained`** / **`deltaUnresolved`** partition; portfolio incremental evidence gaps map to **`incremental/*`** unresolved claims.
+- Export mapper maps portfolio dependency/action unmapped evidence onto harness unresolved deltas; any `attack_path_incremental:*` token maps prediction gate to **hold**.
+
 ## Next slices (ordered)
 
-1. Incremental invalidation parity with offline `evaluate_second_order_risk.py` worlds.
+1. (none in this doc — long-form production second-order pipeline remains deferred per parent closeout).
