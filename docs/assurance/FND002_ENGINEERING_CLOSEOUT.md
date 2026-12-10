@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for **FND-002** semver cross-product JSON Schema envelopes on `main`. Not buyer copy. Transport wiring and .NET producers stay on follow-up integration rows.
+
 # FND-002 engineering closeout
 
 **Closed:** 2026-12-10  

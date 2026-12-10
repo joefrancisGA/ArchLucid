@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for **FND-003** disabled-only extension manifest schema on `main`. Not buyer copy. Runtime plugin loading, signatures, and workers stay on authorized follow-up batches.
+
 # FND-003 engineering closeout
 
 **Closed:** 2026-12-10  
