@@ -28,6 +28,8 @@ describe("itsm-connectors-admin-scope smoke help (TB-1433)", () => {
     ];
 
     for (const href of hrefs) {
+      expect(href.startsWith("/"), href).toBe(true);
+
       for (const banned of ITSM_CONNECTOR_SMOKE_HELP_BANNED_HREFS) {
         expect(href, `smoke href must not be ${banned}`).not.toBe(banned);
       }

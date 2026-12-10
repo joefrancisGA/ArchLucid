@@ -7,8 +7,12 @@ using ArchLucid.Persistence.InfraEvidence;
 
 using Moq;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class RemediationDeploymentProofReaderTests
 {
     [Theory]
@@ -61,6 +65,7 @@ public sealed class RemediationDeploymentProofReaderTests
 
         var result = await RemediationDeploymentProofReader.ReadAsync(repository.Object, scope, instance, CancellationToken.None);
         Assert.Equal(expected, result?.State);
+
         if (expected is null)
             repository.VerifyNoOtherCalls();
         else
