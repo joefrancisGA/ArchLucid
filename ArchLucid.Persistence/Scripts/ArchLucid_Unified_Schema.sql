@@ -7678,6 +7678,7 @@ END;
 
 GO
 
+-- DbUp 461 (ASPECTS-47583): wallet consume rows idempotent on correlation id per tenant.
 IF NOT EXISTS (
     SELECT 1
     FROM sys.indexes
@@ -10123,6 +10124,7 @@ BEGIN
         ResourceGroupOrProject        NVARCHAR(256)     NULL,
         Region                        NVARCHAR(128)     NULL,
         DisplayName                   NVARCHAR(512)     NULL,
+        -- DbUp 462 (FND-185): explorer AI workload wire name on tenant-wide cloud resource identity.
         AiWorkloadKind                NVARCHAR(64)      NULL,
         FirstSeenSnapshotId           UNIQUEIDENTIFIER NULL,
         LastSeenSnapshotId            UNIQUEIDENTIFIER NULL,

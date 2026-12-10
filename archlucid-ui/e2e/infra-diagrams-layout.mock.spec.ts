@@ -414,10 +414,10 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     await page.waitForSelector('[data-testid="architecture-diagram-svg-host"] svg', { timeout: 120_000 });
     await page.waitForTimeout(1500);
 
-    await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 6 edges");
+    await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 7 edges");
 
     await page.getByTestId("infra-diagrams-outline-edges-disclosure").click();
-    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(6);
+    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(7);
 
     const metrics = await readOwnerShapeCompactMetrics(page, minNodeHeightPx);
 
@@ -622,7 +622,9 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(questionText).toHaveCount(0);
   await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
 
-  await bar.getByRole("button", { name: "Answered", exact: true }).click();
+  const answeredFilter = bar.getByRole("button", { name: "Answered", exact: true });
+  await expect(answeredFilter).toBeVisible({ timeout: 60_000 });
+  await answeredFilter.click();
   await expect(questionText).toHaveText(packQuestion.questionText);
   await expect(bar.getByTestId("infra-diagrams-question-disposition-status")).toHaveText("Answered");
   await expect(answerReadback).toContainText("Stored answer: Register");

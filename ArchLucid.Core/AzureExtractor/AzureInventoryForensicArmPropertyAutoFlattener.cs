@@ -191,15 +191,23 @@ public static class AzureInventoryForensicArmPropertyAutoFlattener
 
     private static bool TryFormatScalar(JsonElement element, out string? value)
     {
-        value = element.ValueKind switch
+        if (element.ValueKind is JsonValueKind.Null)
         {
-            JsonValueKind.String => TruncateScalar(element.GetString() ?? string.Empty),
-            JsonValueKind.Number => element.GetRawText(),
-            JsonValueKind.True => bool.TrueString,
-            JsonValueKind.False => bool.FalseString,
-            JsonValueKind.Null => string.Empty,
-            _ => null,
-        };
+            value = string.Empty;
+
+            return true;
+        }
+
+        if (!AzureInventoryArmTolerantScalarReader.TryReadInvariantScalarText(element, out string? scalarText))
+        {
+            value = null;
+
+            return false;
+        }
+
+        value = element.ValueKind is JsonValueKind.String
+            ? TruncateScalar(scalarText ?? string.Empty)
+            : scalarText;
 
         return value is not null;
     }

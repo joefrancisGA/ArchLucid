@@ -1,3 +1,4 @@
+using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Application.Governance.AgenticAiMcp;
 using ArchLucid.Contracts.Governance.PolicyPacks;
 
@@ -18,7 +19,9 @@ public sealed partial class PolicyPacksController
         AgenticAiMcpProofDispositionCatalogResponse? catalog = AgenticAiMcpProofDispositionCatalogBuilder.TryBuild();
 
         if (catalog is null)
-            return NotFound();
+            return this.NotFoundProblem(
+                "Agentic AI MCP proof disposition catalog is not available.",
+                ProblemTypes.ResourceNotFound);
 
         if (runId is not Guid runKey || runKey == Guid.Empty)
             return Ok(catalog);
@@ -29,7 +32,9 @@ public sealed partial class PolicyPacksController
                 .ConfigureAwait(false);
 
         if (runStatuses is null)
-            return NotFound();
+            return this.NotFoundProblem(
+                "Assigned rule proof statuses were not found for this run.",
+                ProblemTypes.ResourceNotFound);
 
         AgenticAiMcpProofDispositionCatalogResponse enriched = new()
         {
