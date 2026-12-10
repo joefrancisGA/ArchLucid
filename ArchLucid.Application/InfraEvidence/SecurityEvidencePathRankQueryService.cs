@@ -151,6 +151,13 @@ public sealed class SecurityEvidencePathRankQueryService(
             }
 
             cutPointsByPath.TryGetValue((path.SnapshotId, path.PathId), out List<SecurityEvidenceCutPointRecord>? relatedCutPoints);
+
+            IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+                await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
+
+            AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+                TryResolveStateAwarePathAuthority(path, hops, projectScope);
+
             summaries.Add(MapSummary(
                 rank,
                 path,
@@ -158,7 +165,8 @@ public sealed class SecurityEvidencePathRankQueryService(
                 aiAgentExposurePathIds.Contains(rank.PathId),
                 retrievalWriteExposurePathIds.Contains(rank.PathId),
                 aiEgressExposurePathIds.Contains(rank.PathId),
-                aiDeclaredInfluenceExposurePathIds.Contains(rank.PathId)));
+                aiDeclaredInfluenceExposurePathIds.Contains(rank.PathId),
+                stateAwarePathAuthority));
         }
 
         return new SecurityEvidencePathRankedPageResponse
@@ -211,6 +219,13 @@ public sealed class SecurityEvidencePathRankQueryService(
         string nextStoredPathRankContext =
             SecurityEvidencePathRankContextBuilder.BuildNextStoredPathRankContext(path.PathId, snapshotRanks);
 
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops =
+            await pathRepository.ListHopsByPathInScopeAsync(projectScope, path.PathId, cancellationToken);
+
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority =
+            TryResolveStateAwarePathAuthority(path, hops, projectScope);
+
         return new SecurityEvidencePathRankDetailResponse
         {
             PathId = rank.PathId,
@@ -238,7 +253,21 @@ public sealed class SecurityEvidencePathRankQueryService(
             },
             ComputedUtc = rank.ComputedUtc,
             NextStoredPathRankContext = nextStoredPathRankContext,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
+    }
+
+    private static AttackerSecurityStatePathAuthorityResponse? TryResolveStateAwarePathAuthority(
+        SecurityEvidencePathRecord path,
+        IReadOnlyList<SecurityEvidencePathHopRecord> hops,
+        ProjectScopeKey projectScope)
+    {
+        if (hops.Count == 0)
+        {
+            return null;
+        }
+
+        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope);
     }
 
     private static IReadOnlyCollection<Guid> GetCitedPathIds(SecurityEvidenceCutPointRecord cutPoint)
@@ -268,7 +297,8 @@ public sealed class SecurityEvidencePathRankQueryService(
         bool aiAgentExposure,
         bool aiRetrievalStoreWriteExposure,
         bool aiEgressExposure,
-        bool aiDeclaredInfluenceExposure) =>
+        bool aiDeclaredInfluenceExposure,
+        AttackerSecurityStatePathAuthorityResponse? stateAwarePathAuthority) =>
         new()
         {
             PathId = rank.PathId,
@@ -292,5 +322,6 @@ public sealed class SecurityEvidencePathRankQueryService(
             AiRetrievalStoreWriteExposure = aiRetrievalStoreWriteExposure,
             AiEgressExposure = aiEgressExposure,
             AiDeclaredInfluenceExposure = aiDeclaredInfluenceExposure,
+            StateAwarePathAuthority = stateAwarePathAuthority,
         };
 }

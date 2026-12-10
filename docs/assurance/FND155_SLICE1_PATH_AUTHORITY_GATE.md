@@ -12,8 +12,8 @@
 
 ## Still open
 
-- Ranked list / attack-path report / finding materialization enforcement (export and UI surfaces).
-- FND-156 product/mode pipeline receipts.
+- Finding materialization enforcement (export surfaces outside rank/detail DTOs).
+- See [slice 2](FND155_SLICE2_RANK_REPORT_AUTHORITY.md) for rank list/detail + report propagation.
 
 ## Verification
 

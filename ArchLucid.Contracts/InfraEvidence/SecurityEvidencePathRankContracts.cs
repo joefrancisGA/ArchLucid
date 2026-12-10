@@ -123,6 +123,13 @@ public sealed class SecurityEvidencePathRankSummaryResponse
         get => relatedCutPoints;
         init => relatedCutPoints = ContractCollectionDefaults.CoalesceReadOnly(value);
     }
+
+    /// <summary>FND-155 — reporting authority for ranked list rows (never authorizes execution).</summary>
+    public AttackerSecurityStatePathAuthorityResponse? StateAwarePathAuthority
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class SecurityEvidencePathRankDetailResponse
@@ -233,6 +240,13 @@ public sealed class SecurityEvidencePathRankDetailResponse
         get;
         init;
     } = string.Empty;
+
+    /// <summary>FND-155 — reporting authority for rank detail reads (never authorizes execution).</summary>
+    public AttackerSecurityStatePathAuthorityResponse? StateAwarePathAuthority
+    {
+        get;
+        init;
+    }
 }
 
 public sealed class SecurityEvidencePathRankDimensionProseResponse
