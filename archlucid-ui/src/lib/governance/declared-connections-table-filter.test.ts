@@ -42,10 +42,12 @@ describe("declared-connections-table-filter", () => {
   });
 
   it("filters rows by resolved display status including NearExpiry", () => {
+    const nowMs = Date.parse("2026-01-01T00:00:00Z");
+
     const nearExpiryRow = {
       ...activeRow,
       connectionId: "connection-near",
-      expirationUtc: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      expirationUtc: new Date(nowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
     expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
