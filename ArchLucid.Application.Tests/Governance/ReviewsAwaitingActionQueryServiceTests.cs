@@ -32,7 +32,7 @@ public sealed class ReviewsAwaitingActionQueryServiceTests
 
         Func<Task> act = () => sut.ListAsync(null!, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ArgumentNullException>();
+        await act.Should().ThrowAsync<ArgumentNullException>().WithParameterName("scope");
     }
 
     [Fact]

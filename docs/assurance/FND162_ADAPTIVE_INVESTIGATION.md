@@ -1,5 +1,7 @@
 # FND-162 adaptive investigation assurance
 
+**Engineering closeout (C# product receipts):** [FND162_ENGINEERING_CLOSEOUT.md](FND162_ENGINEERING_CLOSEOUT.md) — status, pins, verification commands, and explicit out-of-scope follow-ons for the delivered producer slice.
+
 This offline suite checks whether a reported investigation schedule acquires useful evidence without exceeding its authorization, budget, or critical-work reserve. It applies the same six synthetic worlds to ArchLucid and SecureNow. A pass is advisory and cannot authorize promotion, assert product parity, or authorize a live probe. The suite needs no account, provider, database, or customer evidence.
 
 ## Reviewed cases

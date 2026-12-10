@@ -217,7 +217,8 @@ public sealed class DocxExportServiceProvenanceTests
         DocxExportResult result = await sut.ExportAsync(request, manifest, [], CancellationToken.None);
 
         string xml = ReadMainDocumentXml(result.Content);
-        xml.Should().Contain("Cost risks were stored empty.");
+        xml.Should().Contain("Cost risks were stored as an empty list.");
+        xml.Should().Contain("Cost Posture");
     }
 
     [Fact]

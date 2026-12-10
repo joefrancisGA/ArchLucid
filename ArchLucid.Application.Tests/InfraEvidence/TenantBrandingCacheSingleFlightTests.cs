@@ -95,6 +95,29 @@ public sealed class TenantBrandingCacheSingleFlightTests
     }
 
     [Fact]
+    public async Task Different_tenants_load_independently()
+    {
+        using MemoryCache memory = new(new MemoryCacheOptions());
+        TenantBrandingResolvedProfileCache cache = new(memory);
+        Guid tenantA = Guid.NewGuid();
+        Guid tenantB = Guid.NewGuid();
+        int calls = 0;
+
+        Task<ResolvedTenantBrandingProfile> Load(Guid tenant, CancellationToken _) =>
+            Task.FromResult(new ResolvedTenantBrandingProfile
+            {
+                TenantId = tenant,
+                IsProductBrand = true,
+                CompanyDisplayName = $"Tenant-{Interlocked.Increment(ref calls)}",
+            });
+
+        await cache.GetOrLoadAsync(tenantA, ct => Load(tenantA, ct));
+        await cache.GetOrLoadAsync(tenantB, ct => Load(tenantB, ct));
+
+        calls.Should().Be(2);
+    }
+
+    [Fact]
     public async Task Cancelled_waiter_does_not_cancel_existing_loader()
     {
         using MemoryCache memory = new(new MemoryCacheOptions());

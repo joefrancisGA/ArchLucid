@@ -18,12 +18,17 @@ describe("governance-approval-vocabulary", () => {
       .join(" ")
       .toLowerCase();
 
+    expect(GOVERNANCE_APPROVAL_LABEL).toBe("Approval");
+    expect(GOVERNANCE_APPROVAL_SUBMIT_LABEL).toBe("Submit for approval");
+    expect(GOVERNANCE_APPROVAL_HOW_IT_WORKS_LABEL).toBe("How approval works");
+
     expect(corpus).toContain("approval");
     expect(corpus).not.toContain("governance");
     expect(corpus).not.toContain("resolve outcomes");
   });
 
   it("aligns job-router label with verb-led sibling cards", () => {
+    expect(GOVERNANCE_APPROVAL_JOB_LABEL).toBe("Process approvals");
     expect(GOVERNANCE_APPROVAL_JOB_LABEL.toLowerCase()).toMatch(/approv/);
   });
 });

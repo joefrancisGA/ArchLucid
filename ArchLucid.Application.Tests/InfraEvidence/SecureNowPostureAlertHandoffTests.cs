@@ -18,6 +18,75 @@ public sealed class SecureNowPostureAlertHandoffTests
     private static readonly string Projection = new('A', 64);
     private static readonly string NewProjection = new('B', 64);
     private static readonly PostureAlertPreview.Policy Policy = new(Scope, "thresholds-v1", Projection, 2, 2, TimeSpan.FromHours(1));
+    private const string FindingId = "intended-reachability-stable-finding";
+    private static readonly Guid Asset = Guid.NewGuid();
+    private static readonly Guid PathId = Guid.NewGuid();
+    private static readonly string ExposureScenario = PostureLedger.IntendedExposureScenarioId;
+    private static readonly PostureAlertPreview.Policy FindingPolicy =
+        new(Scope, "finding-thresholds-v1", Projection, 1, 1, TimeSpan.FromHours(12));
+
+    [Fact]
+    public async Task Finding_open_repeat_confirmed_clear_and_recur_would_notify_once_per_episode()
+    {
+        var replay = new FindingReplay();
+        int wouldNotifyCount = 0;
+
+        var openedAt = ObserveFinding(10, exposed: true);
+        replay.Deliver(openedAt);
+        var firstOpen = await replay.EvaluateFindingAsync(openedAt, previous: null);
+        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, firstOpen.State);
+        wouldNotifyCount++;
+        PostureAlertPreview.Episode episode = replay.OpenFindingEpisode(openedAt, open: true);
+
+        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
+            (await replay.EvaluateFindingAsync(openedAt, episode)).State);
+
+        var repeatObservation = ObserveFinding(11, exposed: true);
+        replay.Deliver(repeatObservation);
+        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
+            (await replay.EvaluateFindingAsync(repeatObservation, episode)).State);
+
+        var cleared = ObserveFinding(12, exposed: false);
+        replay.Deliver(cleared);
+        Assert.Equal(PostureAlertPreview.Outcome.WouldRecover,
+            (await replay.EvaluateFindingAsync(cleared, episode)).State);
+        episode = replay.OpenFindingEpisode(cleared, open: false);
+
+        var recurred = ObserveFinding(13, exposed: true);
+        replay.Deliver(recurred);
+        var secondOpen = await replay.EvaluateFindingAsync(recurred, episode);
+        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify, secondOpen.State);
+        wouldNotifyCount++;
+        Assert.Equal(2, wouldNotifyCount);
+    }
+
+    [Fact]
+    public async Task Finding_incomplete_scan_does_not_close_episode_or_emit_a_second_would_notify()
+    {
+        var replay = new FindingReplay();
+        int wouldNotifyCount = 0;
+
+        var openedAt = ObserveFinding(10, exposed: true);
+        replay.Deliver(openedAt);
+        Assert.Equal(PostureAlertPreview.Outcome.WouldNotify,
+            (await replay.EvaluateFindingAsync(openedAt, previous: null)).State);
+        wouldNotifyCount++;
+        PostureAlertPreview.Episode episode = replay.OpenFindingEpisode(openedAt, open: true);
+
+        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
+            (await replay.EvaluateFindingAsync(openedAt, episode)).State);
+
+        var incomplete = ObserveFinding(12, exposed: true) with { Complete = false };
+        replay.Deliver(incomplete);
+        Assert.Equal(PostureAlertPreview.Outcome.Unknown,
+            (await replay.EvaluateFindingAsync(incomplete, episode)).State);
+
+        var observedAgain = ObserveFinding(13, exposed: true);
+        replay.Deliver(observedAgain);
+        Assert.Equal(PostureAlertPreview.Outcome.SuppressDuplicate,
+            (await replay.EvaluateFindingAsync(observedAgain, episode)).State);
+        Assert.Equal(1, wouldNotifyCount);
+    }
 
     [Fact]
     public async Task Ledger_threshold_crossing_opens_once_and_only_fresh_complete_evidence_can_recover()
@@ -96,6 +165,66 @@ public sealed class SecureNowPostureAlertHandoffTests
     private static Observation Observe(int hours, int assets) => Freeze(new(Guid.NewGuid(), Subscription,
         Start.AddHours(hours), Projection, new string('E', 64), true,
         Enumerable.Range(0, assets).Select(_ => new Exposure(Guid.NewGuid(), [Guid.NewGuid()])).ToArray()));
+
+    private static Observation ObserveFinding(int hours, bool exposed)
+    {
+        Exposure[] exposures = exposed ? [new(Asset, [PathId])] : [];
+        return Freeze(new(Guid.NewGuid(), Subscription, Start.AddHours(hours), Projection, new string('E', 64), true,
+            exposures));
+    }
+
+    private sealed class FindingReplay : IPostureObservationLedger, IScopeContextProvider
+    {
+        private readonly List<Observation> observations = [ObserveFinding(0, exposed: false)];
+        private Observation Baseline => observations[0];
+
+        internal void Deliver(Observation observation) => observations.Add(observation);
+
+        internal async Task<PostureAlertPreview.Decision> EvaluateFindingAsync(Observation latest,
+            PostureAlertPreview.Episode? previous)
+        {
+            SecureNowPostureTrend.ScopedResult assessment = await new SecureNowPostureTrend(this, this).ReadScopedAsync(
+                Subscription, Designation, latest.EffectiveUtc, TimeSpan.FromHours(48), TimeSpan.FromHours(6), default);
+            return SecureNowPostureAlertHandoff.EvaluateFinding(assessment, Baseline, latest, FindingId, Asset,
+                ExposureScenario, FindingPolicy, previous, new DateTimeOffset(latest.EffectiveUtc));
+        }
+
+        internal PostureAlertPreview.Episode OpenFindingEpisode(Observation observation, bool open) =>
+            new(Scope, SecureNowPostureAlertHandoff.FindingSubject(FindingId), FindingPolicy.Revision,
+                observation.CaptureId, new DateTimeOffset(observation.EffectiveUtc), open, CriticalAlreadyNotified: false);
+
+        public ScopeContext GetCurrentScope() => new()
+        {
+            TenantId = Scope.TenantId, WorkspaceId = Scope.WorkspaceId, ProjectId = Scope.ProjectId,
+        };
+
+        public Task<Accepted?> ReadAcceptanceAsync(ProjectScopeKey scope, Guid subscriptionId, Guid designationId,
+            CancellationToken ct)
+        {
+            Assert.Equal(Scope, scope);
+            Assert.Equal(Subscription, subscriptionId);
+            Assert.Equal(Designation, designationId);
+            return Task.FromResult<Accepted?>(new(Designation, Start, Baseline));
+        }
+
+        public Task<IReadOnlyList<Observation>> ListAsync(ProjectScopeKey scope, Guid subscriptionId, DateTime fromUtc,
+            DateTime throughUtc, int limit, CancellationToken ct)
+        {
+            Assert.Equal(Scope, scope);
+            Assert.Equal(Subscription, subscriptionId);
+            Assert.Equal(MaxObservations, limit);
+            return Task.FromResult<IReadOnlyList<Observation>>(observations
+                .Where(item => item.EffectiveUtc >= fromUtc && item.EffectiveUtc <= throughUtc)
+                .OrderByDescending(item => item.EffectiveUtc).Take(limit).ToArray());
+        }
+
+        public Task<WriteResult> AppendAsync(ProjectScopeKey scope, Observation observation, CancellationToken ct) =>
+            throw new InvalidOperationException("A preview may not write an observation.");
+
+        public Task<WriteResult> AcceptAsync(ProjectScopeKey scope, Guid designationId, Guid captureId,
+            Guid subscriptionId, string projectionSha256, CancellationToken ct) =>
+            throw new InvalidOperationException("A preview may not accept a baseline.");
+    }
 
     private sealed class ScopeProvider : IScopeContextProvider
     {

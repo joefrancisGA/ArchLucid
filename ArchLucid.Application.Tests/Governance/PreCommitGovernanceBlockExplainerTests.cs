@@ -31,6 +31,9 @@ public sealed class PreCommitGovernanceBlockExplainerTests
         string? explanation = await sut.ExplainAsync(gateResult, "{ \"manifestVersion\": \"v1\" }", CancellationToken.None);
 
         explanation.Should().Be("Explanation text.");
+        completionClient.Verify(
+            c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()),
+            Times.Once);
     }
 
     [Fact]
