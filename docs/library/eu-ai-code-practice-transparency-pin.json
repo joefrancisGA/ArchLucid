@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.europeanCommission.aiCodePracticeTransparency.pin.v1",
+  "reportTitle": "Code of Practice on Transparency of AI-generated Content",
+  "publishedDate": "2026-07-08",
+  "sourceUrl": "https://digital-strategy.ec.europa.eu/en/policies/code-practice-ai-generated-content",
+  "h2Rank": 32,
+  "scope": "Voluntary EU AI Office transparency code themes for rank #32. Deployer and export honesty only — not an EU AI Act conformity assessment, not code signatory attestation, and not automatic Article 50 labelling on exports.",
+  "themes": [
+    {
+      "id": "voluntary-code-not-mandatory-signing",
+      "label": "Voluntary code — signature not required for legal duties",
+      "summary": "Providers may sign to demonstrate practices; Article 50 obligations remain for deployers and providers regardless."
+    },
+    {
+      "id": "demonstrating-article-50-marking",
+      "label": "Demonstrating Article 50 marking and labelling",
+      "summary": "Code describes how providers might demonstrate marking; ArchLucid does not implement provider marking systems."
+    },
+    {
+      "id": "legal-duty-without-signature",
+      "label": "Legal duty persists without code adherence",
+      "summary": "Procurement must not imply unsigned customers avoid Article 50; rank #22 slice holds obligation honesty."
+    },
+    {
+      "id": "deployer-export-not-code-adherence",
+      "label": "Sealed exports — not code adherence proof",
+      "summary": "Architecture review packages are evidence records, not voluntary-code conformity certificates."
+    },
+    {
+      "id": "separate-from-commission-opinion-rank-37",
+      "label": "Separate from Commission opinion (rank #37)",
+      "summary": "July 2026 Commission assessment of code adequacy is a different publication; honesty tests stay separate."
+    }
+  ]
+}
