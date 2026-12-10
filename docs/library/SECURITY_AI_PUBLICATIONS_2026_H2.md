@@ -64,6 +64,8 @@
 
 **Rank 31 (CISA 2026 SBOM minimum elements):** [`CISA_SBOM_2026_MIN_ELEMENTS_RESPONSE_PLAN.md`](CISA_SBOM_2026_MIN_ELEMENTS_RESPONSE_PLAN.md) · elements pin [`cisa-sbom-2026-min-elements-pin.json`](cisa-sbom-2026-min-elements-pin.json) · evidence crosswalk [`CISA_SBOM_2026_EVIDENCE_CROSSWALK.md`](CISA_SBOM_2026_EVIDENCE_CROSSWALK.md).
 
+**Rank 32 (EU AI Office transparency code of practice):** [`EU_AI_CODE_PRACTICE_TRANSPARENCY_RESPONSE_PLAN.md`](EU_AI_CODE_PRACTICE_TRANSPARENCY_RESPONSE_PLAN.md) · practice pin [`eu-ai-code-practice-transparency-pin.json`](eu-ai-code-practice-transparency-pin.json) · architecture crosswalk [`EU_AI_CODE_PRACTICE_TRANSPARENCY_ARCHITECTURE_CROSSWALK.md`](EU_AI_CODE_PRACTICE_TRANSPARENCY_ARCHITECTURE_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
