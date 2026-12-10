@@ -160,6 +160,66 @@ class CalibrationCliTests(unittest.TestCase):
             self.assertIsNone(row["executionRisk"]["lowerBound"])
             self.assertIsNone(row["executionRisk"]["upperBound"])
 
+    def with_review_cutoff(self):
+        profile = self.cohort["profiles"][0]
+        profile["reviewCutoff"] = {"capacity": 2, "candidateWeightOverrides": {"InternetExposure": 0.1, "Severity": 0.7}}
+        template = profile["findings"][0]
+        common = dict(rollbackDefined=True)
+        profile["findings"] = [
+            {**template, **common, "id": "retained", "severity": "critical", "exposure": "high",
+             "reviewPriority": True},
+            {**template, **common, "id": "observed", "severity": "low", "exposure": "high",
+             "reachability": "verified_reachable", "reachabilityEvidenceRef": "proof-1", "reviewPriority": False},
+            {**template, **common, "id": "entrant", "severity": "high", "exposure": "medium",
+             "reviewPriority": True},
+        ]
+        profile["weightOverrides"] = {"Severity": 0, "InternetExposure": 0.1}
+        # The baseline ties two High-exposure rows, but that tier fits entirely in K=2.
+        return profile
+
+    def test_review_cutoff_surfaces_verified_displacement_despite_priority_gain(self):
+        profile = self.with_review_cutoff()
+        full_report = self.report()
+        report = full_report["profiles"][0]["reviewCutoff"]
+        self.assertEqual("compared", report["status"])
+        self.assertEqual(2, report["capacity"])
+        self.assertEqual([{"id": "observed", "reachability": "verified_reachable"}], report["displaced"])
+        self.assertEqual([{"id": "entrant", "reachability": "unknown"}], report["entered"])
+        self.assertEqual(1, report["baselineReviewPriorities"])
+        self.assertEqual(2, report["candidateReviewPriorities"])
+        self.assertEqual(Decimal("0.7"), report["candidateEffectiveWeights"]["Severity"])
+        self.assertNotIn("proof-1", json.dumps(full_report, default=str))
+        profile["findings"].reverse()
+        self.assertEqual(report, self.report()["profiles"][0]["reviewCutoff"])
+
+    def test_review_cutoff_withholds_membership_when_a_tie_straddles_capacity(self):
+        profile = self.with_review_cutoff()
+        profile["reviewCutoff"]["capacity"] = 1
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("ambiguous_cutoff_tie", result["status"])
+        self.assertEqual(["observed", "retained"], result["baselineBoundaryTie"])
+        self.assertNotIn("displaced", result)
+
+    def test_review_cutoff_does_not_infer_reachability_from_exposure_or_missing_labels(self):
+        profile = self.with_review_cutoff()
+        del profile["findings"][1]["reachabilityEvidenceRef"]
+        del profile["findings"][1]["reviewPriority"]
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual([{"id": "observed", "reachability": "unknown"}], result["displaced"])
+        self.assertIsNone(result["baselineReviewPriorities"])
+
+    def test_review_cutoff_rejects_invalid_capacity_and_does_not_default_invalid_weights(self):
+        profile = self.with_review_cutoff()
+        profile["reviewCutoff"]["capacity"] = 4
+        proc, _ = self.run_cli()
+        self.assertEqual((2, ""), (proc.returncode, proc.stdout))
+        profile["reviewCutoff"]["capacity"] = 2
+        profile["reviewCutoff"]["candidateWeightOverrides"]["typo"] = 0.5
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("unsupported_candidate_weight_profile", result["status"])
+        self.assertEqual(["unknown_weight_factor"], result["blockers"])
+        self.assertNotIn("displaced", result)
+
     def test_wrong_pin_fails_before_any_scoring(self):
         proc, _ = self.run_cli(pin="0" * 64)
         self.assertEqual(2, proc.returncode)
