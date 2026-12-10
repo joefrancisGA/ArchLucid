@@ -4,6 +4,8 @@ using static ArchLucid.Core.InfraEvidence.PostureLedger;
 
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class PostureObservationLedgerFormatTests
 {
     private static readonly PostureProjectionComponents Comparison = new(

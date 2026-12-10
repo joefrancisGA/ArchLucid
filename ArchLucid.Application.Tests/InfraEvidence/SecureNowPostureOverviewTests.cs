@@ -10,6 +10,8 @@ using static ArchLucid.Core.InfraEvidence.PostureLedger;
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed class SecureNowPostureOverviewTests
 {
     private static readonly DateTime UtcNow = new(2026, 12, 5, 16, 0, 0, DateTimeKind.Utc);

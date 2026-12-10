@@ -6,6 +6,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace ArchLucid.Host.Core.Tests.Startup.Validation;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class HostingModeTerraformLeafBindingRulesTests
 {
     [Fact]

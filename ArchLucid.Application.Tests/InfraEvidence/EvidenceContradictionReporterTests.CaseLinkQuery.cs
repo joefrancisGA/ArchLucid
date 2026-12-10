@@ -20,6 +20,8 @@ using Reconciliation = ArchLucid.Application.InfraEvidence.EvidenceReconciliatio
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed partial class EvidenceContradictionReporterTests
 {
     [Fact]

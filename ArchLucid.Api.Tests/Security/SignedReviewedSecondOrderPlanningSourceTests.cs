@@ -10,6 +10,8 @@ using Microsoft.Extensions.Configuration;
 
 namespace ArchLucid.Api.Tests.Security;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class SignedReviewedSecondOrderPlanningSourceTests
 {
     private static readonly DateTimeOffset Now = new(2026, 12, 9, 12, 0, 0, TimeSpan.Zero);

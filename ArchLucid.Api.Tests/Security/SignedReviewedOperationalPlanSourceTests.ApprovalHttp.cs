@@ -50,6 +50,8 @@ using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.Operationa
 
 namespace ArchLucid.Api.Tests.Security;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed partial class SignedReviewedOperationalPlanSourceTests
 {
     private const string ScenarioCurrent = "current";

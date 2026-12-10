@@ -7,6 +7,8 @@ using SpecimenRecord = ArchLucid.Core.InfraEvidence.PostureObservationComparabil
 
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed class PostureObservationComparabilityTests
 {
     private static readonly SupportRecord FirstPath = new("exposure-a", "asset-a", "high", "path-one");

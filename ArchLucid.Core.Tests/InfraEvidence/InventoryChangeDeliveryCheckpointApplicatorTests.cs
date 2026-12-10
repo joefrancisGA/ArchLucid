@@ -4,6 +4,8 @@ using ArchLucid.Core.InfraEvidence;
 
 namespace ArchLucid.Core.Tests.InfraEvidence;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Core")]
 public sealed class InventoryChangeDeliveryCheckpointApplicatorTests
 {
     [Fact]

@@ -4,6 +4,8 @@ using ArchLucid.Core.Scoping;
 
 namespace ArchLucid.Application.Tests.Analysis.HistoricalRevalidation;
 
+[Trait("Category", "Unit")]
+[Trait("Suite", "Application")]
 public sealed class HistoricalCorrectionNoticePreviewTests
 {
     private static readonly ProjectScopeKey Scope =

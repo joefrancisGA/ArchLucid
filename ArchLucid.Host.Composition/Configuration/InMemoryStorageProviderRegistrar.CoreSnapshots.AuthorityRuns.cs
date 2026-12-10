@@ -50,7 +50,10 @@ internal sealed partial class InMemoryStorageProviderRegistrar
         services.AddScoped<IAuthorityPipelineStagesExecutor, AuthorityPipelineStagesExecutor>();
         services.AddScoped<IAnalysisRecoveryRepository, InMemoryAnalysisRecoveryRepository>();
         services.AddScoped<AuthorityTopologyRuntimeShadow>();
-        services.AddScoped<IPostureObservationLedger, InMemoryPostureObservationLedger>();
+        services.AddScoped<InMemoryPostureObservationLedger>();
+        services.AddScoped<IPostureObservationLedger>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
+        services.AddScoped<IPostureBaselineAdoption>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
+        services.AddScoped<IPostureBaselineHistory>(static sp => sp.GetRequiredService<InMemoryPostureObservationLedger>());
         services.AddScoped<AnalysisDependencyConfiguration>();
         services.AddScoped<SecureNowDependencyInputs>();
         services.AddScoped<ISecureNowAnalysisRecoveryJobs, InMemorySecureNowAnalysisRecoveryJobs>();
