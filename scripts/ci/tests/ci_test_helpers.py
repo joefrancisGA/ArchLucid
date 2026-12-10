@@ -44,6 +44,21 @@ NEGATED_FALSE_CLAIM_PREFIX_RE = re.compile(
 )
 
 
+def sentence_scoped_honesty_prefix(prefix: str) -> str:
+    """Keep only the claim sentence so prior-sentence disclaimers do not suppress matches."""
+    cursor = 0
+
+    for match in re.finditer(r"[.!?]+\s+", prefix):
+        period_index = match.start()
+
+        if period_index >= 2 and prefix[period_index - 2 : period_index + 1].lower() == "no.":
+            continue
+
+        cursor = match.end()
+
+    return prefix[cursor:].lstrip()
+
+
 def normalize_honesty_negation_prefix(prefix: str) -> str:
     """Strip common Markdown decoration so '**Do not** claim' still negates the following match."""
     normalized = prefix.replace("*", "").replace("_", "").replace("`", "")
@@ -67,7 +82,8 @@ def is_negated_false_claim_before_match(text: str, match_start: int) -> bool:
     if not prefix:
         return False
 
-    normalized_prefix = normalize_honesty_negation_prefix(prefix)
+    scoped_prefix = sentence_scoped_honesty_prefix(prefix)
+    normalized_prefix = normalize_honesty_negation_prefix(scoped_prefix)
 
     return NEGATED_FALSE_CLAIM_PREFIX_RE.search(normalized_prefix) is not None
 
