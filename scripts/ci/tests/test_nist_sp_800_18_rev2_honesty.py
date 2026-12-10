@@ -13,7 +13,7 @@ RESPONSE_PLAN = REPO_ROOT / "docs/library/NIST_SP_800_18_REV2_RESPONSE_PLAN.md"
 CROSSWALK = REPO_ROOT / "docs/library/NIST_SP_800_18_REV2_REVIEW_PACKAGE_CROSSWALK.md"
 H2_INDEX = REPO_ROOT / "docs/library/SECURITY_AI_PUBLICATIONS_2026_H2.md"
 
-_FALSE_CLAIM_GLUE = r"(?:[\s\u00A0\u2010-\u2015\u2212-]+|[-\u2010-\u2015\u2212])"
+_FALSE_CLAIM_GLUE = r"(?:[\s\u00A0\u2010-\u2015\u2212\-]+)"
 FALSE_SP800_18_SSP_RE = re.compile(
     rf"\b(?:NIST\s+)?(?:SP\s*)?800[\s.-]*18{_FALSE_CLAIM_GLUE}"
     r"(?:certified|certification|compliant|compliance)\b",
