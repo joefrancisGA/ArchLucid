@@ -20,6 +20,7 @@ import {
 } from "@/lib/auth/livelihood-mutation-401-resume";
 import * as idleDeskRestore from "@/lib/auth/idle-desk-restore";
 import { replayLivelihoodPendingMutation } from "@/lib/auth/livelihood-mutation-401-resume-replay";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 
 const recordFindingDisposition = vi.fn();
 const recordGovernanceMutationCorrection = vi.fn();
@@ -46,10 +47,7 @@ describe("livelihood-mutation-401-resume (LP-19 / LW-051)", () => {
     recordGovernanceMutationCorrection.mockReset();
     assignMock.mockReset();
     persistIdleDeskRestoreBeforeSessionClear.mockClear();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { assign: assignMock },
-    });
+    stubWindowLocation({ assign: assignMock });
   });
 
   it("persists pending mutation in localStorage and redirects on 401 with the same idempotency key", async () => {

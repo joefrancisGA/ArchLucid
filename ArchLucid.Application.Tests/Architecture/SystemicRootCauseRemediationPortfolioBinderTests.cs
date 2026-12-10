@@ -52,7 +52,6 @@ public sealed class SystemicRootCauseRemediationPortfolioBinderTests
             response,
             proposal,
             new string('c', 64));
-
         option.LinkedPortfolioCauseKeys.Should().ContainSingle().Which.Should().Be("11111111-1111-1111-1111-111111111111");
         option.PortfolioEvidenceSha256.Should().ContainSingle();
     }

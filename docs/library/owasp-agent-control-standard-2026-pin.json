@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.owaspAgentControlStandard.themePin.v1",
+  "reportTitle": "OWASP Agent Control Standard (ACS)",
+  "publishedDate": "2026-09-01",
+  "sourceLandingPage": "https://genai.owasp.org/resource/agent-control-standard-acs/",
+  "h2Rank": 15,
+  "scope": "Five interpretative themes from OWASP Agent Control Standard 2026 (rank #15, SECURITY_AI_PUBLICATIONS_2026_H2.md). Comparison to hosted-platform controls only — not OWASP endorsement and not an OWASP ACS conformity assessment.",
+  "themes": [
+    {
+      "id": "runtime-middleware-hooks",
+      "owaspTheme": "Runtime middleware hooks for agent safety policy",
+      "platformPosture": "Host-composed ingress and tool allowlists enforce boundaries before model-chosen HTTP/shell/ITSM actions — not a full ACS middleware stack.",
+      "archlucidPosture": "Architecture review documents agent touchpoints and connector scope on the sealed package; ACS is procurement comparison metadata."
+    },
+    {
+      "id": "portable-safety-policy",
+      "owaspTheme": "Portable, vendor-neutral agent safety policy vocabulary",
+      "platformPosture": "Policy is expressed through deterministic gates and tenant settings — not exportable OWASP ACS policy bundles.",
+      "archlucidPosture": "Policy packs cite OWASP LLM themes separately (rank #3); ACS does not replace pack rule IDs."
+    },
+    {
+      "id": "tool-allowlist-comparison",
+      "owaspTheme": "Tool and capability boundaries as primary control",
+      "platformPosture": "M-115 / M-148 trust boundary: model does not receive open-ended tool loops for platform mutations.",
+      "archlucidPosture": "SecureNow stays evidence-plane only; ACS runtime enforcement is platform scope, not path-rank scope."
+    },
+    {
+      "id": "separate-from-llm-top10-rank-3",
+      "owaspTheme": "ACS complements LLM Top 10 for agentic workloads",
+      "platformPosture": "Rank #3 OWASP LLM 2026 plan owns prompt-injection eval categories and AI-01 pack path.",
+      "archlucidPosture": "Do not merge ACS conformity language with LLM Top 10 coverage claims in buyer copy."
+    },
+    {
+      "id": "evidence-not-acs-conformity-claim",
+      "owaspTheme": "Standards support design review — they do not replace cited evidence",
+      "platformPosture": "Ingress gates reduce risk classes; they do not prove customer agent apps implement ACS.",
+      "archlucidPosture": "Findings still require cited manifest rows; ACS mapping is not a finding category."
+    }
+  ]
+}
