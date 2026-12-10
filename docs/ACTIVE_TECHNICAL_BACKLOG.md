@@ -198,6 +198,7 @@
 - **FND-143 remediation optimizer slice 9 (2026-12-09):** Portfolio-compare `ConcentrationGraphPreviewOptions` binding. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-143 remediation optimizer slices 1–8 (2026-12-08–09):** Through spool read; **[custodian runbook](engineering/SYSTEMIC_CAPTURE_SPOOL_PUBLISH.md)**. See [engineering slice](assurance/FND143_REMEDIATION_OPTIMIZER_SLICE.md).
 - **FND-144 durable remediation slices 1–7 (2026-12-09):** Through timeline gaps; **multi-instance verify evaluation**. See [engineering slice](assurance/FND144_DURABLE_REMEDIATION_SLICE.md).
+- **FND-147 second-order slice 3 (2026-12-09):** Architecture-run second-order export parity with offline harness `validate-export`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 2 (2026-12-09):** Shared-module rollout concentration coupling on portfolio compare. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-147 second-order slice 1 (2026-12-09):** Portfolio compare **`secondOrderAdvisoryGaps`** via `failureDomainNodePairs`. See [engineering slice](assurance/FND147_SECOND_ORDER_SLICE.md).
 - **FND-148 concentration slice 2 (2026-12-09):** **Graph-backed** `graph-preview` + `OperationalDependencyConcentrationGraphScenarioBuilder`. See [engineering slice](assurance/FND148_CONCENTRATION_SLICE.md).

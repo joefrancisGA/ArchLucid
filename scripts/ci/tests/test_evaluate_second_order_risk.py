@@ -301,6 +301,28 @@ class SecondOrderRiskTests(unittest.TestCase):
         with self.assertRaisesRegex(suite.wire.EvaluationError, "receipt digest"):
             suite.compare(self.fixture, PIN, REVISION, [(receipt, "f" * 64)])
 
+    def test_validate_export_accepts_canonical_architecture_run_envelope(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": [],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+            },
+        }
+        report = suite.validate_export(document, REVISION)
+        self.assertEqual("pass", report["status"])
+        self.assertFalse(report["promotionAuthorized"])
+
     def test_cli_request_and_partial_compare_fail_closed(self):
         cli = [sys.executable, str(ROOT / "scripts/assurance/evaluate_second_order_risk.py"),
                "--suite", str(FILE), "--suite-sha256", PIN, "--release-sha", REVISION]

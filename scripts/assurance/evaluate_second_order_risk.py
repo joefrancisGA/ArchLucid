@@ -10,6 +10,7 @@ import paired_engine_evaluation as wire
 import verify_incremental_equivalence as rules
 
 SCOPE = "fnd150-synthetic-second-order-risk"
+EXPORT_SCOPE = "fnd147-second-order-architecture-run-export"
 MODES = ("full", "incremental")
 FAMILIES = {"shared-identity", "control-plane", "redundancy", "privilege-concentration",
             "compound-remediation", "transient-rollout"}
@@ -282,6 +283,30 @@ def validate_result(got, want):
     return got
 
 
+def validate_export(document, revision):
+    rules.fields(document, "schemaVersion scope releaseSha product runId secondOrderBlocksRecommendation "
+                   "secondOrderAdvisoryGaps evidenceGaps offlineHarnessParity", "architecture-run export")
+    wire._version(document["schemaVersion"], "architecture-run export")
+    rules.require(document["scope"] == EXPORT_SCOPE, "wrong architecture-run export scope")
+    rules.require(document["releaseSha"] == revision, "architecture-run export revision mismatch")
+    choice(document["product"], wire.PRODUCTS, "product")
+    rules.require(isinstance(document["runId"], str) and document["runId"], "runId required")
+    rules.require(type(document["secondOrderBlocksRecommendation"]) is bool, "explicit block flag required")
+    operations.unique_names(document["secondOrderAdvisoryGaps"], 128, "secondOrderAdvisoryGaps")
+    operations.unique_names(document["evidenceGaps"], 128, "evidenceGaps")
+    parity = document["offlineHarnessParity"]
+    rules.fields(parity, "syntheticScope mappedPredictionGate deltaIntroduced deltaRemoved deltaUnresolved",
+                 "offline harness parity")
+    rules.require(parity["syntheticScope"] == SCOPE, "parity synthetic scope mismatch")
+    choice(parity["mappedPredictionGate"], ACTIONS, "mapped prediction gate")
+    for key in ("deltaIntroduced", "deltaRemoved", "deltaUnresolved"):
+        operations.unique_names(parity[key], 128, key)
+    if document["secondOrderBlocksRecommendation"]:
+        rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
+    return {"status": "pass", "scope": EXPORT_SCOPE, "product": document["product"],
+            "runId": document["runId"], "promotionAuthorized": False}
+
+
 def compare(suite, pin, revision, receipts):
     _, expected, _ = prepare(suite, pin)
     context = header(pin, revision, "SecureNow", "full")
@@ -337,15 +362,23 @@ def main(argv=None):
     req.add_argument("--product", required=True, choices=sorted(wire.PRODUCTS))
     req.add_argument("--mode", required=True, choices=MODES)
     sub.add_parser("compare").add_argument("--receipt", nargs=2, action="append", default=[], metavar=("FILE", "SHA256"))
+    export = sub.add_parser("validate-export")
+    export.add_argument("--document", type=Path, required=True)
+    export.add_argument("--document-sha256", required=True)
     args = parser.parse_args(argv)
     try:
-        suite = wire.read(args.suite)
-        if args.action == "request":
-            result = request(suite, args.suite_sha256, args.release_sha, args.product, args.mode)
+        if args.action == "validate-export":
+            document = wire.read(args.document)
+            rules.exact(document, args.document_sha256, "architecture-run export")
+            result = validate_export(document, args.release_sha)
         else:
-            rules.require(len(args.receipt) <= len(wire.PRODUCTS) * len(MODES), "too many product/mode receipts")
-            receipts = [(wire.read(path), pin) for path, pin in args.receipt]
-            result = compare(suite, args.suite_sha256, args.release_sha, receipts)
+            suite = wire.read(args.suite)
+            if args.action == "request":
+                result = request(suite, args.suite_sha256, args.release_sha, args.product, args.mode)
+            else:
+                rules.require(len(args.receipt) <= len(wire.PRODUCTS) * len(MODES), "too many product/mode receipts")
+                receipts = [(wire.read(path), pin) for path, pin in args.receipt]
+                result = compare(suite, args.suite_sha256, args.release_sha, receipts)
         print(wire.canonical(result).decode("ascii"))
         return int(args.action == "compare" and result["status"] != "pass")
     except (wire.EvaluationError, OSError) as error:
