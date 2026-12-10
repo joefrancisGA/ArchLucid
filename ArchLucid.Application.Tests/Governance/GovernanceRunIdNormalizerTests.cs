@@ -19,6 +19,25 @@ public sealed class GovernanceRunIdNormalizerTests
     }
 
     [Fact]
+    public void AreEquivalent_returns_false_for_distinct_guids()
+    {
+        GovernanceRunIdNormalizer
+            .AreEquivalent(
+                "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+                "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+            .Should()
+            .BeFalse();
+    }
+
+    [Fact]
+    public void AreEquivalent_rejects_null_operands()
+    {
+        Action act = () => GovernanceRunIdNormalizer.AreEquivalent("run-a", null!);
+
+        act.Should().Throw<ArgumentNullException>();
+    }
+
+    [Fact]
     public void AreEquivalent_treats_outer_whitespace_on_opaque_run_ids_as_equivalent()
     {
         GovernanceRunIdNormalizer
