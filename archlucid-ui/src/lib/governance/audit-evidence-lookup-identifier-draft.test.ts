@@ -40,6 +40,7 @@ describe("audit-evidence-lookup-identifier-draft", () => {
 
     clearAuditEvidenceLookupIdentifierDraft();
 
+    expect(window.localStorage.getItem("archlucid.auditEvidenceLookupIdentifiers.v1")).toBeNull();
     expect(readAuditEvidenceLookupIdentifierDraft()).toBeNull();
     expect(fieldsFromDraft(null).assessmentId).toBe("");
     expect(fieldsFromDraft(null).controlId).toBe("");
