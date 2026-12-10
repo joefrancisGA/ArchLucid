@@ -5,7 +5,7 @@
 .DESCRIPTION
     **Default:** runs only `infra/terraform-pilot` — the canonical pilot profile (cost knobs + nested stack metadata; no Azure resources in that root).
 
-    **Opt-in (-MultiRoot):** applies hosted SaaS leaf roots as three operator waves (foundation / platform / app). Each leaf keeps its own state file so resource addresses do not change. Composition roots (`infra/terraform-foundation`, `infra/terraform-platform`, `infra/terraform-app`) are metadata contracts — they are validated, not Azure-applied.
+    **Opt-in (-MultiRoot):** plans/applies hosted SaaS leaf roots as three operator waves (foundation / platform / app). A provider-free pilot plan rejects missing required leaves before any leaf is initialized. Each leaf keeps its own state file so resource addresses do not change. Composition roots (`infra/terraform-foundation`, `infra/terraform-platform`, `infra/terraform-app`) are metadata contracts — they are validated, not Azure-applied.
 
     **-LegacyLeafRoots:** plans/applies the full `$multiRootSequence` including `terraform-orchestrator` (isolation path).
 
@@ -32,7 +32,7 @@
     Optional `-var-file` passed through to plan/apply (not used for ValidateOnly).
 
 .PARAMETER TerraformRoots
-    Optional override list of directory paths relative to repo root (supersedes -MultiRoot / -LegacyLeafRoots lists).
+    Optional partial-operation list of directory paths relative to repo root (supersedes -MultiRoot / -LegacyLeafRoots lists; does not assert a complete hosted deployment).
 #>
 [CmdletBinding(SupportsShouldProcess = $true)]
 param(
@@ -225,6 +225,23 @@ function Invoke-TerraformCommand {
     }
 }
 
+function Assert-HostedLeafProfile {
+    param([string[]] $SelectedRoots)
+
+    $profileDir = Join-Path $repoRoot $pilotProfileOnly[0]
+    Push-Location -LiteralPath $profileDir
+    try {
+        # A plain comma-separated argument avoids nested JSON quoting in Windows PowerShell.
+        # Do not forward the leaf VarFile: it is not the source of the hosted root selection.
+        Invoke-TerraformCommand -Message "==> ArchLucidHosted: required leaf preflight" -TerraformArgs @(
+            "plan", "-input=false", "-refresh=false", "-var=hosted_leaf_paths_csv=$($SelectedRoots -join ',')"
+        )
+    }
+    finally {
+        Pop-Location
+    }
+}
+
 function Invoke-TerraformValidateRoot {
     param([string] $RelativeRoot)
 
@@ -378,6 +395,10 @@ function Invoke-TerraformKeyVaultWorkloadRbacPass {
     }
 
     Invoke-TerraformPrivateWorkloadPrincipalIds -Banner "==> TB-092: infra/terraform-private (key_vault_workload_principal_ids when key_vault_id set)" -PrincipalIds $principalIds
+}
+
+if ($hostedWavePath -and -not $ValidateOnly) {
+    Assert-HostedLeafProfile -SelectedRoots $roots
 }
 
 if ($hostedWavePath -or ($ValidateOnly -and $MultiRoot -and -not $operatorSuppliedRoots)) {
