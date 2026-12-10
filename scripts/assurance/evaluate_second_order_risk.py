@@ -298,6 +298,24 @@ def verify_architecture_run_counterfactual_parity(document):
                           "attack_path_counterfactual introduced gap missing from deltaIntroduced")
 
 
+def verify_architecture_run_portfolio_invalidation_parity(document):
+    parity = document["offlineHarnessParity"]
+    introduced = set(parity["deltaIntroduced"])
+    for gap in document["secondOrderAdvisoryGaps"]:
+        if gap.startswith("attack_path_hop_invalidation:"):
+            remainder = gap[len("attack_path_hop_invalidation:"):]
+            rules.require(f"hop_invalidation/{remainder}" in introduced,
+                          "attack_path_hop_invalidation gap missing from deltaIntroduced")
+        elif gap.startswith("portfolio_dependency_edge_invalidation_transitive:"):
+            remainder = gap[len("portfolio_dependency_edge_invalidation_transitive:"):]
+            rules.require(f"dependency_edge_invalidation_transitive/{remainder}" in introduced,
+                          "portfolio_dependency_edge_invalidation_transitive gap missing from deltaIntroduced")
+        elif gap.startswith("portfolio_dependency_edge_invalidation:"):
+            remainder = gap[len("portfolio_dependency_edge_invalidation:"):]
+            rules.require(f"dependency_edge_invalidation/{remainder}" in introduced,
+                          "portfolio_dependency_edge_invalidation gap missing from deltaIntroduced")
+
+
 def verify_architecture_run_incremental_parity(document):
     parity = document["offlineHarnessParity"]
     removed = set(parity["deltaRemoved"])
@@ -354,6 +372,7 @@ def validate_export(document, revision):
     if document["secondOrderBlocksRecommendation"]:
         rules.require(parity["mappedPredictionGate"] == "block", "blocked receipt must map to block gate")
     verify_architecture_run_counterfactual_parity(document)
+    verify_architecture_run_portfolio_invalidation_parity(document)
     verify_architecture_run_incremental_parity(document)
     return {"status": "pass", "scope": EXPORT_SCOPE, "product": document["product"],
             "runId": document["runId"], "promotionAuthorized": False}

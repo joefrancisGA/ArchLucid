@@ -58,6 +58,10 @@
 
 - Architecture-run `validate-export` cross-checks `attack_path_counterfactual:removed|introduced:*` advisory gaps against harness **`deltaRemoved`** / **`deltaIntroduced`** partitions (complements slice 11 incremental parity).
 
+## Delivered in slice 13
+
+- `validate-export` cross-checks FND-147 portfolio hop and dependency-edge invalidation tokens against harness **`deltaIntroduced`** (FND-147 slice 13).
+
 ## Next slices (ordered)
 
 1. (none in this doc — long-form production second-order pipeline remains deferred per parent closeout).

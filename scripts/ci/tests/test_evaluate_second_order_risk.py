@@ -301,6 +301,28 @@ class SecondOrderRiskTests(unittest.TestCase):
         with self.assertRaisesRegex(suite.wire.EvaluationError, "receipt digest"):
             suite.compare(self.fixture, PIN, REVISION, [(receipt, "f" * 64)])
 
+    def test_validate_export_rejects_hop_invalidation_gap_without_matching_delta(self):
+        document = {
+            "schemaVersion": 1,
+            "scope": suite.EXPORT_SCOPE,
+            "releaseSha": REVISION,
+            "product": "ArchLucid",
+            "runId": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+            "secondOrderBlocksRecommendation": False,
+            "secondOrderAdvisoryGaps": ["attack_path_hop_invalidation:cccccccc-cccc-cccc-cccc-cccccccccccc:dddddddd-dddd-dddd-dddd-dddddddddddd"],
+            "evidenceGaps": ["synthetic_second_order_worlds_not_emulated"],
+            "offlineHarnessParity": {
+                "syntheticScope": suite.SCOPE,
+                "mappedPredictionGate": "hold",
+                "deltaIntroduced": [],
+                "deltaRemoved": [],
+                "deltaUnresolved": [],
+                "deltaRetained": [],
+            },
+        }
+        with self.assertRaisesRegex(suite.wire.EvaluationError, "deltaIntroduced"):
+            suite.validate_export(document, REVISION)
+
     def test_validate_export_rejects_counterfactual_gap_without_matching_delta(self):
         document = {
             "schemaVersion": 1,

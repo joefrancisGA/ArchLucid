@@ -59,6 +59,10 @@
 
 - Offline `validate-export` counterfactual parity for `attack_path_counterfactual:*` tokens (FND-150 slice 12 harness enforcement).
 
+## Delivered in slice 13
+
+- Offline `validate-export` parity for portfolio invalidation advisory tokens: `attack_path_hop_invalidation:*`, `portfolio_dependency_edge_invalidation:*`, and `portfolio_dependency_edge_invalidation_transitive:*` against harness **`deltaIntroduced`** (`hop_invalidation/*`, `dependency_edge_invalidation/*`, `dependency_edge_invalidation_transitive/*`).
+
 ## Next slices (ordered)
 
 1. (none in this doc — continue other program slices per parent backlog).
