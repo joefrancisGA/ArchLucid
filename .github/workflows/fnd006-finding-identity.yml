@@ -2,19 +2,6 @@ name: FND-006 Finding Identity Compatibility
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'schemas/findings/**'
-      - 'scripts/tests/test_fnd006_finding_identity.py'
-      - 'scripts/tests/test_fnd006_engineering_closeout_smoke.py'
-      - '.github/workflows/fnd006-finding-identity.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'schemas/findings/**'
-      - 'scripts/tests/test_fnd006_finding_identity.py'
-      - 'scripts/tests/test_fnd006_engineering_closeout_smoke.py'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

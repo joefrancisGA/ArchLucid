@@ -2,21 +2,6 @@ name: FND-007 Remediation Proposal Compatibility
 
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - 'schemas/remediation/proposal/**'
-      - 'schemas/remediation/catalog.json'
-      - 'scripts/tests/test_fnd007_remediation_proposal.py'
-      - 'scripts/tests/test_fnd007_engineering_closeout_smoke.py'
-      - '.github/workflows/fnd007-remediation-proposal.yml'
-  push:
-    branches:
-      - master
-    paths:
-      - 'schemas/remediation/proposal/**'
-      - 'schemas/remediation/catalog.json'
-      - 'scripts/tests/test_fnd007_remediation_proposal.py'
-      - 'scripts/tests/test_fnd007_engineering_closeout_smoke.py'
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}

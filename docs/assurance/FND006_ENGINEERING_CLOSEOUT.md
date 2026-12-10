@@ -1,3 +1,5 @@
+> **Scope:** Contributor-reference engineering closeout for **FND-006** finding identity correlation on `main`. Not buyer copy. Snapshot merge keys and disposition transfer stay unchanged.
+
 # FND-006 engineering closeout
 
 **Closed:** 2026-12-10  
@@ -7,7 +9,7 @@
 
 - [ADR 0112](../architecture/adrs/0112-fnd-006-finding-identity-correlation.md) (**Accepted**).
 - `schemas/findings/identity-correlation/1.0.0.schema.json` and [`catalog.json`](../../schemas/findings/catalog.json).
-- `scripts/tests/test_fnd006_finding_identity.py` and path triggers on `fnd006-finding-identity.yml`.
+- `scripts/tests/test_fnd006_finding_identity.py` and `.github/workflows/fnd006-finding-identity.yml` (`workflow_dispatch` only; PR and push triggers stay in `ci.yml`).
 
 ## Not claimed
 
