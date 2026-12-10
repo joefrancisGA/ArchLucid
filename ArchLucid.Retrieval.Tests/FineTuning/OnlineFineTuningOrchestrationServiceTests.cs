@@ -64,7 +64,8 @@ public sealed class OnlineFineTuningOrchestrationServiceTests
         Mock<IFineTuningJobOrchestrator> jobOrchestrator = new();
         jobOrchestrator.SetupGet(x => x.IsConfigured).Returns(true);
         jobOrchestrator
-            .Setup(x => x.SubmitJobAsync(tenantId, It.IsAny<string>(), string.Empty, CancellationToken.None))
+            .Setup(x => x.SubmitJobAsync(tenantId, It.IsAny<IReadOnlyList<FineTuningTrainingRecord>>(), string.Empty,
+                CancellationToken.None))
             .ReturnsAsync(submittedJob);
 
         GoldenCohortFineTuningPromotionGate gate = new(options);
@@ -86,6 +87,9 @@ public sealed class OnlineFineTuningOrchestrationServiceTests
             await service.RunPipelineAsync(scope, [manifest], 0.70, 0.85, CancellationToken.None);
 
         export.Records.Should().NotBeEmpty();
+        jobOrchestrator.Verify(x => x.SubmitJobAsync(tenantId,
+            It.Is<IReadOnlyList<FineTuningTrainingRecord>>(records => ReferenceEquals(records, export.Records)),
+            string.Empty, CancellationToken.None), Times.Once);
         eval.Should().NotBeNull();
         eval!.Promoted.Should().BeTrue();
         job.Should().NotBeNull();

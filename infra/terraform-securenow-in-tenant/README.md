@@ -2,7 +2,7 @@
 
 One SecureNow instance and its collection agent in a customer subscription. This root follows ADR 0104 and ADR 0103. It does not deploy ArchLucid PaaS, and it does not copy the hosted Container Apps root.
 
-`terraform apply` is a customer action. This repository's checks run `terraform init -backend=false` and `terraform validate` only.
+`terraform apply` is a customer action. Validation and the mock-provider plan tests do not create Azure resources.
 
 ## What it creates
 
@@ -23,7 +23,13 @@ The API, worker, and UI get:
 - `SecureNow__Hosting` = `InTenant`
 - `SecureNow__SupportTelemetry` = `false` unless the edition is Generic and `enable_support_telemetry` is true
 
-UHG cannot enable support telemetry. The check fails the plan if it is set.
+Terraform sets support telemetry to `false` for UHG even if requested, and emits a check warning for that conflicting input.
+
+The `hosting_profile` output lists the required Azure infrastructure and the three optional groups: private ingress, cost collection, and extra collection scopes. The plan checks required bindings and the selected options. Redis, Cosmos DB, and Logic Apps are not part of this root.
+
+The API and Worker reject `InTenant` startup without the `SystemWithPerTenantCatalogs` SQL topology and its connection settings, an Azure Blob service endpoint, and a Key Vault provider and endpoint. The root currently passes the product SQL template only; the passing plan does not prove a bootable app deployment. The system catalog and workload bindings, data-plane permissions, and startup with pinned images still require end-to-end verification. Do not use the product catalog as a substitute for the system catalog or grant broader access to bypass boot failures.
+
+Run the plan fixtures locally from this root with `terraform init -backend=false` followed by `terraform test`, using Terraform 1.7 or later for mock providers.
 
 ## Identity
 
