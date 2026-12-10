@@ -71,7 +71,7 @@ The eleven independently labeled synthetic Git pairs yielded eight detections. T
 
 ## FND-165 closure
 
-**Closed for advisory scope on 2026-11-27 by owner decision.** The pilot, cross-language guard, and follow-up calibration shipped in [#8333](https://github.com/joefrancisGA/ArchLucid/pull/8333), [#8339](https://github.com/joefrancisGA/ArchLucid/pull/8339), and [#8343](https://github.com/joefrancisGA/ArchLucid/pull/8343). The known misses and calibration limits above remain documented. The guard is report-only and is not a prerequisite for merging. Any proposal to make it blocking is a separate decision requiring additional calibration and explicit owner approval. This closure does not record a passing hosted run or close FND-171.
+**Closed for advisory scope on 2026-11-27 by owner decision.** The pilot, cross-language guard, and follow-up calibration shipped in [#8333](https://github.com/joefrancisGA/ArchLucid/pull/8333), [#8339](https://github.com/joefrancisGA/ArchLucid/pull/8339), and [#8343](https://github.com/joefrancisGA/ArchLucid/pull/8343). Engineering closeout for TG-AUD-03 dispatch and backlog hygiene: [FND165_ENGINEERING_CLOSEOUT.md](FND165_ENGINEERING_CLOSEOUT.md) (2026-12-10). The known misses and calibration limits above remain documented. The guard is report-only and is not a prerequisite for merging. Any proposal to make it blocking is owner work under **G-ASSURANCE-48**, not this engineering slice.
 
 ## FND-171 follow-up scope and boundary
 
