@@ -8,7 +8,7 @@
 
 | ID | Delivered |
 |----|-----------|
-| **FND-151** | Attacker state trace contracts + `GET …/attacker-state-trace` |
+| **FND-151** | Attacker state trace contracts + `GET …/attacker-state-trace` — [closeout](FND151_ENGINEERING_CLOSEOUT.md) |
 | **FND-152** | Transition evaluation + `GET …/attacker-state-transition-evaluation` |
 | **FND-153** | Path feasibility + witness + `GET …/attacker-state-path-feasibility` |
 | **FND-154** | Bounded reachability + `GET …/attacker-state-bounded-reachability` |

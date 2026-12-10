@@ -10,6 +10,20 @@
       "directory": "canonical-record",
       "schemaFile": "1.0.0.schema.json",
       "description": "Cross-product evidence exchange record with provenance and verification status."
+    },
+    {
+      "kind": "evidence.path-analysis-evidence",
+      "schemaVersion": "1.0.0",
+      "directory": "path-analysis-evidence",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FND-200 typed path-analysis evidence for ingress closure pilot."
+    },
+    {
+      "kind": "evidence.ticket-closure-decision",
+      "schemaVersion": "1.0.0",
+      "directory": "ticket-closure-decision",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FND-201 persisted automatic ticket closure decision."
     }
   ]
 }
