@@ -24,4 +24,14 @@ public sealed class SqlMigrationPlanesTests
         SqlMigrationPlanes.IsTenantPlaneScript("ArchLucid.Persistence.Migrations.001_InitialSchema.sql")
             .Should().BeTrue();
     }
+
+    [Fact]
+    public void IsSecureNowPlaneScript_detects_embedded_securenow_folder()
+    {
+        const string name = "ArchLucid.Persistence.Migrations.SecureNow.002_SecureNowAnalysisRecoveryJobs.sql";
+
+        SqlMigrationPlanes.IsSecureNowPlaneScript(name).Should().BeTrue();
+        SqlMigrationPlanes.IsTenantPlaneScript(name).Should().BeFalse();
+        SqlMigrationPlanes.IsSystemPlaneScript(name).Should().BeFalse();
+    }
 }

@@ -1816,7 +1816,7 @@ public sealed class GovernanceStickinessFacadeScopeTests
             actor ?? Mock.Of<IActorContext>(),
             dispositionService ?? new Mock<IFindingDispositionService>().Object,
             riskExceptionService ?? Mock.Of<IRiskExceptionService>(),
-            Mock.Of<RiskExceptionConditionalApprovalRecordingService>(),
+            RiskExceptionConditionalApprovalRecordingServiceTestDoubles.CreateIdle(),
             riskRegister ?? new Mock<IArchitectureRiskRegisterService>().Object,
             decisionRegister ?? new Mock<IArchitectureDecisionRegisterService>().Object,
             recurrenceRepository ?? Mock.Of<IArchitectureReviewRecurrenceScheduleRepository>(),
