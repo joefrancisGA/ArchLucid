@@ -52,6 +52,9 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+<<<<<<< HEAD
+| 109 | Aspects-sponsor-portfolio-signals | #10572 | `cursor/test-aspects-sponsor-portfolio-signals-deser-577a` |
+=======
 | 108 | Aspects-draft-elicitation-question | #10568 | `cursor/test-aspects-draft-elicitation-question-deser-577a` |
 | 107 | Aspects-km-clarification-answers | #10567 | `cursor/test-aspects-km-clarification-answers-deser-577a` |
 | 106 | Aspects-share-list | #10566 | `cursor/test-aspects-share-list-deser-577a` |
@@ -62,6 +65,7 @@
 | 101 | Aspects-noise-score-breakdown | #10558 | `cursor/test-aspects-noise-score-breakdown-deser-577a` |
 | 100 | Aspects-run-tool-forensics | #10557 | `cursor/test-aspects-run-tool-forensics-deser-577a` |
 | 99 | Aspects-admin-deployment-status | #10556 | `cursor/test-aspects-admin-deployment-status-deser-577a` |
+>>>>>>> origin/master
 | 98 | Aspects-admin-auth-diagnostics | #10540 | `cursor/test-aspects-admin-auth-diagnostics-deser-577a` |
 | 97 | Aspects-evaluation-score | #10537 | `cursor/test-aspects-evaluation-score-deser-577a` |
 | 96 | Aspects-draft-reaper-batch | #10534 | `cursor/test-aspects-draft-reaper-batch-deser-577a` |
