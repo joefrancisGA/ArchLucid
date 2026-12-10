@@ -142,6 +142,7 @@ public sealed class AiEgressCapabilityToFlowTests
         OperationalSecurityFindingIngestService ingestService = new(
             findingRepository,
             OperationalSecurityFindingIngestTestFactory.EmptyPathRepository(),
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             auditService.Object,
             new InMemoryArchLucidUnitOfWorkFactory(),
             NullLogger<OperationalSecurityFindingIngestService>.Instance);

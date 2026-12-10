@@ -9,12 +9,16 @@ public static class AttackerSecurityStatePathAuthorityResolver
 {
     public static async Task<AttackerSecurityStatePathAuthorityResponse?> TryResolveForPathAsync(
         ISecurityEvidencePathRepository pathRepository,
-        ProjectScopeKey projectScope,
+        ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
+        ScopeContext scope,
         Guid pathId,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(pathRepository);
-        ArgumentNullException.ThrowIfNull(projectScope);
+        ArgumentNullException.ThrowIfNull(searchCoverageRepository);
+        ArgumentNullException.ThrowIfNull(scope);
+
+        ProjectScopeKey projectScope = scope.ToProjectScopeKey();
 
         if (pathId == Guid.Empty)
         {
@@ -22,7 +26,8 @@ public static class AttackerSecurityStatePathAuthorityResolver
         }
 
         SecurityEvidencePathRecord? path =
-            await pathRepository.TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken);
+            await pathRepository.TryGetByIdInScopeAsync(projectScope, pathId, cancellationToken)
+                .ConfigureAwait(false);
 
         if (path is null)
         {
@@ -30,15 +35,21 @@ public static class AttackerSecurityStatePathAuthorityResolver
         }
 
         IReadOnlyList<SecurityEvidencePathHopRecord> hops =
-            await pathRepository.ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken);
+            await pathRepository.ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
+                .ConfigureAwait(false);
 
-        return TryResolveForPath(path, hops, projectScope);
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
+            await searchCoverageRepository.ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                .ConfigureAwait(false);
+
+        return TryResolveForPath(path, hops, projectScope, searchCoverage);
     }
 
     public static AttackerSecurityStatePathAuthorityResponse? TryResolveForPath(
         SecurityEvidencePathRecord path,
         IReadOnlyList<SecurityEvidencePathHopRecord> hops,
-        ProjectScopeKey projectScope)
+        ProjectScopeKey projectScope,
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRows = null)
     {
         ArgumentNullException.ThrowIfNull(path);
         ArgumentNullException.ThrowIfNull(hops);
@@ -49,6 +60,10 @@ public static class AttackerSecurityStatePathAuthorityResolver
             return null;
         }
 
-        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(path, hops, projectScope);
+        return AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate(
+            path,
+            hops,
+            projectScope,
+            searchCoverageRows: searchCoverageRows);
     }
 }

@@ -9,7 +9,7 @@
 
 ## Still open
 
-- Enriching traces loaded only through `AttackerSecurityStatePathAuthorityGateEvaluator.Evaluate` direct calls outside the query service.
+- None for shared trace assembly; all FND-155 resolver entry points pass snapshot search-coverage rows.
 
 ## Verification
 

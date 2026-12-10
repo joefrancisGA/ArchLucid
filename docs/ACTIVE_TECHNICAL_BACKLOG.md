@@ -258,6 +258,8 @@
 
 - **FND-153 search coverage trace gap slice 5 (2026-12-10):** Query service appends `incomplete_local_view` from capped `SecurityEvidencePathSearchCoverageRecord` rows on the path snapshot. See [engineering slice](assurance/FND153_SLICE5_SEARCH_COVERAGE_TRACE_GAP.md).
 
+- **FND-155 search coverage authority slice 5 (2026-12-10):** Rank/report/inspector/remediation authority paths use shared trace assembly with snapshot search-coverage rows. See [engineering slice](assurance/FND155_SLICE5_SEARCH_COVERAGE_AUTHORITY.md).
+
 - **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
 
 - **FND-154 contradiction early-stop slice 2 (2026-12-10):** Tests for mid-trace FND-152 contradiction stopping replay before budget exhaustion; linear traces ratchet `ReusedStateCount == 0`. See [engineering slice](assurance/FND154_SLICE2_CONTRADICTION_EARLY_STOP.md).

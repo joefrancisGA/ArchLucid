@@ -12,6 +12,7 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
         IReadOnlyDictionary<Guid, SecurityEvidencePathRecord> pathsById,
         IReadOnlyList<SecurityEvidencePathRankSummaryResponse> summaries,
         ISecurityEvidencePathRepository pathRepository,
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord>? searchCoverageRowsForSnapshot = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(projectScope);
@@ -38,7 +39,11 @@ public static class SecurityEvidencePathRankSummaryAuthorityEnricher
                 await pathRepository.ListHopsByPathInScopeAsync(projectScope, summary.PathId, cancellationToken);
 
             AttackerSecurityStatePathAuthorityResponse? authority =
-                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(path, hops, projectScope);
+                AttackerSecurityStatePathAuthorityResolver.TryResolveForPath(
+                    path,
+                    hops,
+                    projectScope,
+                    searchCoverageRowsForSnapshot);
 
             enriched.Add(CopyWithAuthority(summary, authority));
         }

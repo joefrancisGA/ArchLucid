@@ -121,41 +121,13 @@ public sealed class AttackerSecurityStateTraceQueryService(
             .ListHopsByPathInScopeAsync(projectScope, pathId, cancellationToken)
             .ConfigureAwait(false);
 
-        AttackerSecurityStateTraceResponse trace =
-            AttackerSecurityStateTraceProjector.Project(path, hops, projectScope);
+        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> searchCoverage =
+            path.SnapshotId == Guid.Empty
+                ? []
+                : await _searchCoverageRepository
+                    .ListBySnapshotAsync(scope, path.SnapshotId, cancellationToken)
+                    .ConfigureAwait(false);
 
-        await ApplySnapshotSearchCoverageGapAsync(scope, path.SnapshotId, trace, cancellationToken)
-            .ConfigureAwait(false);
-
-        return trace;
-    }
-
-    private async Task ApplySnapshotSearchCoverageGapAsync(
-        ScopeContext scope,
-        Guid snapshotId,
-        AttackerSecurityStateTraceResponse trace,
-        CancellationToken cancellationToken)
-    {
-        if (snapshotId == Guid.Empty)
-        {
-            return;
-        }
-
-        IReadOnlyList<SecurityEvidencePathSearchCoverageRecord> rows = await _searchCoverageRepository
-            .ListBySnapshotAsync(scope, snapshotId, cancellationToken)
-            .ConfigureAwait(false);
-
-        if (!AttackerSecurityStateSnapshotSearchCoverage.IndicatesIncompleteLocalView(rows))
-        {
-            return;
-        }
-
-        if (trace.TraceGaps.Any(static gap =>
-                string.Equals(gap, AttackerSecurityStateTraceGapCodes.IncompleteLocalView, StringComparison.Ordinal)))
-        {
-            return;
-        }
-
-        trace.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+        return AttackerSecurityStateTraceAssembly.Build(path, hops, projectScope, searchCoverage);
     }
 }

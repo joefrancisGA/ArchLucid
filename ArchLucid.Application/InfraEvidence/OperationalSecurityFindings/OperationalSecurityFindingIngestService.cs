@@ -26,6 +26,7 @@ namespace ArchLucid.Application.InfraEvidence.OperationalSecurityFindings;
 public sealed class OperationalSecurityFindingIngestService(
     IOperationalSecurityFindingRepository repository,
     ISecurityEvidencePathRepository pathRepository,
+    ISecurityEvidencePathSearchCoverageRepository searchCoverageRepository,
     IAuditService auditService,
     IArchLucidUnitOfWorkFactory unitOfWorkFactory,
     ILogger<OperationalSecurityFindingIngestService>? logger = null,
@@ -36,6 +37,9 @@ public sealed class OperationalSecurityFindingIngestService(
 
     private readonly ISecurityEvidencePathRepository _pathRepository =
         pathRepository ?? throw new ArgumentNullException(nameof(pathRepository));
+
+    private readonly ISecurityEvidencePathSearchCoverageRepository _searchCoverageRepository =
+        searchCoverageRepository ?? throw new ArgumentNullException(nameof(searchCoverageRepository));
 
     private readonly IAuditService _auditService =
         auditService ?? throw new ArgumentNullException(nameof(auditService));
@@ -151,7 +155,8 @@ public sealed class OperationalSecurityFindingIngestService(
             stateAwarePathAuthority =
                 await AttackerSecurityStatePathAuthorityResolver.TryResolveForPathAsync(
                     _pathRepository,
-                    scope.ToProjectScopeKey(),
+                    _searchCoverageRepository,
+                    scope,
                     pathId,
                     cancellationToken);
         }

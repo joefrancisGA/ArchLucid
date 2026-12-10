@@ -104,6 +104,7 @@ public sealed class RemediationRiskRankingCohortTests(ITestOutputHelper output)
         var reader = new RemediationPrioritizationService(
             new Mock<IProjectScopedOperationalSecurityFindingRepository>(MockBehavior.Strict).Object,
             new Mock<ISecurityEvidencePathRepository>(MockBehavior.Strict).Object,
+            ArchLucid.TestSupport.InfraEvidence.SecurityEvidencePathSearchCoverageTestDoubles.Empty(),
             new Mock<IOperationalSecurityExceptionRepository>(MockBehavior.Strict).Object,
             new Mock<IRemediationPatternMatchRepository>(MockBehavior.Strict).Object,
             new Mock<IRemediationPatternRepository>(MockBehavior.Strict).Object,
