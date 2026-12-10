@@ -313,7 +313,7 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
           plateStroke: plate?.getAttribute("stroke") ?? null,
           plateDash: plate?.getAttribute("stroke-dasharray"),
           labelAbovePlateTop:
-            labelRect !== undefined && plateRect !== undefined ? labelRect.top >= plateRect.top : false,
+            labelRect !== undefined && plateRect !== undefined ? labelRect.top < plateRect.top : false,
           insideCamera:
             frameRect.left >= cameraRect.left - 1
             && frameRect.top >= cameraRect.top - 1
@@ -414,10 +414,10 @@ test.describe(`infra-diagrams-layout (${releaseGateTag})`, { tag: [releaseGateTa
     await page.waitForSelector('[data-testid="architecture-diagram-svg-host"] svg', { timeout: 120_000 });
     await page.waitForTimeout(1500);
 
-    await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 7 edges");
+    await expect(page.getByTestId("infra-diagrams-selection-announcer")).toContainText("11 nodes and 6 edges");
 
     await page.getByTestId("infra-diagrams-outline-edges-disclosure").click();
-    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(7);
+    await expect(page.locator('[data-testid="infra-diagrams-outline-edges-panel"] tbody tr')).toHaveCount(6);
 
     const metrics = await readOwnerShapeCompactMetrics(page, minNodeHeightPx);
 
@@ -618,11 +618,12 @@ test("keeps legacy question provenance and saved answers distinct after reload",
   await expect(inferredMatch).toHaveCount(0);
   expect(writes).toEqual([confirmPath, answerPath]);
 
-  await bar.getByRole("button", { name: "Open", exact: true }).click();
+  const detailsPanel = bar.getByTestId("infra-diagrams-question-details");
+  await detailsPanel.getByRole("button", { name: "Open", exact: true }).click();
   await expect(questionText).toHaveCount(0);
   await expect(bar.getByText(/No (diagram question yet|questions match this filter)/)).toBeVisible();
 
-  const answeredFilter = bar.getByRole("button", { name: "Answered", exact: true });
+  const answeredFilter = detailsPanel.getByRole("button", { name: "Answered", exact: true });
   await expect(answeredFilter).toBeVisible({ timeout: 60_000 });
   await answeredFilter.click();
   await expect(questionText).toHaveText(packQuestion.questionText);

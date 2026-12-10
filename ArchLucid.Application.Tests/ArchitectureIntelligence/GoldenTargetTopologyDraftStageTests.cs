@@ -172,6 +172,7 @@ public sealed class GoldenTargetTopologyDraftStageTests
                 }],
             },
         };
+
         if (authored)
             context.Model.Elements.Add(new ArchitectureModelElement
             {

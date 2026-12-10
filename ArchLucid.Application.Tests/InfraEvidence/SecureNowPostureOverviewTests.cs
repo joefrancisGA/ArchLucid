@@ -63,11 +63,13 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal(reason, result.Reason);
         Assert.Null(result.BaselineDelta);
         Assert.Null(result.NewlyExposedCount);
+
         if (variation == "foreign")
         {
             Assert.Null(result.AcceptedBaseline);
             Assert.Empty(result.CompleteObservations);
         }
+
         if (variation == "incomplete")
             Assert.Equal(previous.CaptureId, Assert.Single(result.CompleteObservations).CaptureId);
     }
@@ -136,6 +138,7 @@ public sealed class SecureNowPostureOverviewTests
                     caller.Cancel();
                 return Task.FromResult<IReadOnlyList<Observation>>([]);
             });
+
         if (canceledDuring == "before")
             caller.Cancel();
         SecureNowPostureOverview overview = new(ledger.Object, baselines.Object, provider.Object, new FakeTimeProvider(UtcNow));

@@ -123,8 +123,10 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             .Returns(async (AuditEvent row, CancellationToken ct) =>
             {
                 ct.ThrowIfCancellationRequested();
+
                 if (row.EventType != AuditEventTypes.RemediationOperationalPlanReviewDecision)
                     return;
+
                 if (auditRows is not null)
                     await auditRows.AppendAsync(row, ct);
 
@@ -173,12 +175,16 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         Assert.Empty(await ReceiptsAsync());
         Assert.Equal(new[] { "binding-requested" }, outcomes);
         outcomes.Clear();
+
         if (scenario == ScenarioExpiredBeforeReview)
             fixture.Clock.Now = proof.ExpiresAt;
+
         if (scenario == ScenarioWithdrawnAfterAudit)
             File.Delete(fixture.Path);
+
         if (scenario == ScenarioExpiredAfterAudit)
             fixture.Clock.Now = proof.ExpiresAt;
+
         if (scenario == ScenarioReviewWindowExpiredAtApprove)
         {
             (bool _, OperationalPlanReviewBinding.Marker? marker) =
@@ -187,6 +193,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             DateTimeOffset expiredAt = marker.ReviewBeforeUtc.AddTicks(1);
             DateTimeOffset attestationExpires = expiredAt.AddMinutes(5);
             DateTimeOffset maxExpires = proof.IssuedAt.Add(SignedReviewedOperationalPlanSource.MaximumValidity).AddTicks(-1);
+
             if (attestationExpires > maxExpires)
                 attestationExpires = maxExpires;
 
@@ -227,6 +234,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
         var payload = result.RootElement;
 
         var after = await ReadAsync();
+
         if (scenario == ScenarioCurrent)
         {
             Assert.True(payload.GetProperty("succeeded").GetBoolean());
@@ -286,6 +294,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
             Assert.Equal(blocker, Assert.Single(payload.GetProperty("blockers").EnumerateArray()).GetString());
             Assert.Null(approvalIntentActor);
             Assert.Equal(new[] { blocker }, outcomes);
+
             if (sqlInstances is null)
                 Assert.Same(before, after);
             Assert.Equal(before.RowVersion, after.RowVersion);
@@ -299,6 +308,7 @@ public sealed partial class SignedReviewedOperationalPlanSourceTests
 
         if (scenario == ScenarioWithdrawnAfterAudit)
             Assert.False(File.Exists(fixture.Path));
+
         if (sqlInstances is null)
             storage.Instances.Verify(r => r.CommitApprovalInScopeAsync(fixture.Scope, It.IsAny<RemediationInstanceMutation>(),
             It.IsAny<RemediationEvidenceRecord>(), It.IsAny<CancellationToken>(), It.IsAny<IDbConnection>(), It.IsAny<IDbTransaction>()),

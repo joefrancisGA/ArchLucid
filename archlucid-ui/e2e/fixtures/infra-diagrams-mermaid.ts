@@ -251,7 +251,7 @@ export function elevenVnetSparsePeeringRenderResponse(): InfraEvidenceMermaidRen
 export function elevenVnetOwnerForestRenderResponse(): InfraEvidenceMermaidRenderResponse {
   return buildRenderResponse(
     elevenVnetSparsePeeringMermaid(),
-    7,
+    6,
     0,
     elevenVnetOwnerForestLayoutSvg(),
     "inventory-forest",
