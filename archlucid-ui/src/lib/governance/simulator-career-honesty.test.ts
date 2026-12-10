@@ -66,6 +66,37 @@ describe("simulator-career-honesty (LP-06)", () => {
       }),
     ).toBe(false);
   });
+
+  it("does not block sample Working Career simulator paths", () => {
+    expect(
+      shouldBlockWorkingCareerForSimulatorRehearsal({
+        workingDesk: true,
+        isSample: true,
+        effectiveWorkingCareerRehearsalDoor: "career",
+        structuralExecutionMode: StructuralExecutionModeWire.Simulator,
+      }),
+    ).toBe(false);
+  });
+
+  it("blocks Working Career on Fallback rehearsal modes", () => {
+    expect(
+      shouldBlockWorkingCareerForSimulatorRehearsal({
+        workingDesk: true,
+        effectiveWorkingCareerRehearsalDoor: "career",
+        structuralExecutionMode: StructuralExecutionModeWire.Fallback,
+      }),
+    ).toBe(true);
+  });
+
+  it("returns null blocked reason when finalize is allowed", () => {
+    expect(
+      formatSimulatorRehearsalCareerBlockedReason({
+        workingDesk: true,
+        effectiveWorkingCareerRehearsalDoor: "rehearsal",
+        structuralExecutionMode: StructuralExecutionModeWire.Simulator,
+      }),
+    ).toBeNull();
+  });
 });
 
 describe("simulator semantic support band presentation (AS-068)", () => {
