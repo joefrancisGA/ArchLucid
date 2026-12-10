@@ -8,8 +8,12 @@ using Moq;
 
 using static ArchLucid.Core.InfraEvidence.PostureLedger;
 
+using Xunit;
+
 namespace ArchLucid.Application.Tests.InfraEvidence;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecureNowPostureOverviewTests
 {
     private static readonly DateTime UtcNow = new(2026, 12, 5, 16, 0, 0, DateTimeKind.Utc);
@@ -61,11 +65,13 @@ public sealed class SecureNowPostureOverviewTests
         Assert.Equal(reason, result.Reason);
         Assert.Null(result.BaselineDelta);
         Assert.Null(result.NewlyExposedCount);
+
         if (variation == "foreign")
         {
             Assert.Null(result.AcceptedBaseline);
             Assert.Empty(result.CompleteObservations);
         }
+
         if (variation == "incomplete")
             Assert.Equal(previous.CaptureId, Assert.Single(result.CompleteObservations).CaptureId);
     }
@@ -134,6 +140,7 @@ public sealed class SecureNowPostureOverviewTests
                     caller.Cancel();
                 return Task.FromResult<IReadOnlyList<Observation>>([]);
             });
+
         if (canceledDuring == "before")
             caller.Cancel();
         SecureNowPostureOverview overview = new(ledger.Object, baselines.Object, provider.Object, new FakeTimeProvider(UtcNow));

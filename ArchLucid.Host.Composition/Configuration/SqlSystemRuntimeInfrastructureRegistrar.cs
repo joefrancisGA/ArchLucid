@@ -55,6 +55,13 @@ internal static class SqlSystemRuntimeInfrastructureRegistrar
                 resolver, sp.GetRequiredService<ISystemSqlConnectionFactory>(), topology);
         });
 
+        services.AddScoped<ITenantSecureNowCatalogDatabaseResolver>(sp =>
+            new TenantSecureNowCatalogDatabaseResolver(
+                sp.GetRequiredService<ITenantDatabaseBindingRepository>(),
+                sp.GetRequiredService<IMemoryCache>(),
+                sp.GetRequiredService<IOptionsMonitor<SqlTopologyOptions>>(),
+                enforceServerCertificateTrust));
+
         services.AddScoped<ITenantSqlCatalogProvisioner, SqlTenantSqlCatalogProvisioner>();
     }
 }
