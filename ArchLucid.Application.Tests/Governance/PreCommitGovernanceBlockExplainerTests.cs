@@ -60,4 +60,25 @@ public sealed class PreCommitGovernanceBlockExplainerTests
         capturedUserPrompt.Should().Contain("Minimum blocking severity was not stored.");
         capturedUserPrompt.Should().Contain("No blocking finding ids were stored on this gate result.");
     }
+
+    [Fact]
+    public async Task ExplainAsync_returns_null_when_completion_is_blank()
+    {
+        Mock<IAgentCompletionClient> completionClient = new();
+        completionClient
+            .Setup(c => c.CompleteJsonAsync(It.IsAny<string>(), It.IsAny<string>(), null, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync("   ");
+
+        PreCommitGovernanceBlockExplainer sut = new(completionClient.Object);
+        PreCommitGateResult gateResult = new()
+        {
+            Blocked = true,
+            Reason = "Blocked",
+            BlockingFindingIds = ["finding-1"],
+        };
+
+        string? explanation = await sut.ExplainAsync(gateResult, "{}", CancellationToken.None);
+
+        explanation.Should().BeNull();
+    }
 }
