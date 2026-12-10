@@ -149,6 +149,14 @@ FND199_HOSTING_LEAVES_EXACT_FILES: frozenset[str] = frozenset(
     }
 )
 
+# These exact files sit under FORCE_ALL prefixes. They own a narrow lane and must not
+# turn every other lane on.
+DEDICATED_LANE_EXACT_FILES: frozenset[str] = frozenset(
+    FND167_RECONCILIATION_EXACT_FILES
+    | FND195_REGISTRY_EXACT_FILES
+    | FND199_HOSTING_LEAVES_EXACT_FILES
+)
+
 
 def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
@@ -181,6 +189,9 @@ def path_matches_force_all(path: str) -> bool:
 
     if normalized in FORCE_ALL_EXACT_FILES:
         return True
+
+    if normalized in DEDICATED_LANE_EXACT_FILES:
+        return False
 
     for prefix in FORCE_ALL_PREFIXES:
         if normalized.startswith(prefix):
