@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InvitationAuthSecondaryExitActions } from "@/app/(operator)/auth/invite/InvitationAuthSecondaryExitActions";
+import { stubWindowLocation } from "@/testing/window-location-stub";
 import {
   AUTH_INVITE_HELP_LABEL,
   AUTH_INVITE_PUBLIC_EXIT_LABEL,
@@ -58,10 +59,7 @@ describe("InvitationAuthSecondaryExitActions (TB-1476)", () => {
 
   it("clears OIDC session before sign-in again", async () => {
     const assign = vi.fn();
-    Object.defineProperty(window, "location", {
-      configurable: true,
-      value: { assign },
-    });
+    stubWindowLocation({ assign });
 
     render(<InvitationAuthSecondaryExitActions />);
 

@@ -29,7 +29,11 @@
 
 - **Closed FND-196 for delivered engineering scope (2026-12-09):** Three-capability boot proof without `AddAuthorityCapability` — `ValidateOnBuild` composition test, `GET /health/live` integration test, boot-proof-only DI adapters gated by `ArchLucid:Composition:AuthorityCapabilityOmitted`, CI `check_fnd196_capability_omission_boot.sh` (includes TB-2400 compile boundary) ([engineering closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
 
-- **Proposed FND-197 and FND-199 (2026-12-09):** Modular deployment follow-on after **FND-195** / **FND-196** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-198** adapter seams are delivered on master via the modular-deployment implementation branch. **FND-199** remains on an open PR branch. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+- **Closed FND-198 for delivered engineering scope (2026-12-09):** Vendor-neutral ports for embeddings (`IEmbeddingGenerationClient`), fine-tuning submission (`IFineTuningJobSubmissionClient`), tenant artifact blobs (`ITenantRegionalArtifactBlobClient`), and secret backends (`ISecretProviderBackend` + composition resolver); Application layer no longer references `BlobServiceClient`; `Fnd198VendorNeutralPortRegistrationTests` and CI `check_fnd198_vendor_neutral_ports.sh` ([engineering closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
+
+- **Closed FND-199 for delivered engineering scope (2026-12-09):** Hosting-mode Terraform leaf declaration (`hosting-mode-terraform-leaves.v1.json`), plan guard in `apply-saas.ps1`, host binding fail-fast rules, and CI (`check_fnd199_hosting_mode_terraform_leaves.sh`; [engineering closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
+
+- **Proposed FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195**, **FND-196**, **FND-198**, and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -238,6 +242,12 @@
 
 - **FND-153 path feasibility slice 1 (2026-12-09):** Whole-path composition over FND-152 with witness, weakest-hop conditional guard, trace-gap inconclusive handling, and `GET …/attacker-state-path-feasibility`. See [engineering slice](assurance/FND153_SLICE1_PATH_FEASIBILITY.md). FND-154–155 and FND-156 receipts remain open.
 
+- **FND-154 bounded reachability slice 1 (2026-12-09):** State-keyed visit tracking, expansion budget with incomplete/`budget` withholding, embedded FND-153 feasibility when search completes, and `GET …/attacker-state-bounded-reachability`. See [engineering slice](assurance/FND154_SLICE1_BOUNDED_REACHABILITY.md). Incremental reuse, graph branching, and FND-155–156 remain open.
+
+- **FND-155 path authority gate slice 1 (2026-12-09):** Reporting authority from FND-153/154 (`SuppressAuthoritativeExposureClaims`, `model-supported` vs `withhold`), `StateAwarePathAuthority` on path detail, and `GET …/attacker-state-path-authority`. See [engineering slice](assurance/FND155_SLICE1_PATH_AUTHORITY_GATE.md). Rank/report/finding materialization enforcement and FND-156 receipts remain open.
+
+- **FND-156 pipeline receipt slice 1 (2026-12-09):** ArchLucid `full` product receipt producer over FND-151–155 with seed-frame regression on symbolic worlds (`incompatible-identity`, `verified-handoff`). See [engineering slice](assurance/FND156_SLICE1_PIPELINE_RECEIPT.md). Full world coverage, SecureNow/incremental slots, and pinned compare promotion remain open.
+
 - **Closed FND-137, FND-138, FND-139, and FND-140 for delivered engineering scope (2026-12-08, owner sign-off):** Change-driven revalidation index and trusted writer handoff (**FND-137**), durable lifecycle validity + disposition suppression routing (**FND-138**), reconsideration episodes + inspect/pre-commit/pre-finalize suppression (**FND-139**), offline receipts + live suppression path on inspect/disposition (**FND-140**) ([#10290](https://github.com/joefrancisGA/ArchLucid/pull/10290), [#10293](https://github.com/joefrancisGA/ArchLucid/pull/10293), [#10310](https://github.com/joefrancisGA/ArchLucid/pull/10310)). Closeouts: [FND137](assurance/FND137_ENGINEERING_CLOSEOUT.md), [FND138](assurance/FND138_ENGINEERING_CLOSEOUT.md), [FND139](assurance/FND139_ENGINEERING_CLOSEOUT.md), [FND140](assurance/FND140_ENGINEERING_CLOSEOUT.md). Owner remainder → **G-ASSURANCE-46** (staging promotion receipts), **G-ASSURANCE-31** (authorized customer notices for FND-139). Rows removed from the active Critical queue.
 
 - **Reconciled stale Critical table rows for FND-138 and FND-139 (2026-12-09):** Engineering closeouts and the 2026-12-08 changelog above already recorded closure; duplicate `| FND-138 |` / `| FND-139 |` table lines removed. GTM remains **G-ASSURANCE-46** / **G-ASSURANCE-31** only.
@@ -285,7 +295,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 18 | 34 |
+| Medium | 14 | 2 | 23 | 39 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -756,14 +766,88 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
 | FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
 
-#### 2.0 foundations — modular component replacement (2)
+#### 2.0 foundations — modular component replacement (1)
 
-Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** delivered the [replaceable-unit registry](architecture/data/replaceable-units.json) ([FND-195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md)). **FND-196** boot proof is closed ([FND-196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md)). **FND-198** delivered the adapter seams, reusing the existing embedding and secret ports and removing Azure SDK types from the three binary artifact callers. **FND-199** can proceed in parallel. **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** registry, **FND-196** boot proof, **FND-198** vendor-neutral ports, and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | FND-197 | Product-line catalog cut after owner authorization | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**; after **FND-195** and the TB-2401 flag. One DDL file and one DbUp journal per surviving database. Cross-product links stay integration events and logical keys. This row does not set `physicalCatalogSplitAuthorized`. Dual-write foreign keys, SQL RLS, and a second journal on the current catalog stay prohibited. ADR 0037 tenant catalogs stay. |
-| FND-199 | Hosting mode declares the Terraform leaves it binds | [`MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md); Medium **2.0**. Both profiles have plan guards; API and Worker reject missing in-tenant bindings. Remaining: supply the in-tenant system catalog, tenant connection template, and workload bindings with least-privilege permissions, then prove they boot with pinned images. Leaf state addresses stay. Hosted image `ignore_changes` stays off the in-tenant declaration. Do not collapse leaves into one state. |
+
+#### 2.0 foundations — evidence-bound closure and AI assurance (5)
+
+Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public load-balancer finding. These rows do not authorize implementation, a 1.0 release block, live testing, customer writes, or changes to manual closure policy.
+
+**Reconciliation.** Earlier local work reported trusted completion and same-ticket Refresh checks, with targeted backend/UI passes. It was reported as not pushed. SQL regression execution and live Azure-to-SQL proof remain unverified. Compare that work with current master before implementation; reuse matching checks rather than reimplementing them. Related upstream baselines include [remediation evidence #4042](https://github.com/joefrancisGA/ArchLucid/pull/4042), [stale lifecycle observations #8109](https://github.com/joefrancisGA/ArchLucid/pull/8109), and [evidence-scoped explanations #8781](https://github.com/joefrancisGA/ArchLucid/pull/8781). Preserve tenant isolation (ADR 0037, INV-001) and transactional audit integrity (INV-003).
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-200 | Publish verifiable path-analysis evidence | New proposal; Medium **2.0**; ArchLucid; reuse canonical evidence paths and trusted analyzer state; separate completion from result; bind freshness to the original ingress path. Existing FND-005 / FND-008 / FND-180 contracts and SecurityEvidencePath are reuse points. |
+| FND-201 | Require fresh proof at SecureNow ticket closure | New proposal; Medium **2.0**; SecureNow; depends on **FND-200** or equivalent existing evidence; original path must have fresh conclusive proof before automatic closure; persist decision and evidence; preserve existing remediation and lifecycle guards. |
+| FND-202 | Prove the load-balancer closure regression detects a broken guard | New proposal; Medium **2.0**; Both / Test Aspects; depends on **FND-200** and **FND-201**; exercise persisted outcomes and demonstrate the wrong-path case kills the isolated guard mutation. Targeted verification only. |
+| FND-203 | Ground AI explanations in exact evidence | New proposal; Medium **2.0**; Both; depends on **FND-200**; exact evidence citations and actionable abstention; extend existing explanation controls without adding closure authority. |
+| FND-204 | Compare AI behavior before releasing model or retrieval changes | New proposal; Medium **2.0**; Both / Test Aspects; pilot baseline after **FND-202**; include **FND-203** for explanation evaluation; version AI inputs, replay focused cases, and report closure safety separately from explanation quality. |
+
+##### FND-200 — Publish verifiable path-analysis evidence
+
+**Outcome.** SecureNow can distinguish a completed analysis of the original ingress path from incomplete analysis or analysis of a different public load balancer.
+
+**Acceptance criteria**
+
+- Expose a typed, versioned record for the pilot with tenant scope, stable ingress path identity, target and applicable protocol/port, analysis run ID, topology snapshot or resource versions when available, observation time, result, and evidence references.
+- Obtain completion from trusted analyzer state. Keep completion separate from the result. A completed run can still be inconclusive, and a missing or unrecognized completion state is not proof.
+- A distinct public load balancer to the same target produces distinct path evidence. Record enough identity to distinguish applicable listener or route changes without relying on names or AI similarity.
+- Reuse existing analysis records and completion signals where they satisfy the contract. Do not add a second source of truth.
+
+##### FND-201 — Require fresh proof at SecureNow ticket closure
+
+**Outcome.** Automatic closure for the pilot finding happens only when the original path is proven blocked.
+
+**Acceptance criteria**
+
+- Enforce the rule at the authoritative ticket transition, regardless of which caller requests it. Accept only trusted, completed evidence for the same tenant, original path, and finding scope, with a conclusive blocked result.
+- Missing, stale, mismatched, contradictory, still-reachable, or inconclusive evidence cannot trigger automatic closure. If a newer relevant topology change is known, revalidate before closing. Where freshness cannot be established under the applicable policy, keep the finding open.
+- Show a stable reason the operator can act on, such as “analysis incomplete” or “proof is for a different ingress path.” Never present missing proof as confirmed reachability or confirmed remediation.
+- On success, record the finding, original path, accepted evidence references, rule version, and transition outcome in the decision history. AI output and free-text notes are not authoritative inputs to the closure rule.
+
+**Depends on** FND-200 or equivalent existing evidence.
+
+##### FND-202 — Prove the load-balancer closure regression detects a broken guard
+
+**Outcome.** Test Aspects verifies the persisted outcome through the ArchLucid-to-SecureNow flow, not merely the presence of a check in source code.
+
+**Acceptance criteria**
+
+- A fixture with fresh, trusted, completed proof that the original path is blocked closes the finding and records the accepted evidence.
+- Vary one condition at a time. Wrong load balancer to the same target, stale evidence, missing trusted completion, known newer topology, inconclusive analysis, or a still-reachable original path leaves the finding open with the expected reason.
+- Rewording or reordering the AI explanation cannot change the persisted decision. Where the AI explanation is not yet connected to the pilot, cover this invariant when integrating FND-203.
+- In an isolated test run, temporarily bypass or mutate the path-identity guard and verify the wrong-path regression fails specifically because the ticket closes. Restore the guard, then rerun the targeted suite. Do not run full master CI for this pilot.
+
+**Depends on** FND-200 and FND-201. Develop the regression alongside the implementation.
+
+##### FND-203 — Ground AI explanations in exact evidence
+
+**Outcome.** Operators can see which evidence supports a claim, what remains uncertain, and what to check next.
+
+**Acceptance criteria**
+
+- Use semantic retrieval for discovery, then bind claims to exact tenant/resource IDs and graph relationships. Similar names and embeddings cannot substitute for identity.
+- Point each material claim in the pilot explanation to an evidence record, or explicitly mark it as unverified. Show the original path, known observation time, and a useful next verification step when evidence is incomplete.
+- Treat tags, descriptions, tickets, and imported text as untrusted context. Model output cannot grant permissions, invoke a privileged transition, or stand in for the deterministic closure rule.
+- Test a pair of similarly named load balancers and one misleading metadata example. Verify the explanation stays bound to the selected path and cannot change the closure outcome.
+
+**Depends on** FND-200. Keep it outside the closure-critical path.
+
+##### FND-204 — Compare AI behavior before releasing model or retrieval changes
+
+**Outcome.** A stronger narrative or a higher aggregate score cannot hide a regression in evidence handling.
+
+**Acceptance criteria**
+
+- Capture the model, prompt, retrieval/index configuration, and evaluation corpus versions where available. Replay the relevant cases when any of those inputs change.
+- Score deterministic outcomes independently from explanation quality. Report wrong closures, inconclusive rate, and closure coverage separately, with counts and denominators. Report evidence binding and usefulness of the suggested next step separately.
+- Use deterministic assertions for identity, freshness, completion, and ticket state. If an LLM judge rates explanations, check for order sensitivity in pairwise judgments and review disagreements rather than treating judge agreement as proof.
+- Record baseline and candidate results. Wrong-path or incomplete-evidence closure in the pilot is a failing check regardless of aggregate improvement.
 
 ### Low
 

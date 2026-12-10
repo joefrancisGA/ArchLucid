@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RunDetail } from "@/types/authority";
@@ -7,6 +7,7 @@ import { RUN_ASSESSMENT_NARRATIVE_OPEN_PARAM } from "@/lib/reviews/run-assessmen
 
 import { loadScopedContradictionChecklist } from "./load-scoped-contradiction-checklist";
 import { RunDetailRunExplanationCollapsible } from "./RunDetailRunExplanationCollapsible";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 const { download, readRunDetail, resolveScope } = vi.hoisted(() => ({
   download: vi.fn<(blob: Blob, name: string) => Promise<void>>().mockResolvedValue(undefined),
@@ -18,31 +19,9 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/lib/api/architecture-runs-read-detail-artifacts", () => ({ getRunDetail: readRunDetail }));
 vi.mock("@/lib/server-run-scope", () => ({ resolveServerScopeHeadersForRun: resolveScope }));
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "reviewTab=overview" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "reviewTab=overview";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness("reviewTab=overview"),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-abc",
@@ -61,13 +40,7 @@ vi.mock("./RunDetailSponsorModeExplanationCard", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "reviewTab=overview",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 const emptyInsightDensityView = { checklistCoverage: [], curation: null };

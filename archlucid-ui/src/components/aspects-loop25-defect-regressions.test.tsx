@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { renderHook } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { createElement, type ReactElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ProvenanceGraphViewport } from "@/components/provenance/ProvenanceGraphViewport";
@@ -25,6 +25,7 @@ import {
   RUN_INSPECTOR_TECH_OPEN_PARAM,
 } from "@/lib/runs/run-inspector-preview-panels-url";
 import type { RunSummary } from "@/types/authority";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 const navigationMock = vi.hoisted(() => ({
   pathname: "/architecture/reviews",
@@ -32,31 +33,9 @@ const navigationMock = vi.hoisted(() => ({
   replace: vi.fn(),
 }));
 
-const loop25SearchHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const loop25SearchHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => navigationMock.pathname,
@@ -81,13 +60,7 @@ vi.mock("next/link", () => ({
 }));
 
 function SearchParamsHost({ children }: { readonly children: ReactNode }): React.JSX.Element {
-  useSyncExternalStore(
-    loop25SearchHarness.subscribe,
-    () => loop25SearchHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: loop25SearchHarness }, children);
 }
 
 vi.mock("@/components/WorkspaceModeProvider", () => ({

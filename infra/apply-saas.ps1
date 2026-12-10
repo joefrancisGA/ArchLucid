@@ -397,6 +397,43 @@ function Invoke-TerraformKeyVaultWorkloadRbacPass {
     Invoke-TerraformPrivateWorkloadPrincipalIds -Banner "==> TB-092: infra/terraform-private (key_vault_workload_principal_ids when key_vault_id set)" -PrincipalIds $principalIds
 }
 
+function Invoke-HostingModeTerraformLeafPlanGuard {
+    param([string[]] $SelectedRoots)
+
+    if ($null -eq $SelectedRoots -or $SelectedRoots.Length -eq 0) {
+        return
+    }
+
+    [string] $hostingMode = if (-not [string]::IsNullOrWhiteSpace($env:ARCHLUCID_TERRAFORM_HOSTING_MODE)) {
+        $env:ARCHLUCID_TERRAFORM_HOSTING_MODE.Trim()
+    }
+    else {
+        "ArchLucidHosted"
+    }
+
+    [string] $joined = ($SelectedRoots | ForEach-Object { $_.Trim() }) -join ","
+    [string] $guardScript = Join-Path $repoRoot "scripts/ci/validate_hosting_mode_terraform_leaves.py"
+    if (-not (Test-Path -LiteralPath $guardScript)) {
+        Write-Warning "Skipping hosting-mode Terraform leaf guard (missing $guardScript)."
+        return
+    }
+
+    Write-Host "==> FND-199: hosting-mode Terraform leaf plan guard ($hostingMode)" -ForegroundColor Cyan
+    if ($DryRun) {
+        Write-Host "DryRun: python3 $guardScript --hosting-mode $hostingMode --plan-roots $joined" -ForegroundColor DarkGray
+        return
+    }
+
+    & python3 $guardScript --hosting-mode $hostingMode --plan-roots $joined
+    if ($LASTEXITCODE -ne 0) {
+        throw "Hosting-mode Terraform leaf plan guard failed for mode '$hostingMode'."
+    }
+}
+
+if ($multiRootPath -or $operatorSuppliedRoots) {
+    Invoke-HostingModeTerraformLeafPlanGuard -SelectedRoots $roots
+}
+
 if ($hostedWavePath -and -not $ValidateOnly) {
     Assert-HostedLeafProfile -SelectedRoots $roots
 }

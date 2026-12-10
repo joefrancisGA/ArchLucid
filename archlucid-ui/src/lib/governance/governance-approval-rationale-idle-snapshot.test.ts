@@ -64,6 +64,7 @@ describe("governance-approval-rationale idle snapshot (LW-073)", () => {
 
     expect(restored?.fields.reviewComment).toBe("Approved with compensating controls documented.");
     expect(restored?.fields.reviewedBy).toBe("principal.architect@example.com");
+    expect(consumeIdleDeskRestoreFormSnapshot(snapshotKey, returnPath)).toBeNull();
   });
 
   it("does not restore snapshots when the return path does not match", () => {
