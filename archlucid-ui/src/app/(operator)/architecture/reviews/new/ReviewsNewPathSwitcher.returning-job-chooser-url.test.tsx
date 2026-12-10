@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const returningJobChooserSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -26,16 +27,12 @@ const returningJobChooserSearchParamsHarness = vi.hoisted(() => {
 
       state.windowQuery = state.query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applySearchParamsQuery(query: string): void {
       state.query = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     setWindowLocationSearch(query: string): void {
       state.windowQuery = query;

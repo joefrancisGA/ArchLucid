@@ -1,8 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { SEARCH_REVIEW_EVIDENCE_PATH } from "@/lib/search-review-evidence-route";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 import type { RetrievalHit } from "./retrieval-hit";
 import type { SearchPageViewModel } from "./search-page-view-model";
@@ -13,29 +14,11 @@ vi.mock("@/lib/api", () => ({
   apiGet: (...args: unknown[]) => apiGetMock(...args),
 }));
 
-const searchParamsState = { value: "" };
 const replaceMock = vi.fn();
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-
-  return {
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      searchParamsState.value = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof import("next/navigation")>();
@@ -50,19 +33,13 @@ vi.mock("next/navigation", async (importOriginal) => {
       forward: vi.fn(),
       prefetch: vi.fn(),
     }),
-    useSearchParams: () => new URLSearchParams(searchParamsState.value),
+    useSearchParams: () => new URLSearchParams(searchParamsHarness.state.query),
     usePathname: () => SEARCH_REVIEW_EVIDENCE_PATH,
   };
 });
 
 function SearchParamsRerenderHost(props: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsState.value,
-    () => "",
-  );
-
-  return createElement("div", null, props.children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, props.children);
 }
 
 vi.mock("./SearchPageView", () => ({
@@ -81,7 +58,7 @@ import { SearchPageClient } from "./SearchPageClient";
 
 describe("SearchPageClient URL-scoped pick", () => {
   beforeEach(() => {
-    searchParamsState.value = "";
+    searchParamsHarness.reset();
     replaceMock.mockReset();
     apiGetMock.mockReset();
     apiGetMock.mockResolvedValue([]);
@@ -98,7 +75,7 @@ describe("SearchPageClient URL-scoped pick", () => {
   });
 
   it("passes the URL runId into the search view", () => {
-    searchParamsState.value = "runId=run-from-url";
+    searchParamsHarness.state.query = "runId=run-from-url";
 
     render(<SearchPageClient buyerShell={false} isDemo={false} />);
 
@@ -106,7 +83,7 @@ describe("SearchPageClient URL-scoped pick", () => {
   });
 
   it("re-runs retrieval when runId changes but the query string stays the same", async () => {
-    searchParamsState.value = "q=shared-query&runId=run-a";
+    searchParamsHarness.state.query = "q=shared-query&runId=run-a";
 
     const { rerender } = render(
       <SearchParamsRerenderHost>
@@ -140,7 +117,7 @@ describe("SearchPageClient URL-scoped pick", () => {
       chunkId: title, documentId: title, sourceType: "finding", sourceId: title, title, text: "", score: 1,
     });
     apiGetMock.mockImplementation((url: string) => url.endsWith("run-a") ? older : current);
-    searchParamsState.value = "q=shared-query&runId=run-a";
+    searchParamsHarness.state.query = "q=shared-query&runId=run-a";
 
     const renderSearch = () => (
       <SearchParamsRerenderHost>
