@@ -60,6 +60,35 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
     }
 
     [Theory]
+    [InlineData("revisit-with-permit", "verified-revisit")]
+    public void Linear_revisit_seed_frame_does_not_reuse_visit_keys_during_bounded_search(string worldId, string frameId)
+    {
+        (AttackerSecurityStateTraceResponse trace, _, string goal) = BuildTraceFromSeedFrame(worldId, frameId);
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions: 64);
+
+        reachability.ReusedStateCount.Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("revisit-with-permit", "same-node-same-time-different-permits")]
+    public void Branching_seed_frame_bounded_search_matches_fnd156_feasibility_expectation(
+        string worldId,
+        string frameId)
+    {
+        (AttackerSecurityStateTraceResponse trace, Fnd156ExpectedFrame expected, string goal) =
+            BuildBranchingWitnessTraceFromSeedFrame(worldId, frameId);
+
+        AttackerSecurityStateBoundedReachabilityResponse reachability =
+            AttackerSecurityStateBoundedReachabilitySearcher.Search(trace, goal, maxExpansions: 64);
+
+        reachability.SearchComplete.Should().BeTrue();
+        reachability.PathFeasibility!.Status.Should().Be(expected.Status);
+        reachability.PathFeasibility!.ReasonCode.Should().Be(expected.Reason);
+    }
+
+    [Theory]
     [InlineData("verified-handoff", "known-handoff")]
     public void Bounded_reachability_and_authority_align_with_fnd156_feasible_seed_frame(
         string worldId,
@@ -285,6 +314,88 @@ public sealed class AttackerSecurityStateFnd156SeedFrameAlignmentTests
             expected.GetProperty("status").GetString() ?? string.Empty,
             expected.GetProperty("reason").GetString() ?? string.Empty,
             expected.GetProperty("gate").GetString() ?? string.Empty);
+
+        return (trace, expectedFrame, goal);
+    }
+
+    private static (AttackerSecurityStateTraceResponse Trace, Fnd156ExpectedFrame Expected, string Goal)
+        BuildBranchingWitnessTraceFromSeedFrame(string worldId, string frameId)
+    {
+        using JsonDocument document = JsonDocument.Parse(File.ReadAllBytes(FixturePath));
+        JsonElement world = document.RootElement.GetProperty("worlds").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == worldId);
+        JsonElement frame = world.GetProperty("frames").EnumerateArray()
+            .Single(row => row.GetProperty("id").GetString() == frameId);
+
+        string goal = world.GetProperty("goal").GetString() ?? string.Empty;
+        string scopeKey = world.GetProperty("scope").GetString() ?? string.Empty;
+        JsonElement expected = frame.GetProperty("expected");
+
+        Fnd156ExpectedFrame expectedFrame = new(
+            expected.GetProperty("status").GetString() ?? string.Empty,
+            expected.GetProperty("reason").GetString() ?? string.Empty,
+            expected.GetProperty("gate").GetString() ?? string.Empty);
+
+        List<string> witnessEdgeIds = [];
+
+        foreach (JsonElement witnessStep in expected.GetProperty("witness").EnumerateArray())
+        {
+            if (witnessStep.TryGetProperty("via", out JsonElement viaElement)
+                && viaElement.ValueKind == JsonValueKind.String)
+            {
+                string? via = viaElement.GetString();
+
+                if (!string.IsNullOrWhiteSpace(via))
+                {
+                    witnessEdgeIds.Add(via);
+                }
+            }
+        }
+
+        Dictionary<string, AttackerSecurityStateTransition> transitionsById = [];
+
+        foreach (JsonElement transition in frame.GetProperty("transitions").EnumerateArray())
+        {
+            string id = transition.GetProperty("id").GetString() ?? string.Empty;
+            transitionsById[id] = MapTransition(transition, scopeKey);
+        }
+
+        JsonElement initial = world.GetProperty("initial");
+
+        AttackerSecurityStateTraceResponse trace = new()
+        {
+            PathId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
+            SnapshotId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
+            AuthorizesExecution = false,
+            InitialState = new AttackerSecurityStateSnapshot
+            {
+                NodeId = initial.GetProperty("node").GetString() ?? string.Empty,
+                PrincipalId = initial.GetProperty("principal").GetString() ?? string.Empty,
+                Tick = initial.GetProperty("tick").GetInt32(),
+                PermitUntilTick = initial.GetProperty("permitUntil").GetInt32(),
+            },
+        };
+
+        if (!frame.GetProperty("coverage").GetBoolean())
+        {
+            trace.TraceGaps.Add(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+        }
+
+        foreach (string witnessEdgeId in witnessEdgeIds)
+        {
+            trace.Transitions.Add(transitionsById[witnessEdgeId]);
+        }
+
+        foreach (AttackerSecurityStateTransition transition in transitionsById.Values
+                     .OrderBy(static transition => transition.TransitionId, StringComparer.Ordinal))
+        {
+            if (witnessEdgeIds.Contains(transition.TransitionId))
+            {
+                continue;
+            }
+
+            trace.AlternateTransitions.Add(transition);
+        }
 
         return (trace, expectedFrame, goal);
     }

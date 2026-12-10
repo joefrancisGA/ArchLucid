@@ -19,6 +19,25 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"));
 
     [Fact]
+    public void Project_non_confirmed_path_confidence_emits_incomplete_local_view_gap()
+    {
+        Guid pathId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+        SecurityEvidencePathRecord path = BuildPath(pathId, PathConfidenceBand.Probable);
+
+        List<SecurityEvidencePathHopRecord> hops =
+        [
+            BuildHop(pathId, hopOrdinal: 1, from: "start", to: "done", edgeType: "privilege",
+                evidenceReference: "arm:role-definition:Reader", band: PathConfidenceBand.Confirmed),
+        ];
+
+        AttackerSecurityStateTraceResponse response =
+            AttackerSecurityStateTraceProjector.Project(path, hops, Scope);
+
+        response.TraceGaps.Should().Contain(AttackerSecurityStateTraceGapCodes.IncompleteLocalView);
+        response.Transitions.Should().HaveCount(1);
+    }
+
+    [Fact]
     public void Project_empty_hops_emits_trace_gap_without_authorizing_execution()
     {
         Guid pathId = Guid.Parse("11111111-1111-1111-1111-111111111111");
@@ -240,7 +259,9 @@ public sealed class AttackerSecurityStateTraceProjectorTests
         authority.PathFeasibilityStatus.Should().Be(AttackerSecurityStatePathFeasibilityStatusKind.Feasible);
     }
 
-    private static SecurityEvidencePathRecord BuildPath(Guid pathId) =>
+    private static SecurityEvidencePathRecord BuildPath(
+        Guid pathId,
+        PathConfidenceBand pathConfidence = PathConfidenceBand.Confirmed) =>
         new()
         {
             PathId = pathId,
@@ -248,6 +269,7 @@ public sealed class AttackerSecurityStateTraceProjectorTests
             TenantId = Scope.TenantId,
             WorkspaceId = Scope.WorkspaceId,
             ProjectId = Scope.ProjectId,
+            PathConfidenceBand = pathConfidence,
         };
 
     private static SecurityEvidencePathHopRecord BuildHop(
