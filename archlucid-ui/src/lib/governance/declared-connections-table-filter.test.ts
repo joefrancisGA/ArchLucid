@@ -41,7 +41,15 @@ describe("declared-connections-table-filter", () => {
       expirationUtc: new Date(baseNowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
-    expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
+    expect(
+      countDeclaredConnectionsByStatus([
+        {
+          ...activeRow,
+          expirationUtc: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+        },
+        nearExpiryRow,
+      ]),
+    ).toMatchObject({
       all: 2,
       Active: 1,
       NearExpiry: 1,
