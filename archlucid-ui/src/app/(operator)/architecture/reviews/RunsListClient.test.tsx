@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const runsListSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -33,23 +34,17 @@ const runsListSearchParamsHarness = vi.hoisted(() => {
       state.routerQuery = query;
       state.committedQuery = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applyRouterHref(href: string): void {
       state.routerQuery = parseQueryFromHref(href);
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     syncRouterFromCommitted(): void {
       state.routerQuery = state.committedQuery;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     reset(): void {
       state.routerQuery = "";

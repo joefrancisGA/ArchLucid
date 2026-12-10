@@ -56,5 +56,9 @@ describe("governance-assigned-to-me-identities", () => {
         ["jwt:actor-guid-123"],
       ),
     ).toBe(true);
+
+    expect(architectureRiskRegisterEntryMatchesAssigneeIdentities({ assignedToUserId: "a@b.com" }, [])).toBe(
+      false,
+    );
   });
 });

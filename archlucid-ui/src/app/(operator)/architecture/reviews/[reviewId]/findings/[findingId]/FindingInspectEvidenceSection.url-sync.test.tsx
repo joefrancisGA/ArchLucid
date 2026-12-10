@@ -1,10 +1,11 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { createElement, useSyncExternalStore, type ReactNode } from "react";
+import { createElement, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { FINDING_INSPECT_EVIDENCE_CITATION_ARTIFACT_ID_PARAM } from "@/lib/findings/finding-inspect-evidence-citation-disclosure-url";
 
 import { FindingInspectEvidenceSection } from "./FindingInspectEvidenceSection";
+import { SearchParamsUrlSyncRerenderHost } from "@/testing/search-params-url-sync-harness";
 
 vi.mock("@/components/findings/FindingInspectDiagramCitationPreviewDialog", () => ({
   FindingInspectDiagramCitationPreviewDialog: () => null,
@@ -18,31 +19,9 @@ vi.mock("./FindingInspectPolicyRuleCallout", () => ({
   FindingInspectPolicyRuleCallout: () => null,
 }));
 
-const searchParamsHarness = vi.hoisted(() => {
-  const listeners = new Set<() => void>();
-  const state = { query: "" };
-
-  return {
-    state,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-
-      return () => {
-        listeners.delete(listener);
-      };
-    },
-    applyQuery(query: string): void {
-      state.query = query;
-
-      for (const listener of listeners) {
-        listener();
-      }
-    },
-    reset(): void {
-      state.query = "";
-    },
-  };
-});
+const searchParamsHarness = vi.hoisted(() =>
+  globalThis.__archlucidCreateSearchParamsUrlSyncHarness(""),
+);
 
 vi.mock("next/navigation", () => ({
   usePathname: () => "/architecture/reviews/run-1/findings/finding-1",
@@ -51,13 +30,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 function SearchParamsRerenderHost({ children }: { readonly children: ReactNode }) {
-  useSyncExternalStore(
-    searchParamsHarness.subscribe,
-    () => searchParamsHarness.state.query,
-    () => "",
-  );
-
-  return createElement("div", null, children);
+  return createElement(SearchParamsUrlSyncRerenderHost, { harness: searchParamsHarness }, children);
 }
 
 describe("FindingInspectEvidenceSection URL sync", () => {
