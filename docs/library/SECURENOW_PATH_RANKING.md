@@ -98,6 +98,50 @@ Pinned IDs for procurement and pack authors: [`mitre-attack-v20-ai-technique-pin
 
 **Findings still need a cited path:** operational findings cite `PathId`; ATT&CK names belong in explainable narrative, not in composite sort scores or LLM-invented hop rows.
 
+### CISA agentic offensive frameworks alert (November 2026)
+
+Rank **#19** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. CISA alerts that **agentic offensive frameworks** are in operational use. **`SA09-rank-v1` does not detect those frameworks**, block autonomous intrusion, or ingest offensive-tool IOCs.
+
+| Alert theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Frameworks in operational use | — | **Unmapped** — procurement context only |
+| Exposure and privilege on targets | **Technical exposure**, **privilege depth**, **capability-to-flow** | May-reach on captured snapshot — not live attacker tooling |
+| No runtime framework detection | — | **Unmapped** — customer SOC/EDR scope |
+| Cited path before findings | Inspect + rank explain cited `PathId` | Alert mention alone does not mint a finding |
+| Machine-speed triage | Same composite sort as other paths | **Not** a CISA alert engine or new scanner |
+
+Pin and crosswalk: [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_RESPONSE_PLAN.md) · [`CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md`](CISA_AGENTIC_OFFENSIVE_FRAMEWORKS_SECURENOW_CROSSWALK.md).
+
+### Anthropic misuse report correspondence (September 2026)
+
+Rank **#20** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. Anthropic’s report describes **vendor-side disruption** of abuse on their platform, including cyber-operation style misuse. **`SA09-rank-v1` does not detect misuse**, attribute threat actors, or replicate provider abuse programs.
+
+| Report theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| Vendor disruption narrative | — | **Unmapped** — provider action is out of band |
+| Residual hosted-model risk | Partial analogy: **technical exposure**, **privilege depth**, paths to AI endpoints | Explains **reach on the snapshot** — not model-output safety |
+| Cyber operations misuse | Partial analogy: exposure/privilege/capability-to-flow | **May reach** risky integrations — not campaign attribution |
+| Architecture evidence vs. TI feed | **Deterministic rank** on committed inventory | Not an Anthropic threat-intelligence subscription |
+| OWASP / ATT&CK slices (rank **#3** / **#5**) | Separate pins and crosswalks | **Do not** merge into “Anthropic validated” rank prose |
+
+Plan: [`ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md`](ANTHROPIC_MISUSE_SEPT2026_RESPONSE_PLAN.md). Product crosswalk: [`ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md`](ANTHROPIC_MISUSE_SEPT2026_PRODUCT_CROSSWALK.md). Pin: [`anthropic-misuse-sept2026-theme-pin.json`](anthropic-misuse-sept2026-theme-pin.json).
+
+**Safe wording:** path rank supports **honest residual-risk** conversations about **who can reach hosted AI resources on the inventory you captured**; it is not proof that misuse was prevented or detected.
+
+### EU AI cyber action plan correspondence (COM 2026/577)
+
+Rank **#21** in **[`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md)**. The Commission action plan links **advanced AI cyber risk** with **NIS2** and the **Cyber Resilience Act**. **`SA09-rank-v1` is not a regulatory conformity engine** and does not map to NIS2 incident duties or CRA notified-body obligations.
+
+| Action-plan theme | Path rank (`SA09-rank-v1`) | Honest limit |
+| --- | --- | --- |
+| NIS2 / CRA / AI policy bridge | Partial analogy: **technical exposure**, **privilege depth** on Azure AI workloads | Architecture snapshot — not legal registration |
+| Safe advanced AI deployment | **Deterministic triage** on cited paths | Not EU trusted-AI certification |
+| European model evaluation | — | **Unmapped** — no official EU evaluation score |
+| Architecture review as policy input | Cited paths in findings | Customer-owned evidence — not a Commission filing |
+| AI Act Article 50 (rank **#22**) | Separate future slice | **Do not** claim transparency compliance via COM pin |
+
+Plan: [`EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md`](EU_AI_CYBER_ACTION_PLAN_2026_RESPONSE_PLAN.md). Crosswalk: [`EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md`](EU_AI_CYBER_ACTION_PLAN_2026_PRODUCT_CROSSWALK.md). Pin: [`eu-ai-cyber-action-plan-2026-theme-pin.json`](eu-ai-cyber-action-plan-2026-theme-pin.json).
+
 ## Persistence
 
 - `SecurityEvidencePathRanks` — one row per path per ranking pass (replaced per snapshot after path engines run)

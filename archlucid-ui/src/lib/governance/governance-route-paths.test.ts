@@ -36,6 +36,8 @@ describe("governance-route-paths", () => {
     expect(GOVERNANCE_REMEDIATION_PATTERNS_PATH).toBe("/governance/remediation-patterns");
     expect(SECURENOW_REMEDIATION_PATTERNS_PATH).toBe("/security/remediation-patterns");
     expect(GOVERNANCE_WORKSPACE_HEALTH_HREF).toBe("/insights/workspace-health");
+    expect(SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH).not.toBe(GOVERNANCE_ASSIGNED_TO_ME_FINDINGS_PATH);
+    expect(SECURENOW_FINDINGS_PATH).not.toBe(GOVERNANCE_FINDINGS_PATH);
   });
 
   it("builds alert-rules tab hrefs on the dedicated configuration route", () => {

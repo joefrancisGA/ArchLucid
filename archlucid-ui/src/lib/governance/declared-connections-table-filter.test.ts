@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { countDeclaredConnectionsByStatus } from "@/lib/governance/declared-connections-table-filter";
+import {
+  countDeclaredConnectionsByStatus,
+  filterDeclaredConnectionsByStatus,
+  parseDeclaredConnectionsStatusFilter,
+} from "@/lib/governance/declared-connections-table-filter";
 import type { SecurityDeclaredConnectionRow } from "@/lib/security-declared-connection-types";
 
 const activeRow: SecurityDeclaredConnectionRow = {
@@ -31,28 +35,27 @@ describe("declared-connections-table-filter", () => {
     });
   });
 
-  it("counts NearExpiry display status separately from Active", () => {
-    // Use a fixed reference time to keep this test deterministic.
-    const baseNowMs = Date.parse("2026-10-01T00:00:00Z");
+  it("parses unknown status filters as all", () => {
+    expect(parseDeclaredConnectionsStatusFilter(null)).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter(" unknown ")).toBe("all");
+    expect(parseDeclaredConnectionsStatusFilter("NearExpiry")).toBe("NearExpiry");
+  });
 
-    const nearExpiryRow: SecurityDeclaredConnectionRow = {
+  it("filters rows by resolved display status including NearExpiry", () => {
+    const nowMs = Date.parse("2026-01-01T00:00:00Z");
+
+    const nearExpiryRow = {
       ...activeRow,
       connectionId: "connection-near",
-      expirationUtc: new Date(baseNowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
+      expirationUtc: new Date(nowMs + 2 * 24 * 60 * 60 * 1000).toISOString(),
     };
 
-    expect(
-      countDeclaredConnectionsByStatus([
-        {
-          ...activeRow,
-          expirationUtc: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        },
-        nearExpiryRow,
-      ]),
-    ).toMatchObject({
+    expect(countDeclaredConnectionsByStatus([activeRow, nearExpiryRow])).toMatchObject({
       all: 2,
       Active: 1,
       NearExpiry: 1,
     });
+
+    expect(filterDeclaredConnectionsByStatus([activeRow, nearExpiryRow], "NearExpiry")).toHaveLength(1);
   });
 });

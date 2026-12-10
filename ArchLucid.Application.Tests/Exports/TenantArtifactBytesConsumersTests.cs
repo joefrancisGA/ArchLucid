@@ -1,8 +1,8 @@
 using ArchLucid.Application.Exports;
 using ArchLucid.Application.InfraEvidence.Branding;
 using ArchLucid.Application.Support;
+using ArchLucid.Core.Persistence.ApplicationPorts.BlobStore;
 using ArchLucid.Core.Support;
-using ArchLucid.Persistence.BlobStore;
 
 using Moq;
 

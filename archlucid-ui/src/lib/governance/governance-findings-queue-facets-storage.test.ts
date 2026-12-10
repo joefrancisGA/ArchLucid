@@ -39,6 +39,10 @@ describe("governance-findings-queue-facets-storage", () => {
       },
       searchQuery: "",
     });
+
+    patchGovernanceFindingsQueueFacets({ searchQuery: "phi risk" });
+
+    expect(readGovernanceFindingsQueueFacets().searchQuery).toBe("phi risk");
   });
 
   it("falls back to defaults for invalid JSON payload", () => {

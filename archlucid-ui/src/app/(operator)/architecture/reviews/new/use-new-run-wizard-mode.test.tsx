@@ -1,6 +1,7 @@
 import { act, fireEvent, renderHook, waitFor, type ReactNode } from "@testing-library/react";
 import { createElement, useSyncExternalStore } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const wizardModeSearchParamsHarness = vi.hoisted(() => {
   const listeners = new Set<() => void>();
@@ -26,16 +27,12 @@ const wizardModeSearchParamsHarness = vi.hoisted(() => {
 
       state.windowQuery = state.query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     applySearchParamsQuery(query: string): void {
       state.query = query;
 
-      for (const listener of listeners) {
-        listener();
-      }
+      notifyExternalStoreListeners(listeners);
     },
     setWindowLocationSearch(query: string): void {
       state.windowQuery = query;

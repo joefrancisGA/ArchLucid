@@ -83,4 +83,38 @@ describe("governance-lineage-demo-fallback", () => {
     expect(resolved?.topFindings.length).toBeGreaterThan(0);
     expect(resolved?.promotions.length).toBeGreaterThan(0);
   });
+
+  it("keeps complete API lineage when showcase fallback is also available", () => {
+    const complete: GovernanceLineageResult = {
+      approvalRequest: {
+        approvalRequestId: "claims-intake-approval-001",
+        runId: "customer-intake-modernization-run",
+        manifestVersion: "1.0.0",
+        sourceEnvironment: "dev",
+        targetEnvironment: "test",
+        status: "Approved",
+        requestedBy: "alex@example.com",
+        requestedUtc: "2026-01-01T00:00:00Z",
+      },
+      topFindings: [{ findingId: "f-1", title: "Gap", engineType: "Policy", severity: "High", traceCompletenessRatio: 1 }],
+      promotions: [
+        {
+          promotionRecordId: "p-1",
+          runId: "customer-intake-modernization-run",
+          manifestVersion: "1.0.0",
+          sourceEnvironment: "dev",
+          targetEnvironment: "test",
+          promotedBy: "alex@example.com",
+          approvalRequestId: "claims-intake-approval-001",
+          notes: null,
+          promotedUtc: "2026-01-02T00:00:00Z",
+        },
+      ],
+    };
+
+    const resolved = resolveGovernanceApprovalLineage("claims-intake-approval-001", complete);
+
+    expect(resolved).toEqual(complete);
+    expect(resolved?.approvalRequest.requestedBy).toBe("alex@example.com");
+  });
 });
