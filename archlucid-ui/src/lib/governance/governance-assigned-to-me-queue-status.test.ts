@@ -25,5 +25,10 @@ describe("governance-assigned-to-me-queue-status", () => {
     expect(resolveGovernanceAssignedToMeQueueStatusPresentation(1, "assigned-register").label).toBe(
       "1 open finding assigned",
     );
+
+    expect(resolveGovernanceAssignedToMeQueueStatusPresentation(1, "assigned-register")).toEqual({
+      kind: "needs-attention",
+      label: "1 open finding assigned",
+    });
   });
 });

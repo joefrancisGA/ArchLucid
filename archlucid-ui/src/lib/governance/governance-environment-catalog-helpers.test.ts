@@ -46,4 +46,10 @@ describe("governance-environment-catalog-helpers", () => {
     expect(isGovernanceEnvironmentTransitionAllowed(sampleCatalog, "test", "dev")).toBe(false);
     expect(isGovernanceEnvironmentTransitionAllowed(sampleCatalog, "dev", "retired")).toBe(false);
   });
+
+  it("omits inactive environments from select options", () => {
+    expect(governanceEnvironmentOptionsFromCatalog(sampleCatalog).map((option) => option.value)).not.toContain(
+      "retired",
+    );
+  });
 });
