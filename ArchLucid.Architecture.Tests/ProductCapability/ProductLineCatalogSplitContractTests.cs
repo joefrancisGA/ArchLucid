@@ -15,15 +15,23 @@ public sealed class ProductLineCatalogSplitContractTests
     }
 
     [Fact]
-    public void Contract_requires_integration_phase_and_unique_table_bands()
+    public void Contract_phase_matches_authorization_flag_and_table_bands_are_unique()
     {
         ProductLineCatalogSplitContractDocument document = ProductLineCatalogSplitContractLoader.Load();
 
         document.Version.Should().BeGreaterThan(0);
         document.ContractId.Should().NotBeNullOrWhiteSpace();
-        document.Tb2401Phase.Should().Be("integration-contract");
         document.TableBands.Should().NotBeEmpty();
         document.TableBands.Select(band => band.BandId).Should().OnlyHaveUniqueItems();
+
+        if (document.PhysicalCatalogSplitAuthorized)
+        {
+            document.Tb2401Phase.Should().Be("physical-split-authorized");
+        }
+        else
+        {
+            document.Tb2401Phase.Should().Be("integration-contract");
+        }
     }
 
     [Fact]
@@ -36,12 +44,20 @@ public sealed class ProductLineCatalogSplitContractTests
     }
 
     [Fact]
-    public void Prohibited_securenow_ddl_absent_until_physical_split_authorized()
+    public void Securenow_ddl_artifacts_match_physical_split_authorization()
     {
         ProductLineCatalogSplitContractDocument document = ProductLineCatalogSplitContractLoader.Load();
 
         if (document.PhysicalCatalogSplitAuthorized)
         {
+            File.Exists(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowDdlPath)
+                .Should()
+                .BeTrue("ArchLucid.SecureNow.sql required after physicalCatalogSplitAuthorized");
+
+            Directory.Exists(ProductLineCatalogSplitContractPaths.ProhibitedSecureNowMigrationsRoot)
+                .Should()
+                .BeTrue("Migrations/SecureNow required after physicalCatalogSplitAuthorized");
+
             return;
         }
 

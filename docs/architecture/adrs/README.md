@@ -108,6 +108,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0110](0110-fnd-004-experimental-capability-isolation.md) | FND-004 inert ExperimentalCapabilityGate + static guards (**Status: Accepted** 2026-12-10) |
 | [0111](0111-fnd-005-canonical-security-evidence.md) | FND-005 canonical evidence schema + reference verifier modules (**Status: Accepted** 2026-12-10) |
 | [0112](0112-fnd-006-finding-identity-correlation.md) | FND-006 additive finding correlation record (**Status: Accepted** 2026-12-10) |
+| [0113](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
 

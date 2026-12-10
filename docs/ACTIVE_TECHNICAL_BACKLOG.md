@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **FND-197 phase 2 authorized (2026-12-10):** Owner approved physical product-line catalog split groundwork via [ADR 0113](architecture/adrs/0113-tb2401-physical-catalog-split-authorized.md); `physicalCatalogSplitAuthorized: true` in [`product-line-catalog-split-contract.json`](architecture/data/product-line-catalog-split-contract.json); initial [`ArchLucid.SecureNow.sql`](../ArchLucid.Persistence/Scripts/ArchLucid.SecureNow.sql) scaffold and phase record [`FND197_PHASE2_OWNER_AUTHORIZATION.md`](assurance/FND197_PHASE2_OWNER_AUTHORIZATION.md). **FND-197 remains open** until phase 3 cutover (band migration, separate journals, migrator/connection wiring). Row stays in the Medium modular table.
+
 - **Closed FND-005 for delivered engineering scope (2026-12-10):** Canonical evidence JSON Schema, [`evidence/catalog.json`](../schemas/evidence/catalog.json), `test_fnd005_*.py` reference verifiers, and [ADR 0111](architecture/adrs/0111-fnd-005-canonical-security-evidence.md) acceptance ([engineering closeout](assurance/FND005_ENGINEERING_CLOSEOUT.md)). No production evidence store wiring. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-006 for delivered engineering scope (2026-12-10):** Additive finding identity correlation schema, [`findings/catalog.json`](../schemas/findings/catalog.json), and [ADR 0112](architecture/adrs/0112-fnd-006-finding-identity-correlation.md) acceptance ([engineering closeout](assurance/FND006_ENGINEERING_CLOSEOUT.md)). ADR 0063 normalizers unchanged. Row removed from the active Medium 2.0 foundations table.
@@ -45,7 +47,7 @@
 
 - **Closed FND-199 for delivered engineering scope (2026-12-09):** Hosting-mode Terraform leaf declaration (`hosting-mode-terraform-leaves.v1.json`), plan guard in `apply-saas.ps1`, host binding fail-fast rules, and CI (`check_fnd199_hosting_mode_terraform_leaves.sh`; [engineering closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). Row removed from the active Medium 2.0 modular-replacement table.
 
-- **Proposed FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195**, **FND-196**, **FND-198**, and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+- **Proposed FND-197 (2026-12-09):** Modular deployment follow-on after **FND-195**, **FND-196**, **FND-198**, and **FND-199** closeouts. Review: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-197** phase 2 is authorized (ADR 0113, 2026-12-10); phase 3 cutover remains open.
 
 - **Closed FND-180 for delivered engineering scope (2026-12-09):** Versioned verification-provenance contract, deterministic inventory receipts (FND-071), publisher graph-reference self-check, report/export anti-masquerade, internal independent-model join, audit ZIP producer boundary, and focused Application.Tests regressions ([engineering closeout](assurance/FND180_ENGINEERING_CLOSEOUT.md); [audit ZIP trace](assurance/FND180_AUDIT_ZIP_PRODUCER_TRACE.md)). Row removed from the active Critical table. **G-ASSURANCE-06** (human adjudication), **G-ASSURANCE-47** (authorized independent-model producer and public join), and **G-OPS-30** (Arc FND-180 boundary TRX on a selected SHA) carry owner remainders.
 
@@ -774,7 +776,7 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 #### 2.0 foundations — modular component replacement (1)
 
-Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** registry, **FND-196** boot proof, **FND-198** vendor-neutral ports, and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-197** waits until the owner sets TB-2401 `physicalCatalogSplitAuthorized`.
+Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYMENT_REVIEW.md`](architecture/MODULAR_DEPLOYMENT_REVIEW.md). **FND-195** registry, **FND-196** boot proof, **FND-198** vendor-neutral ports, and **FND-199** hosting-mode Terraform leaves are closed ([FND195 closeout](assurance/FND195_ENGINEERING_CLOSEOUT.md), [FND196 closeout](assurance/FND196_ENGINEERING_CLOSEOUT.md), [FND198 closeout](assurance/FND198_ENGINEERING_CLOSEOUT.md), [FND199 closeout](assurance/FND199_ENGINEERING_CLOSEOUT.md)). **FND-197** phase 2 is authorized (ADR 0113, 2026-12-10); phase 3 cutover remains open.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
