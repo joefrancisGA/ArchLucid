@@ -52,6 +52,8 @@
 
 **Rank 25 (OpenAI self-replicating prompt injections):** [`OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md`](OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md) · theme pin [`openai-self-replicating-injections-pin.json`](openai-self-replicating-injections-pin.json) · platform crosswalk [`OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md`](OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md).
 
+**Rank 26 (Executive Order 14412 — advanced cryptographic attacks):** [`EO_14412_ADVANCED_CRYPTO_RESPONSE_PLAN.md`](EO_14412_ADVANCED_CRYPTO_RESPONSE_PLAN.md) · policy pin [`eo-14412-advanced-crypto-policy-pin.json`](eo-14412-advanced-crypto-policy-pin.json) · architecture crosswalk [`EO_14412_ARCHITECTURE_REVIEW_CROSSWALK.md`](EO_14412_ARCHITECTURE_REVIEW_CROSSWALK.md).
+
 **Rank 31 (CISA 2026 SBOM minimum elements):** [`CISA_SBOM_2026_MIN_ELEMENTS_RESPONSE_PLAN.md`](CISA_SBOM_2026_MIN_ELEMENTS_RESPONSE_PLAN.md) · elements pin [`cisa-sbom-2026-min-elements-pin.json`](cisa-sbom-2026-min-elements-pin.json) · evidence crosswalk [`CISA_SBOM_2026_EVIDENCE_CROSSWALK.md`](CISA_SBOM_2026_EVIDENCE_CROSSWALK.md).
 
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
