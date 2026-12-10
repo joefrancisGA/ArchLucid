@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>ArchLucid.Assurance.Fnd149</RootNamespace>
+    <AssemblyName>ArchLucidPortfolioCompareOfflineExport</AssemblyName>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../ArchLucid.Application/ArchLucid.Application.csproj" />
+    <ProjectReference Include="../../../ArchLucid.Contracts/ArchLucid.Contracts.csproj" />
+  </ItemGroup>
+</Project>

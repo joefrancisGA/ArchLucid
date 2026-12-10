@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 
 using ArchLucid.Application;
 using ArchLucid.Application.Architecture;
+using ArchLucid.Application.Assurance.Fnd149;
 using ArchLucid.Application.Assurance.Fnd150;
 using ArchLucid.Contracts.Architecture;
 using ArchLucid.Core.Audit;
@@ -41,6 +42,64 @@ public sealed partial class RunQueryController
                     .ConfigureAwait(false);
 
             return response is null ? NotFound() : Ok(response);
+        }
+        catch (ConflictException ex)
+        {
+            return MapProductRunQuerySealedManifestConflict(ex);
+        }
+    }
+
+    /// <summary>FND-149 slice 10: canonical per-option concentration export for offline assurance (distinct from live compare JSON).</summary>
+    [MutatingAuditExcluded("Advisory portfolio compare offline export; no tenant state mutation.")]
+    [HttpPost("reviews/{runId}/systemic-root-cause-remediation-advisory/portfolio-compare/offline-export")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(Microsoft.AspNetCore.Mvc.ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> PostSystemicRootCausePortfolioCompareOfflineExport(
+        [FromRoute] string runId,
+        [FromQuery] string releaseSha,
+        [FromBody] SystemicRootCausePortfolioCompareRequest request,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        if (string.IsNullOrWhiteSpace(releaseSha)
+            || releaseSha.Length != 40
+            || !releaseSha.All(Uri.IsHexDigit))
+        {
+            return BadRequest(new { error = "releaseSha query parameter must be a 40-character git revision." });
+        }
+
+        try
+        {
+            IActionResult? sealedGuardResult = await EnsureRunReadBoundaryAsync(runId, cancellationToken);
+
+            if (sealedGuardResult is not null)
+            {
+                return sealedGuardResult;
+            }
+
+            SystemicRootCausePortfolioCompareResponse? response =
+                await systemicRootCauseRemediationPortfolioCompareService
+                    .TryCompareAsync(runId, request, cancellationToken)
+                    .ConfigureAwait(false);
+
+            if (response is null)
+            {
+                return NotFound();
+            }
+
+            SystemicRootCausePortfolioCompareOfflineExportDocument export =
+                SystemicRootCausePortfolioCompareExportMapper.Map(runId, releaseSha, response);
+
+            byte[] canonical = SystemicRootCausePortfolioCompareExportMapper.CanonicalExportBytes(export);
+
+            return Content(Encoding.UTF8.GetString(canonical), "application/json");
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { error = ex.Message });
         }
         catch (ConflictException ex)
         {
