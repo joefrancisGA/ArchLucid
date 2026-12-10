@@ -1,3 +1,5 @@
+> **Scope:** Engineering closeout for the FND-007 remediation proposal schema. This document does not add an IE-13 execution path.
+
 # FND-007 engineering closeout
 
 **Closed:** 2026-12-10  

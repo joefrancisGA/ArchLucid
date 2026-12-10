@@ -1,6 +1,10 @@
+> **Scope:** November 2026 Aspects-ledger draft for contributors. Acceptance lives in ADR 0119; this file does not claim global unique lines of code.
+
 # ADR FND-013 — Aspects measurement ledger exchange
 
-Status: Incremental evidence-based subset reporting (2026-11-22). Source-verified snapshots now run after master updates; historical workbook reconciliation and true cross-revision content-lineage deduplication remain incomplete.
+**Superseded for acceptance status by** [ADR 0119](../architecture/adrs/0119-fnd-013-aspects-measurement-ledger.md) (**Accepted** 2026-12-10). This file retains the original November 2026 draft.
+
+Status: Accepted observed subset via ADR 0119. Historical workbook reconciliation and true cross-revision content-lineage deduplication remain incomplete.
 
 ## Source mapping
 - `scripts/aspects_review_evidence.py` is the current evidence recorder. It requires explicit verified review spans, baseline and blob SHAs, and unions path/blob intervals; it explicitly warns this is **not cross-revision content-lineage deduplication**.

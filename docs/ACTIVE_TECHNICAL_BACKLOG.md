@@ -29,6 +29,8 @@
 
 - **Closed FND-007 for delivered engineering scope (2026-12-10):** Typed remediation proposal schema, [`remediation/catalog.json`](../schemas/remediation/catalog.json), and [ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) acceptance ([engineering closeout](assurance/FND007_ENGINEERING_CLOSEOUT.md)). Proposal status stays `proposed`. No IE-13 execution path. Row removed from the active Medium 2.0 foundations table.
 
+- **Closed FND-008 through FND-015 for delivered schema scope (2026-12-10):** Accepted ADR 0114–0121 for the verification, audit-trace, authorization-decision, read-only snapshot, risk, Aspects ledger, dry-run, and rollout/rollback exchange schemas already on master ([engineering closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). No production verifier, PDP, new snapshot API, IE-15 rescore, sandbox, or live rollback. Rows removed from the active Medium 2.0 foundations table.
+
 - **Closed FND-003 for delivered engineering scope (2026-12-10):** Disabled-only extension manifest schema, [`extensions/catalog.json`](../schemas/extensions/catalog.json), fixtures, and [ADR 0109](architecture/adrs/0109-fnd-003-extension-plugin-sdk-manifest.md) acceptance ([engineering closeout](assurance/FND003_ENGINEERING_CLOSEOUT.md)). No plugin loader or runtime discovery. Row removed from the active Medium 2.0 foundations table.
 
 - **Closed FND-004 for delivered engineering scope (2026-12-10):** Inert `ExperimentalCapabilityGate` accepted via [ADR 0110](architecture/adrs/0110-fnd-004-experimental-capability-isolation.md), static Python guards, and workflow path triggers ([engineering closeout](assurance/FND004_ENGINEERING_CLOSEOUT.md)). No production 2.0 capability wired. Row removed from the active Medium 2.0 foundations table.
@@ -345,7 +347,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 14 | 2 | 17 | 33 |
+| Medium | 14 | 2 | 8 | 24 |
 | Low | 0 | 0 | 59 | 59 |
 
 ## Ordered active backlog
@@ -796,18 +798,9 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations (8)
+#### 2.0 foundations (0)
 
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-008 | Verification outcome schema | New proposal (not implemented); Tests, attestation, regressions, confidence, residual risk and provenance |
-| FND-009 | Audit event and trace correlation | New proposal (not implemented); End-to-end immutable audit correlation from discovery to approval |
-| FND-010 | Authorization policy interface | New proposal (not implemented); RBAC/ABAC, approval classes, tenant boundaries, least privilege |
-| FND-011 | Read-only architecture snapshot API | New proposal (not implemented); Versioned graph snapshots with freshness and evidence lineage |
-| FND-012 | Risk model and exposure semantics | New proposal (not implemented); Exploitability, reachability, criticality, uncertainty, and evidence grades |
-| FND-013 | Aspects measurement ledger interface | New proposal (not implemented); Reviewed unique LOC, distinct defects, verified fixes, trend provenance |
-| FND-014 | Safe dry-run execution abstraction | New proposal (not implemented); No side effects; simulated plans and explicit environment capabilities |
-| FND-015 | Rollout and rollback contract | New proposal (not implemented); Preflight, checkpoints, deployment policy, rollback evidence |
+**FND-008** through **FND-015** are closed at exchange-schema scope ([closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). Production adapters and enforcement stay out of that closeout.
 
 #### 2.0 foundations — modular component replacement (0)
 
@@ -989,7 +982,7 @@ Proposed 2026-12-10. Start with **FND-200–FND-202** on the original public loa
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-007 have accepted ADRs at delivered scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md)). FND-008 through FND-015 remain open without major 2.0 implementation.
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 through FND-060 and FND-200 through FND-204 remain open proposals.
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

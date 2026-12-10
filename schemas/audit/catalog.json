@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ArchLucid audit schema catalog (FND-009)",
+  "description": "Defense-trace correlation projections. They do not replace dbo.AuditEvents.",
+  "catalogVersion": "1.0.0",
+  "records": [
+    {
+      "kind": "audit.defense-trace",
+      "schemaVersion": "1.0.0",
+      "directory": "defense-trace",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Correlation projection over existing audit events. Absence of approval is not approval."
+    }
+  ]
+}
