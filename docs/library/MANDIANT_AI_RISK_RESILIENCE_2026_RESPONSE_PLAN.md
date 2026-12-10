@@ -1,4 +1,4 @@
-> **Scope:** Contributor-response plan for H2 rank **#14** — [AI risk and resilience in 2026](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026) (Mandiant / Google Cloud, September 2026). **Both** surfaces. Not legal advice and **not** a Mandiant or Google Cloud conformity assessment.
+> **Scope:** Contributor-response plan for H2 rank **#14** — [AI risk and resilience in 2026](https://cloud.google.com/security/resources/ai-risk-and-resilience-2026) (Mandiant / Google Cloud, September 2026). **ArchLucid and SecureNow** surfaces. Not legal advice and **not** a Mandiant or Google Cloud conformity assessment.
 
 # Mandiant AI risk and resilience 2026 — response plan (rank #14)
 
