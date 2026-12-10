@@ -52,6 +52,8 @@
 
 **Rank 25 (OpenAI self-replicating prompt injections):** [`OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md`](OPENAI_SELF_REPLICATING_INJECTIONS_RESPONSE_PLAN.md) · theme pin [`openai-self-replicating-injections-pin.json`](openai-self-replicating-injections-pin.json) · platform crosswalk [`OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md`](OPENAI_SELF_REPLICATING_INJECTIONS_PLATFORM_CROSSWALK.md).
 
+**Rank 29 (NCSC thinking carefully before agentic AI):** [`NCSC_THINKING_AGENTIC_AI_RESPONSE_PLAN.md`](NCSC_THINKING_AGENTIC_AI_RESPONSE_PLAN.md) · checklist pin [`ncsc-thinking-agentic-ai-2026-pin.json`](ncsc-thinking-agentic-ai-2026-pin.json) · product crosswalk [`NCSC_THINKING_AGENTIC_AI_PRODUCT_CROSSWALK.md`](NCSC_THINKING_AGENTIC_AI_PRODUCT_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
