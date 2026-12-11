@@ -19,7 +19,9 @@ public sealed class FinalizedEvidenceImmutabilityIntegrationTests(ArchLucidApiFa
     public async Task Committed_run_rejects_agent_result_submission_and_preserves_golden_manifest_fingerprint()
     {
         HttpResponseMessage createResponse = await Client.PostArchitectureRequestForTestAsync(TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario(nameof(FinalizedEvidenceImmutabilityIntegrationTests))));
-                CreateRunResponseDto? created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
+        createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        CreateRunResponseDto? created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
         string runId = created!.Run.RunId;
 
         await ExecuteForTestAsync(runId);

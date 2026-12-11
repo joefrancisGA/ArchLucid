@@ -93,6 +93,8 @@ public sealed class InMemoryTenantGcpConnectionRepositoryTests
         (await sut.TryGetByProjectAsync(tenantA, "my-project", CancellationToken.None))!.ConnectionId
             .Should()
             .Be(connectionId);
+        (await sut.TryGetByProjectAsync(tenantB, "my-project", CancellationToken.None)).Should().BeNull(
+            "project lookup is tenant-scoped");
         (await sut.TryGetByProjectAsync(tenantA, "missing", CancellationToken.None)).Should().BeNull();
 
         (await sut.ListByTenantAsync(tenantA, CancellationToken.None)).Should().ContainSingle();

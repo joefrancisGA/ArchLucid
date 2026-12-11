@@ -21,14 +21,19 @@ public sealed class TenantCostSettingsEndpointTests(ArchLucidApiFactory factory)
             EaDiscountPercentage = 15m,
         };
 
-        HttpResponseMessage putResponse = await Client.PutAsJsonAsync("/v1/tenant/cost-settings", put);        TenantCostSettingsGetResponse? saved =
+        HttpResponseMessage putResponse = await Client.PutAsJsonAsync("/v1/tenant/cost-settings", put);
+        putResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        TenantCostSettingsGetResponse? saved =
             await putResponse.ReadJsonForTestAsync<TenantCostSettingsGetResponse>(JsonOptions);
 
         saved.Should().NotBeNull();
         saved!.EaDiscountMultiplier.Should().Be(0.85m);
         saved.EaDiscountPercentage.Should().Be(15m);
+        saved.ArchitectHourlyRateUsd.Should().Be(175m);
 
         HttpResponseMessage getResponse = await Client.GetAsync("/v1/tenant/cost-settings");
+        getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
         TenantCostSettingsGetResponse? loaded =
             await getResponse.ReadJsonForTestAsync<TenantCostSettingsGetResponse>(JsonOptions);
@@ -63,11 +68,14 @@ public sealed class TenantCostSettingsEndpointTests(ArchLucidApiFactory factory)
             EaDiscountMultiplier = 0.9m,
         };
 
-        HttpResponseMessage putResponse = await Client.PutAsJsonAsync("/v1/tenant/cost-settings", put);        TenantCostSettingsGetResponse? saved =
+        HttpResponseMessage putResponse = await Client.PutAsJsonAsync("/v1/tenant/cost-settings", put);
+        putResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        TenantCostSettingsGetResponse? saved =
             await putResponse.ReadJsonForTestAsync<TenantCostSettingsGetResponse>(JsonOptions);
 
         saved.Should().NotBeNull();
-        saved.IsTenantConfigured.Should().BeTrue();
+        saved!.IsTenantConfigured.Should().BeTrue();
         saved.ArchitectHourlyRateUsd.Should().Be(175m);
         saved.AverageIncidentCostUsd.Should().Be(30_000m);
 

@@ -42,8 +42,11 @@ public sealed class InMemoryLlmTenantWalletRepositoryTests
 
         LlmTenantWalletCreditResult[] results = await Task.WhenAll(attempts);
 
-        results.Count(result => result.Succeeded).Should().Be(1);
+        LlmTenantWalletCreditResult succeeded = results.Single(result => result.Succeeded);
+        succeeded.DuplicatePaymentIntent.Should().BeFalse();
+        succeeded.BalanceAfterUsd.Should().Be(amountUsd);
         results.Count(result => result.DuplicatePaymentIntent).Should().Be(attemptCount - 1);
+        results.Where(result => result.DuplicatePaymentIntent).Should().OnlyContain(r => r.BalanceAfterUsd == 0m);
 
         decimal totalBalance = 0m;
 

@@ -44,6 +44,8 @@ public sealed class GovernanceDecisionsNeededSummaryCalculatorTests
             Now);
 
         total.Should().Be(1);
+        register.Entries.Should().ContainSingle(e => e.FindingId == "f-1" && e.IsStale);
+        recent.Should().ContainSingle(e => e.FindingId == "f-1" && e.Disposition == Disposition.NeedsEvidence);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 
 using ArchLucid.Api.Tests.TestDtos;
@@ -18,6 +19,7 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
     {
         string runId = await Replay.CreateAndExecuteAsync(TestRequestIds.ForScenario(nameof(ReplayCommitOriginalGoldenManifestIsolationIntegrationTests)));
         HttpResponseMessage commitResponse = await Client.PostFinalizeForTestAsync(Factory, runId);
+        commitResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         await commitResponse.EnsureSuccessForTestAsync();
 
         string fingerprintBefore = await HarnessAuthorityGoldenManifestFingerprintSupport.GetWireGoldenManifestSha256HexAsync(
@@ -27,11 +29,13 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
 
         string replayManifestVersion = ReplaySession.NewReplayCommittedManifestVersion();
 
-        HttpResponseMessage replayResponse = await Client.PostReviewReplayForTestAsync(Factory, 
+        HttpResponseMessage replayResponse = await Client.PostReviewReplayForTestAsync(Factory,
             runId,
             commitReplay: true,
             manifestVersionOverride: replayManifestVersion);
-                ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
+        replayResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
         replayPayload!.ReplayRunId.Should().NotBe(runId);
 
         string fingerprintAfter = await HarnessAuthorityGoldenManifestFingerprintSupport.GetWireGoldenManifestSha256HexAsync(
