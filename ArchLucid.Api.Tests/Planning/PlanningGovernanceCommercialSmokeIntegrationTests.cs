@@ -25,6 +25,7 @@ public sealed class PlanningGovernanceCommercialSmokeIntegrationTests(ArchLucidA
             await client.GetAsync($"/v1/evidence-graph/reviews/{fakeRunId:D}");
 
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        (await response.Content.ReadAsStringAsync()).Should().NotBeNullOrWhiteSpace();
     }
 
     [SkippableFact]
@@ -37,5 +38,6 @@ public sealed class PlanningGovernanceCommercialSmokeIntegrationTests(ArchLucidA
             await client.GetAsync("/v1/governance/dashboard");
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType?.MediaType.Should().Contain("json");
     }
 }
