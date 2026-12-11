@@ -34,6 +34,29 @@ public sealed class WorkloadScopeExpectationHonestyTests
     }
 
     [Fact]
+    public void HasWorkloadScopeMetadata_is_true_when_context_carries_required_capabilities()
+    {
+        GraphSnapshot graph = new()
+        {
+            Nodes =
+            [
+                new GraphNode
+                {
+                    NodeId = "ctx",
+                    NodeType = GraphNodeTypes.ContextSnapshot,
+                    Label = "context",
+                    Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+                    {
+                        ["requiredCapabilities"] = "network|compute",
+                    },
+                },
+            ],
+        };
+
+        WorkloadScopeExpectationHonesty.HasWorkloadScopeMetadata(graph).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task TopologyCoverageFindingEngine_without_scope_metadata_mentions_legacy_default()
     {
         TopologyCoverageResult coverage = new()
@@ -65,6 +88,7 @@ public sealed class WorkloadScopeExpectationHonestyTests
         IReadOnlyList<Finding> findings = await engine.AnalyzeAsync(graph, null, CancellationToken.None);
 
         findings.Should().ContainSingle();
+        findings[0].FindingType.Should().Be("TopologyCoverageFinding");
         findings[0].Rationale.Should().Contain(WorkloadScopeExpectationHonesty.TopologyLegacyDefaultNote);
         findings[0].RecommendedActions.Should().Contain(
             "Otherwise record in review notes that the legacy four-pillar default applies for this intake.");

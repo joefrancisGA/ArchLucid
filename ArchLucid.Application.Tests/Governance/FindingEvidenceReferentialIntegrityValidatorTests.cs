@@ -21,6 +21,7 @@ public sealed class FindingEvidenceReferentialIntegrityValidatorTests
 
         Assert.Single(reasons);
         Assert.Contains("missing", reasons[0], StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("hash", reasons[0], StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

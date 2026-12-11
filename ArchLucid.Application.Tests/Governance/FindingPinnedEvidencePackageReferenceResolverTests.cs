@@ -27,4 +27,24 @@ public sealed class FindingPinnedEvidencePackageReferenceResolverTests
         Assert.True(FindingPinnedEvidencePackageReferenceResolver.ResolvesToPinnedPackageId(
             finding, new HashSet<Guid> { packageId }));
     }
+
+    [Fact]
+    public void ResolvesToPinnedPackageId_returns_false_when_anchor_targets_unpinned_package()
+    {
+        Guid pinned = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        Guid referenced = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        Finding finding = new()
+        {
+            FindingId = "f-2",
+            FindingType = "Evidence",
+            Category = "Evidence",
+            EngineType = "Test",
+            Severity = FindingSeverity.Error,
+            Title = "Evidence package reference",
+            Rationale = $"evidencePackage:{referenced:D}",
+        };
+
+        Assert.False(FindingPinnedEvidencePackageReferenceResolver.ResolvesToPinnedPackageId(
+            finding, new HashSet<Guid> { pinned }));
+    }
 }

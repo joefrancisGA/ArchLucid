@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Control and policy knowledge graph (FND-021) and hardened path analysis remain subsequent foundation rows.
+Control and policy knowledge graph closes at FND-021 ([FND021 closeout](FND021_CONTROL_POLICY_KNOWLEDGE_GRAPH_ENGINEERING_CLOSEOUT.md)).
