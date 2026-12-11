@@ -30,7 +30,7 @@ class Fnd050ObservabilitySloCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-050 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-050", table_ids)
-        self.assertIn("FND-055", table_ids)
+        self.assertIn("FND-056", table_ids)
 
 
 if __name__ == "__main__":

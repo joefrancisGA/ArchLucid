@@ -276,6 +276,13 @@
       "directory": "free-tier-assessment-isolation-quotas",
       "schemaFile": "1.0.0.schema.json",
       "description": "Public-IP and architecture assessment isolation, metering caps, and anti-abuse quotas."
+    },
+    {
+      "kind": "architecture.subscription-entitlements-packaging",
+      "schemaVersion": "1.0.0",
+      "directory": "subscription-entitlements-packaging",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Feature gates, metering boundaries, billing tiers, and upgrade paths."
     }
   ]
 }

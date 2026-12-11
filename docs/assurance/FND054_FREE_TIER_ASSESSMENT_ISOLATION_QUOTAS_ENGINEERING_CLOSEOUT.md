@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Subscription entitlements and packaging (FND-055) is the next Low foundations table row after FND-054.
+Customer ROI and operational savings metrics (FND-056) is the next Low foundations table row after FND-055 entitlements closeout.
