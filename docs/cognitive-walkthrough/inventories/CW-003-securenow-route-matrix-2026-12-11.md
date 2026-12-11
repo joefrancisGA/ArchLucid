@@ -52,14 +52,14 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | `/infrastructure/terraform` | Environment | — | UI-rate |
 | `/security/remediation-factory` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-home`, `@cw-stuck`); UI-rate; E2E-mock (empty waves) |
 | `/security/remediation-patterns` | Remediation | J-remediate | UI-rate |
-| `/security/remediation-instances` | Remediation | J-remediate, J-stuck | UI-rate |
+| `/security/remediation-instances` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-instances` from Home); UI-rate |
 | `/compliance/policy-packs` | Compliance | — | UI-rate |
 | `/compliance/standards-and-rules` | Compliance | — | UI-rate |
 | `/compliance/audit-evidence` | Compliance | — | UI-rate |
 | `/integrations/cloud-connections` | Data sources | J-collect, J-stuck | **CW-syn** (`@cw-collect` from Home); UI-rate; **Human** (live connector) |
 | `/infrastructure/collection-agent` | Data sources | J-collect | — (nav label; not in ui-rate registry slug list) |
 | `/infrastructure/declared-connections` | Data sources | J-collect | UI-rate |
-| `/administration/connection-status` | Data sources | J-stuck | UI-rate; **Human** |
+| `/administration/connection-status` | Data sources | J-stuck | **CW-syn** (`@cw-collect-connection-status` from Home); UI-rate; **Human** (live connector) |
 | `/infrastructure/manual-upload` | Data sources (label) | J-collect | UI-rate |
 | `/infrastructure/extract-upload` | Via catalog / home rows | J-collect | — |
 | `/integrations/jira` | Integrations | — | UI-rate |
