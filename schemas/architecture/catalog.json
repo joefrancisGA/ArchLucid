@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-023)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-024)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -59,6 +59,13 @@
       "directory": "identity-privilege-trust-graph",
       "schemaFile": "1.0.0.schema.json",
       "description": "Identity principals, privilege grants, delegations, trust boundaries, and lateral-movement assessments."
+    },
+    {
+      "kind": "architecture.continuous-asset-discovery-schedule",
+      "schemaVersion": "1.0.0",
+      "directory": "continuous-asset-discovery-schedule",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Freshness SLAs, discovery triggers, backpressure, and cost caps for continuous asset discovery policy exchange."
     }
   ]
 }
