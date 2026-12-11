@@ -1,3 +1,5 @@
+using System;
+
 using ArchLucid.Application.Governance;
 using ArchLucid.Core.Tenancy;
 using FluentAssertions;

@@ -118,6 +118,7 @@ import { ALERT_RULES_CLAIM_DISCIPLINE, ALERT_RULES_FOLLOW_UPS_TITLE, ALERT_RULES
 import { GOVERNANCE_OVERVIEW_PAGE_LEAD } from "@/lib/governance/governance-overview-copy";
 import {
   ALERT_RULES_HUB_FIRST_VIEWPORT_ID,
+  ALERT_RULES_HUB_PRIMARY_CONTENT_ID,
   ALERT_RULES_HUB_SKIP_LINK_LABEL,
   ALERT_RULES_HUB_SKIP_TARGET_ID,
 } from "./alert-rules-hub-page-copy";
@@ -167,6 +168,7 @@ describe("AlertRulesHubClient buyer-polished shell (SAX)", () => {
     expect(screen.queryByTestId("governance-setup-config-hubs-vocabulary")).toBeNull();
 
     const primaryContent = screen.getByTestId("alert-rules-hub-primary-content");
+    expect(primaryContent).toHaveAttribute("id", ALERT_RULES_HUB_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(ALERT_RULES_HUB_FIRST_VIEWPORT_ID);
     const simulationPanel = screen.getByTestId("stub-simulation");
     const orientationBottom = screen.getByTestId("alert-rules-hub-orientation-bottom");

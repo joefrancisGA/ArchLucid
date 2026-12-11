@@ -191,6 +191,10 @@ describe("DiagramsWorkbenchClient buyer-polished chrome", () => {
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
     expect(await screen.findByTestId("infra-diagrams-snapshot-picker")).toBeInTheDocument();
     expect(await screen.findByTestId("infra-diagrams-export-png")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-diagrams-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_PRIMARY_CONTENT_ID,
+    );
 
     const snapshotLabel = screen.getByText(GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_SNAPSHOT_LABEL);
     const modeLabel = screen.getByText(GOVERNANCE_INFRASTRUCTURE_DIAGRAMS_MODE_LABEL);

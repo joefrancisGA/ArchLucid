@@ -21,6 +21,6 @@ public sealed class ArchitectureRiskRegisterOrderingTests
 
         sql.Should().NotBeNullOrWhiteSpace();
         sql.Should().Contain("ORDER BY OccurredAtUtc DESC, EventId DESC");
-        sql.Should().Contain("EventId DESC");
+        sql.Should().Contain("FindingReviewEvents", "tie-break must stay on disposition event rows");
     }
 }

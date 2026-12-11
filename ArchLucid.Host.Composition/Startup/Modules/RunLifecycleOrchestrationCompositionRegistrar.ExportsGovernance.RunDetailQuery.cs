@@ -42,6 +42,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddAuthorityRunDetailEnrichment();
         services.AddScoped<IAuthorityRunDetailOperatorEnricher, AuthorityRunDetailOperatorEnricher>();
         services.AddScoped<IAuthorityRunDetailReadService, AuthorityRunDetailReadService>();
+        services.AddScoped<IRunDetailCriticalPageBundleReadService, RunDetailCriticalPageBundleReadService>();
         services.AddScoped<IAgentOutputQualityGateOptionsResolver, AgentOutputQualityGateOptionsResolver>();
         services.AddScoped<IInsightDensityGateOptionsResolver, InsightDensityGateOptionsResolver>();
         services.AddScoped<ITenantAgentOutputQualityGateModeService, TenantAgentOutputQualityGateModeService>();

@@ -21,8 +21,6 @@ using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Logging;
-
 namespace ArchLucid.Api.Controllers.Authority;
 
 /// <summary>
@@ -42,26 +40,18 @@ namespace ArchLucid.Api.Controllers.Authority;
 public sealed partial class AuthorityQueryController(
     IAuthorityQueryService queryService,
     AuthorityRunReadHandlers readHandlers,
-    IAuthorityRunDetailOperatorEnricher runDetailOperatorEnricher,
+    IAuthorityRunDetailReadService authorityRunDetailReadService,
     IRunRetrievalGroundingService runRetrievalGroundingService,
     IScopeContextProvider scopeProvider,
     IActorContext actorContext,
     IRunOperatorGovernanceDispositionService runOperatorGovernanceDispositionService,
     IManifestHashService manifestHashService,
     IConfiguration configuration,
-    IEffectiveAgentExecutionModeAccessor effectiveAgentExecutionModeAccessor,
-    IArchitectureShareAccessGate architectureShareAccessGate,
-    ILogger<AuthorityQueryController> logger) : ControllerBase
+    IArchitectureShareAccessGate architectureShareAccessGate) : ControllerBase
 {
     private readonly IArchitectureShareAccessGate _architectureShareAccessGate =
         architectureShareAccessGate ?? throw new ArgumentNullException(nameof(architectureShareAccessGate));
 
     private readonly IConfiguration _configuration =
         configuration ?? throw new ArgumentNullException(nameof(configuration));
-
-    private readonly IEffectiveAgentExecutionModeAccessor _effectiveAgentExecutionModeAccessor =
-        effectiveAgentExecutionModeAccessor ?? throw new ArgumentNullException(nameof(effectiveAgentExecutionModeAccessor));
-
-    private readonly ILogger<AuthorityQueryController> _logger =
-        logger ?? throw new ArgumentNullException(nameof(logger));
 }

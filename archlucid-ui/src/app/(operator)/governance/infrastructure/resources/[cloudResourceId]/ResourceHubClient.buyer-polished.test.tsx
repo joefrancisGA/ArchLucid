@@ -152,6 +152,10 @@ describe("ResourceHubClient buyer-polished chrome", () => {
       expect(screen.getByTestId("infra-resource-hub-tabs")).toBeInTheDocument();
     });
     expect(screen.getByTestId("infra-resource-hub-open-ask")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-resource-hub-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_INFRASTRUCTURE_RESOURCE_HUB_PRIMARY_CONTENT_ID,
+    );
   });
 
   it("collapses terraform address in buyer mode on terraform tab", async () => {
