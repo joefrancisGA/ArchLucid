@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank68.pin.v1",
+  "publication": "A write-path reconciliation leak in shared agent memory",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.12108",
+  "h2Rank": 68,
+  "scope": "H2 rank #68 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "A cross-scope leak through shared agent-memory reconciliation."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Worth a design check wherever agent state is cached across tenants."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "A cross-scope leak through shared agent-memory reconciliation. Worth a design check wherever agent state is cached across tenants."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "A cross-scope leak through shared agent-memory reconciliation. Worth a design check wherever agent state is cached across tenants."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "A cross-scope leak through shared agent-memory reconciliation. Worth a design check wherever agent state is cached across tenants."
+    }
+  ]
+}

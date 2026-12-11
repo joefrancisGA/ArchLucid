@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank82.pin.v1",
+  "publication": "KeyholeBench: reducing evaluation awareness with least privilege",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.13308",
+  "h2Rank": 82,
+  "scope": "H2 rank #82 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Least privilege as a way to reduce models noticing they are under test."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "A caution for any benchmark used to claim production behavior."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Least privilege as a way to reduce models noticing they are under test. A caution for any benchmark used to claim production behavior."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Least privilege as a way to reduce models noticing they are under test. A caution for any benchmark used to claim production behavior."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Least privilege as a way to reduce models noticing they are under test. A caution for any benchmark used to claim production behavior."
+    }
+  ]
+}

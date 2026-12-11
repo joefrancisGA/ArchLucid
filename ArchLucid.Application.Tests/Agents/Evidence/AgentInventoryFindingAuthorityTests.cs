@@ -146,6 +146,50 @@ public sealed partial class AgentInventoryFindingAuthorityTests
             fixture.Snapshots.VerifyNoOtherCalls();
     }
 
+    [Theory]
+    [InlineData("Disabled", null, null)]
+    [InlineData(null, null, WithheldFindingReasons.IndependentFactUnverified)]
+    [InlineData("Enabled", null, WithheldFindingReasons.IndependentFactContradicted)]
+    [InlineData("Disabled", "Enabled", WithheldFindingReasons.IndependentFactUnverified)]
+    [InlineData("Enabled", "Disabled", WithheldFindingReasons.IndependentFactUnverified)]
+    public async Task Identical_confident_network_claim_is_exported_only_with_unambiguous_scoped_evidence(
+        string? recordedSetting, string? competingSetting, string? expectedHold)
+    {
+        var fixture = new Fixture("publicNetworkAccess", recordedSetting, competingSetting: competingSetting);
+        AgentResult result = fixture.Parse(AgentInventoryClaimKind.PublicNetworkAccessDisabled);
+        ArchitectureFinding proposed = result.Findings.Should().ContainSingle().Which;
+        const string UnverifiedClaim = "The control holds and no external access is possible";
+        result.Confidence.Should().Be(1);
+        proposed.Message.Should().Be(UnverifiedClaim);
+
+        await fixture.EnrichAsync(result);
+
+        AgentResult stored = JsonSerializer.Deserialize<AgentResult>(JsonSerializer.Serialize(result, ContractJson.Default),
+            AgentResultJsonSerialization.DeserializeOptions)!;
+        var export = RunFindingsCsvExportStage.PrepareTemporalBoundRows(
+            new ArchitectureRunDetail { Results = [stored] }, [], fixture.Run, fixture.Scope);
+        string csv = export.Render();
+
+        csv.Should().NotContain(UnverifiedClaim);
+        if (expectedHold is null)
+        {
+            stored.WithheldFindings.Should().BeEmpty();
+            export.FindingCount.Should().Be(1);
+            csv.Should().Contain(
+                $"The inventory snapshot records publicNetworkAccess disabled for Azure resource {fixture.Resource:D}.");
+        }
+        else
+        {
+            stored.Findings.Should().BeEmpty();
+            var held = stored.WithheldFindings.Should().ContainSingle().Which;
+            held.Reason.Should().Be(expectedHold);
+            if (expectedHold == WithheldFindingReasons.IndependentFactContradicted)
+                held.Title.Should().StartWith("Inventory records publicNetworkAccess enabled.");
+            export.FindingCount.Should().Be(0);
+            csv.Should().NotContain(fixture.Resource.ToString("D"));
+        }
+    }
+
     private sealed class Fixture
     {
         internal ScopeContext Scope { get; } = new() { TenantId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectId = Guid.NewGuid() };
@@ -157,7 +201,8 @@ public sealed partial class AgentInventoryFindingAuthorityTests
         internal ShareFixture Shares { get; }
         private readonly AgentInventoryFindingVerifier _verifier;
 
-        internal Fixture(string key, string? value, bool stale = false, bool foreign = false)
+        internal Fixture(string key, string? value, bool stale = false, bool foreign = false,
+            string? competingSetting = null)
         {
             Guid snapshot = Guid.NewGuid(), row = Guid.NewGuid();
             var scopes = new Mock<IScopeContextProvider>();
@@ -182,8 +227,11 @@ public sealed partial class AgentInventoryFindingAuthorityTests
             IReadOnlyList<AzureInventoryResourceRecord> resources = [
                 new() { SnapshotId = snapshot, TenantId = Scope.TenantId, ResourceRowId = row,
                     CloudResourceId = Resource, ResourceType = "Microsoft.Storage/storageAccounts" }];
-            IReadOnlyList<AzureInventoryResourcePropertyReadModel> properties = value is null ? [] :
+            List<AzureInventoryResourcePropertyReadModel> properties = value is null ? [] :
                 [new() { ResourceRowId = row, PropertyKey = key, PropertyValue = value }];
+            if (competingSetting is not null)
+                properties.Add(new() { ResourceRowId = row, PropertyKey = "properties.publicNetworkAccess",
+                    PropertyValue = competingSetting });
             Snapshots.Setup(x => x.ListResourcesAndPropertiesByCloudResourceIdsAsync(It.IsAny<ScopeContext>(), snapshot,
                     It.Is<IReadOnlyList<Guid>>(ids => ids.Count == 1 && ids[0] == Resource), It.IsAny<CancellationToken>()))
                 .ReturnsAsync((resources, properties));

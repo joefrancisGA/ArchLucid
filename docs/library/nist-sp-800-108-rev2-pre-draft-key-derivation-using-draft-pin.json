@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank96.pin.v1",
+  "publication": "SP 800-108 Rev. 2 pre-draft: key derivation using pseudorandom functions",
+  "publishedDate": "2026-11-04",
+  "source": "https://csrc.nist.gov/pubs/sp/800/108/r2/ipd",
+  "h2Rank": 96,
+  "scope": "H2 rank #96 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Pre-draft key-derivation update."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Platform cryptography maintenance, with little buyer visibility until it finalizes."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Pre-draft key-derivation update. Platform cryptography maintenance, with little buyer visibility until it finalizes."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Pre-draft key-derivation update. Platform cryptography maintenance, with little buyer visibility until it finalizes."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Pre-draft key-derivation update. Platform cryptography maintenance, with little buyer visibility until it finalizes."
+    }
+  ]
+}

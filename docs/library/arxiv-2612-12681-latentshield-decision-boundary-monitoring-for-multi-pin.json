@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank87.pin.v1",
+  "publication": "LatentShield: decision-boundary monitoring for multi-agent systems",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.12681",
+  "h2Rank": 87,
+  "scope": "H2 rank #87 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Research on observability at a multi-agent decision boundary."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Operational monitoring still needs tenant-scoped logs."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Research on observability at a multi-agent decision boundary. Operational monitoring still needs tenant-scoped logs."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Research on observability at a multi-agent decision boundary. Operational monitoring still needs tenant-scoped logs."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Research on observability at a multi-agent decision boundary. Operational monitoring still needs tenant-scoped logs."
+    }
+  ]
+}

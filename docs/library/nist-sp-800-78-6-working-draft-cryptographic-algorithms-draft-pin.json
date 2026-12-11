@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank93.pin.v1",
+  "publication": "SP 800-78-6 working draft: cryptographic algorithms and key sizes for PIV",
+  "publishedDate": "2026-06-12",
+  "source": "https://csrc.nist.gov/pubs/sp/800/78/6/ipd",
+  "h2Rank": 93,
+  "scope": "H2 rank #93 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Working draft for PIV cryptography."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to federal identity reviews and to the token-size discussion in IR 8587."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Working draft for PIV cryptography. Relevant to federal identity reviews and to the token-size discussion in IR 8587."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Working draft for PIV cryptography. Relevant to federal identity reviews and to the token-size discussion in IR 8587."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Working draft for PIV cryptography. Relevant to federal identity reviews and to the token-size discussion in IR 8587."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank45.pin.v1",
+  "publication": "NCSC statement on recent post-quantum cryptography research",
+  "publishedDate": "2026-12-01",
+  "source": "https://www.ncsc.gov.uk/news/ncsc-statement-on-recent-post-quantum-cryptography-research",
+  "h2Rank": 45,
+  "scope": "H2 rank #45 themes. Not an ncsc conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Official reaction to late-2026 PQC research."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Use it to keep architecture commentary aligned with the NCSC reading."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Official reaction to late-2026 PQC research. Use it to keep architecture commentary aligned with the NCSC reading."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Official reaction to late-2026 PQC research. Use it to keep architecture commentary aligned with the NCSC reading."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Official reaction to late-2026 PQC research. Use it to keep architecture commentary aligned with the NCSC reading."
+    }
+  ]
+}

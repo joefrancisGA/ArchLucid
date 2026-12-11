@@ -21,6 +21,14 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 129 | Aspects-question-response | #10695 |
+| 128 | Aspects-question-disposition | #10682 |
+| 127 | Aspects-branding-presentation | #10671 |
+| 126 | Aspects-path-detail | #10669 |
+| 125 | Aspects-path-explanation | #10667 |
+| 124 | Aspects-path-explanation-result | #10659 |
+| 123 | Aspects-cut-point-summary | #10652 |
+| 122 | Aspects-path-rank-summary | #10624 |
 | 109 | Aspects-sponsor-portfolio-signals | #10572 |
 | 62 | Aspects-posture-summary | #10365 |
 | 61 | Aspects-effective-packs | #10358 |
@@ -53,6 +61,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 147 | Aspects-real-agent-failure-triage | #10750 | `cursor/test-aspects-real-agent-failure-triage-deser-577a` |
 | 146 | Aspects-prompt-variant-stats | #10716 | `cursor/test-aspects-prompt-variant-stats-deser-577a` |
 | 145 | Aspects-agent-eval-perspective | #10715 | `cursor/test-aspects-agent-eval-perspective-deser-577a` |
 | 144 | Aspects-recommendation-record | #10714 | `cursor/test-aspects-recommendation-record-deser-577a` |

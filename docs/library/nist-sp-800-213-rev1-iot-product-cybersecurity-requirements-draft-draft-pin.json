@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank64.pin.v1",
+  "publication": "SP 800-213 Rev. 1: IoT product cybersecurity requirements (draft)",
+  "publishedDate": "2026-06-24",
+  "source": "https://csrc.nist.gov/pubs/sp/800/213/r1/ipd",
+  "h2Rank": 64,
+  "scope": "H2 rank #64 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft federal IoT product requirements."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Matters when a review includes connected devices in a federal or healthcare estate."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft federal IoT product requirements. Matters when a review includes connected devices in a federal or healthcare estate."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft federal IoT product requirements. Matters when a review includes connected devices in a federal or healthcare estate."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft federal IoT product requirements. Matters when a review includes connected devices in a federal or healthcare estate."
+    }
+  ]
+}

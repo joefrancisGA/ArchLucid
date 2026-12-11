@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank91.pin.v1",
+  "publication": "LLMs in high-risk AI recruitment and AI Act conformity questions",
+  "publishedDate": "2026-11-20",
+  "source": "https://arxiv.org/abs/2611.27462",
+  "h2Rank": 91,
+  "scope": "H2 rank #91 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Worked example of high-risk classification questions for hiring systems."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Useful beside counsel."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "The legal classification stays with the buyer."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Worked example of high-risk classification questions for hiring systems. Useful beside counsel. The legal classification stays with the buyer."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Worked example of high-risk classification questions for hiring systems. Useful beside counsel. The legal classification stays with the buyer."
+    }
+  ]
+}
