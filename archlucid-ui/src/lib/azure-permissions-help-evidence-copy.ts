@@ -57,14 +57,14 @@ export function azurePermissionsHelpOrientationSourcesForProductLine(
 }
 
 export function azurePermissionsHelpPageLead(productLineId: ProductLineId): string {
-  return `Assign the minimum read-only Azure roles ${productLineDisplayName(productLineId)} needs to collect architecture evidence from your subscription. Cost Management Reader is optional unless cost analysis is enabled for the connection.`;
+  return `Assign the minimum read-only Azure roles ${productLineDisplayName(productLineId)} needs to collect architecture evidence from your subscription. Cost Management Reader is optional unless cost analysis is enabled for the Azure cloud connection.`;
 }
 
 /** Architecture default for tests and legacy imports. */
 export const AZURE_PERMISSIONS_HELP_PAGE_LEAD = azurePermissionsHelpPageLead("architecture");
 
 export const AZURE_PERMISSIONS_HELP_START_HERE_HELPER =
-  "Use Open Azure connection setup below to assign roles and verify the connection, then expand the permission matrix when procurement needs full IAM detail.";
+  "Use Open Azure connection setup below to assign roles and verify the Azure cloud connection, then expand the permission matrix when procurement needs full IAM detail.";
 
 export const AZURE_PERMISSIONS_HELP_ORIENTATION_BOTTOM_TEST_ID =
   "help-azure-permissions-orientation-bottom" as const;

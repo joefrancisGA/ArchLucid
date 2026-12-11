@@ -43,7 +43,7 @@ export const REAL_MODE_DEV_OVERRIDE_HOST_MISMATCH_DETAIL =
   "This browser session overrides the API host ({hostMode}) to {sessionMode}. Reviews execute using the session mode, not the host configuration alone.";
 
 export const REAL_MODE_TOP_BAR_CHIP_NOT_READY_DETAIL =
-  "Live AI mode is selected, but the connection is not ready. Check AI availability or switch back to rule-based analysis.";
+  "Live AI mode is selected, but the AI connection is not ready. Check AI availability or switch back to rule-based analysis.";
 
 /** Shown immediately after an AI operation completes while rule-based analysis is active. */
 export const SIMULATOR_MODE_AI_OPERATION_NOTICE_TITLE = "Rule-based analysis — not live AI output";

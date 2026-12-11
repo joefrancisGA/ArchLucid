@@ -27,7 +27,7 @@ const AZURE_PERMISSIONS_PORTAL_STEPS: readonly string[] = [
   "Choose the verified built-in role.",
   `Assign it to the ${AZURE_CLOUD_CONNECTION_IDENTITY_MODEL.customerPrincipalLabel.toLowerCase()} for your ArchLucid read-only application.`,
   "Repeat for any conditional role (for example, Cost Management Reader when cost analysis is enabled).",
-  "Return to ArchLucid and verify the connection.",
+  "Return to ArchLucid and verify the Azure cloud connection.",
 ];
 
 type HelpAzurePermissionsSetupSectionProps = {

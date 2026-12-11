@@ -28,7 +28,6 @@ import {
   SECURENOW_HOME_CARD_VERIFICATION,
   SECURENOW_HOME_CHECKS_FAILED_LINK,
   SECURENOW_HOME_COLLECTION_STATUS_UNAVAILABLE,
-  SECURENOW_HOME_CONNECTION_MISSING,
   SECURENOW_HOME_COUNT_LOAD_FAILED_REASON,
   SECURENOW_HOME_CRITICAL_EXPOSURE_OMITTED_REASON,
   SECURENOW_HOME_FIRST_COLLECTION_NOT_SUCCEEDED,
@@ -542,7 +541,7 @@ function noEvidenceDetail(input: SecureNowHomeWorkspaceStatusInput): string {
   const blocker: SecureNowCollectionPrimaryBlocker | null = resolveSecureNowCollectionPrimaryBlocker(input.collectionSetup);
 
   if (blocker !== null && isConnectionStep(blocker.stepId)) {
-    return SECURENOW_HOME_CONNECTION_MISSING;
+    return blocker.detail;
   }
 
   const latest = input.snapshots[0] ?? null;

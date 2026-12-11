@@ -78,7 +78,7 @@ export function workspaceAiUnavailableDetail(
   }
 
   if (result.aiSource === "customer-connection") {
-    return "Your workspace customer-provided AI connection is unavailable — reviews cannot start until the connection is restored.";
+    return "Your workspace customer-provided AI connection is unavailable — reviews cannot start until the AI connection is restored.";
   }
 
   return `${productLineId === "security" ? "SecureNow" : "ArchLucid"}-managed AI is unavailable — reviews cannot start until platform AI is restored.`;

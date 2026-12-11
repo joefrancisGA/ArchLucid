@@ -83,7 +83,7 @@ export function mapAzureBoardsStoredHealth(input: AzureBoardsStoredHealthInput):
   return {
     status: AZURE_BOARDS_STORED_HEALTH_NOT_TESTED,
     reachable: false,
-    summary: "Connection settings are saved but have not been validated yet.",
+    summary: "Azure Boards connection settings are saved but have not been validated yet.",
     statusCode: null,
   };
 }

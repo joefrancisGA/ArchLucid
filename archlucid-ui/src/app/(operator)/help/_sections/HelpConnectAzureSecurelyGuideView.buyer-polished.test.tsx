@@ -82,7 +82,7 @@ describe("HelpConnectAzureSecurelyGuideView buyer-polished shell (HC)", () => {
       "href",
       CONNECT_AZURE_SECURELY_CONFIGURE_HREF,
     );
-    expect(within(actionPanel).getByRole("link", { name: "Verify the connection" })).toBeInTheDocument();
+    expect(within(actionPanel).getByRole("link", { name: "Verify the Azure cloud connection" })).toBeInTheDocument();
     expect(within(actionPanel).getByRole("link", { name: /Connection status/i })).toHaveAttribute(
       "href",
       CONNECT_AZURE_SECURELY_CONNECTION_STATUS_HREF,

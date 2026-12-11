@@ -65,7 +65,7 @@ export const CLOUD_CAPABILITY_PROVIDER_MAP = [
 /** Shared neutral phrasing for surfaces shown before the user selects a cloud target. */
 export const CLOUD_NEUTRAL_PRIMARY_COPY = {
   reviewsNewPageLead:
-    "Start from a brief, a document, or an inventory ZIP. The inventory diagram appears after that evidence is attached. A cloud connection is optional.",
+    "Start from a brief, a document, or an inventory ZIP. The inventory diagram appears after that evidence is attached. A cloud provider connection (Azure, AWS, or GCP) is optional.",
   executiveBaselineBannerBody:
     "Sponsor ROI summaries stay grounded when you upload a cloud inventory ZIP (AWS, Azure, or GCP) for this workspace. Use the baseline upload wizard to parse packager output and start your first review from measured inventory.",
   corePilotInventoryStepDetail:

@@ -32,7 +32,7 @@ export type AwsCloudConnectionPermissionRow = {
 };
 
 export const AWS_CLOUD_CONNECTION_API_PREREQUISITES: readonly string[] = [
-  "Enable a Resource Explorer aggregator index in the AWS account and primary region used for the connection before running Re-poll now.",
+  "Enable a Resource Explorer aggregator index in the AWS account and primary region used for the AWS cloud connection before running Re-poll now.",
 ];
 
 export const AWS_CLOUD_CONNECTION_FORBIDDEN_POLICIES: readonly string[] = [
@@ -44,7 +44,7 @@ export const AWS_CLOUD_CONNECTION_FORBIDDEN_POLICIES: readonly string[] = [
 export const AWS_CLOUD_CONNECTION_TROUBLESHOOTING_ITEMS: readonly string[] = [
   "IAM trust policy issuer, subject, or audience does not match the federation identifiers on this page — confirm values from Assurance status.",
   "The read-only role ARN points to another AWS account or a misspelled role name.",
-  "Resource Explorer does not have an aggregator index in the account and primary region used for the connection.",
+  "Resource Explorer does not have an aggregator index in the account and primary region used for the AWS cloud connection.",
   "AWSResourceExplorerReadOnlyAccess is not attached to the read-only IAM role ArchLucid assumes.",
   "An organization SCP or permission boundary blocks sts:AssumeRoleWithWebIdentity or resource-explorer-2:Search.",
   "IAM changes have not propagated yet — wait a few minutes and run Re-poll now again.",
@@ -56,7 +56,7 @@ export const AWS_CLOUD_CONNECTION_PERMISSION_ROWS: readonly AwsCloudConnectionPe
     displayName: "Resource Explorer Search API",
     requirement: "required",
     purpose: "Lists account resources through AWS Resource Explorer for architecture evidence.",
-    recommendedScope: "Read-only IAM role used by the connection",
+    recommendedScope: "Read-only IAM role used by the AWS cloud connection",
     writeAccess: false,
   },
   {
@@ -72,7 +72,7 @@ export const AWS_CLOUD_CONNECTION_PERMISSION_ROWS: readonly AwsCloudConnectionPe
     displayName: "Resource Explorer aggregator index",
     requirement: "conditional",
     purpose:
-      "Resource Explorer must have an aggregator index enabled in the account and primary region used for the connection before Search succeeds.",
+      "Resource Explorer must have an aggregator index enabled in the account and primary region used for the AWS cloud connection before Search succeeds.",
     recommendedScope: "One-time operator setup in the AWS console or your IaC",
     writeAccess: false,
   },

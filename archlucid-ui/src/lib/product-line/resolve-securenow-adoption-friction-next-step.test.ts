@@ -18,7 +18,8 @@ describe("resolve-securenow-adoption-friction-next-step", () => {
       phase: "needs-collection",
       collectionInput,
     });
-    expect(next.lead).toContain("Reader-scoped");
+    expect(next.lead).toMatch(/optional/i);
+    expect(next.lead).toMatch(/Azure/i);
     expect(next.href).toContain(CLOUD_CONNECTIONS_PATH);
     expect(next.blockerKindLine).toContain("Reader role");
   });
