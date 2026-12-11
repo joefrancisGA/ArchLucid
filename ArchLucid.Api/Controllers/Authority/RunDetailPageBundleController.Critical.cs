@@ -74,7 +74,8 @@ public sealed partial class RunDetailPageBundleController
                     pinnedDetail, _manifestHashService);
             }
 
-            BuyerRunDetailSummaryDto buyerSummary = await BuildBuyerSummaryAsync(detail, cancellationToken)
+            BuyerRunDetailSummaryDto buyerSummary = await _authorityRunDetailReadService
+                .ToBuyerSummaryResponseAsync(detail, cancellationToken)
                 .ConfigureAwait(false);
 
             Task<RunSummaryDto?> progressTask =
@@ -118,14 +119,4 @@ public sealed partial class RunDetailPageBundleController
         }
     }
 
-    private async Task<BuyerRunDetailSummaryDto> BuildBuyerSummaryAsync(
-        RunDetailDto detail,
-        CancellationToken cancellationToken)
-    {
-        await _authorityRunDetailReadService
-            .EnrichBuyerSummaryAsync(detail, cancellationToken)
-            .ConfigureAwait(false);
-
-        return RunDetailBuyerMapper.Map(detail);
-    }
 }
