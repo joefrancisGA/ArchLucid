@@ -100,6 +100,10 @@ describe("AuditEvidenceControlLineageClient buyer-polished chrome", () => {
     expect(screen.getByTestId("audit-evidence-control-lineage-orientation-bottom")).toBeInTheDocument();
     expect(screen.getByTestId("audit-evidence-control-lineage-sources")).toBeInTheDocument();
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
+    expect(screen.getByTestId("audit-evidence-control-lineage-primary-content")).toHaveAttribute(
+      "id",
+      AUDIT_EVIDENCE_CONTROL_LINEAGE_PRIMARY_CONTENT_ID,
+    );
 
     fireEvent.click(screen.getByTestId("audit-evidence-lineage-retry"));
     expect(refetchMock).toHaveBeenCalledTimes(1);
