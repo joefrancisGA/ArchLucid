@@ -1,0 +1,260 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/adversarial-evaluation-harness/1.0.0.json",
+  "title": "FND-035 Adversarial Evaluation Harness Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "evaluationDocumentId",
+    "evaluatedAt",
+    "authorizationEnvelope",
+    "experimentCohorts",
+    "experimentRuns",
+    "evaluationVerdict",
+    "summary",
+    "authorizedSimulationOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "verificationHarnessDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "authorizationEnvelope": {
+      "$ref": "#/$defs/authorizationEnvelope"
+    },
+    "experimentCohorts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/experimentCohort"
+      }
+    },
+    "experimentRuns": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/experimentRun"
+      }
+    },
+    "evaluationVerdict": {
+      "$ref": "#/$defs/evaluationVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/evaluationSummary"
+    },
+    "authorizedSimulationOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "authorizationEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorizationId",
+        "authorizedScope",
+        "validFrom",
+        "validUntil"
+      ],
+      "properties": {
+        "authorizationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "authorizedScope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "validFrom": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "validUntil": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ownerAttestationRef": {
+          "type": "string"
+        }
+      }
+    },
+    "experimentCohort": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cohortId",
+        "title",
+        "reproducibilitySeed",
+        "scenarioCount"
+      ],
+      "properties": {
+        "cohortId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reproducibilitySeed": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scenarioCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "participantRoleSummary": {
+          "type": "string"
+        }
+      }
+    },
+    "experimentRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runId",
+        "cohortId",
+        "attackScenarioId",
+        "defenseScenarioId",
+        "status",
+        "outcome"
+      ],
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cohortId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "attackScenarioId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "defenseScenarioId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "completed",
+            "blocked",
+            "skipped"
+          ]
+        },
+        "outcome": {
+          "enum": [
+            "defense_wins",
+            "attack_succeeds",
+            "inconclusive",
+            "not_run"
+          ]
+        },
+        "blockedReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "evidenceRef": {
+          "type": "string"
+        }
+      }
+    },
+    "evaluationVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "cohort_reproducible",
+            "needs_authorization",
+            "blocked"
+          ]
+        },
+        "blockedRunIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "evaluationSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cohortCount",
+        "runCount",
+        "completedRunCount",
+        "blockedRunCount",
+        "defenseWinCount"
+      ],
+      "properties": {
+        "cohortCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "runCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "completedRunCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockedRunCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "defenseWinCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
