@@ -225,6 +225,7 @@ public sealed class RealRuntimeMixedModeTests
             ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
             ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider.Object),
             ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            ComplianceAgentHandlerTestDependencies.CreateGroundedReviewRetrievalOptionsMonitor(),
             schemaRemediation,
             ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
 

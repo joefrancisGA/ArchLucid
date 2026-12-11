@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.europeanCommission.aiCodePracticeOpinion.pin.v1",
+  "publication": "Commission opinion on the Code of Practice on AI-generated content",
+  "publishedDate": "2026-07-09",
+  "source": "https://digital-strategy.ec.europa.eu/en/library/commission-opinion-assessment-code-practice-transparency-ai-generated-content",
+  "h2Rank": 37,
+  "scope": "Commission assessment themes for rank #37 (adequacy of the voluntary transparency code). Deployer and export honesty only — not an EU AI Act conformity assessment, not European Commission endorsement of ArchLucid, and not proof that code adherence equals legal compliance.",
+  "themes": [
+    {
+      "id": "code-adequate-demonstration-mechanism",
+      "label": "Voluntary code as adequate demonstration path",
+      "summary": "Commission opinion treats the code as an adequate way to demonstrate Article 50 marking and labelling — not the only path."
+    },
+    {
+      "id": "adherence-not-conclusive-compliance",
+      "label": "Adherence is not conclusive proof of compliance",
+      "summary": "Signing or following the code does not by itself prove full Article 50 or AI Act conformity."
+    },
+    {
+      "id": "separate-from-rank-32-code-text",
+      "label": "Opinion distinct from rank #32 code publication",
+      "summary": "Rank #32 slice owns the voluntary code document; this pin owns July 2026 Commission assessment only."
+    },
+    {
+      "id": "deployer-export-not-opinion-certificate",
+      "label": "Architecture exports — not opinion conformity",
+      "summary": "Sealed review packages are evidence records, not Commission opinion certificates or code-signatory attestation."
+    },
+    {
+      "id": "article-50-obligations-via-rank-22",
+      "label": "Legal obligations remain canonical in rank #22",
+      "summary": "Procurement cites rank #22 for deployer/provider transparency duties; opinion does not replace legal analysis."
+    }
+  ]
+}
