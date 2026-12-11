@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Proposed FND-208–FND-210 (2026-12-11):** Engineering prerequisites for a later 47-quality desk to raise headline `(A)` on qualities that score-lift copy cannot move. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize a score change, a customer capture, or a `PathRankingEngine` change. Beta **NO_GO**, public fees, SOC 2 CPA, third-party pen test, and owner cohorts stay `(B)`.
+
 - **Transferred FND-017 ingestion adapters to GTM (2026-12-11):** Architecture graph **ingestion** (Azure-first incremental adapters into the FND-016 ontology) is gated on an owner-authorized **live validation cohort** — completed SecureNow inventory captures plus at least one bound ArchLucid architecture graph on an approved tenant scope. Offline golden-ZIP / fixture mapper slices may still ship without that cohort; always-on production ingest, FND-024 scheduling, and AWS/GCP expansion do not. Tracking: [G-OPS-31](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) and [M-321](go-to-market/GTM_BACKLOG.md#securenow-20-go-to-market-cost-and-proof-gate-2026-11-22). **Not** the separate **conformance FND-017** track (`FND017001` Roslyn boundary and advisory scanners). Row removed from the active Low 2.0 foundations table.
 
 - **Closed FND-200 through FND-206 for delivered engineering scope (2026-12-10):** Pilot ingress path-analysis evidence, SecureNow ticket-closure gate on `VerifyAsync` / `CloseAsync`, closure regressions and assurance harnesses (FND-202–FND-206), CI `check_fnd200_206_pilot.sh`, workflow `fnd200-206-pilot-assurance.yml` ([#10650](https://github.com/joefrancisGA/ArchLucid/pull/10650); [engineering closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)). Live Azure→SQL path-engine proof, optional SQL operator lane (`ARCHLUCID_SQL_TEST`), and production cross-verifier monitoring enablement remain follow-on. Rows removed from the active Medium 2.0 evidence-bound closure table.
@@ -417,7 +419,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 15 | 2 | 0 | 17 |
+| Medium | 15 | 2 | 3 | 20 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -867,6 +869,16 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | --- | --- | --- |
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
+
+#### 2.0 foundations — 47-quality score movement (3)
+
+Proposed 2026-12-11. Not a 1.0 release blocker. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Anchor desk: [`assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md`](assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md). Score-lift rounds 52–200 stay claim-discipline copy. These rows do not raise a published score.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-208 | 47-quality cap ledger (both products, weight 120) | New proposal. Class each quality `honesty-copy-exhausted`, `substrate`, `owner-proof`, or `commercial-b` from the 2026-11-15 full desk. A copy-only score-lift cannot claim movement on the last three classes. |
+| FND-209 | Scored AI substrate packet | New proposal; after **FND-208**. Pin the Azure OpenAI, simulator, retrieval, and PilotStrict substrate the desk already scored. Cutting-Edge AI and AI/Agent Readiness move only when that packet hash changes. `PathRankingEngine` weights stay. |
+| FND-210 | Empty owner-proof receipt slots | New proposal; after **FND-208**. SecureNow non-fixture Reader capture and ArchLucid sealed tenant review, both empty. Time-to-Value and Adoption Friction stay at the anchor scores until an owner receipt fills the slot. Fixture and sample spine do not count. Owner capture stays on the GTM backlog. |
 
 #### 2.0 foundations (0)
 
