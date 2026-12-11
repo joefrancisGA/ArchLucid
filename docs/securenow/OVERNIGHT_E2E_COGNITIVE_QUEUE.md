@@ -53,6 +53,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 132 | Aspects-mermaid-completeness-summary | #10699 | `cursor/test-aspects-mermaid-completeness-summary-deser-577a` |
+| 131 | Aspects-mermaid-render-response | #10698 | `cursor/test-aspects-mermaid-render-response-deser-577a` |
 | 130 | Aspects-mermaid-preview-response | #10696 | `cursor/test-aspects-mermaid-preview-response-deser-577a` |
 | 129 | Aspects-question-response | #10695 | `cursor/test-aspects-question-response-deser-577a` |
 | 128 | Aspects-question-disposition | #10682 | `cursor/test-aspects-question-disposition-deser-577a` |
