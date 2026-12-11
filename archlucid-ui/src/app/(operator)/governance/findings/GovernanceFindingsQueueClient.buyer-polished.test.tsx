@@ -221,6 +221,7 @@ describe("GovernanceFindingsQueueClient buyer-polished shell (GOF)", () => {
       GOVERNANCE_ASSIGNED_TO_ME_PRIMARY_CONTENT_ID,
     );
     expect(screen.getByText(BUYER_GOVERNANCE_ASSIGNED_TO_ME_PAGE_LEAD)).toBeInTheDocument();
+    expect(screen.getByText(BUYER_SCOPE_SAMPLE_WORKSPACE_COMPACT_LABEL)).toBeInTheDocument();
     expect(screen.getByTestId("governance-assigned-to-me-claim-discipline").textContent).toContain(
       GOVERNANCE_ASSIGNED_TO_ME_CLAIM_DISCIPLINE.slice(0, 40),
     );
