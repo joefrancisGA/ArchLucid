@@ -297,6 +297,13 @@
       "directory": "open-core-licensing-decision",
       "schemaFile": "1.0.0.schema.json",
       "description": "Open-core versus proprietary licensing aspects and decision posture."
+    },
+    {
+      "kind": "architecture.supply-chain-signed-artifacts",
+      "schemaVersion": "1.0.0",
+      "directory": "supply-chain-signed-artifacts",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "SBOM, provenance, and release signing supply-chain posture."
     }
   ]
 }

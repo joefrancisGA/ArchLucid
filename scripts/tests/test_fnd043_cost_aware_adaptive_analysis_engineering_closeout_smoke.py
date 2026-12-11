@@ -30,7 +30,7 @@ class Fnd043CostAwareAdaptiveAnalysisCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-043 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-043", table_ids)
-        self.assertIn("FND-058", table_ids)
+        self.assertIn("FND-059", table_ids)
 
 
 if __name__ == "__main__":

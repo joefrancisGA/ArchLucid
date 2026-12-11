@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/supply-chain-signed-artifacts/1.0.0.json",
+  "title": "FND-058 Supply Chain Signed Artifacts Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "supplyChainSignedArtifactsDocumentId",
+    "evaluatedAt",
+    "supplyChainArtifacts",
+    "supplyChainVerdict",
+    "summary",
+    "supplyChainSignedArtifactsPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "workspaceId": { "type": "string", "format": "uuid" },
+    "projectId": { "type": "string", "format": "uuid" },
+    "supplyChainSignedArtifactsDocumentId": { "type": "string", "format": "uuid" },
+    "openCoreLicensingDecisionDocumentId": { "type": "string", "format": "uuid" },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "supplyChainArtifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/supplyChainArtifact" }
+    },
+    "supplyChainVerdict": { "$ref": "#/$defs/supplyChainVerdict" },
+    "summary": { "$ref": "#/$defs/supplyChainSummary" },
+    "supplyChainSignedArtifactsPlanningOnly": { "const": true },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "supplyChainArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactId", "artifactKind", "integrityLevel"],
+      "properties": {
+        "artifactId": { "type": "string" },
+        "artifactKind": {
+          "enum": ["sbom", "slsa_provenance", "release_signing"]
+        },
+        "integrityLevel": {
+          "enum": ["declared", "build_attested", "release_signed"]
+        }
+      }
+    },
+    "supplyChainVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "rationale"],
+      "properties": {
+        "verdict": {
+          "enum": ["supply_chain_ready", "supply_chain_gap", "blocked"]
+        },
+        "rationale": { "type": "string" }
+      }
+    },
+    "supplyChainSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactCount", "sbomCount", "releaseSigningCount"],
+      "properties": {
+        "artifactCount": { "type": "integer", "minimum": 1 },
+        "sbomCount": { "type": "integer", "minimum": 0 },
+        "releaseSigningCount": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
