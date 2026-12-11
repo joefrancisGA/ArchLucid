@@ -132,6 +132,14 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0134](0134-fnd-029-sandboxed-remediation-executor.md) | FND-029 sandboxed remediation executor exchange (**Status: Accepted** 2026-12-11) |
 | [0135](0135-fnd-030-autonomous-controller-state-machine.md) | FND-030 autonomous controller state machine exchange (**Status: Accepted** 2026-12-11) |
 | [0136](0136-fnd-031-human-in-the-loop-approval-console.md) | FND-031 human-in-the-loop approval console exchange (**Status: Accepted** 2026-12-11) |
+| [0137](0137-fnd-032-policy-as-code-autonomy-tiers.md) | FND-032 policy-as-code autonomy tiers exchange (**Status: Accepted** 2026-12-11) |
+| [0138](0138-fnd-033-change-conflict-concurrency-manager.md) | FND-033 change conflict and concurrency manager exchange (**Status: Accepted** 2026-12-11) |
+| [0139](0139-fnd-034-verification-harness-security-corrections.md) | FND-034 verification harness security corrections exchange (**Status: Accepted** 2026-12-11) |
+| [0140](0140-fnd-035-adversarial-evaluation-harness.md) | FND-035 adversarial evaluation harness exchange (**Status: Accepted** 2026-12-11) |
+| [0141](0141-fnd-036-defensive-advantage-measurement.md) | FND-036 defensive advantage measurement exchange (**Status: Accepted** 2026-12-11) |
+| [0142](0142-fnd-037-risk-reduction-impact-estimator.md) | FND-037 risk reduction impact estimator exchange (**Status: Accepted** 2026-12-11) |
+| [0143](0143-fnd-038-false-positive-negative-evaluation.md) | FND-038 false-positive negative evaluation exchange (**Status: Accepted** 2026-12-11) |
+| [0144](0144-fnd-039-model-governance-prompt-injection-defenses.md) | FND-039 model governance prompt-injection defenses exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

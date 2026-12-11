@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-031)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-032)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -115,6 +115,62 @@
       "directory": "human-in-the-loop-approval-console",
       "schemaFile": "1.0.0.schema.json",
       "description": "Impact summaries, explainability, approval evidence bundles, and SoD verification for HITL review."
+    },
+    {
+      "kind": "architecture.policy-as-code-autonomy-tiers",
+      "schemaVersion": "1.0.0",
+      "directory": "policy-as-code-autonomy-tiers",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Observe through deploy autonomy tiers with deny-by-default policy rules and effective grants."
+    },
+    {
+      "kind": "architecture.change-conflict-concurrency-manager",
+      "schemaVersion": "1.0.0",
+      "directory": "change-conflict-concurrency-manager",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Stale-baseline and concurrent-edit findings with advisory merge and cancellation recommendations."
+    },
+    {
+      "kind": "architecture.verification-harness-security-corrections",
+      "schemaVersion": "1.0.0",
+      "directory": "verification-harness-security-corrections",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Static, dynamic, regression, exploitability, and rollback suite outcomes with a release gate verdict."
+    },
+    {
+      "kind": "architecture.adversarial-evaluation-harness",
+      "schemaVersion": "1.0.0",
+      "directory": "adversarial-evaluation-harness",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Authorized attack-vs-defense experiment cohorts, runs, and verdicts gated by verification harness posture."
+    },
+    {
+      "kind": "architecture.defensive-advantage-measurement",
+      "schemaVersion": "1.0.0",
+      "directory": "defensive-advantage-measurement",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Time-to-exploitation versus remediation observations with censored outcomes and advantage metrics."
+    },
+    {
+      "kind": "architecture.risk-reduction-impact-estimator",
+      "schemaVersion": "1.0.0",
+      "directory": "risk-reduction-impact-estimator",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "People-protected estimates per segment with uncertainty bounds and causal evidence grades."
+    },
+    {
+      "kind": "architecture.false-positive-negative-evaluation",
+      "schemaVersion": "1.0.0",
+      "directory": "false-positive-negative-evaluation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FP/FN calibration metrics, conformal routing pilot stats, and coverage findings for advisory review."
+    },
+    {
+      "kind": "architecture.model-governance-prompt-injection-defenses",
+      "schemaVersion": "1.0.0",
+      "directory": "model-governance-prompt-injection-defenses",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Trust boundaries, deny-by-default tool scopes, retrieval provenance, and injection defense statuses."
     }
   ]
 }
