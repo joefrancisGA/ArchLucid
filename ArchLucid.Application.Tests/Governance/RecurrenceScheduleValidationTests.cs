@@ -95,5 +95,6 @@ public sealed class RecurrenceScheduleValidationTests
         Action act = () => RecurrenceScheduleValidation.ValidateCommittedSourceRunOrThrow(run);
 
         act.Should().NotThrow();
+        run.LegacyRunStatus.Should().Be(nameof(ArchitectureRunStatus.Committed));
     }
 }

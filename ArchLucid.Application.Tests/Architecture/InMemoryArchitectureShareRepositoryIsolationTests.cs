@@ -38,6 +38,7 @@ public sealed class InMemoryArchitectureShareRepositoryIsolationTests
             (await repository.ListByArchitectureIdAsync(otherScope, architectureId)).Should().BeEmpty();
             (await repository.CountByArchitectureIdAsync(otherScope, architectureId)).Should().Be(0);
             (await repository.TryDeleteAsync(otherScope, architectureId, "admin")).Should().BeFalse();
+            (await repository.ListByArchitectureIdAsync(OwnerScope, architectureId)).Should().ContainSingle();
         }
 
         (await repository.TryGetAsync(OwnerScope, architectureId, "admin"))!.Role.Should().Be("admin");
