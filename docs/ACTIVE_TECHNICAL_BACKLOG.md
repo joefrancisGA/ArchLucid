@@ -21,6 +21,8 @@
 
 - **Proposed FND-208–FND-210 (2026-12-11):** Engineering prerequisites for a later 47-quality desk to raise headline `(A)` on qualities that score-lift copy cannot move. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize a score change, a customer capture, or a `PathRankingEngine` change. Beta **NO_GO**, public fees, SOC 2 CPA, third-party pen test, and owner cohorts stay `(B)`.
 
+- **Closed FND-021 for delivered engineering scope (2026-12-11):** Control and policy knowledge graph exchange schema, catalog record `architecture.control-policy-knowledge-graph`, reference builder `fnd021_control_policy_knowledge_graph.py`, contract tests, and [ADR 0126](architecture/adrs/0126-fnd-021-control-policy-knowledge-graph.md) acceptance ([engineering closeout](assurance/FND021_CONTROL_POLICY_KNOWLEDGE_GRAPH_ENGINEERING_CLOSEOUT.md)). Read-only coverage bindings and summaries; no policy PDP or live compliance scoring. Row removed from the active Low 2.0 foundations table.
+
 - **Closed FND-020 for delivered engineering scope (2026-12-11):** Attack path representation exchange schema, catalog record `architecture.attack-path-representation`, reference validators `fnd020_attack_path_representation.py` (explicit hops plus optional bounded BFS), contract tests, and [ADR 0125](architecture/adrs/0125-fnd-020-attack-path-representation.md) acceptance ([engineering closeout](assurance/FND020_ATTACK_PATH_REPRESENTATION_ENGINEERING_CLOSEOUT.md)). Read-only hop chains over FND-016 graphs; no production reachability engine or FND-151 attacker-state APIs. Row removed from the active Low 2.0 foundations table.
 
 - **Closed FND-019 for delivered engineering scope (2026-12-11):** Temporal topology change history exchange schema, catalog record `architecture.topology-temporal-history`, reference builder `fnd019_topology_temporal_history.py` (reuses FND-018 reconciliation), contract tests, and [ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md) acceptance ([engineering closeout](assurance/FND019_TOPOLOGY_TEMPORAL_HISTORY_ENGINEERING_CLOSEOUT.md)). Point-in-time diff only; no retention executor or graph-at-time HTTP. Row removed from the active Low 2.0 foundations table.
@@ -900,11 +902,10 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 
 ### Low
 
-#### 2.0 foundations (55)
+#### 2.0 foundations (54)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-021 | Control and policy knowledge graph | New proposal (not implemented); Control coverage, compliance mappings, exceptions and ownership |
 | FND-022 | Data sensitivity and blast-radius model | New proposal (not implemented); Classifications, data flows, dependency impact and safety-critical services |
 | FND-023 | Identity privilege and trust graph | New proposal (not implemented); Workload identity, delegation, lateral-movement exposure and boundaries |
 | FND-024 | Continuous asset discovery scheduler | New proposal (not implemented); Freshness SLAs, event-driven updates, backpressure and cost caps |
@@ -976,7 +977,7 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-019 has an accepted ADR at temporal change-history report scope ([ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md)). FND-020 has an accepted ADR at attack-path representation scope ([ADR 0125](architecture/adrs/0125-fnd-020-attack-path-representation.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-021 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-019 has an accepted ADR at temporal change-history report scope ([ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md)). FND-020 has an accepted ADR at attack-path representation scope ([ADR 0125](architecture/adrs/0125-fnd-020-attack-path-representation.md)). FND-021 has an accepted ADR at control-policy knowledge graph scope ([ADR 0126](architecture/adrs/0126-fnd-021-control-policy-knowledge-graph.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-022 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference

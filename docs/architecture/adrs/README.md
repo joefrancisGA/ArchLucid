@@ -121,6 +121,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0123](0123-fnd-018-topology-reconciliation.md) | FND-018 declared vs observed topology reconciliation exchange (**Status: Accepted** 2026-12-11) |
 | [0124](0124-fnd-019-topology-temporal-history.md) | FND-019 temporal topology change history exchange (**Status: Accepted** 2026-12-11) |
 | [0125](0125-fnd-020-attack-path-representation.md) | FND-020 attack path representation exchange (**Status: Accepted** 2026-12-11) |
+| [0126](0126-fnd-021-control-policy-knowledge-graph.md) | FND-021 control and policy knowledge graph exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
