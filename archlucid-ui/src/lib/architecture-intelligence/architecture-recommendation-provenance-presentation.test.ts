@@ -40,6 +40,22 @@ describe("architecture-recommendation-provenance-presentation (LP-07)", () => {
       }),
     ).toBe(false);
   });
+
+  it("treats directly established recommendations as evidence-backed", () => {
+    expect(
+      isArchitectureRecommendationEvidenceBacked({
+        origin: "SystemProposed",
+        supportStatus: "DirectlyEstablished",
+      }),
+    ).toBe(true);
+    expect(
+      isArchitectureRecommendationEvidenceBacked({
+        origin: "ModelInferred",
+        supportStatus: "DirectlyEstablished",
+      }),
+    ).toBe(true);
+    expect(isArchitectureRecommendationEvidenceBacked(undefined)).toBe(false);
+  });
 });
 
 describe("architecture-recommendation-provenance-presentation (P-20)", () => {

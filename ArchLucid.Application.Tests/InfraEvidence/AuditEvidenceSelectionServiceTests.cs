@@ -164,6 +164,40 @@ public sealed class AuditEvidenceSelectionServiceTests
     }
 
     [Fact]
+    public void Defender_selector_counts_an_assessment_once_per_asset_without_removing_the_source_receipts()
+    {
+        const string resource = "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.Storage/storageAccounts/sa1";
+        AzureInventorySnapshotDetailReadModel snapshot = new()
+        {
+            Header = new AzureInventorySnapshotRecord(),
+            DefenderAssessments =
+            [
+                Assessment(resource, "recommendation-a", "resource-graph"),
+                Assessment(resource.ToUpperInvariant(), " RECOMMENDATION-A ", "continuous-export"),
+                Assessment(resource, "recommendation-b", "resource-graph"),
+                Assessment(resource + "-second", "recommendation-a", "resource-graph"),
+            ],
+        };
+        AuditEvidenceRequirementRecord requirement = new() { RequirementId = Guid.NewGuid(), EvidenceType = "defender" };
+
+        var selected = new DefenderAuditEvidenceSelector().Select(snapshot, requirement);
+
+        selected.Candidates.Should().HaveCount(3);
+        snapshot.DefenderAssessments.Select(row => row.SourceEvidenceReference)
+            .Should().Contain("continuous-export").And.HaveCount(4);
+
+        static AzureInventoryDefenderAssessmentReadModel Assessment(string resourceId, string key, string reference) => new()
+        {
+            ResourceId = resourceId,
+            AssessmentKey = key,
+            DisplayName = "Storage should be private",
+            Severity = "High",
+            Status = "Unhealthy",
+            SourceEvidenceReference = reference,
+        };
+    }
+
+    [Fact]
     public void Defender_selector_is_insufficient_when_the_snapshot_has_no_defender_rows()
     {
         DefenderAuditEvidenceSelector selector = new();

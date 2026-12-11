@@ -17,6 +17,8 @@ describe("desk-ia Governance nav sealed records (DI-020)", () => {
     const sealedLink = group.links.find((link) => link.href === DESK_IA_GOVERNANCE_NAV_SEALED_RECORDS_HREF);
 
     expect(sealedLink).toBeDefined();
+    expect(sealedLink?.href).toBe("/governance/sealed-records");
+    expect(sealedLink?.href).toBe(DESK_IA_GOVERNANCE_NAV_SEALED_RECORDS_HREF);
     expect(sealedLink?.label).toBe(OPERATOR_NAV_LINK_LABELS.sealedReviewRecords);
     expect(sealedLink?.requiredAuthority).toBe("ReadAuthority");
   });

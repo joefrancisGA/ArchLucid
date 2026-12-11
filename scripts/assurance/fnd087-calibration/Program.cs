@@ -70,11 +70,19 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
 }
 
 internal sealed record Cohort(int SchemaVersion, string CohortId, string EvidenceClass, Profile[] Profiles);
-internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings);
+internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings,
+    ReviewCutoff? ReviewCutoff = null, string? RankedAt = null);
+internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides,
+    decimal? VerifiedReachabilitySensitivityBonus = null);
 internal sealed record Finding(string Id, bool HasActiveException, bool LegacyCompensatingControlsPresent,
     string? Severity = null, string? Exposure = null, string? Exploitability = null, string? BusinessCriticality = null,
     string? BlastRadius = null, string? Automation = null, bool? RollbackDefined = null,
-    bool? VerifiedCompensatingControls = null, Metadata[]? Metadata = null);
+    bool? VerifiedCompensatingControls = null, Metadata[]? Metadata = null, string? Reachability = null,
+    string? ReachabilityEvidenceRef = null, bool? ReviewPriority = null,
+    string? ScoringSnapshotAvailableAt = null, string? ExposureAvailableAt = null,
+    string? ReachabilityObservedAt = null, string? ReachabilityAvailableAt = null,
+    bool? ReachabilityDecisive = null, bool? RankerExposureTraceComplete = null,
+    string? RankerExposureEvidenceRef = null);
 internal sealed record Metadata(string Key, string? Value);
 
 internal static class Calibration
@@ -102,15 +110,28 @@ internal static class Calibration
                 profile.Findings.Length is < 1 or > 256 || profile.WeightOverrides.Count > 32)
                 throw new InvalidDataException("Invalid or duplicate profile, or profile size exceeded.");
 
+            if (profile.ReviewCutoff is { } cutoff &&
+                (cutoff.Capacity < 1 || cutoff.Capacity > profile.Findings.Length || cutoff.CandidateWeightOverrides.Count > 32))
+                throw new InvalidDataException("Invalid review cutoff capacity or candidate profile size.");
+
+            var rankedAt = HistoricalCalibration.ParseTimestamp(profile.RankedAt);
+            if (profile.ReviewCutoff?.VerifiedReachabilitySensitivityBonus is { } bonus &&
+                (!rankedAt.HasValue || bonus is <= 0m or > 1m))
+                throw new InvalidDataException("The interaction requires a ranking timestamp and a bonus in (0, 1].");
             HashSet<string> ids = new(StringComparer.Ordinal);
             foreach (Finding finding in profile.Findings)
             {
                 if (finding is null || !IsToken(finding.Id) || !ids.Add(finding.Id) ||
                     (finding.LegacyCompensatingControlsPresent && !finding.HasActiveException) ||
+                    finding.Reachability is not (null or "unknown" or "verified_reachable") ||
+                    (finding.ReachabilityEvidenceRef is { } evidenceRef && !IsToken(evidenceRef)) ||
+                    (finding.RankerExposureEvidenceRef is { } rankerRef && !IsToken(rankerRef)) ||
+                    (finding.ReachabilityDecisive == true && finding.ReviewPriority != true) ||
                     !IsBounded(finding.Severity) || !IsBounded(finding.Exposure) || !IsBounded(finding.Exploitability) ||
                     !IsBounded(finding.BusinessCriticality) || !IsBounded(finding.BlastRadius) || !IsBounded(finding.Automation))
                     throw new InvalidDataException("Invalid or duplicate finding within a profile.");
 
+                HistoricalCalibration.ValidateTiming(finding, profile.RankedAt is not null);
                 HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
                 foreach (Metadata entry in finding.Metadata ?? [])
                 {
@@ -123,25 +144,20 @@ internal static class Calibration
 
     public static object Compare(Profile profile)
     {
-        var weights = RemediationRiskScoreEvaluator.DefaultWeights().ToDictionary();
-        HashSet<RemediationRiskFactor> seen = [];
-        SortedSet<string> blockers = new(StringComparer.Ordinal);
-        foreach (var (key, weight) in profile.WeightOverrides)
-        {
-            if (!Factors.TryGetValue(key, out var factor))
-                blockers.Add("unknown_weight_factor");
-            else if (!seen.Add(factor))
-                blockers.Add("duplicate_weight_factor");
-            else if (weight is < 0m or > 1m)
-                blockers.Add("weight_out_of_range");
-            else
-                weights[factor] = weight;
-        }
+        var weights = ResolveWeights(profile.WeightOverrides, out var blockers);
         if (blockers.Count > 0)
             return new { profile.Id, status = "unsupported_weight_profile", findingCount = profile.Findings.Length, blockers };
 
-        var rows = profile.Findings.OrderBy(finding => finding.Id, StringComparer.Ordinal)
-            .Select(finding => Score(finding, weights)).ToArray();
+        var historical = HistoricalCalibration.Assemble(profile);
+        if (historical is { Findings: null })
+            return new { profile.Id, status = "historical_snapshot_unavailable", findingCount = profile.Findings.Length,
+                historicalEvidence = historical.Report };
+
+        var cutoff = profile.ReviewCutoff;
+        SortedSet<string>? candidateBlockers = null;
+        var candidateWeights = cutoff is null ? weights : ResolveWeights(cutoff.CandidateWeightOverrides, out candidateBlockers);
+        var rows = (historical?.Findings ?? profile.Findings).OrderBy(finding => finding.Id, StringComparer.Ordinal)
+            .Select(finding => Score(finding, weights, candidateBlockers?.Count == 0 ? candidateWeights : null)).ToArray();
         var legacy = Tiers(rows, row => row.Legacy);
         var urgency = Tiers(rows, row => row.Advisory.Urgency.Score);
         var risk = Tiers(rows, row => row.Advisory.ExecutionRisk.Score);
@@ -173,6 +189,8 @@ internal static class Calibration
             legacyTiers = legacy.Groups, comparableLegacyTiers = comparableLegacy.Groups,
             urgencyTiers = urgency.Groups, executionRiskTiers = risk.Groups,
             comparison = new { comparableFindings = comparable.Length, strictReversals = reversals, legacyTiesResolved, urgencyTiesIntroduced },
+            historicalEvidence = historical?.Report,
+            reviewCutoff = cutoff is null ? null : DescribeCutoff(rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!, profile, historical?.Report),
             findings = rows.Select(row =>
             {
                 int? before = Rank(comparableLegacy, row.Id);
@@ -188,7 +206,106 @@ internal static class Calibration
         };
     }
 
-    private static Scored Score(Finding finding, Dictionary<RemediationRiskFactor, decimal> weights)
+    private static Dictionary<RemediationRiskFactor, decimal> ResolveWeights(
+        Dictionary<string, decimal> overrides, out SortedSet<string> blockers)
+    {
+        var weights = RemediationRiskScoreEvaluator.DefaultWeights().ToDictionary();
+        HashSet<RemediationRiskFactor> seen = [];
+        blockers = new(StringComparer.Ordinal);
+        foreach (var (key, weight) in overrides)
+        {
+            if (!Factors.TryGetValue(key, out var factor))
+                blockers.Add("unknown_weight_factor");
+            else if (!seen.Add(factor))
+                blockers.Add("duplicate_weight_factor");
+            else if (weight is < 0m or > 1m)
+                blockers.Add("weight_out_of_range");
+            else
+                weights[factor] = weight;
+        }
+        return weights;
+    }
+
+    private static object DescribeCutoff(Scored[] rows, Ranking legacy, int capacity,
+        Dictionary<RemediationRiskFactor, decimal> candidateWeights, SortedSet<string> blockers,
+        Profile profile, HistoricalCalibration.EvidenceReport? historical)
+    {
+        if (blockers.Count > 0)
+            return new { status = "unsupported_candidate_weight_profile", capacity, blockers };
+
+        var bonus = profile.ReviewCutoff?.VerifiedReachabilitySensitivityBonus;
+        var baselineWeights = rows[0].Advisory.EffectiveWeights;
+        if (bonus.HasValue && !baselineWeights.All(weight => candidateWeights[weight.Key] == weight.Value))
+            return new { status = "interaction_requires_matched_weights", capacity };
+
+        // Calibrate a single interaction against the same v1 score. Never modify the baseline or evidence labels.
+        var adjustments = bonus is { } points
+            ? rows.Where(row => row.Finding.Reachability == "verified_reachable" &&
+                row.Advisory.Urgency.Factors.Any(factor => factor.Factor == RemediationRiskFactor.DataSensitivity &&
+                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue >= 0.85m))
+                .Select(row =>
+                {
+                    decimal before = row.Candidate!.Value;
+                    decimal after = Math.Min(1m, before + points);
+                    return new InteractionAdjustment(row.Id, before, after, after - before);
+                }).ToDictionary(row => row.Id, StringComparer.Ordinal)
+            : null;
+        var interactionExperiment = adjustments is null ? null : new
+        {
+            configuredBonus = bonus,
+            adjustments = adjustments.Values.OrderBy(row => row.Id, StringComparer.Ordinal).ToArray(),
+        };
+        var baseline = SelectCutoff(legacy, capacity);
+        var candidate = SelectCutoff(Tiers(rows, row =>
+            adjustments is not null && adjustments.TryGetValue(row.Id, out var adjustment)
+                ? adjustment.ScoreAfter : row.Candidate), capacity);
+        if (baseline.BoundaryTie.Length > 0 || candidate.BoundaryTie.Length > 0)
+            return new { status = "ambiguous_cutoff_tie", capacity,
+                baselineBoundaryTie = baseline.BoundaryTie, candidateBoundaryTie = candidate.BoundaryTie, interactionExperiment };
+
+        var findings = rows.ToDictionary(row => row.Id, StringComparer.Ordinal);
+        object DescribeMovement(string id)
+        {
+            var finding = findings[id].Finding;
+            return new { id, reachability = finding is { Reachability: "verified_reachable", ReachabilityEvidenceRef: not null }
+                ? "verified_reachable" : "unknown" };
+        }
+
+        int? CountReviewPriorities(string[] ids) => ids.All(id => findings[id].Finding.ReviewPriority.HasValue)
+            ? ids.Count(id => findings[id].Finding.ReviewPriority == true) : null;
+
+        return new
+        {
+            status = "compared", capacity, interactionExperiment,
+            candidateEffectiveWeights = candidateWeights.OrderBy(item => item.Key).ToDictionary(item => item.Key.ToString(), item => item.Value),
+            displaced = baseline.Included.Except(candidate.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
+            entered = candidate.Included.Except(baseline.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
+            baselineReviewPriorities = CountReviewPriorities(baseline.Included),
+            candidateReviewPriorities = CountReviewPriorities(candidate.Included),
+            missDiagnostics = historical is null ? null : HistoricalCalibration.DescribeRankingMisses(profile, historical,
+                rows.Select(row => (row.Finding, RecordedPositiveExposure: row.Advisory.Urgency.Factors.Any(factor =>
+                    factor.Factor == RemediationRiskFactor.InternetExposure &&
+                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue > 0m))),
+                baseline.Included, candidate.Included),
+        };
+    }
+
+    private static (string[] Included, string[] BoundaryTie) SelectCutoff(Ranking ranking, int capacity)
+    {
+        List<string> included = [];
+        foreach (string[] tier in ranking.Groups)
+        {
+            if (included.Count == capacity)
+                break;
+            if (included.Count + tier.Length > capacity)
+                return ([], tier);
+            included.AddRange(tier);
+        }
+        return (included.ToArray(), []);
+    }
+
+    private static Scored Score(Finding finding, Dictionary<RemediationRiskFactor, decimal> weights,
+        Dictionary<RemediationRiskFactor, decimal>? candidateWeights)
     {
         var record = new OperationalSecurityFindingRecord
         {
@@ -201,11 +318,12 @@ internal static class Calibration
         }).ToArray();
         RemediationAutomationLevel? automation = string.IsNullOrWhiteSpace(finding.Automation) ? null
             : Automation.TryGetValue(finding.Automation.Trim(), out var value) ? value : (RemediationAutomationLevel)(-1);
-        var legacy = RemediationRiskScoreEvaluator.Evaluate(record, metadata, finding.HasActiveException,
-            finding.LegacyCompensatingControlsPresent ? "present" : null, automation, finding.RollbackDefined == true, weights);
+        decimal LegacyScore(Dictionary<RemediationRiskFactor, decimal> profileWeights) =>
+            RemediationRiskScoreEvaluator.Evaluate(record, metadata, finding.HasActiveException,
+                finding.LegacyCompensatingControlsPresent ? "present" : null, automation, finding.RollbackDefined == true, profileWeights).TotalScore;
         var advisory = RemediationRiskScoreEvaluator.EvaluateAdvisory(record, metadata,
             finding.VerifiedCompensatingControls, automation, finding.RollbackDefined, weights);
-        return new(finding.Id, legacy.TotalScore, advisory);
+        return new(finding, LegacyScore(weights), advisory, candidateWeights is null ? null : LegacyScore(candidateWeights));
     }
 
     private static object Describe(RemediationAdvisoryAxis axis) => new
@@ -238,6 +356,11 @@ internal static class Calibration
     private static bool IsToken(string value) => value.Length is > 0 and <= 64
         && value[0] is >= 'a' and <= 'z' && value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-');
 
-    private sealed record Scored(string Id, decimal Legacy, RemediationRiskAdvisoryReport Advisory);
+    private sealed record InteractionAdjustment(string Id, decimal ScoreBefore, decimal ScoreAfter, decimal AppliedBonus);
+
+    private sealed record Scored(Finding Finding, decimal Legacy, RemediationRiskAdvisoryReport Advisory, decimal? Candidate)
+    {
+        public string Id => Finding.Id;
+    }
     private sealed record Ranking(string[][] Groups, Dictionary<string, int> Ranks);
 }

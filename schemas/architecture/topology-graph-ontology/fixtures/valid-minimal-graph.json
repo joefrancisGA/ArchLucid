@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "ontologyVersion": "1.0.0",
+  "tenantId": "11111111-1111-4111-8111-111111111111",
+  "workspaceId": "22222222-2222-4222-8222-222222222222",
+  "projectId": "33333333-3333-4333-8333-333333333333",
+  "graphDocumentId": "44444444-4444-4444-8444-444444444444",
+  "capturedAt": "2026-12-10T12:00:00Z",
+  "freshness": {
+    "evaluatedAt": "2026-12-10T12:05:00Z",
+    "status": "unknown"
+  },
+  "lineage": {
+    "graphSnapshotId": "55555555-5555-4555-8555-555555555555",
+    "sourceEvidenceRefs": [
+      "evidence:graph-snapshot:55555555-5555-4555-8555-555555555555"
+    ]
+  },
+  "readOnly": true,
+  "nodes": [
+    {
+      "nodeId": "node:trust:internet",
+      "nodeKind": "trust_boundary",
+      "displayName": "Internet",
+      "provenance": {
+        "source": "declared",
+        "freshnessStatus": "unknown",
+        "evidenceRefs": [
+          "evidence:architecture-run:run-001"
+        ]
+      }
+    },
+    {
+      "nodeId": "node:app:checkout",
+      "nodeKind": "application",
+      "canonicalResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Web/sites/checkout",
+      "displayName": "checkout",
+      "provenance": {
+        "source": "observed",
+        "freshnessStatus": "current",
+        "evidenceRefs": [
+          "evidence:inventory-snapshot:cap-2026-12-10"
+        ],
+        "nativeAnchorRef": "native:edge:app-checkout"
+      },
+      "operational": {
+        "businessCriticality": "high"
+      }
+    },
+    {
+      "nodeId": "node:data:orders",
+      "nodeKind": "data_store",
+      "displayName": "orders-db",
+      "provenance": {
+        "source": "observed",
+        "freshnessStatus": "current",
+        "evidenceRefs": [
+          "evidence:inventory-snapshot:cap-2026-12-10"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "edgeId": "edge:trust:internet-to-checkout",
+      "fromNodeId": "node:trust:internet",
+      "toNodeId": "node:app:checkout",
+      "edgeKind": "trust",
+      "provenance": {
+        "source": "declared",
+        "freshnessStatus": "unknown",
+        "evidenceRefs": [
+          "evidence:architecture-run:run-001"
+        ]
+      }
+    },
+    {
+      "edgeId": "edge:dep:checkout-to-orders",
+      "fromNodeId": "node:app:checkout",
+      "toNodeId": "node:data:orders",
+      "edgeKind": "depends_on",
+      "provenance": {
+        "source": "observed",
+        "freshnessStatus": "current",
+        "evidenceRefs": [
+          "evidence:inventory-snapshot:cap-2026-12-10"
+        ]
+      },
+      "operational": {
+        "requirement": "required"
+      }
+    }
+  ]
+}

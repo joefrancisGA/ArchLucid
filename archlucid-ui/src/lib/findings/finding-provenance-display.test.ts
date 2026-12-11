@@ -163,4 +163,11 @@ describe("resolveFindingProvenance", () => {
       grounding: "Grounding was not stored.",
     });
   });
+
+  it("preserves wire trust label for EvidenceBacked without inferring extra grounding", () => {
+    expect(resolveFindingProvenance({ trustLabel: "EvidenceBacked", evidenceRefCount: 2 })).toEqual({
+      origin: "AI-generated",
+      grounding: "Evidence-backed",
+    });
+  });
 });

@@ -13,6 +13,8 @@ internal static class InfraEvidenceAskPromptBuilder
     private const string SystemPrompt =
         "You are an enterprise cloud architect answering questions from structured infrastructure-evidence rows. "
         + "Use ONLY the provided evidence lines. Do not invent Azure resource ids, change ids, or finding ids. "
+        + "The citation IDs are record references, not measurement origins. "
+        + "Do not call agreement across citation IDs independent verification or use citation count to increase confidence. "
         + "Return ONLY JSON: {\"answer\":\"...\",\"citationIds\":[\"kind:id\",...],"
         + "\"viewPlan\":{\"mermaidMode\":\"executive|network|identity|dataFlow|dataArchitecture|full|resourceGroup|dependencyNeighborhood\","
         + "\"resourceGroupName\":null,\"seedNodeId\":null,\"snapshotId\":null,\"cloudResourceId\":null,"
