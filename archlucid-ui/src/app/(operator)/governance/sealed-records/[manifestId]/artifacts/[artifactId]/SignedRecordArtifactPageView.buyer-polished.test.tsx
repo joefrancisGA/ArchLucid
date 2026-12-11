@@ -135,7 +135,7 @@ describe("SignedRecordArtifactPageView buyer-polished shell (GAR)", () => {
     expect(screen.queryByTestId("governance-sealed-record-artifact-breadcrumb")).not.toBeInTheDocument();
     expect(screen.getByTestId("operator-demo-static-banner")).toBeInTheDocument();
     expect(screen.getByTestId("operator-evidence-limits-footer")).toBeInTheDocument();
-    expect(screen.getByTestId("signed-record-artifact-refresh-button")).toBeInTheDocument();
+    expect(screen.getByTestId("signed-record-artifact-refresh-button")).toBeEnabled();
     expect(screen.queryByTestId("signed-record-artifact-scope-details")).toBeNull();
     expect(screen.getByTestId("signed-record-artifact-content-hash")).toBeInTheDocument();
     expect(screen.getByTestId("signed-record-artifact-generated-timestamp")).toBeInTheDocument();

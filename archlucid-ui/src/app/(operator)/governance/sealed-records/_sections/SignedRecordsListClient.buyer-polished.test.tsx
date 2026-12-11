@@ -175,7 +175,9 @@ describe("SignedRecordsListClient buyer-polished shell (SI)", () => {
     expect(screen.queryByTestId("signed-records-review-detail-vocabulary")).not.toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Claims modernization" })).toBeInTheDocument();
+      const reviewLink = screen.getByRole("link", { name: "Claims modernization" });
+      expect(reviewLink).toBeInTheDocument();
+      expect(reviewLink).toHaveAttribute("href", `/architecture/reviews/${finalizedRun.runId}`);
     });
 
     const primary = screen.getByTestId("governance-signed-records-list-primary-content");

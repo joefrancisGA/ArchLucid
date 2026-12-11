@@ -13,4 +13,12 @@ describe("SealedRecordArtifactGeneratedTimestamp (P-20)", () => {
       ARTIFACT_CREATED_DATE_WAS_NOT_STORED,
     );
   });
+
+  it("formats a stored artifact generated time for operators", () => {
+    render(<SealedRecordArtifactGeneratedTimestamp createdUtc="2026-01-15T12:00:00.000Z" />);
+
+    const label = screen.getByTestId("sealed-record-artifact-generated-timestamp");
+    expect(label).not.toHaveTextContent(ARTIFACT_CREATED_DATE_WAS_NOT_STORED);
+    expect(label.textContent ?? "").toMatch(/2026/);
+  });
 });
