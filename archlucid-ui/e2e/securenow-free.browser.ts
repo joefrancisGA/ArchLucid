@@ -57,10 +57,13 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
     await route.fulfill({ contentType: "text/x-mermaid", body: mermaid, headers: { "Cache-Control": "no-store" } });
   });
   await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  await expect(page.getByRole("button", { name: "Change snapshot", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load assessment", exact: true })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toBeVisible();
   await expect(page.getByText("192.0.2.1", { exact: true })).toBeVisible();
   const summary = page.getByRole("region", { name: "Assessment summary" });
   await expect(summary.getByRole("heading", { name: "1 public IP recorded" })).toBeInViewport();
+  await expect(summary.getByText(/Address 192\.0\.2\.1 has a recorded inbound deny rule/)).toBeInViewport();
   await expect(summary.getByText("Configuration assessed from an incomplete inventory.")).toBeInViewport();
   await expect(summary.getByText("Live reachability was not tested.", { exact: true })).toBeInViewport();
   await walkthrough?.capture("first-view");
@@ -226,7 +229,7 @@ test("keeps assessment results hidden after a failed load and recovers the same 
   await retry.click();
   await expect(error).toHaveCount(0);
   await expect(retry).toHaveCount(0);
-  await expect(assessmentPage.getByRole("textbox", { name: "Snapshot ID" })).toHaveValue(snapshotId);
+  await expect(assessmentPage.getByRole("button", { name: "Change snapshot", exact: true })).toBeVisible();
   await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeVisible();
   const table = results.getByRole("table", { name: "Public IPs recorded in the inventory" });
   await expect(table.getByText(assessment.items[0]!.ipAddress, { exact: true })).toBeVisible();
