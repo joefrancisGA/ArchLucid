@@ -47,4 +47,16 @@ public sealed class ScopedSecurityEvidencePathBatchingTests
         Batches([]).Should().BeEmpty();
         Batches([Guid.Empty]).Should().BeEmpty();
     }
+
+    [Fact]
+    public void RequestAtBatchCeiling_StaysInSingleBatch()
+    {
+        Guid[] ids = Enumerable.Range(0, 500).Select(_ => Guid.NewGuid()).ToArray();
+
+        Guid[][] batches = Batches(ids);
+
+        batches.Should().ContainSingle();
+        batches[0].Should().BeEquivalentTo(ids);
+        batches[0].Length.Should().Be(500);
+    }
 }
