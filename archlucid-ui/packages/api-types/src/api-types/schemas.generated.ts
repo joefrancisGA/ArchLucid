@@ -1947,6 +1947,7 @@ export interface components {
             transitionEvaluations?: components["schemas"]["AttackerSecurityStateTransitionEvaluation"][];
         };
         AttackerSecurityStateTraceResponse: {
+            alternateTransitions?: components["schemas"]["AttackerSecurityStateTransition"][];
             authorizesExecution?: boolean;
             /** Format: int32 */
             contractVersion?: number;
@@ -4282,6 +4283,51 @@ export interface components {
             path?: string;
             regeneratedValue?: null | string;
             storedValue?: null | string;
+        };
+        DurableRemediationCoverageEvaluateRequest: {
+            affectedInstances?: components["schemas"]["DurableRemediationInstanceTarget"][];
+            deployments?: components["schemas"]["DurableRemediationDeploymentReceiptDto"][];
+            observations?: components["schemas"]["DurableRemediationObservationReceiptDto"][];
+            sourceCorrection?: null | components["schemas"]["DurableRemediationSourceReceiptDto"];
+        };
+        DurableRemediationCoverageResponse: {
+            allVerified?: boolean;
+            instances?: components["schemas"]["DurableRemediationInstanceProgressDto"][];
+        };
+        DurableRemediationDeploymentReceiptDto: {
+            /** Format: date-time */
+            deployedUtc?: string;
+            /** Format: uuid */
+            deploymentId: string;
+            sourceRevision: string;
+            target: components["schemas"]["DurableRemediationInstanceTarget"];
+        };
+        DurableRemediationInstanceProgressDto: {
+            stage: string;
+            target: components["schemas"]["DurableRemediationInstanceTarget"];
+        };
+        DurableRemediationInstanceTarget: {
+            /** Format: uuid */
+            instanceId: string;
+            /** Format: uuid */
+            resourceId: string;
+        };
+        DurableRemediationObservationReceiptDto: {
+            controlEffective?: boolean;
+            /** Format: uuid */
+            deploymentId: string;
+            /** Format: uuid */
+            evidenceId: string;
+            /** Format: date-time */
+            expiresUtc?: string;
+            /** Format: date-time */
+            observedUtc?: string;
+            target: components["schemas"]["DurableRemediationInstanceTarget"];
+        };
+        DurableRemediationSourceReceiptDto: {
+            /** Format: uuid */
+            evidenceId: string;
+            sourceRevision: string;
         };
         EffectiveGovernanceResolutionResult: {
             conflicts?: components["schemas"]["GovernanceConflictRecord"][];
@@ -7201,6 +7247,7 @@ export interface components {
             finding?: null | components["schemas"]["OperationalSecurityFindingRecord"];
             metadata?: components["schemas"]["OperationalSecurityFindingMetadataRecord"][];
             observations?: components["schemas"]["OperationalSecurityFindingObservationRecord"][];
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             succeeded?: boolean;
         };
         OperationalSecurityFindingIngestItemResult: {
@@ -9597,6 +9644,7 @@ export interface components {
             /** Format: uuid */
             findingId?: string;
             ruleVersion?: string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             /** Format: double */
             totalScore?: number | string;
             weights?: {
@@ -9616,6 +9664,7 @@ export interface components {
             /** Format: uuid */
             findingId?: string;
             patternKey?: null | string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             /** Format: double */
             totalScore?: number | string;
         };
@@ -11235,6 +11284,7 @@ export interface components {
             ruleVersion?: string;
             /** Format: uuid */
             snapshotId?: string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             /** Format: double */
             technicalExposureScore?: number | string;
         };
@@ -11274,6 +11324,7 @@ export interface components {
             ruleVersion?: string;
             /** Format: uuid */
             snapshotId?: string;
+            stateAwarePathAuthority?: null | components["schemas"]["AttackerSecurityStatePathAuthorityResponse"];
             /** Format: double */
             technicalExposureScore?: number | string;
         };
@@ -11959,6 +12010,12 @@ export interface components {
             /** Format: int64 */
             resourceLayerDoubleCountedPoints?: number;
         };
+        SystemicDurableRemediationInstanceProgress: {
+            cloudResourceArmId?: null | string;
+            milestoneGaps?: string[];
+            milestoneStatus: string;
+            observedRuntimeNodeId: string;
+        };
         SystemicIssueSummary: {
             category?: string;
             /** Format: int32 */
@@ -11975,7 +12032,9 @@ export interface components {
             correlatedAttackPathIds?: string[];
             correlatedCutPointIds?: string[];
             correlatedFindingIds?: string[];
+            cutPointPromotionEligible?: boolean;
             evidenceEdgeIds?: string[];
+            humanReviewOverrideRecommended?: boolean;
             sharedCauseKind: string;
             sharedModuleNodeId: string;
             sharedModuleReferenceId: string;
@@ -11999,6 +12058,13 @@ export interface components {
             rationale: string;
             status: string;
         };
+        SystemicRootCauseDurableRemediationResponse: {
+            allInstancesVerified?: boolean;
+            authorizesExecution?: boolean;
+            /** Format: uuid */
+            contextSnapshotId?: null | string;
+            instances?: components["schemas"]["SystemicDurableRemediationInstanceProgress"][];
+        };
         SystemicRootCauseRemediationAdvisoryResponse: {
             authorizesExecution?: boolean;
             benefitDedup?: null | components["schemas"]["SystemicBenefitDedupSummary"];
@@ -12006,15 +12072,19 @@ export interface components {
             contextSnapshotId?: null | string;
             layerOptions?: components["schemas"]["SystemicRootCauseRemediationLayerOption"][];
             recommendedOptionId?: null | string;
+            reviewedPortfolioProposalSha256?: null | string;
         };
         SystemicRootCauseRemediationLayerOption: {
             advisoryGaps?: string[];
             affectedFindingIds?: string[];
             candidateId?: null | string;
             layer: string;
+            linkedPortfolioActionKeys?: string[];
+            linkedPortfolioCauseKeys?: string[];
             /** Format: int64 */
             modeledCoveragePoints?: number;
             optionId: string;
+            portfolioEvidenceSha256?: string[];
             requiresHumanApproval?: boolean;
             sharedModuleReferenceId?: null | string;
         };
