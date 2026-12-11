@@ -1,0 +1,194 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/defensive-advantage-measurement/1.0.0.json",
+  "title": "FND-036 Defensive Advantage Measurement Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "measurementDocumentId",
+    "evaluatedAt",
+    "outcomeObservations",
+    "advantageMetrics",
+    "measurementVerdict",
+    "summary",
+    "reportingOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "measurementDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "adversarialEvaluationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "outcomeObservations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/outcomeObservation"
+      }
+    },
+    "advantageMetrics": {
+      "$ref": "#/$defs/advantageMetrics"
+    },
+    "measurementVerdict": {
+      "$ref": "#/$defs/measurementVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/measurementSummary"
+    },
+    "reportingOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "outcomeObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observationId",
+        "runId",
+        "censorshipStatus"
+      ],
+      "properties": {
+        "observationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeToExploitationHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "timeToRemediationHours": {
+          "type": "number",
+          "minimum": 0
+        },
+        "censorshipStatus": {
+          "enum": [
+            "observed",
+            "right_censored",
+            "left_censored",
+            "interval_censored"
+          ]
+        },
+        "verifiedRemediation": {
+          "type": "boolean"
+        }
+      }
+    },
+    "advantageMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observedCount",
+        "censoredCount",
+        "verifiedRemediationCount",
+        "medianDefensiveAdvantageHours"
+      ],
+      "properties": {
+        "observedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "censoredCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verifiedRemediationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "medianDefensiveAdvantageHours": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "meanDefensiveAdvantageRatio": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    },
+    "measurementVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "advantage_demonstrated",
+            "inconclusive",
+            "censored_majority"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "measurementSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "observationCount",
+        "observedOutcomeCount",
+        "censoredOutcomeCount"
+      ],
+      "properties": {
+        "observationCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "observedOutcomeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "censoredOutcomeCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
