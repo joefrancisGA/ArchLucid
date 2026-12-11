@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Smoke: FND-208–211 47-quality score rows are on the active backlog."""
+"""Smoke: FND-208–211 score-movement plan, closeout, and backlog hygiene."""
 
 from __future__ import annotations
 
@@ -15,19 +15,20 @@ _ROW = re.compile(r"^\| (FND-\d+) \|", re.MULTILINE)
 
 
 class Fnd208210ScoreUnblockBacklogSmokeTests(unittest.TestCase):
-    def test_rows_are_in_the_medium_score_movement_table(self) -> None:
+    def test_score_movement_section_points_at_closeout(self) -> None:
         backlog = BACKLOG.read_text(encoding="utf-8")
         section = re.search(
-            r"#### 2\.0 foundations — 47-quality score movement \(4\).*?(?=\n#### )",
+            r"#### 2\.0 foundations — 47-quality score movement \(0\).*?(?=\n#### )",
             backlog,
             flags=re.DOTALL,
         )
         self.assertIsNotNone(section, "47-quality score movement section missing")
         table = section.group(0)
         for fnd_id in ("FND-208", "FND-209", "FND-210", "FND-211"):
-            self.assertIn(f"| {fnd_id} |", table)
+            self.assertNotIn(f"| {fnd_id} |", table)
 
-        self.assertIn("| Medium | 15 | 2 | 4 | 21 |", backlog)
+        self.assertIn("FND208_211_ENGINEERING_CLOSEOUT.md", backlog)
+        self.assertIn("| Medium | 15 | 2 | 3 | 20 |", backlog)
         self.assertIn("FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md", backlog)
 
     def test_low_foundations_table_does_not_reuse_these_ids(self) -> None:

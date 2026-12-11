@@ -112,6 +112,7 @@ public sealed class TopologyCostAgentHandlerPolicyPackRetrievalTests
                 retrieval.Object,
                 policyPackResolver: packResolver.Object),
             ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            ComplianceAgentHandlerTestDependencies.CreateGroundedReviewRetrievalOptionsMonitor(),
             AgentSchemaRemediationOptionsMonitorTestFactory.Create(),
             ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
 

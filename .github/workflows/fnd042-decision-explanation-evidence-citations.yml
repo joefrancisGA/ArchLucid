@@ -1,0 +1,25 @@
+name: FND-042 Decision Explanation Evidence Citations
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd042-decision-explanation-evidence-citations-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd042_decision_explanation_evidence_citations.py' -v
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd042_decision_explanation_evidence_citations_engineering_closeout_smoke.py' -v

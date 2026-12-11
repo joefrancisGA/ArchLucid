@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/what-if-architecture-simulation/1.0.0.json",
+  "title": "FND-044 What If Architecture Simulation Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "whatIfSimulationDocumentId",
+    "evaluatedAt",
+    "proposedGraphMutations",
+    "counterfactualImpacts",
+    "simulationVerdict",
+    "summary",
+    "counterfactualOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "whatIfSimulationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "adaptiveAnalysisDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "proposedGraphMutations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/proposedGraphMutation"
+      }
+    },
+    "counterfactualImpacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/counterfactualImpact"
+      }
+    },
+    "simulationVerdict": {
+      "$ref": "#/$defs/simulationVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/whatIfSimulationSummary"
+    },
+    "counterfactualOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "proposedGraphMutation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutationId",
+        "operation",
+        "targetNodeId",
+        "dryRun"
+      ],
+      "properties": {
+        "mutationId": {
+          "type": "string"
+        },
+        "operation": {
+          "enum": [
+            "add_edge",
+            "remove_edge",
+            "relabel_node"
+          ]
+        },
+        "targetNodeId": {
+          "type": "string"
+        },
+        "relatedNodeId": {
+          "type": "string"
+        },
+        "dryRun": {
+          "type": "boolean"
+        }
+      }
+    },
+    "counterfactualImpact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "impactId",
+        "severity",
+        "blastRadiusScore",
+        "affectedNodeIds"
+      ],
+      "properties": {
+        "impactId": {
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "blastRadiusScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "affectedNodeIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "simulationVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "full_counterfactual",
+            "scoped_preview",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "whatIfSimulationSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mutationCount",
+        "impactCount",
+        "maxBlastRadiusScore"
+      ],
+      "properties": {
+        "mutationCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "impactCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxBlastRadiusScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  }
+}

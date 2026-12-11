@@ -1,0 +1,213 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/decision-explanation-evidence-citations/1.0.0.json",
+  "title": "FND-042 Decision Explanation Evidence Citations Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "decisionExplanationDocumentId",
+    "evaluatedAt",
+    "rationaleBlocks",
+    "evidenceCitations",
+    "limitationDisclosures",
+    "explanationVerdict",
+    "summary",
+    "reproducibleExplanationOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "decisionExplanationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memorySafeguardsDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "rationaleBlocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/rationaleBlock"
+      }
+    },
+    "evidenceCitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/evidenceCitation"
+      }
+    },
+    "limitationDisclosures": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/limitationDisclosure"
+      }
+    },
+    "explanationVerdict": {
+      "$ref": "#/$defs/explanationVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/explanationSummary"
+    },
+    "reproducibleExplanationOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "rationaleBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blockId",
+        "summary",
+        "evidenceCitationIds"
+      ],
+      "properties": {
+        "blockId": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceCitationIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "evidenceCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "citationId",
+        "sourceKind",
+        "sourceLocator",
+        "retrievedAt"
+      ],
+      "properties": {
+        "citationId": {
+          "type": "string"
+        },
+        "sourceKind": {
+          "enum": [
+            "topology_graph",
+            "finding_record",
+            "connector_snapshot",
+            "operator_feedback"
+          ]
+        },
+        "sourceLocator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retrievedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "limitationDisclosure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "disclosureId",
+        "category",
+        "statement"
+      ],
+      "properties": {
+        "disclosureId": {
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "sample_size",
+            "routing_fallback",
+            "memory_review_gate",
+            "model_uncertainty"
+          ]
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "explanationVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "citations_complete",
+            "citations_required",
+            "insufficient_evidence"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "explanationSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "rationaleBlockCount",
+        "evidenceCitationCount",
+        "limitationDisclosureCount"
+      ],
+      "properties": {
+        "rationaleBlockCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "evidenceCitationCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limitationDisclosureCount": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

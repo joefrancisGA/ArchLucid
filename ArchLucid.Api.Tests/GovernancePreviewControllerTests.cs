@@ -19,12 +19,16 @@ public sealed class GovernancePreviewControllerTests(ArchLucidApiFactory factory
         var body = new { sourceEnvironment = "dev", targetEnvironment = "test" };
         HttpResponseMessage response = await Client.PostAsync(
             "/v1/governance-preview/compare-environments",
-            JsonContent(body));        GovernanceEnvironmentComparisonResultDto? payload =
+            JsonContent(body));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        GovernanceEnvironmentComparisonResultDto? payload =
             await response.ReadJsonForTestAsync<GovernanceEnvironmentComparisonResultDto>(JsonOptions);
         payload.Should().NotBeNull();
         payload.SourceEnvironment.Should().Be("dev");
         payload.TargetEnvironment.Should().Be("test");
-        payload.Notes.Should().NotBeNull();
+        payload.Notes.Should().NotBeEmpty();
+        payload.Notes.Should().OnlyContain(note => !string.IsNullOrWhiteSpace(note));
     }
 
     [SkippableFact]
@@ -45,7 +49,10 @@ public sealed class GovernancePreviewControllerTests(ArchLucidApiFactory factory
 
         var previewBody = new { runId = finalized.RunId, manifestVersion = finalized.ManifestVersion, environment = "dev" };
         HttpResponseMessage previewResponse =
-            await Client.PostAsync("/v1/governance-preview/preview", JsonContent(previewBody));        GovernancePreviewResultDto? preview =
+            await Client.PostAsync("/v1/governance-preview/preview", JsonContent(previewBody));
+
+        previewResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        GovernancePreviewResultDto? preview =
             await previewResponse.ReadJsonForTestAsync<GovernancePreviewResultDto>(JsonOptions);
         preview.Should().NotBeNull();
         preview.PreviewRunId.Should().Be(finalized.RunId);
