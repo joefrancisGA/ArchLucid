@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Data residency and privacy governance (FND-052) is the next Low foundations table row after FND-051.
+Customer onboarding and connector permissions (FND-053) is the next Low foundations table row after FND-052 residency closeout.

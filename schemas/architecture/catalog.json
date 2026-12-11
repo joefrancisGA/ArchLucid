@@ -255,6 +255,13 @@
       "directory": "disaster-recovery-kill-switch",
       "schemaFile": "1.0.0.schema.json",
       "description": "Fail-safe stop, rollback, emergency disable, and operator recovery controls."
+    },
+    {
+      "kind": "architecture.data-residency-privacy-governance",
+      "schemaVersion": "1.0.0",
+      "directory": "data-residency-privacy-governance",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Retention, deletion, minimization, regional routing, and compliance attestation policies."
     }
   ]
 }

@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/data-residency-privacy-governance/1.0.0.json",
+  "title": "FND-052 Data Residency Privacy Governance Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "dataResidencyPrivacyGovernanceDocumentId",
+    "evaluatedAt",
+    "privacyPolicies",
+    "residencyPrivacyVerdict",
+    "summary",
+    "dataResidencyPrivacyGovernancePlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dataResidencyPrivacyGovernanceDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "disasterRecoveryKillSwitchDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "privacyPolicies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/privacyPolicy"
+      }
+    },
+    "residencyPrivacyVerdict": {
+      "$ref": "#/$defs/residencyPrivacyVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/residencyPrivacySummary"
+    },
+    "dataResidencyPrivacyGovernancePlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "privacyPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyId",
+        "policyKind",
+        "scope"
+      ],
+      "properties": {
+        "policyId": {
+          "type": "string"
+        },
+        "policyKind": {
+          "enum": [
+            "retention",
+            "deletion",
+            "minimization",
+            "regional_routing",
+            "compliance_attestation"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "tenant",
+            "workspace",
+            "evidence_store"
+          ]
+        }
+      }
+    },
+    "residencyPrivacyVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "residency_governance_ready",
+            "residency_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "residencyPrivacySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyCount",
+        "regionalRoutingPolicyCount",
+        "retentionPolicyCount"
+      ],
+      "properties": {
+        "policyCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "regionalRoutingPolicyCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "retentionPolicyCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
