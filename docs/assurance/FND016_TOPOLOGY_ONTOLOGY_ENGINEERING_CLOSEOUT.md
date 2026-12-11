@@ -15,7 +15,7 @@
 ## Not claimed
 
 - Architecture graph ingestion adapters (FND-017) or cloud collectors.
-- Declared-vs-observed reconciliation (FND-018) or temporal graph history (FND-019).
+- Temporal graph history (FND-019). FND-018 reconciliation closes separately ([FND018 closeout](FND018_TOPOLOGY_RECONCILIATION_ENGINEERING_CLOSEOUT.md)).
 - Attack-path reachability engines (FND-020) or remediation execution.
 - Retrofitting all persisted `nodeType` / `edgeType` strings to the canonical enums at write time.
 - Any change to remediation-safety reference modules (`scripts/integration/fnd016_recovery_stop_gate.py`, and related files).
