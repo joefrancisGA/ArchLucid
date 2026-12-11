@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Secure secrets and connector credentials (FND-048) is the next Low foundations table row after FND-047.
+Event bus and workflow durability (FND-049) is the next Low foundations table row after FND-048 engineering closeout.
