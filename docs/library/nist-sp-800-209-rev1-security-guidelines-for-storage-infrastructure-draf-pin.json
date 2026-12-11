@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank46.pin.v1",
+  "publication": "SP 800-209 Rev. 1: security guidelines for storage infrastructure (draft)",
+  "publishedDate": "2026-07-22",
+  "source": "https://csrc.nist.gov/pubs/sp/800/209/r1/ipd",
+  "h2Rank": 46,
+  "scope": "H2 rank #46 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft storage-security update."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "SecureNow already treats a public path to storage, SQL, or Key Vault as a sensitive-exposure hypothesis."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft storage-security update. SecureNow already treats a public path to storage, SQL, or Key Vault as a sensitive-exposure hypothesis."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft storage-security update. SecureNow already treats a public path to storage, SQL, or Key Vault as a sensitive-exposure hypothesis."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft storage-security update. SecureNow already treats a public path to storage, SQL, or Key Vault as a sensitive-exposure hypothesis."
+    }
+  ]
+}

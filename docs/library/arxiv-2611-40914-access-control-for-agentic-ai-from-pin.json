@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank48.pin.v1",
+  "publication": "Access control for agentic AI: from permissions to effects",
+  "publishedDate": "2026-11-30",
+  "source": "https://arxiv.org/abs/2611.40914",
+  "h2Rank": 48,
+  "scope": "H2 rank #48 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Agent authorization has to cover effects, not only permissions."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Possible access is not proof that data moved."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Agent authorization has to cover effects, not only permissions. Possible access is not proof that data moved."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Agent authorization has to cover effects, not only permissions. Possible access is not proof that data moved."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Agent authorization has to cover effects, not only permissions. Possible access is not proof that data moved."
+    }
+  ]
+}

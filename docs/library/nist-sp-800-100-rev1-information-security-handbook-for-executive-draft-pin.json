@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank53.pin.v1",
+  "publication": "SP 800-100 Rev. 1: information security handbook for executive leadership (draft)",
+  "publishedDate": "2026-10-21",
+  "source": "https://csrc.nist.gov/pubs/sp/800/100/r1/ipd",
+  "h2Rank": 53,
+  "scope": "H2 rank #53 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft handbook for executives."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Sponsor-facing review summaries should stay consistent with this leadership framing once it finalizes."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft handbook for executives. Sponsor-facing review summaries should stay consistent with this leadership framing once it finalizes."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft handbook for executives. Sponsor-facing review summaries should stay consistent with this leadership framing once it finalizes."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft handbook for executives. Sponsor-facing review summaries should stay consistent with this leadership framing once it finalizes."
+    }
+  ]
+}

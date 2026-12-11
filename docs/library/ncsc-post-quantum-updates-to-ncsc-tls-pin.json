@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank55.pin.v1",
+  "publication": "Post-quantum updates to NCSC TLS guidance",
+  "publishedDate": "2026-10-15",
+  "source": "https://www.ncsc.gov.uk/blogs/post-quantum-updates-to-our-tls-guidance",
+  "h2Rank": 55,
+  "scope": "H2 rank #55 themes. Not an ncsc conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Same-day note on what changed in the TLS guidance for post-quantum algorithms."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Read it with the guidance page."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Same-day note on what changed in the TLS guidance for post-quantum algorithms. Read it with the guidance page."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Same-day note on what changed in the TLS guidance for post-quantum algorithms. Read it with the guidance page."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Same-day note on what changed in the TLS guidance for post-quantum algorithms. Read it with the guidance page."
+    }
+  ]
+}

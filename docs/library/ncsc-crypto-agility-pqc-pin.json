@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncsc.cryptoAgilityPqc.pin.v1",
+  "publication": "Cryptographic agility as part of PQC migration",
+  "publishedDate": "2026-12-03",
+  "source": "https://www.ncsc.gov.uk/blogs/cryptographic-agility-part-of-your-pqc-migration",
+  "h2Rank": 43,
+  "scope": "December 2026 NCSC blog themes for rank #43. Architecture-review buyer honesty for algorithm agility alongside PQC migration — not UK government or NCSC attestation, not an NCSC conformity assessment, and not automated cryptographic agility enforcement in-product.",
+  "themes": [
+    {
+      "id": "agility-beside-algorithm-swap",
+      "ncscTheme": "Cryptographic agility complements the post-quantum algorithm swap",
+      "archlucidPosture": "Procurement framing — agility is a program property, not a sealed-export checkbox."
+    },
+    {
+      "id": "inventory-protocol-agility-in-review",
+      "ncscTheme": "Inventory, protocol choice, and a path to change algorithms",
+      "archlucidPosture": "Declared TLS, certificates, Key Vault, and federation on committed review snapshots."
+    },
+    {
+      "id": "link-uk-pqc-sibling-slices",
+      "ncscTheme": "Agility sits inside broader PQC migration planning",
+      "archlucidPosture": "Cross-link ranks #39, #12, and #23 without merged conformity sentences."
+    },
+    {
+      "id": "separate-from-platform-ir-8587",
+      "ncscTheme": "Workload crypto agility distinct from cloud token protection",
+      "archlucidPosture": "Platform JWT and header budgets remain rank #8; do not merge workload agility claims."
+    },
+    {
+      "id": "customer-owned-agility-not-ncsc-cert",
+      "ncscTheme": "Blog guidance — not vendor certification",
+      "archlucidPosture": "Exports inform CISO planning; they are not NCSC submissions or attestation artifacts."
+    }
+  ]
+}

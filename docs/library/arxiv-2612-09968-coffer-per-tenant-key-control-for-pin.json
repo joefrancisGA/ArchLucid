@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank71.pin.v1",
+  "publication": "Coffer: per-tenant key control for retained AI data",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09968",
+  "h2Rank": 71,
+  "scope": "H2 rank #71 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Per-tenant keys for AI data in a shared analytical store."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "A design comparison for isolation of retained prompts and embeddings."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Per-tenant keys for AI data in a shared analytical store. A design comparison for isolation of retained prompts and embeddings."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Per-tenant keys for AI data in a shared analytical store. A design comparison for isolation of retained prompts and embeddings."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Per-tenant keys for AI data in a shared analytical store. A design comparison for isolation of retained prompts and embeddings."
+    }
+  ]
+}
