@@ -30,7 +30,8 @@ class Fnd051DisasterRecoveryCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-051 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-051", table_ids)
-        self.assertIn("FND-060", table_ids)
+        self.assertNotIn("FND-060", table_ids)
+        self.assertNotIn("FND-057", table_ids)
 
 
 if __name__ == "__main__":

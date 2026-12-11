@@ -35,7 +35,8 @@ class Fnd033ChangeConflictConcurrencyManagerCloseoutSmokeTests(unittest.TestCase
         self.assertIn("Closed FND-033 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-033", table_ids)
-        self.assertIn("FND-060", table_ids)
+        self.assertNotIn("FND-060", table_ids)
+        self.assertNotIn("FND-057", table_ids)
 
 
 if __name__ == "__main__":
