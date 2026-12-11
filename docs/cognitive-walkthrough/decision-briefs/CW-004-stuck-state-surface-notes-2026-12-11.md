@@ -20,14 +20,14 @@
 
 ## Open compare questions (CW-004 proper)
 
-1. **Disclosure gate:** **When you are stuck** sits inside the Home **Pilot & evidence** `<details>` block (`securenow-home-guides-disclosure`), not on the default viewport. Synthetic capture: `SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1` / `@cw-stuck` on **#10786**.
+1. **Disclosure gate:** **When you are stuck** sits inside the Home **Pilot & evidence** `<details>` block (`securenow-home-guides-disclosure`), not on the default viewport. Synthetic capture: `SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1` / `@cw-stuck` on trunk (**#10786** merged).
 2. **Extra hop:** Home rows link to the self-service operator page before **Open in product** reaches workload routes. Does that help (context) or hurt (M-315 “lands on X” read literally from Home only)?
 2. **Ranking step:** Body text names two paths; UI exposes two links with product labels (**Priorities & waves**, **remediation tracker**) — compare against nav labels in [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/securenow-nav-labels.ts).
 3. **Free assessment journey:** `/security/public-ip-assessment` uses **snapshot** language; collection journey uses **capture/collection** — legitimate domain split vs terminology drift (tie to CW-003 `J-free-link` / `J-collect`).
 
 ## Suggested next capture
 
-Collection path is captured on **#10786** (`@cw-stuck`). Extend the same harness to connector, ranking, and mailto steps. **M-315** owner walk remains authoritative.
+All four stuck rows have `@cw-stuck` captures on trunk (collection, connector, ranking, email). **M-315** owner walk remains authoritative.
 
 ## Owner decisions
 

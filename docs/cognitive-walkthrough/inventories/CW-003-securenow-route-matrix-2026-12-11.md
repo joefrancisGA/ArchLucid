@@ -1,6 +1,6 @@
 # CW-003 — SecureNow route / role / journey matrix
 
-**Pinned UI revision:** `82370a0cf6b9519b58578b34f248b4faeff582e5` (post–#10782 D1–D3; retry capture pending **#10786**).
+**Pinned UI revision:** `82370a0cf6b9519b58578b34f248b4faeff582e5` (post–#10782 D1–D3). Walkthrough harness (retry + `@cw-stuck`): trunk **`961cbbb9be`** (**#10786** merged).
 
 **Scope:** User-facing operator routes in the **Security** product shell (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`). This inventory does not claim live reachability, tenant authorization, or participant comprehension. It reconciles navigation exposure, journey membership, and existing synthetic evidence.
 
@@ -86,7 +86,7 @@ Architecture-only in Security shell (examples): `/administration/support`, `/adm
 | Preloaded snapshot results | `?snapshotId=` success | **CW-syn** (`first-view`, post–D2/D3) |
 | Entry + manual snapshot ID | `@cw-entry` with-snapshot | **CW-syn** |
 | Missing snapshot ID | `@cw-entry` without-snapshot | **CW-syn** |
-| Assessment load 503 → retry | First fetch fails, second succeeds | **CW-syn** when **#10786** merged (`load-failed`, `recovered`) |
+| Assessment load 503 → retry | First fetch fails, second succeeds | **CW-syn** (`load-failed`, `recovered`; `SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1`) |
 | Revoked grant / diagram off | `securenow-free.browser.ts` assertions | Functional E2E; not all walkthrough checkpoints |
 
 ## M-315 stuck-state map
