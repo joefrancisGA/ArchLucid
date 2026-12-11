@@ -67,6 +67,7 @@ public sealed class DapperAuthenticationIdentityLinkProposalRepositorySqlIntegra
         secondUpdate.Should().BeFalse();
         record.Should().NotBeNull();
         record!.Status.Should().Be(AuthenticationIdentityLinkProposalStatus.Confirmed);
+        record.ConfirmedUtc.Should().NotBeNull();
         record.CancelledUtc.Should().BeNull();
     }
 }
