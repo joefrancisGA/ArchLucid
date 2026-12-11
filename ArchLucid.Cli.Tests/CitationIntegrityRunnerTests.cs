@@ -99,6 +99,7 @@ public sealed class CitationIntegrityRunnerTests
 
         result.Verdict.Should().Be(CitationIntegrityVerdict.Fail);
         result.Issues.Should().Contain(static issue => issue.Verdict == CitationIntegrityVerdict.Fail);
+        result.Issues.Should().Contain(static issue => issue.FindingId == "f1");
     }
 
     [Fact]

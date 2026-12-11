@@ -117,6 +117,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0119](0119-fnd-013-aspects-measurement-ledger.md) | FND-013 Aspects measurement ledger envelope (**Status: Accepted** 2026-12-10) |
 | [0120](0120-fnd-014-safe-dry-run.md) | FND-014 safe dry-run exchange (**Status: Accepted** 2026-12-10) |
 | [0121](0121-fnd-015-rollout-rollback.md) | FND-015 rollout and rollback exchange (**Status: Accepted** 2026-12-10) |
+| [0122](0122-fnd-016-enterprise-topology-graph-ontology.md) | FND-016 enterprise topology graph ontology exchange (**Status: Accepted** 2026-12-10) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

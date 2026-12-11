@@ -251,7 +251,8 @@ public sealed class TenantProvisioningServiceTests
 
         await act.Should()
             .ThrowAsync<ArgumentException>()
-            .WithParameterName(nameof(TenantProvisioningRequest.DataRegion));
+            .WithParameterName(nameof(TenantProvisioningRequest.DataRegion))
+            .WithMessage("*eastus*");
     }
 
     [SkippableFact]
