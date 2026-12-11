@@ -248,6 +248,13 @@
       "directory": "observability-slo-framework",
       "schemaFile": "1.0.0.schema.json",
       "description": "Latency, throughput, error, queue-depth, and safety-incident SLO targets for operations."
+    },
+    {
+      "kind": "architecture.disaster-recovery-kill-switch",
+      "schemaVersion": "1.0.0",
+      "directory": "disaster-recovery-kill-switch",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Fail-safe stop, rollback, emergency disable, and operator recovery controls."
     }
   ]
 }
