@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-221 through FND-223 for delivered engineering scope (2026-12-11):** Ingress-scoped risk versus visibility pair report, verdict evidence-gap panels, weekly remediation shortlist comparison, and posture preview `operatorDecisionFollowUp` bundle ([engineering closeout](assurance/FND221_223_ENGINEERING_CLOSEOUT.md)). Read-only; no scheduling or collection. Rows removed from the active Medium SecureNow operator decision follow-ups table.
+
 - **Closed FND-047 for delivered engineering scope (2026-12-11):** Multi-tenant isolation verification exchange schema, catalog record `architecture.multi-tenant-isolation-verification`, reference assembler `fnd047_multi_tenant_isolation_verification.py`, contract tests, and [ADR 0152](architecture/adrs/0152-fnd-047-multi-tenant-isolation-verification.md) acceptance ([engineering closeout](assurance/FND047_MULTI_TENANT_ISOLATION_VERIFICATION_ENGINEERING_CLOSEOUT.md)). Verification planning only; no live cross-tenant probes. Row removed from the active Low 2.0 foundations table.
 
 - **Closed FND-046 for delivered engineering scope (2026-12-11):** Architecture alternatives optimizer exchange schema, catalog record `architecture.architecture-alternatives-optimizer`, reference assembler `fnd046_architecture_alternatives_optimizer.py`, contract tests, and [ADR 0151](architecture/adrs/0151-fnd-046-architecture-alternatives-optimizer.md) acceptance ([engineering closeout](assurance/FND046_ARCHITECTURE_ALTERNATIVES_OPTIMIZER_ENGINEERING_CLOSEOUT.md)). Pareto tradeoff planning only; no architecture deployment. Row removed from the active Low 2.0 foundations table.
@@ -937,15 +939,9 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 **FND-008** through **FND-015** are closed at exchange-schema scope ([closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). Production adapters and enforcement stay out of that closeout.
 
-#### 2.0 foundations — SecureNow operator decision follow-ups (3)
+#### 2.0 foundations — SecureNow operator decision follow-ups (0)
 
-Proposed 2026-12-11. Read-only follow-ups to delivered capabilities, not reopenings or 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the plan adds a reporting acceptance case, not a duplicate verifier item. **NSG stateful new-connection vs session-containment verification** is a separate runtime slice linked to #10615 ([#10726](https://github.com/joefrancisGA/ArchLucid/issues/10726); [acceptance](assurance/FND008_RUNTIME_NSG_STATEFUL_SESSION_VERIFICATION.md)) — not a new FND number and not an expansion of #10615.
-
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-221 | Explain what changed risk versus visibility | Extend the existing FND-126 preview for one ingress pattern. Attribute supportable deltas, keep coverage changes and unknowns distinct, and reuse the result in the FND-218 narrative when available. |
-| FND-222 | Show material evidence gaps beside each affected verdict | Reuse FND-102 coverage semantics and the FND-132 evidence-gap and recollection boundaries. Identify the missing input, affected claim and scoped next step without auto-refreshing Azure. |
-| FND-223 | Show the best reviewed actions that fit this week's constraints | Read-only presentation of existing FND-089/FND-090 and FND-142–FND-150 results where supported. Compare with severity order, show tradeoffs and uncertainty, and leave existing owner and GTM work in place. |
+**FND-221** through **FND-223** engineering rows are closed ([engineering closeout](assurance/FND221_223_ENGINEERING_CLOSEOUT.md)). Plan: [SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the closeout adds `PostureResidualExposureReporting` for wiring into posture reporting. **NSG stateful new-connection vs session-containment verification** remains ([#10726](https://github.com/joefrancisGA/ArchLucid/issues/10726); [acceptance](assurance/FND008_RUNTIME_NSG_STATEFUL_SESSION_VERIFICATION.md)).
 
 #### 2.0 foundations — SecureNow decision-to-verification workflows (3)
 

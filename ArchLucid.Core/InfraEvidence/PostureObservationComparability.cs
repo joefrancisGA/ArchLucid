@@ -103,7 +103,7 @@ public static class PostureObservationComparability
         return ClassifyPair(acceptedSpecimen, observedSpecimen);
     }
 
-    internal static Specimen ToSpecimen(Observation observation, Scope? scope)
+    public static Specimen ToSpecimen(Observation observation, Scope? scope)
     {
         Projection projection = ToProjection(observation);
         DateTime effectiveUtc = observation.EffectiveUtc.Kind == DateTimeKind.Utc
