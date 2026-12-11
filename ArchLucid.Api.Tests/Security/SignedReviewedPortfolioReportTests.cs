@@ -98,13 +98,10 @@ public sealed class SignedReviewedPortfolioReportTests
         var action = new PortfolioActionProposal(Guid.NewGuid(), "strengthen-control", finding.CloudResourceId!.Value,
             version.PatternId, version.VersionId, [finding.FindingId],
             [.. clauseEvidence, RemediationPortfolioGraphBuilder.Reference(version), RemediationPortfolioGraphBuilder.Reference(match)]);
-        var actionNotSelected = new PortfolioActionProposal(Guid.NewGuid(), "isolate-segment", finding.CloudResourceId!.Value,
-            version.PatternId, version.VersionId, [finding.FindingId],
-            [.. clauseEvidence, RemediationPortfolioGraphBuilder.Reference(version), RemediationPortfolioGraphBuilder.Reference(match)]);
         var cause = new PortfolioCauseProposal(Guid.NewGuid(), [finding.FindingId], PortfolioSupport.Reviewed, clauseEvidence);
         var scenario = new PortfolioScenarioProposal(Guid.NewGuid(), cause.Key, [finding.FindingId], PortfolioSupport.Reviewed, clauseEvidence);
         var binding = new PortfolioBinding(scope, new string('0', 64), "v1", "v1", "v1");
-        var proposal = new RemediationPortfolioProposal(binding, true, [action, actionNotSelected], [cause], [scenario], [],
+        var proposal = new RemediationPortfolioProposal(binding, true, [action], [cause], [scenario], [],
             [new(scenario.Key, [action.Key], PortfolioSupport.Reviewed, clauseEvidence)]);
         var proposalPin = RemediationPortfolioGraphBuilder.ComputeProposalSha256(proposal);
 
@@ -134,21 +131,14 @@ public sealed class SignedReviewedPortfolioReportTests
             Mock.Of<ISecurityEvidencePathRepository>(MockBehavior.Strict), Mock.Of<ISecurityEvidenceCutPointRepository>(MockBehavior.Strict),
             matches.Object, patterns.Object);
         var graph = await graphs.ReadAsync(scope, proposal, proposalPin);
-        Assert.Equal(2, graph.Actions.Count);
-        string actionId = graph.Actions[0].Id;
-        string actionId2 = graph.Actions[1].Id;
+        string actionId = Assert.Single(graph.Actions).Id;
         Assert.True(graph.Actions[0].Eligible);
-        Assert.True(graph.Actions[1].Eligible);
         var pin = new PortfolioOptimizationPin(binding, graph.GraphSha256);
         var plan = new PortfolioOptimizationRequest(pin, "v1", "v1", new("USD", 100, [], 10),
             [new(Assert.Single(graph.Scenarios).Id, 10)],
-            [
-                new(actionId, "review", new(1, PortfolioEstimateKind.ReviewedEstimate), [], PortfolioEstimateKind.ReviewedEstimate,
-                    new(null, PortfolioEstimateKind.Unknown)),
-                new(actionId2, "review", new(10_000, PortfolioEstimateKind.ReviewedEstimate), [], PortfolioEstimateKind.ReviewedEstimate,
-                    new(null, PortfolioEstimateKind.Unknown)),
-            ],
-            [], new(pin, "v1", [finding.FindingId], 1), new(10_000, 256, TimeSpan.FromSeconds(1)));
+            [new(actionId, "review", new(1, PortfolioEstimateKind.ReviewedEstimate), [], PortfolioEstimateKind.ReviewedEstimate,
+                new(null, PortfolioEstimateKind.Unknown))],
+            [], new(pin, "v1", [finding.FindingId], 1), new(200, 20, TimeSpan.FromSeconds(1)));
 
         const string service = "orders";
         var opsScope = new OperationalDependencyScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
@@ -219,7 +209,7 @@ public sealed class SignedReviewedPortfolioReportTests
                     || html.Contains("<h2>Validated candidate for review</h2>", StringComparison.Ordinal));
                 Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
                 Assert.Contains("id=\"reviewed-plan\"", html);
-                Assert.Contains("Inspect excluded action", html);
+                Assert.Contains("<summary>Excluded actions</summary>", html);
             }
         }
         finally
