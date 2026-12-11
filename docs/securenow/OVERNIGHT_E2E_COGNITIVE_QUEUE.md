@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 136 | Aspects-branding-admin | #10705 | `cursor/test-aspects-branding-admin-deser-577a` |
 | 135 | Aspects-evidence-hub-response | #10704 | `cursor/test-aspects-evidence-hub-response-deser-577a` |
 | 134 | Aspects-cloud-config-section | #10703 | `cursor/test-aspects-cloud-config-section-deser-577a` |
 | 133 | Aspects-ask-response | #10702 | `cursor/test-aspects-ask-response-deser-577a` |
