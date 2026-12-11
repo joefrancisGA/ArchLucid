@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Change conflict and concurrency manager (FND-033) is the next Low foundations table row after FND-032.
+Verification harness for security corrections (FND-034) is the next Low foundations table row after FND-033.
