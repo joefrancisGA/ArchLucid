@@ -1,0 +1,25 @@
+name: FND-030 Autonomous Controller State Machine
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd030-autonomous-controller-state-machine-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python -m unittest discover -s scripts/tests -p 'test_fnd030_autonomous_controller_state_machine.py' -v
+          python -m unittest discover -s scripts/tests -p 'test_fnd030_autonomous_controller_state_machine_engineering_closeout_smoke.py' -v
