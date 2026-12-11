@@ -171,6 +171,13 @@
       "directory": "model-governance-prompt-injection-defenses",
       "schemaFile": "1.0.0.schema.json",
       "description": "Trust boundaries, deny-by-default tool scopes, retrieval provenance, and injection defense statuses."
+    },
+    {
+      "kind": "architecture.multi-model-routing-fallbacks",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-model-routing-fallbacks",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Evaluation-gated provider routes, fallback chains, budget caps, and fail-closed routing decisions."
     }
   ]
 }
