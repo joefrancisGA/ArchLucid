@@ -76,6 +76,8 @@
 
 **Rank 37 (Commission opinion on transparency code):** [`EU_COMMISSION_CODE_OPINION_TRANSPARENCY_RESPONSE_PLAN.md`](EU_COMMISSION_CODE_OPINION_TRANSPARENCY_RESPONSE_PLAN.md) · opinion pin [`eu-commission-code-practice-opinion-pin.json`](eu-commission-code-practice-opinion-pin.json) · architecture crosswalk [`EU_COMMISSION_CODE_OPINION_ARCHITECTURE_CROSSWALK.md`](EU_COMMISSION_CODE_OPINION_ARCHITECTURE_CROSSWALK.md).
 
+**Rank 43 (NCSC cryptographic agility and PQC):** [`NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md`](NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md) · agility pin [`ncsc-crypto-agility-pqc-pin.json`](ncsc-crypto-agility-pqc-pin.json) · architecture crosswalk [`NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
