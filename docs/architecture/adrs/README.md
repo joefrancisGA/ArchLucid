@@ -133,6 +133,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0135](0135-fnd-030-autonomous-controller-state-machine.md) | FND-030 autonomous controller state machine exchange (**Status: Accepted** 2026-12-11) |
 | [0136](0136-fnd-031-human-in-the-loop-approval-console.md) | FND-031 human-in-the-loop approval console exchange (**Status: Accepted** 2026-12-11) |
 | [0137](0137-fnd-032-policy-as-code-autonomy-tiers.md) | FND-032 policy-as-code autonomy tiers exchange (**Status: Accepted** 2026-12-11) |
+| [0138](0138-fnd-033-change-conflict-concurrency-manager.md) | FND-033 change conflict and concurrency manager exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
