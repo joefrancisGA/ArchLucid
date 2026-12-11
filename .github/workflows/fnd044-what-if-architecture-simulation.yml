@@ -1,0 +1,25 @@
+name: FND-044 What If Architecture Simulation
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd044-what-if-architecture-simulation-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd044_what_if_architecture_simulation.py' -v
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd044_what_if_architecture_simulation_engineering_closeout_smoke.py' -v
