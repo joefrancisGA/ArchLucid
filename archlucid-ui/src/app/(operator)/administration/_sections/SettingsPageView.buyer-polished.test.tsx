@@ -122,6 +122,7 @@ import { formatHelpFollowUpLinkAccessibleName } from "@/lib/help/help-follow-up-
 import { SettingsPageView } from "./SettingsPageView";
 import {
   SETTINGS_MASTER_FIRST_VIEWPORT_ID,
+  SETTINGS_MASTER_PRIMARY_CONTENT_ID,
   SETTINGS_MASTER_HEADER_CLAIM_DISCIPLINE_TEST_ID,
   SETTINGS_MASTER_PAGE_DESCRIPTION_BUYER,
   SETTINGS_MASTER_PAGE_DESCRIPTION_OPERATOR,
@@ -157,6 +158,7 @@ describe("SettingsPageView buyer-polished shell (SET)", () => {
     expect(screen.getByRole("heading", { level: 2, name: SETTINGS_HUB_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("settings-master-primary-content");
+    expect(primaryContent).toHaveAttribute("id", SETTINGS_MASTER_PRIMARY_CONTENT_ID);
     const overviewHeader = screen.getByTestId("settings-master-overview-header");
     const firstViewport = screen.getByTestId(SETTINGS_MASTER_FIRST_VIEWPORT_ID);
     const searchField = screen.getByPlaceholderText("Search settings…");

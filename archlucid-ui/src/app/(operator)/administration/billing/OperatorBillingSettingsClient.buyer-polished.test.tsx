@@ -197,6 +197,7 @@ describe("OperatorBillingSettingsClient buyer-polished shell (ABI)", () => {
     });
 
     const primaryContent = screen.getByTestId(OPERATOR_BILLING_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", OPERATOR_BILLING_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(OPERATOR_BILLING_SETTINGS_FIRST_VIEWPORT_ID);
     const currentPlan = screen.getByTestId("operator-billing-current-plan");
     const orientationBottom = screen.getByTestId("operator-billing-settings-orientation-bottom");

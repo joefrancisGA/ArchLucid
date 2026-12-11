@@ -135,6 +135,7 @@ describe("AuthDomainsPageClient buyer-polished shell (ADU)", () => {
     expect(screen.getByTestId("auth-domains-settings-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AUTH_DOMAINS_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AUTH_DOMAINS_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = await screen.findByTestId(AUTH_DOMAINS_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const journeyStrip = screen.getByTestId("auth-domains-journey-strip");
     const orientationBottom = screen.getByTestId("auth-domains-orientation-bottom");
