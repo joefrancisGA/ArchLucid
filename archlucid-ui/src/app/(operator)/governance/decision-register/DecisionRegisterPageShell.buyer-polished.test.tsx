@@ -141,6 +141,7 @@ describe("DecisionRegisterPageShell buyer-polished shell (GDO)", () => {
     expect(screen.getByTestId("governance-decision-register-buyer-start-here-helper")).toHaveTextContent(
       GOVERNANCE_DECISION_REGISTER_BUYER_START_HERE_HELPER,
     );
+    expect(screen.getByTestId("governance-job-router-strip")).toBeInTheDocument();
     expect(screen.queryByTestId("decision-register-findings-vocabulary")).not.toBeInTheDocument();
 
     const primary = screen.getByTestId("governance-decision-register-primary-content");

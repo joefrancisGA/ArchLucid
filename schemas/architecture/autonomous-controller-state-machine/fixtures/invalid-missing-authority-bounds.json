@@ -1,0 +1,46 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "11111111-1111-4111-8111-111111111111",
+  "workspaceId": "22222222-2222-4222-8222-222222222222",
+  "projectId": "33333333-3333-4333-8333-333333333333",
+  "controllerDocumentId": "55555555-5555-4555-8555-555555555555",
+  "evaluatedAt": "2026-12-11T10:00:00Z",
+  "controllerCycles": [
+    {
+      "cycleId": "cycle:sample",
+      "cycleStatus": "pending",
+      "currentPhase": "plan",
+      "cycleIntegrityStatus": "valid",
+      "steps": [
+        {
+          "stepId": "step:plan",
+          "phase": "plan",
+          "idempotencyKey": "idem:plan:sample",
+          "stepStatus": "pending"
+        },
+        {
+          "stepId": "step:act",
+          "phase": "act",
+          "idempotencyKey": "idem:act:sample",
+          "stepStatus": "pending"
+        },
+        {
+          "stepId": "step:verify",
+          "phase": "verify",
+          "idempotencyKey": "idem:verify:sample",
+          "stepStatus": "pending"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "cycleCount": 1,
+    "completedCycleCount": 0,
+    "pausedCycleCount": 0,
+    "failedCycleCount": 0,
+    "activeConcurrentCycles": 0,
+    "idempotencyKeyCount": 3
+  },
+  "resumable": true,
+  "simulationOnly": true
+}
