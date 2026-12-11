@@ -304,6 +304,13 @@
       "directory": "supply-chain-signed-artifacts",
       "schemaFile": "1.0.0.schema.json",
       "description": "SBOM, provenance, and release signing supply-chain posture."
+    },
+    {
+      "kind": "architecture.independent-benchmark-reproducibility-kit",
+      "schemaVersion": "1.0.0",
+      "directory": "independent-benchmark-reproducibility-kit",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Representative datasets, scoring harnesses, and third-party review packs."
     }
   ]
 }
