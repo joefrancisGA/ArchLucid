@@ -96,6 +96,64 @@ public sealed class ScopedEvidenceAssertionTests
         Assert.All(report.Observations, row => Assert.NotNull(row.Canonical));
     }
 
+    [Fact]
+    public void Defender_copies_share_one_measurement_and_keep_both_receipts()
+    {
+        MeasurementOrigin origin = new("defender-for-cloud", "assessment-42");
+        var graph = Input("graph-receipt", "True") with { Source = "resource-graph", Origin = origin };
+        var exported = Input("export-receipt", "enabled") with
+        {
+            Source = "continuous-export",
+            Origin = origin with { Producer = "DEFENDER-FOR-CLOUD" },
+            Claim = graph.Claim with { Property = "properties.allowBlobPublicAccess" },
+        };
+        var separate = Input("direct-probe-receipt", "true") with
+        {
+            Source = "direct-arm-probe",
+            Origin = new("direct-arm-probe", "read-57"),
+        };
+
+        var copies = Assert.Single(pipeline.DetectContradictions(Pin, [graph, exported]).ComparableGroups);
+        Assert.Equal(1, copies.KnownMeasurementCount);
+        Assert.False(copies.IndependentlyCorroborated);
+        Assert.Equal(["graph-receipt", "export-receipt"], copies.Observations.Select(row => row.Original.EvidenceReference));
+
+        var confirmed = Assert.Single(pipeline.DetectContradictions(Pin, [graph, exported, separate]).ComparableGroups);
+        Assert.Equal(2, confirmed.KnownMeasurementCount);
+        Assert.True(confirmed.IndependentlyCorroborated);
+    }
+
+    [Theory]
+    [InlineData("unknown-origin", 1)]
+    [InlineData("shared-lineage", 2)]
+    [InlineData("same-producer", 2)]
+    [InlineData("competing-origin-on-one-receipt", 0)]
+    [InlineData("unverified", 1)]
+    public void Receipt_count_and_agreement_cannot_establish_independence(string scenario, int expectedKnown)
+    {
+        var a = Input("assessment-receipt", "true") with
+        {
+            Origin = new("defender-for-cloud", "assessment-42"),
+            Lineage = ["producer-root-42"],
+        };
+        var b = Input("second-receipt", "true") with { Origin = new("different-producer", "read-57") };
+        b = scenario switch
+        {
+            "unknown-origin" => b with { Origin = null },
+            "shared-lineage" => b with { Lineage = ["producer-root-42"] },
+            "same-producer" => b with { Origin = new("defender-for-cloud", "assessment-43") },
+            "competing-origin-on-one-receipt" => b with { EvidenceReference = a.EvidenceReference },
+            "unverified" => b with { ProvenanceVerified = false },
+            _ => throw new ArgumentOutOfRangeException(nameof(scenario)),
+        };
+
+        var report = pipeline.DetectContradictions(Pin, [a, b]);
+        var group = Assert.Single(report.ComparableGroups);
+        Assert.Equal(2, report.Observations.Count);
+        Assert.Equal(expectedKnown, group.KnownMeasurementCount);
+        Assert.False(group.IndependentlyCorroborated);
+    }
+
     [Theory]
     [InlineData("missing")]
     [InlineData("unknown")]

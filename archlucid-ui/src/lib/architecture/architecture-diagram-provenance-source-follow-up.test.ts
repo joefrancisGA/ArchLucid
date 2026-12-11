@@ -14,6 +14,7 @@ describe("isBriefAssertedProvenanceClass", () => {
     expect(isBriefAssertedProvenanceClass("accepted-inference")).toBe(false);
     expect(isBriefAssertedProvenanceClass("inferred")).toBe(false);
     expect(isBriefAssertedProvenanceClass("user-drawn")).toBe(false);
+    expect(isBriefAssertedProvenanceClass("")).toBe(false);
   });
 });
 

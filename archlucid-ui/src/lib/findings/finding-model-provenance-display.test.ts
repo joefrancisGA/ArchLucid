@@ -24,5 +24,15 @@ describe("buildFindingModelProvenanceRow", () => {
 
     expect(row.origin).toBe("Trust label was not stored");
     expect(row.grounding).toBe("Grounding was not stored.");
+    expect(row.trustLabelReason).toBeNull();
+  });
+
+  it("does not infer grounding from evidence ref count alone", () => {
+    const row = buildFindingModelProvenanceRow({
+      evidenceRefCount: 3,
+    });
+
+    expect(row.grounding).toBe("Grounding was not stored.");
+    expect(row.origin).toBe("Trust label was not stored");
   });
 });

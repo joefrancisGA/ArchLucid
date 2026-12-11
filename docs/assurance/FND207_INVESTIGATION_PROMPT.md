@@ -1,9 +1,5 @@
-# FND-207 investigation prompt (agent entrypoint)
+# FND-207 investigation prompt
 
-**Status:** Open investigation (**FND-207** in [`ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md)).
+**Status:** Closed at engineering scope (2026-12-10). Authoritative record: [FND207_ENGINEERING_CLOSEOUT.md](FND207_ENGINEERING_CLOSEOUT.md).
 
-Use the full agent prompt:
-
-**[`.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md`](../../.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md)**
-
-Deliverable: `docs/assurance/FND207_ENGINEERING_CLOSEOUT.md` (or `FND207_INVESTIGATION_RECORD.md`) plus backlog reconciliation when disposition allows closing the row.
+Re-run or extend scope using [`.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md`](../../.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md).

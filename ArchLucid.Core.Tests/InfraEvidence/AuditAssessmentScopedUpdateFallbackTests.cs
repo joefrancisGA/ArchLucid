@@ -31,7 +31,10 @@ public sealed class AuditAssessmentScopedUpdateFallbackTests
                     AssessmentId = Guid.NewGuid(),
                     Status = AuditAssessmentStatus.Archived,
                 });
-            action.Should().Throw<NotSupportedException>().WithMessage("*atomic scoped repository implementation*");
+            action.Should()
+                .Throw<NotSupportedException>()
+                .WithMessage("*atomic scoped repository implementation*")
+                .Which.Message.Should().Contain("scoped");
         }
         legacy.PrecheckCalls.Should().Be(0);
         legacy.TenantOnlyWrites.Should().Be(0);

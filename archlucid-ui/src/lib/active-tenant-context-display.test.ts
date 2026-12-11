@@ -73,4 +73,16 @@ describe("formatActiveTenantContextTooltip", () => {
     expect(tooltip).toContain("Workspace: Production");
     expect(tooltip).toContain("Database-per-tenant isolation");
   });
+
+  it("omits workspace segment when workspace id and label are absent", () => {
+    const tooltip = formatActiveTenantContextTooltip({
+      displayName: "Acme",
+      tenantId: "tenant-1",
+      workspaceId: null,
+      workspaceLabel: null,
+    });
+
+    expect(tooltip).toContain("Active tenant: Acme");
+    expect(tooltip).not.toContain("Workspace:");
+  });
 });

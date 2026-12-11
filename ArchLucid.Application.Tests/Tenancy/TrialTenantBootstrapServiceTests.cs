@@ -766,6 +766,9 @@ public sealed class TrialTenantBootstrapServiceTests
                     && e.ActorUserName == "x@y.com"),
                 It.IsAny<CancellationToken>()),
             Times.Once);
+        repo.Verify(
+            r => r.EnqueueTrialArchitecturePreseedAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
     }
 
     [SkippableFact]
