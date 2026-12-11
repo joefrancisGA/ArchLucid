@@ -68,6 +68,8 @@ describe("HelpCloudConnectionsGuideView buyer-polished shell (HCE)", () => {
     expect(screen.getByTestId("help-cloud-connections-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(CLOUD_CONNECTIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CLOUD_CONNECTIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(CLOUD_CONNECTIONS_HELP_FIRST_VIEWPORT_TEST_ID);
     const startHerePanel = screen.getByTestId("help-cloud-connections-start-here-panel");
     const orientationBottom = screen.getByTestId("help-cloud-connections-orientation-bottom");
