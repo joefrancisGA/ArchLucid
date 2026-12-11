@@ -110,6 +110,7 @@ describe("OperatorSecurityTrustPageView buyer-polished shell (WSX)", () => {
     );
 
     const primaryContent = screen.getByTestId(OPERATOR_SECURITY_TRUST_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", OPERATOR_SECURITY_TRUST_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(OPERATOR_SECURITY_TRUST_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("operator-security-trust-orientation-bottom");
     const sourcesSection = screen.getByTestId("settings-security-trust-sources");
