@@ -36,7 +36,7 @@ public sealed class SqlInternalCrossTenantRetryTests
         SqlResilientOperationExecutor operations = new(SqlOpenResilienceDefaults.BuildSqlOperationRetryPipeline(
             maxRetryAttempts: 1,
             baseDelay: TimeSpan.FromMilliseconds(1)));
-        IBackgroundWorkerSqlConnectionFactory factory = Mock.Of<IBackgroundWorkerSqlConnectionFactory>();
+        Mock<IBackgroundWorkerSqlConnectionFactory> factory = new();
 
         Func<Task> query;
         if (useSummary)
@@ -46,13 +46,13 @@ public sealed class SqlInternalCrossTenantRetryTests
                 Mock.Of<IInternalCrossTenantMetricsCollector>(), rollups,
                 Mock.Of<IOptionsMonitor<InternalCrossTenantAnalyticsOptions>>());
             SqlInternalCrossTenantAnalyticsService service = new(
-                factory, operations, topology.Object, bindings.Object, resolver.Object, rollups, processor);
+                factory.Object, operations, topology.Object, bindings.Object, resolver.Object, rollups, processor);
             query = () => service.GetSummaryAsync(ct);
         }
         else
         {
             SqlInternalCrossTenantMetricsCollector collector = new(
-                factory, operations, topology.Object, bindings.Object, resolver.Object);
+                factory.Object, operations, topology.Object, bindings.Object, resolver.Object);
             query = () => collector.CollectTenantMetricsAsync(new DateOnly(2026, 1, 1), ct);
         }
 
@@ -60,5 +60,6 @@ public sealed class SqlInternalCrossTenantRetryTests
         resolver.Verify(service => service.ResolveTenantConnectionStringAsync(tenantId, ct), Times.Exactly(2));
         bindings.Verify(repository => repository.ListBindingsWithStateAsync(TenantDatabaseProvisioningState.Active, ct),
             Times.Once);
+        factory.VerifyNoOtherCalls();
     }
 }

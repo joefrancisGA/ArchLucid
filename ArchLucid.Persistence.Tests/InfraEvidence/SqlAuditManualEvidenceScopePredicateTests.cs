@@ -79,6 +79,9 @@ public sealed class SqlAuditManualEvidenceScopePredicateTests(SqlServerPersisten
         IReadOnlyList<AuditManualEvidenceSubmissionRecord> persisted =
             await evidence.ListByAssessmentInScopeAsync(owningScope, assessment);
         persisted.Should().HaveCount(1);
+        persisted[0].AssessmentId.Should().Be(assessment);
+        persisted[0].ControlId.Should().Be(control);
+        persisted[0].RequirementId.Should().Be(requirement);
 
         AuditManualEvidenceSubmissionMutation Submission() => new()
         {
