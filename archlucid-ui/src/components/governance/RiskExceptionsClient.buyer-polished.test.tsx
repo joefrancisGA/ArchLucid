@@ -98,6 +98,7 @@ describe("RiskExceptionsClient buyer-polished shell (GRO)", () => {
     expect(screen.queryByTestId("risk-exceptions-findings-vocabulary")).not.toBeInTheDocument();
 
     const primary = screen.getByTestId("governance-risk-exceptions-primary-content");
+    expect(primary).toHaveAttribute("id", GOVERNANCE_RISK_EXCEPTIONS_PRIMARY_CONTENT_ID);
     const orientation = screen.getByTestId("risk-exceptions-orientation-bottom");
     const emptyState = screen.getByTestId("risk-exceptions-empty-state");
 
