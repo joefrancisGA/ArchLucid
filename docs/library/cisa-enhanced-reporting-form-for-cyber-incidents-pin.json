@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank95.pin.v1",
+  "publication": "Enhanced reporting form for cyber incidents",
+  "publishedDate": "2026-11-09",
+  "source": "https://www.cisa.gov/news-events/news/cisa-announces-enhanced-reporting-form-cyber-incidents",
+  "h2Rank": 95,
+  "scope": "H2 rank #95 themes. Not a cisa conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Updated federal incident-reporting intake."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant when a federal customer expects the operator to know the new form."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Updated federal incident-reporting intake. Relevant when a federal customer expects the operator to know the new form."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Updated federal incident-reporting intake. Relevant when a federal customer expects the operator to know the new form."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Updated federal incident-reporting intake. Relevant when a federal customer expects the operator to know the new form."
+    }
+  ]
+}

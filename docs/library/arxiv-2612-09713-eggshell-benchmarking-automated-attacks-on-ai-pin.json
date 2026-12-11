@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank78.pin.v1",
+  "publication": "Eggshell: benchmarking automated attacks on AI agents",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09713",
+  "h2Rank": 78,
+  "scope": "H2 rank #78 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "A benchmark built from threat snapshots."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "A possible future evaluation idea."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Not a control set."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "A benchmark built from threat snapshots. A possible future evaluation idea. Not a control set."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "A benchmark built from threat snapshots. A possible future evaluation idea. Not a control set."
+    }
+  ]
+}

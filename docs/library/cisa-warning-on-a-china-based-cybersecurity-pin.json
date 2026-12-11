@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank56.pin.v1",
+  "publication": "Warning on a China-based cybersecurity company enabling threat actors",
+  "publishedDate": "2026-10-08",
+  "source": "https://www.cisa.gov/news-events/news/cisa-fbi-nsa-and-international-partners-warn-china-based-cybersecurity-company-enabling-threat",
+  "h2Rank": 56,
+  "scope": "H2 rank #56 themes. Not a cisa conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "A security vendor can be the access path."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Advisory intake should keep supplier identity and the evidence source distinct."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "A security vendor can be the access path. Advisory intake should keep supplier identity and the evidence source distinct."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "A security vendor can be the access path. Advisory intake should keep supplier identity and the evidence source distinct."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "A security vendor can be the access path. Advisory intake should keep supplier identity and the evidence source distinct."
+    }
+  ]
+}

@@ -20,7 +20,8 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
     public sealed record View(string Comparison, string Reason, Baseline? AcceptedBaseline, int? LatestIntendedExposureCount,
         int? BaselineDelta, int? NewlyExposedCount, int? NewlyResolvedCount, int? NewlyExposedCriticalCount,
         int? RollingWindowDelta, double? ChangePerDay, int? ObservedAboveBaselineDays, bool? SustainedAboveBaseline,
-        bool RecentSampleLimited, IReadOnlyList<Observation> CompleteObservations);
+        bool RecentSampleLimited, IReadOnlyList<Observation> CompleteObservations,
+        SecureNowOperatorDecisionFollowUpComposer.FollowUp? OperatorDecisionFollowUp = null);
 
     public async Task<View> ReadAsync(Guid subscriptionId, CancellationToken ct)
     {
@@ -37,7 +38,7 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
         if (recent.Count > MaxDisplayedObservations + 1 || recent.Any(item => item.SubscriptionId != subscriptionId) ||
             (accepted is not null && accepted.Observation.SubscriptionId != subscriptionId))
             return new("unknown", SecureNowPostureReasonTokens.Canonical("observation-history-unbounded-or-foreign"),
-                null, null, null, null, null, null, null, null, null, null, false, []);
+                null, null, null, null, null, null, null, null, null, null, false, [], null);
 
         var validBaseline = accepted is not null && accepted.AcceptedUtc <= now &&
             accepted.Observation.EffectiveUtc <= accepted.AcceptedUtc && accepted.Observation.Complete ? accepted : null;
@@ -66,6 +67,10 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
             ? (int)Math.Floor(span.TotalDays)
             : null;
 
+        PostureLedger.Observation? latestIncomplete = history.FirstOrDefault(item => !item.Complete && item.EffectiveUtc <= now);
+        SecureNowOperatorDecisionFollowUpComposer.FollowUp followUp = SecureNowOperatorDecisionFollowUpComposer.Compose(
+            history.Where(item => item.Complete).ToArray(), latestIncomplete);
+
         return new(state, reason, baseline, comparison.ExposureCount, comparison.BaselineDelta,
             known ? comparison.NewlyExposedAssets.Length : null,
             known ? comparison.ResolvedAssets.Length : null,
@@ -74,6 +79,6 @@ public sealed class SecureNowPostureOverview(IPostureObservationLedger ledger, I
             known ? comparison.ChangePerDay : null,
             observedDays,
             known ? comparison.SustainedAboveBaseline : null,
-            history.Length > MaxDisplayedObservations, candidates);
+            history.Length > MaxDisplayedObservations, candidates, followUp);
     }
 }

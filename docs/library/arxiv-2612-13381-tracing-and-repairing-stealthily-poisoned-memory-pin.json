@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank67.pin.v1",
+  "publication": "Tracing and repairing stealthily poisoned memory in LLM agents",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.13381",
+  "h2Rank": 67,
+  "scope": "H2 rank #67 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Stealth poisoning of agent memory."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to any persisted conversation or retrieval store that a later run is allowed to trust."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Stealth poisoning of agent memory. Relevant to any persisted conversation or retrieval store that a later run is allowed to trust."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Stealth poisoning of agent memory. Relevant to any persisted conversation or retrieval store that a later run is allowed to trust."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Stealth poisoning of agent memory. Relevant to any persisted conversation or retrieval store that a later run is allowed to trust."
+    }
+  ]
+}

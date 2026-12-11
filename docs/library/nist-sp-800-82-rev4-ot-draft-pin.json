@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nistSp80082Rev4OtDraft.pin.v1",
+  "reportTitle": "NIST SP 800-82 Rev. 4 Guide to Operational Technology Security (draft IPD)",
+  "publishedDate": "2026-09-21",
+  "sourceLandingPage": "https://csrc.nist.gov/pubs/sp/800/82/r4/ipd",
+  "h2Rank": 40,
+  "documentStatus": "draft",
+  "scope": "Draft OT security guide themes for rank #40. SecureNow path and inventory honesty only — not NIST endorsement, not an SP 800-82 conformity assessment, and not ICS or OT protocol discovery in Azure inventory snapshots.",
+  "themes": [
+    {
+      "id": "draft-ipd-not-final-baseline",
+      "label": "Initial public draft — not final SP 800-82 Rev. 4",
+      "summary": "Pin labels IPD status; procurement must not cite draft text as binding federal OT control baseline."
+    },
+    {
+      "id": "cloud-path-to-ot-dependency",
+      "label": "Cloud paths that may reach OT-adjacent dependencies",
+      "summary": "SecureNow path rank answers may-reach exposure on declared Azure topology — not OT network scanning."
+    },
+    {
+      "id": "healthcare-industrial-medicaid-context",
+      "label": "Healthcare, industrial, and Medicaid buyer contexts",
+      "summary": "H2 row targets estates where cloud identity or connectivity can bridge to OT-adjacent systems; customer declares boundaries."
+    },
+    {
+      "id": "separate-from-sp-800-18-rank-18",
+      "label": "OT guide distinct from SP 800-18 system plans",
+      "summary": "Rank #18 slice covers IT system security plans; this pin stays OT path and dependency framing only."
+    },
+    {
+      "id": "findings-require-cited-path",
+      "label": "Operational findings still require PathId",
+      "summary": "OT procurement context does not mint findings without cited paths on the captured snapshot."
+    }
+  ]
+}

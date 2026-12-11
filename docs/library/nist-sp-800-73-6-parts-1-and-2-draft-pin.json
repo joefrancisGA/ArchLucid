@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank99.pin.v1",
+  "publication": "SP 800-73-6 Parts 1 and 2 working drafts: PIV data model and card commands",
+  "publishedDate": "2026-06-12",
+  "source": "https://csrc.nist.gov/pubs/sp/800/73/6/pt1/ipd",
+  "h2Rank": 99,
+  "scope": "H2 rank #99 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Working drafts of the PIV data model and card command interface, published together on 12 Jun."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Federal credentialing detail."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Narrow product effect."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Working drafts of the PIV data model and card command interface, published together on 12 Jun. Federal credentialing detail. Narrow product effect."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Working drafts of the PIV data model and card command interface, published together on 12 Jun. Federal credentialing detail. Narrow product effect."
+    }
+  ]
+}

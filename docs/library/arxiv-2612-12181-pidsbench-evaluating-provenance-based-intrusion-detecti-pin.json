@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank88.pin.v1",
+  "publication": "PIDSBench: evaluating provenance-based intrusion detection",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.12181",
+  "h2Rank": 88,
+  "scope": "H2 rank #88 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Benchmark for provenance intrusion detection."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Adjacent to path provenance."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "It evaluates detectors and does not define product provenance kinds."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Benchmark for provenance intrusion detection. Adjacent to path provenance. It evaluates detectors and does not define product provenance kinds."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Benchmark for provenance intrusion detection. Adjacent to path provenance. It evaluates detectors and does not define product provenance kinds."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank89.pin.v1",
+  "publication": "Selection biases in LLM attack agents",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.12039",
+  "h2Rank": 89,
+  "scope": "H2 rank #89 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Attack agents prefer some vulnerabilities over others."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Automated offense coverage is uneven, so deterministic exposure evidence still matters."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Attack agents prefer some vulnerabilities over others. Automated offense coverage is uneven, so deterministic exposure evidence still matters."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Attack agents prefer some vulnerabilities over others. Automated offense coverage is uneven, so deterministic exposure evidence still matters."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Attack agents prefer some vulnerabilities over others. Automated offense coverage is uneven, so deterministic exposure evidence still matters."
+    }
+  ]
+}
