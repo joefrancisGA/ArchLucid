@@ -24,6 +24,7 @@ public sealed class NoOpAuditScopeBehaviorTests
         await repository.InsertBaselineInScopeAsync(scope, new AuditEvidenceBaselineRecord());
         (await repository.TryGetBaselineByNameInScopeAsync(scope, assessmentId, "missing")).Should().BeNull();
         await repository.UpdateItemFreshnessInScopeAsync(scope, snapshotId, []);
+        (await repository.ListByAssessmentInScopeAsync(scope, assessmentId)).Should().BeEmpty();
     }
 
     [Fact]
