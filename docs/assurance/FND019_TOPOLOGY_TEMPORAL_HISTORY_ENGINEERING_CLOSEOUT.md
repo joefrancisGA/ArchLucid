@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Production persistence and buyer-facing temporal claims (**G-OPS-33**).
+Production persistence and buyer-facing temporal claims (**G-OPS-33**). Attack-path hop modeling closes at FND-020 ([FND020 closeout](FND020_ATTACK_PATH_REPRESENTATION_ENGINEERING_CLOSEOUT.md)).

@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/attack-path-representation/1.0.0.json",
+  "title": "FND-020 Attack Path Representation Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "attackPathId",
+    "graphDocumentId",
+    "evaluatedAt",
+    "entryNodeId",
+    "targetNodeId",
+    "pathFeasibility",
+    "overallConfidence",
+    "hops",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attackPathId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entryNodeId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "targetNodeId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "pathFeasibility": {
+      "enum": [
+        "feasible",
+        "infeasible",
+        "uncertain"
+      ]
+    },
+    "overallConfidence": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "unknown"
+      ]
+    },
+    "hops": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/attackPathHop"
+      }
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "attackPathHop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hopIndex",
+        "fromNodeId",
+        "toNodeId",
+        "edgeKind",
+        "confidence",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "hopIndex": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fromNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edgeKind": {
+          "enum": [
+            "depends_on",
+            "uses_identity",
+            "trust",
+            "data_flow",
+            "connectivity",
+            "hosts"
+          ]
+        },
+        "edgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
