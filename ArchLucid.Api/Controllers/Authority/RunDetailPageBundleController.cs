@@ -30,7 +30,7 @@ namespace ArchLucid.Api.Controllers.Authority;
 [EnableRateLimiting("fixed")]
 public sealed partial class RunDetailPageBundleController(
     IAuthorityQueryService queryService,
-    IAuthorityRunDetailReadService authorityRunDetailReadService,
+    IRunDetailCriticalPageBundleReadService criticalPageBundleReadService,
     IArtifactQueryService artifactQueryService,
     IFindingVerificationReportQueryService findingVerificationReportQueryService,
     IRunPipelineAuditTimelineService pipelineAuditTimeline,
@@ -48,8 +48,8 @@ public sealed partial class RunDetailPageBundleController(
     private readonly IAuthorityQueryService _queryService =
         queryService ?? throw new ArgumentNullException(nameof(queryService));
 
-    private readonly IAuthorityRunDetailReadService _authorityRunDetailReadService =
-        authorityRunDetailReadService ?? throw new ArgumentNullException(nameof(authorityRunDetailReadService));
+    private readonly IRunDetailCriticalPageBundleReadService _criticalPageBundleReadService =
+        criticalPageBundleReadService ?? throw new ArgumentNullException(nameof(criticalPageBundleReadService));
 
     private readonly IArtifactQueryService _artifactQueryService =
         artifactQueryService ?? throw new ArgumentNullException(nameof(artifactQueryService));

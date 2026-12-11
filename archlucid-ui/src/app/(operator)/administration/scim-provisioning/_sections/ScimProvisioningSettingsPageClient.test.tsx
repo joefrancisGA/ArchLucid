@@ -385,7 +385,7 @@ describe("ScimProvisioningSettingsPageClient", () => {
       expect(screen.getByTestId("scim-verify-success")).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId("scim-verify-status-tag")).toHaveTextContent("Connection verified");
+    expect(screen.getByTestId("scim-verify-status-tag")).toHaveTextContent("SCIM connection verified");
 
     fireEvent.click(screen.getByTestId("scim-token-done"));
 

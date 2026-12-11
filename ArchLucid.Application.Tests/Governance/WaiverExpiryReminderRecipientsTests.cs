@@ -63,7 +63,7 @@ public sealed class WaiverExpiryReminderRecipientsTests
     {
         Action act = () => WaiverExpiryReminderRecipients.Resolve(null!, "admin@example.com");
 
-        act.Should().Throw<ArgumentNullException>();
+        act.Should().Throw<ArgumentNullException>().WithParameterName("waiver");
     }
 
 

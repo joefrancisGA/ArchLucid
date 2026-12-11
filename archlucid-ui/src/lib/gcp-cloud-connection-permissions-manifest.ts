@@ -60,7 +60,7 @@ export const GCP_CLOUD_CONNECTION_PERMISSION_ROWS: readonly GcpCloudConnectionPe
     displayName: "Cloud Asset Viewer",
     requirement: "required",
     purpose: "Reads project and folder asset inventory for architecture evidence.",
-    recommendedScope: "GCP project used for the connection",
+    recommendedScope: "GCP project used for the GCP cloud connection",
     writeAccess: false,
   },
   {

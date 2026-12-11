@@ -89,12 +89,12 @@ export const AZURE_BOARDS_LATEST_TEST_TITLE = "Latest connection test";
 
 export const AZURE_BOARDS_LATEST_TEST_PASSED_LABEL = "Connection check passed";
 
-export const AZURE_BOARDS_LATEST_TEST_FAILED_LABEL = "Connection check failed";
+export const AZURE_BOARDS_LATEST_TEST_FAILED_LABEL = "Azure Boards connection check failed";
 
 export const AZURE_BOARDS_TROUBLESHOOTING_HELP_LABEL = "Troubleshooting";
 
 export const AZURE_BOARDS_CONNECTION_SAVE_DISABLED_TOKEN_HELPER =
-  "Enter a token secure reference before saving the connection.";
+  "Enter a token secure reference before saving the Azure Boards connection.";
 
 export const AZURE_BOARDS_CONNECTION_SAVE_SUCCESS = "Connection saved.";
 

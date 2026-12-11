@@ -47,6 +47,7 @@ describe("ApiKeysSettingsRestrictedState buyer-polished shell (ADP)", () => {
     expect(screen.queryByTestId("page-contextual-help-button")).not.toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(API_KEYS_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", API_KEYS_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(API_KEYS_SETTINGS_FIRST_VIEWPORT_TEST_ID);
 
     expect(primaryContent).toContainElement(firstViewport);
