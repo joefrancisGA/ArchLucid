@@ -26,7 +26,7 @@ An end-to-end test follows an intended route. A cognitive walkthrough asks wheth
 1. Pilot one existing SecureNow journey with a first-time evaluator and synthetic data, from a known entry point to a useful result. See [CW-001 and CW-002](BACKLOG.md#active-items).
 2. Capture a baseline, review it with the [review playbook](REVIEW_PLAYBOOK.md), and ask the owner only for the decisions that warrant their time.
 3. After a decision, verify the change in the same journey and encode the stable part of the decision as a deterministic check where practical.
-4. Expand to a route inventory, then prioritize additional journeys by buyer impact, user uncertainty, and how much recurring manual QA can be retired.
+4. Expand to a route inventory ([CW-003 matrix](inventories/CW-003-securenow-route-matrix-2026-12-11.md)), then prioritize additional journeys by buyer impact, user uncertainty, and how much recurring manual QA can be retired. Owner walk sheets: [G-QA-08](facilitator/G-QA-08-securenow-free-preview.md), [M-315](facilitator/M-315-stuck-state-owner-check.md).
 
 Judge the pilot by owner minutes spent reviewing, accepted findings versus dismissed or duplicate ones, and decisions that can be verified on a repeat run. Do not use screenshot count or a model-generated usability score as evidence of improved usability.
 

@@ -5,7 +5,7 @@
 ## Reuse existing coverage
 
 - Start with [SecureNow Free browser fixtures](../../archlucid-ui/e2e/securenow-free.browser.ts) and their [mock configuration](../../archlucid-ui/playwright.securenow-free.mock.config.ts). They provide a repeatable view of the diagram and public-IP assessment. Confirm which entry and transition steps the fixture covers before describing the pilot as a first-run journey.
-- Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) as one input for page inventory. Reconcile it against actual SecureNow route and navigation exposure by role and edition. A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
+- Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) and [`securenow-ui-rate-route-registry.ts`](../../archlucid-ui/e2e/securenow-ui-rate-route-registry.ts) as inputs for page inventory. Reconcile them against actual SecureNow route and navigation exposure by role and edition in the [CW-003 matrix](inventories/CW-003-securenow-route-matrix-2026-12-11.md). A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
 - Keep the existing [Playwright testing guide](../../archlucid-ui/docs/TESTING_AND_TROUBLESHOOTING.md#8-e2e-tests-playwright), [live E2E reference](../library/LIVE_E2E_HAPPY_PATH.md), and [SecureNow preview instructions](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#customer-facing-preview) authoritative for how each run works and what it proves.
 
 ## CW-001 SecureNow Free pilot
