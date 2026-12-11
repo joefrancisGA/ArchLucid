@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 138 | Aspects-idp-diagnostics | #10707 | `cursor/test-aspects-idp-diagnostics-deser-577a` |
 | 137 | Aspects-admin-contract-list | #10706 | `cursor/test-aspects-admin-contract-list-deser-577a` |
 | 136 | Aspects-branding-admin | #10705 | `cursor/test-aspects-branding-admin-deser-577a` |
 | 135 | Aspects-evidence-hub-response | #10704 | `cursor/test-aspects-evidence-hub-response-deser-577a` |
