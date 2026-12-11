@@ -69,13 +69,35 @@ SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 ```
 
 - **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
+- **@cw-collect-connection-status** — Data sources → **Connection status** (`/administration/connection-status`).
 - **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
 - **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
 - **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
 - **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
+- **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
 - **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
 
-Does not prove live collection, ranked paths, or preview grants. Combine with stuck and Free captures when replaying the expanded synthetic packet set.
+Does not prove live collection, ranked paths, or preview grants.
+
+### Full signed-in mock packet set (engineering replay)
+
+From `archlucid-ui` at a pinned commit, run in order (allow ~3s between configs if port reuse fails):
+
+```bash
+export MOCK_E2E_SKIP_NEXT_BUILD=1
+export SECURENOW_FREE_WALKTHROUGH_CAPTURE=1
+export SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE=1
+export SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1
+npx playwright test -c playwright.securenow-free.mock.config.ts \
+  --grep 'shows cited IP limitations|@cw-entry|recovers the same snapshot on retry'
+
+export SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1
+export SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1
+npx playwright test -c playwright.securenow-mock.config.ts --project chromium-securenow-cognitive-mock \
+  --grep '@cw-stuck|@cw-collect|@cw-remediate'
+```
+
+Packets land under each test's Playwright `test-results/**/cognitive-walkthrough/` directory. This does not close GTM human validations.
 
 ## What to capture
 
