@@ -53,6 +53,9 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 127 | Aspects-branding-presentation | #10671 | `cursor/test-aspects-branding-presentation-deser-577a` |
+| 126 | Aspects-path-detail | #10669 | `cursor/test-aspects-path-detail-deser-577a` |
+| 125 | Aspects-path-explanation | #10667 | `cursor/test-aspects-path-explanation-deser-577a` |
 | 124 | Aspects-path-explanation-result | #10659 | `cursor/test-aspects-path-explanation-result-deser-577a` |
 | 123 | Aspects-cut-point-summary | #10652 | `cursor/test-aspects-cut-point-summary-deser-577a` |
 | 122 | Aspects-path-rank-summary | #10624 | `cursor/test-aspects-path-rank-summary-deser-577a` |
