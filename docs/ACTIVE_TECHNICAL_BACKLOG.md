@@ -25,9 +25,7 @@
 
 - **Closed FND-029 for delivered engineering scope (2026-12-11):** Sandboxed remediation executor exchange schema, catalog record `architecture.sandboxed-remediation-executor`, reference gate evaluator `fnd029_sandboxed_remediation_executor.py`, contract tests, and [ADR 0134](architecture/adrs/0134-fnd-029-sandboxed-remediation-executor.md) acceptance ([engineering closeout](assurance/FND029_SANDBOXED_REMEDIATION_EXECUTOR_ENGINEERING_CLOSEOUT.md)). Staging envelopes with network profiles and explicit approvals only; no live sandbox provisioning or remediation apply. Row removed from the active Low 2.0 foundations table.
 
-- **Proposed FND-211 (2026-12-11):** Cited retrieval substrate, after **FND-209**. The TB-595 harness shows all-advanced-off and HyDE-off beat the blended all-on profile on positive readiness. This row removes the losing hit classes from the grounded review prompt and records that profile on the FND-209 packet. It is the change that can move Cutting-Edge AI Technology and AI/Agent Readiness. It does not enable community summarization, iterative retry, or semantic chunking. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md).
-
-- **Proposed FND-208–FND-210 (2026-12-11):** Engineering prerequisites for a later 47-quality desk to raise headline `(A)` on qualities that score-lift copy cannot move. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Not a 1.0 release blocker. These three rows do not change retrieval or model behavior and do not raise Cutting-Edge AI or AI/Agent Readiness. Rows do not authorize a score change, a customer capture, or a `PathRankingEngine` change. Beta **NO_GO**, public fees, SOC 2 CPA, third-party pen test, and owner cohorts stay `(B)`.
+- **Closed FND-208 through FND-211 for delivered engineering scope (2026-12-11):** Forty-seven-quality cap ledger, scored AI substrate packet, empty owner-proof receipt slots, and TB-595 **all-advanced-off** grounded review retrieval profile ([engineering closeout](assurance/FND208_211_ENGINEERING_CLOSEOUT.md); plan [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md)). Does not raise published desk scores or authorize owner capture or finalize. Rows removed from the active Medium 47-quality score movement table.
 
 - **Closed FND-028 for delivered engineering scope (2026-12-11):** Remediation template and policy pack exchange schema, catalog record `architecture.remediation-template-policy-pack`, reference binding validator `fnd028_remediation_template_policy_pack.py`, contract tests, and [ADR 0133](architecture/adrs/0133-fnd-028-remediation-template-policy-pack.md) acceptance ([engineering closeout](assurance/FND028_REMEDIATION_TEMPLATE_POLICY_PACK_ENGINEERING_CLOSEOUT.md)). Parameterized templates and packs only; no IaC apply or sandbox executor. Row removed from the active Low 2.0 foundations table.
 
@@ -448,7 +446,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 15 | 2 | 7 | 24 |
+| Medium | 15 | 2 | 3 | 20 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -899,16 +897,9 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
 
-#### 2.0 foundations — 47-quality score movement (4)
+#### 2.0 foundations — 47-quality score movement (0)
 
-Proposed 2026-12-11. Not a 1.0 release blocker. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Anchor desk: [`assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md`](assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md). Score-lift rounds 52–200 stay claim-discipline copy. These rows do not raise a published score.
-
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-208 | 47-quality cap ledger (both products, weight 120) | New proposal. Class each quality `honesty-copy-exhausted`, `substrate`, `owner-proof`, or `commercial-b` from the 2026-11-15 full desk. A copy-only score-lift cannot claim movement on the last three classes. |
-| FND-209 | Scored AI substrate packet | New proposal; after **FND-208**. Pin the Azure OpenAI, simulator, retrieval, and PilotStrict substrate the desk already scored. Cutting-Edge AI and AI/Agent Readiness move only when that packet hash changes. `PathRankingEngine` weights stay. |
-| FND-210 | Empty owner-proof receipt slots | New proposal; after **FND-208**. SecureNow non-fixture Reader capture and ArchLucid sealed tenant review, both empty. Time-to-Value and Adoption Friction stay at the anchor scores until an owner receipt fills the slot. Fixture and sample spine do not count. Owner capture stays on the GTM backlog. |
-| FND-211 | Cited retrieval substrate | New proposal; after **FND-209**. Drop review-prompt hit classes the TB-595 harness shows are uncited or harmful (all-advanced-off and HyDE-off beat all-on). Record the winning profile on the FND-209 packet. Unlocks Cutting-Edge AI and AI/Agent Readiness only. Does not turn on community summarization, iterative retry, or semantic chunking. | |
+**FND-208** through **FND-211** engineering rows are closed ([engineering closeout](assurance/FND208_211_ENGINEERING_CLOSEOUT.md)). Cap ledger, substrate packet, empty owner-proof slots, and grounded-review cited retrieval profile remain on trunk for a later desk. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Owner Reader capture and sealed tenant review finalize stay on the GTM backlog.
 
 #### 2.0 foundations (0)
 

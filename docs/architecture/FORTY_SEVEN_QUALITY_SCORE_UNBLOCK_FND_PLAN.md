@@ -2,7 +2,7 @@
 > **Anchor desk:** [`../assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md`](../assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md) — SecureNow **76.66%** (9199/120), ArchLucid **79.78%** (9574/120), through score-lift round **51**.
 > **Later copy:** `docs/CHANGELOG.md` score-lift rounds **52–200** (through 2026-12-02) name buyer-surface prerequisites. Each round states that `PathRankingEngine` weights are unchanged.
 > **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-208**–**FND-211**
-> **Status:** Proposed 2026-12-11. Not a 1.0 release blocker. Owner directs one FND per session.
+> **Status:** Engineering **closed** 2026-12-11 (**FND-208**–**FND-211**; [closeout](../assurance/FND208_211_ENGINEERING_CLOSEOUT.md)). Not a 1.0 release blocker. Does not raise published desk scores.
 
 # 47-quality score movement — FND plan
 
