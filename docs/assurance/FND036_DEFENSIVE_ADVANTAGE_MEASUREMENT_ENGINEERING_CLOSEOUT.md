@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Risk reduction impact estimator (FND-037) is the next Low foundations table row after FND-036.
+Model governance and prompt-injection defenses (FND-039) is the next Low foundations table row after FND-038.

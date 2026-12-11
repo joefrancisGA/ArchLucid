@@ -69,4 +69,53 @@ public sealed class ArchitectureManifestGovernanceExportTests
             .Should()
             .Be(ArchitectureManifestGovernanceExport.PolicyConstraintsNotStoredLabel);
     }
+
+    [Fact]
+    public void Format_control_lists_join_non_empty_values()
+    {
+        ArchitectureManifestGovernanceExport.FormatRequiredControlsForExport(["MFA", "Encryption"])
+            .Should()
+            .Be("MFA, Encryption");
+        ArchitectureManifestGovernanceExport.FormatComplianceTagsForExport(["SOC2"])
+            .Should()
+            .Be("SOC2");
+    }
+
+    [Fact]
+    public void Format_classifications_trim_whitespace_on_explicit_values()
+    {
+        ManifestGovernance governance = new()
+        {
+            RiskClassification = "  High  ",
+            CostClassification = " Low ",
+        };
+
+        ArchitectureManifestGovernanceExport.FormatRiskClassificationForExport(governance).Should().Be("High");
+        ArchitectureManifestGovernanceExport.FormatCostClassificationForExport(governance).Should().Be("Low");
+    }
+
+    [Fact]
+    public void ShouldRender_is_false_when_only_default_moderate_classifications_are_present()
+    {
+        ManifestGovernance governance = new()
+        {
+            RiskClassification = "Moderate",
+            CostClassification = "Moderate",
+        };
+
+        ArchitectureManifestGovernanceExport.ShouldRender(governance).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ShouldRender_is_true_when_required_controls_are_stored()
+    {
+        ManifestGovernance governance = new()
+        {
+            RiskClassification = "Moderate",
+            CostClassification = "Moderate",
+            RequiredControls = ["MFA"],
+        };
+
+        ArchitectureManifestGovernanceExport.ShouldRender(governance).Should().BeTrue();
+    }
 }
