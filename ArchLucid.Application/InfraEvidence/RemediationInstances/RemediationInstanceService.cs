@@ -18,8 +18,10 @@ using ArchLucid.Persistence.Serialization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
+using ArchLucid.Application.InfraEvidence.NsgChangeRemediation;
 using ArchLucid.Application.InfraEvidence.PilotIngress;
 using ArchLucid.Core.Configuration;
+using ArchLucid.Core.InfraEvidence.NsgChangeRemediation;
 using ArchLucid.Core.InfraEvidence.PilotIngress;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
@@ -745,13 +747,20 @@ public sealed partial class RemediationInstanceService(
         ProjectScopeKey projectScope = scope.ToProjectScopeKey();
         OperationalSecurityFindingRecord? advisoryFinding =
             await operationalFindingRepository.TryGetByIdInScopeAsync(projectScope, instance.FindingId, cancellationToken);
+        IReadOnlyList<OperationalSecurityFindingMetadataRecord> findingMetadata = [];
+
+        if (advisoryFinding is not null
+            || NsgChangeRemediationPatternKeys.IsNsgChangePattern(instance.PatternKey))
+        {
+            findingMetadata =
+                await operationalFindingRepository.ListMetadataByFindingInScopeAsync(
+                    projectScope, instance.FindingId, cancellationToken);
+        }
+
         AdvisoryRemediationEvidence? advisory = null;
         if (advisoryFinding is not null)
         {
-            IReadOnlyList<OperationalSecurityFindingMetadataRecord> metadata =
-                await operationalFindingRepository.ListMetadataByFindingInScopeAsync(
-                    projectScope, instance.FindingId, cancellationToken);
-            OperationalSecurityFindingMetadataRecord? advisoryRow = metadata?.FirstOrDefault(
+            OperationalSecurityFindingMetadataRecord? advisoryRow = findingMetadata.FirstOrDefault(
                 row => AdvisoryRemediationEvidence.IsMetadataKey(row.MetadataKey));
 
             if (advisoryRow is not null)
@@ -830,10 +839,36 @@ public sealed partial class RemediationInstanceService(
                 utcNowForDecision);
         }
 
+        bool allowAutomaticDispositionClose =
+            pilotClosureDecision is null || pilotClosureDecision.AutomaticClosureAllowed;
+
         string verificationResultJson = PilotIngressVerificationResultJson.Augment(
             verification.ResultJson,
             pathAnalysisEvidence,
             pilotClosureDecision);
+
+        if (NsgChangeRemediationPatternKeys.IsNsgChangePattern(instance.PatternKey))
+        {
+            NsgChangeRemediationEvidenceV1? supplemental = TryLoadNsgSupplementalEvidence(findingMetadata);
+            bool? ruleReadback = NsgChangeRemediationEvidenceAssembler.PatternUsesInventoryRuleReadback(content)
+                ? verification.Passed
+                : null;
+            NsgChangeRemediationEvidenceV1 assembled = NsgChangeRemediationEvidenceAssembler.Assemble(supplemental, ruleReadback);
+            NsgChangeRemediationVerificationVerdictV1 nsgVerdict =
+                NsgChangeRemediationVerificationEvaluator.Evaluate(assembled);
+            DateTime nsgDecisionUtc = TimeProvider.System.UtcNowDateTime();
+            NsgSessionContainmentClosureDecisionV1 containmentClosure = new NsgSessionContainmentFindingClosureGate().Evaluate(
+                instance.FindingId,
+                instance.InstanceId,
+                nsgVerdict,
+                verification.Passed,
+                nsgDecisionUtc);
+            verificationResultJson = NsgChangeRemediationVerificationResultJson.Augment(
+                verificationResultJson,
+                nsgVerdict,
+                containmentClosure);
+            allowAutomaticDispositionClose = allowAutomaticDispositionClose && containmentClosure.AutomaticClosureAllowed;
+        }
 
         verification = new RemediationInstanceVerificationResult
         {
@@ -884,9 +919,7 @@ public sealed partial class RemediationInstanceService(
         if (associationFailure is not null)
             return associationFailure;
 
-        bool allowAdvisoryClose = pilotClosureDecision is null || pilotClosureDecision.AutomaticClosureAllowed;
-
-        if (advisory is not null && advisoryFinding is not null && allowAdvisoryClose && verification.Passed)
+        if (advisory is not null && advisoryFinding is not null && allowAutomaticDispositionClose && verification.Passed)
         {
             // Exact-revision compare-and-set: verified instance evidence stays historical
             // if a newer advisory or observation arrived during verification.
@@ -1032,8 +1065,10 @@ public sealed partial class RemediationInstanceService(
         if (!RemediationInstanceGuard.CanTransition(instance.Status, RemediationInstanceStatus.Closed, out string? transitionError))
             return Failed(transitionError ?? "Invalid remediation instance transition.");
 
-        if (!PilotIngressCloseAuthorization.TryAuthorizeAutomaticClose(instance.VerificationResultJson, out string? pilotCloseFailure))
-            return Failed(pilotCloseFailure ?? "Automatic closure is not allowed for this pilot finding.");
+        if (!RemediationVerificationCloseAuthorization.TryAuthorizeAutomaticClose(
+                instance.VerificationResultJson,
+                out string? pilotCloseFailure))
+            return Failed(pilotCloseFailure ?? "Automatic closure is not allowed for this remediation finding.");
 
         DateTime utcNow = TimeProvider.System.UtcNowDateTime();
 
@@ -1053,7 +1088,7 @@ public sealed partial class RemediationInstanceService(
             OperationalSecurityFindingRecord? finding = await operationalFindingRepository.TryGetByIdInScopeAsync(
                 projectScope, instance.FindingId, cancellationToken);
             if (finding is not null
-                && PilotIngressCloseAuthorization.TryAuthorizeAutomaticClose(instance.VerificationResultJson, out _))
+                && RemediationVerificationCloseAuthorization.TryAuthorizeAutomaticClose(instance.VerificationResultJson, out _))
                 await operationalFindingRepository.TryCloseVerifiedAdvisoryInScopeAsync(
                     projectScope, finding, instanceId, snapshotId, capturedUtc, verifiedUtc, cancellationToken);
         }

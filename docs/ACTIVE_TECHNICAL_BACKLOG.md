@@ -920,7 +920,7 @@ Proposed 2026-12-11. Not a 1.0 release blocker. Plan: [`architecture/FORTY_SEVEN
 
 #### 2.0 foundations — SecureNow operator decision follow-ups (3)
 
-Proposed 2026-12-11. Read-only follow-ups to delivered capabilities, not reopenings or 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the plan adds a reporting acceptance case, not a duplicate verifier item.
+Proposed 2026-12-11. Read-only follow-ups to delivered capabilities, not reopenings or 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the plan adds a reporting acceptance case, not a duplicate verifier item. **NSG stateful new-connection vs session-containment verification** is a separate runtime slice linked to #10615 ([#10726](https://github.com/joefrancisGA/ArchLucid/issues/10726); [acceptance](assurance/FND008_RUNTIME_NSG_STATEFUL_SESSION_VERIFICATION.md)) — not a new FND number and not an expansion of #10615.
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
