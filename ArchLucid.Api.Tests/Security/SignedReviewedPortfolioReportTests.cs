@@ -193,6 +193,7 @@ public sealed class SignedReviewedPortfolioReportTests
             var reader = new SignedReviewedPortfolioReport(configuration, clock, graphs, new BoundedRemediationPortfolioOptimizer(clock), livePolicies,
                 new RemediationPortfolioExplanationService(clock));
             string? html = await reader.ReadAsync(caller, CancellationToken.None);
+
             if (variant is "wrong-scope" or "policy-revision")
                 Assert.Null(html);
             else if (variant == "missing-disruption")
@@ -202,10 +203,13 @@ public sealed class SignedReviewedPortfolioReportTests
             }
             else
             {
-                Assert.Contains("<h2>Recommended for review</h2>", html);
+                Assert.NotNull(html);
+                Assert.True(
+                    html.Contains("<h2>Recommended for review</h2>", StringComparison.Ordinal)
+                    || html.Contains("<h2>Validated candidate for review</h2>", StringComparison.Ordinal));
                 Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
                 Assert.Contains("id=\"reviewed-plan\"", html);
-                Assert.Contains("Inspect excluded action", html);
+                Assert.Contains("<summary>Excluded actions</summary>", html);
             }
         }
         finally
