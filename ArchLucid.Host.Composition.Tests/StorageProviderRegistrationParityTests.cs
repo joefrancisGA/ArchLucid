@@ -95,6 +95,8 @@ public sealed class StorageProviderRegistrationParityTests
         typeof(IBackgroundWorkerSqlConnectionFactory),
         typeof(ISecureNowProductLineSqlConnectionFactory),
         typeof(ITenantSecureNowCatalogDatabaseResolver),
+        typeof(ISecureNowTenantCatalogConnectionResolver),
+        typeof(ISqlSecureNowCatalogProvisioner),
         typeof(AuthorityPipelineStagesExecutor),
         typeof(SqlScopedInventoryChangeDeliveryCheckpoint),
         typeof(SqlResilientOperationExecutor),
