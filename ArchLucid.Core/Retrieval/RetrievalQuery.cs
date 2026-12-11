@@ -104,4 +104,14 @@ public class RetrievalQuery
         get;
         set;
     }
+
+    /// <summary>
+    ///     FND-211: skip advanced retrieval hit classes the TB-595 harness shows are harmful on positive readiness.
+    ///     Implies <see cref="SkipQueryExpansion" /> and disables Graph-RAG neighbor expansion for this query.
+    /// </summary>
+    public bool UseFaithfulnessCitedSubstrate
+    {
+        get;
+        set;
+    }
 }

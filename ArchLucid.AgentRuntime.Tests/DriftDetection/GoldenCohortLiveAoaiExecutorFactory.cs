@@ -103,6 +103,7 @@ internal static class GoldenCohortLiveAoaiExecutorFactory
             ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
             ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider),
             ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            ComplianceAgentHandlerTestDependencies.CreateGroundedReviewRetrievalOptionsMonitor(),
             schemaRemediation,
             ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
 

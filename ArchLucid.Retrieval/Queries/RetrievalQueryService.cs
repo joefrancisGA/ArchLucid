@@ -126,7 +126,7 @@ public sealed class RetrievalQueryService(
         RetrievalQuery query,
         CancellationToken budgetCt)
     {
-        if (query.SkipQueryExpansion)
+        if (query.SkipQueryExpansion || query.UseFaithfulnessCitedSubstrate)
         {
             HashSet<string>? allowedPolicyPackRulePackIds = query.AllowedPolicyPackRulePackIds;
 
@@ -213,6 +213,7 @@ public sealed class RetrievalQueryService(
         // Graph expansion reads snapshots by document ID, outside the vector-index authorization filter.
         // Keep it off for authorization-constrained searches until that path verifies ownership.
         if (query.AuthorizedEvidenceRunIds is null && query.CorpusKindFilter is null &&
+            !query.UseFaithfulnessCitedSubstrate &&
             advancedOptions.Enabled && advancedOptions.EnableGraphRag && hits.Count > 0)
         {
             hits = await _graphRagNeighborExpander
@@ -250,7 +251,8 @@ public sealed class RetrievalQueryService(
             IncludePlatformCorpora = query.IncludePlatformCorpora,
             AllowedPolicyPackRulePackIds = resolvedPolicyPackRulePackIds ?? query.AllowedPolicyPackRulePackIds,
             SkipReranking = query.SkipReranking,
-            SkipQueryExpansion = query.SkipQueryExpansion
+            SkipQueryExpansion = query.SkipQueryExpansion,
+            UseFaithfulnessCitedSubstrate = query.UseFaithfulnessCitedSubstrate,
         };
     }
 }
