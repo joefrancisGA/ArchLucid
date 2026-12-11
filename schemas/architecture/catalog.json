@@ -213,6 +213,13 @@
       "directory": "resilience-contingency-analysis",
       "schemaFile": "1.0.0.schema.json",
       "description": "N-1/N-2 dependency failure scenarios, continuity tiers, and resilience verdicts linked to what-if simulation."
+    },
+    {
+      "kind": "architecture.architecture-alternatives-optimizer",
+      "schemaVersion": "1.0.0",
+      "directory": "architecture-alternatives-optimizer",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Pareto architecture alternatives with risk, cost, performance, and compliance objective scores."
     }
   ]
 }

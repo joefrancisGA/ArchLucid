@@ -146,6 +146,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0148](0148-fnd-043-cost-aware-adaptive-analysis.md) | FND-043 cost-aware adaptive analysis exchange (**Status: Accepted** 2026-12-11) |
 | [0149](0149-fnd-044-what-if-architecture-simulation.md) | FND-044 what-if architecture simulation exchange (**Status: Accepted** 2026-12-11) |
 | [0150](0150-fnd-045-resilience-contingency-analysis.md) | FND-045 resilience and contingency analysis exchange (**Status: Accepted** 2026-12-11) |
+| [0151](0151-fnd-046-architecture-alternatives-optimizer.md) | FND-046 architecture alternatives optimizer exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

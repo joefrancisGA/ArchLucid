@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Architecture alternatives optimizer (FND-046) is the next Low foundations table row after FND-045.
+Multi-tenant isolation verification (FND-047) is the next Low foundations table row after FND-046 engineering closeout.
