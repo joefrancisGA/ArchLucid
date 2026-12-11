@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "11111111-1111-4111-8111-111111111111",
+  "workspaceId": "22222222-2222-4222-8222-222222222222",
+  "projectId": "33333333-3333-4333-8333-333333333333",
+  "executorDocumentId": "44444444-4444-4444-8444-444444444444",
+  "evaluatedAt": "2026-12-11T09:00:00Z",
+  "approvalPolicies": [
+    {
+      "policyId": "policy:security-ops",
+      "title": "Security operations approval",
+      "requiredApproverRoles": ["role:security-ops"],
+      "minApprovals": 1,
+      "separationOfDutyGroup": "sod:remediation"
+    }
+  ],
+  "executionIntents": [
+    {
+      "intentId": "intent:sample",
+      "templateBindingId": "bind:sample",
+      "sandboxProfileId": "profile:staging",
+      "approvalPolicyIds": ["policy:security-ops"],
+      "gateStatus": "blocked_missing_approval"
+    }
+  ],
+  "approvalRecords": [],
+  "summary": {
+    "profileCount": 0,
+    "intentCount": 1,
+    "readyIntentCount": 0,
+    "blockedIntentCount": 1,
+    "deniedIntentCount": 0
+  },
+  "sandboxOnly": true,
+  "liveExecution": false
+}
