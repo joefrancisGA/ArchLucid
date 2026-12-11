@@ -6,6 +6,12 @@ namespace ArchLucid.Application.Tests.ArchitectureIntelligence;
 [Trait("Suite", "Core")]
 public sealed class ImmutableSourceExcerptReaderTests
 {
+    [Fact]
+    public void Trim_returns_null_for_null_content()
+    {
+        Assert.Null(ImmutableSourceExcerptReader.Trim(null!, 3));
+    }
+
     [Theory]
     [InlineData("  A😀B  ", 2, "A")]
     [InlineData("😀B", 1, "")]
