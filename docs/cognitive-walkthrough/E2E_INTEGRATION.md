@@ -50,7 +50,7 @@ Writes `load-failed` and `recovered` checkpoints (failure alert + retry, then co
 
 ## CW-004 stuck-state (signed-in mock)
 
-From `archlucid-ui`, opt-in capture on the collection-missing path (Home → self-service → Azure connections):
+From `archlucid-ui`, opt-in capture on all four stuck-state rows (collection, connector, ranking, email) — each `@cw-stuck` test writes its own packet:
 
 ```bash
 SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1 npx playwright test \
