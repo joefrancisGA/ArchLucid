@@ -1,3 +1,5 @@
+using System;
+
 using ArchLucid.Application.Governance;
 using ArchLucid.Core.Tenancy;
 using Moq;
@@ -21,6 +23,7 @@ public sealed class RecurrenceCompletionRecipientResolverTests
             tenant, "creator@", CancellationToken.None);
 
         Assert.Equal(["admin@example.com"], recipients);
+        Assert.DoesNotContain(recipients, static address => address.Contains('@') == false || address.Trim() == "@");
     }
 
     [Fact]
@@ -36,5 +39,6 @@ public sealed class RecurrenceCompletionRecipientResolverTests
             tenant, "person@example.com", CancellationToken.None);
 
         Assert.Single(recipients);
+        Assert.Equal("person@example.com", recipients[0], StringComparer.OrdinalIgnoreCase);
     }
 }

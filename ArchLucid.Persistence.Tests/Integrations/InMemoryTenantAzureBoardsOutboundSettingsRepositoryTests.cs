@@ -23,5 +23,9 @@ public sealed class InMemoryTenantAzureBoardsOutboundSettingsRepositoryTests
         saved.ProjectName.Should().Be("Updated");
         saved.LastConnectionTestUtc.Should().Be(testedUtc);
         saved.LastConnectionTestSummary.Should().Be("Connected");
+
+        TenantAzureBoardsOutboundSettings? otherTenant =
+            await repository.TryGetAsync(Guid.NewGuid(), CancellationToken.None);
+        otherTenant.Should().BeNull();
     }
 }
