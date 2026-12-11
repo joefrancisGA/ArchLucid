@@ -464,7 +464,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 15 | 2 | 7 | 24 |
+| Medium | 15 | 2 | 10 | 27 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -939,6 +939,16 @@ Proposed 2026-12-11. Read-only follow-ups to delivered capabilities, not reopeni
 | FND-221 | Explain what changed risk versus visibility | Extend the existing FND-126 preview for one ingress pattern. Attribute supportable deltas, keep coverage changes and unknowns distinct, and reuse the result in the FND-218 narrative when available. |
 | FND-222 | Show material evidence gaps beside each affected verdict | Reuse FND-102 coverage semantics and the FND-132 evidence-gap and recollection boundaries. Identify the missing input, affected claim and scoped next step without auto-refreshing Azure. |
 | FND-223 | Show the best reviewed actions that fit this week's constraints | Read-only presentation of existing FND-089/FND-090 and FND-142–FND-150 results where supported. Compare with severity order, show tradeoffs and uncertainty, and leave existing owner and GTM work in place. |
+
+#### 2.0 foundations — SecureNow decision-to-verification workflows (3)
+
+Proposed 2026-12-11. Read-only product follow-ups; not 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_DECISION_WORKFLOWS_FND_PLAN.md).
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-224 | Show a pre-change security consequence card | Reuse the bounded FND-142/FND-147 what-if and existing workbench advisory. Connect the selected FND-223 action to a plan-bound forecast and later FND-008 verification without conflating them. |
+| FND-225 | Present an evidence-linked case for combined risk | Reuse finding identities and the FND-142/FND-143 causal evidence. Group supported related findings into one reviewable case, without merging the source findings or their dispositions. |
+| FND-226 | Save a scoped question as a repeatable evidence check | Reuse authorized snapshot inputs and the FND-126/FND-221 comparison semantics. Start with one typed ingress check and manual reruns. No arbitrary queries, background jobs, or LLM verdicts. |
 
 #### 2.0 foundations — modular component replacement (0)
 
