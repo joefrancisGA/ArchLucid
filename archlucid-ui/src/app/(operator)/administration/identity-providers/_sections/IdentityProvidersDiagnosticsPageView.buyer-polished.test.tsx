@@ -131,6 +131,7 @@ describe("IdentityProvidersDiagnosticsPageView buyer-polished shell (SEI)", () =
     expect(screen.queryByTestId("page-contextual-help-button")).not.toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("identity-providers-settings-primary-content");
+    expect(primaryContent).toBeVisible();
     const orderedLandmarks = [
       "identity-providers-diagnostics-orientation-top",
       "identity-providers-diagnostics-primary-lead",

@@ -35,7 +35,7 @@ export const SAML_METADATA_FETCHED_SUCCESS_MESSAGE =
 export const SAML_CONFIGURATION_SAVED_SUCCESS_MESSAGE = "SAML configuration saved for this workspace.";
 
 export const SCIM_TOKEN_CREATED_SUCCESS_MESSAGE =
-  "SCIM token created. Copy it now, then verify the connection.";
+  "SCIM token created. Copy it now, then verify the SCIM connection.";
 
 export const SCIM_TOKEN_REVOKED_SUCCESS_MESSAGE = "SCIM token revoked.";
 

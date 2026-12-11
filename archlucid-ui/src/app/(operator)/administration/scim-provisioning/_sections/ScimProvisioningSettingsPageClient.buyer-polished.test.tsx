@@ -93,6 +93,7 @@ describe("ScimProvisioningSettingsPageClient buyer-polished shell (ASC)", () => 
     expect(screen.getByRole("heading", { level: 2, name: SCIM_PROVISIONING_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(SCIM_PROVISIONING_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SCIM_PROVISIONING_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(SCIM_PROVISIONING_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("scim-provisioning-orientation-bottom");
     const sourcesSection = screen.getByTestId("scim-provisioning-settings-sources");

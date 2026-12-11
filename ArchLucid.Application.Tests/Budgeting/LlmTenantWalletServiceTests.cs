@@ -1,8 +1,9 @@
 using ArchLucid.Core.Billing;
 using ArchLucid.Application.Budgeting;
 using ArchLucid.Application.Budgeting.Wallet;
-using ArchLucid.Core.Budgeting;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Budgeting;
+using ArchLucid.Core.Llm;
 using ArchLucid.Persistence.Data.Repositories;
 
 using FluentAssertions;
@@ -2109,10 +2110,12 @@ public sealed class LlmTenantWalletServiceTests
     public async Task ReconcileOverageInternalAsync_keeps_minimum_cent_when_actual_usage_rounds_below_one_cent()
     {
         // Default pre-call reservation is 32768 prompt + 8192 completion (LlmMonthlyTenantDollarBudgetOptions).
-        // LlmCostEstimator prices that hold at Terra $2.50 / $15.00 per million. A 200+20 completion is still
-        // a positive estimate; markup that rounds it to $0.00 credits the entire hold back.
-        decimal authorizedUsd = (32_768m * 2.50m + 8_192m * 15.00m) / 1_000_000m;
-        decimal actualUsd = (200m * 2.50m + 20m * 15.00m) / 1_000_000m;
+        // LlmCostEstimator prices that hold at GPT-6.1 Terra short-context $1 / $5 per million. A 200+20
+        // completion is still a positive estimate; markup that rounds it to $0.00 credits the entire hold back.
+        decimal authorizedUsd = (32_768m * Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens
+            + 8_192m * Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens) / 1_000_000m;
+        decimal actualUsd = (200m * Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens
+            + 20m * Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens) / 1_000_000m;
         InMemoryLlmTenantWalletRepository repository = new();
         Guid tenantId = Guid.NewGuid();
 
@@ -2139,10 +2142,11 @@ public sealed class LlmTenantWalletServiceTests
     [SkippableFact]
     public async Task TryAuthorizeOverageSpendAsync_debits_minimum_cent_instead_of_enqueueing_refill_for_sub_cent_estimate()
     {
-        // AssumedMaxPromptTokensPerRequest is validated down to 1. One Terra prompt token plus one completion
-        // token is $0.0000175. Markup rounds that to $0.00, TryConsumeAsync reports balance-after 0, and
-        // authorize enqueues a $50 auto-refill without debiting the wallet.
-        decimal estimatedUsd = (1m * 2.50m + 1m * 15.00m) / 1_000_000m;
+        // AssumedMaxPromptTokensPerRequest is validated down to 1. One GPT-6.1 Terra prompt token plus one
+        // completion token is $0.000006. Markup rounds that to $0.00, TryConsumeAsync reports balance-after 0,
+        // and authorize enqueues a $50 auto-refill without debiting the wallet.
+        decimal estimatedUsd = (1m * Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens
+            + 1m * Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens) / 1_000_000m;
         InMemoryLlmTenantWalletRepository repository = new();
         Guid tenantId = Guid.NewGuid();
 

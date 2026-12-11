@@ -42,7 +42,7 @@ export function sanitizeHostedAzureValidationError(error: unknown): SanitizedHos
   if (httpStatus === 404 || /404|not found|not configured|No hosted Azure extractor configuration/i.test(haystack)) {
     return {
       message:
-        "No saved Azure connection was found for this subscription. Save the connection with the correct tenant ID, client ID, and subscription ID, then run validation again.",
+        "No saved Azure connection was found for this subscription. Save the Azure cloud connection with the correct tenant ID, client ID, and subscription ID, then run validation again.",
       technicalDetail: raw.length < 200 ? raw : undefined,
       reason: "not-configured",
     };

@@ -98,6 +98,7 @@ describe("BaselineSettingsClient buyer-polished shell (ADA)", () => {
     expect(screen.getByRole("heading", { name: BASELINE_SETTINGS_PAGE_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(BASELINE_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", BASELINE_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(BASELINE_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("baseline-settings-orientation-bottom");
     const sourcesSection = screen.getByTestId("baseline-settings-sources");

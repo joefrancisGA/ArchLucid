@@ -1,8 +1,8 @@
 export const SECURENOW_HOME_SAMPLE_HEADLINE =
-  "Sample evidence. No customer environment is connected." as const;
+  "Sample evidence. No live Azure inventory from your tenant." as const;
 
 export const SECURENOW_HOME_NO_LIVE_EVIDENCE_HEADLINE =
-  "No live evidence collected for this scope." as const;
+  "No live Azure inventory for this scope." as const;
 
 export const SECURENOW_HOME_LAST_SUCCESSFUL_COLLECTION_HEADLINE =
   "Showing evidence from the last successful collection." as const;
@@ -16,10 +16,8 @@ export const SECURENOW_HOME_LOADING_NEXT_STEP = "Loading next step…" as const;
 export const SECURENOW_HOME_READ_ONLY_CLAUSE =
   "SecureNow records the plan and the later collection. It does not change Azure." as const;
 
-export const SECURENOW_HOME_CONNECTION_MISSING = "The connection is missing." as const;
-
 export const SECURENOW_HOME_FIRST_COLLECTION_NOT_SUCCEEDED =
-  "The first collection has not succeeded." as const;
+  "The first Azure inventory collection has not succeeded." as const;
 
 export const SECURENOW_HOME_COLLECTION_STATUS_UNAVAILABLE =
   "Collection status could not be loaded." as const;
@@ -27,7 +25,7 @@ export const SECURENOW_HOME_COLLECTION_STATUS_UNAVAILABLE =
 export const SECURENOW_HOME_NOT_ASSESSED_LABEL = "Not assessed" as const;
 
 export const SECURENOW_HOME_NO_SUCCESSFUL_COLLECTION_REASON =
-  "No successful collection for this scope." as const;
+  "No successful Azure inventory collection for this scope." as const;
 
 export const SECURENOW_HOME_COUNT_LOAD_FAILED_REASON = "Could not load this count." as const;
 
@@ -44,7 +42,7 @@ export const SECURENOW_HOME_NONE_WAITING_FOR_CHECK = "None waiting for a check."
 
 export const SECURENOW_HOME_GUIDES_DISCLOSURE_TITLE = "Pilot & evidence" as const;
 
-export const SECURENOW_HOME_PRIMARY_CONNECT_SOURCE = "Connect a source" as const;
+export const SECURENOW_HOME_PRIMARY_CONNECT_SOURCE = "Open Azure connections (optional)" as const;
 
 export const SECURENOW_HOME_PRIMARY_RUN_FIRST_COLLECTION = "Run first collection" as const;
 

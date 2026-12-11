@@ -52,20 +52,36 @@ public sealed class SnapshotAuthorizationResourceBindingAnalyzerTests
         Assert.Empty(await Check(Anchor + Resolved));
 
     [Fact]
-    public async Task Authorizing_anchor_twice_is_flagged() =>
-        Assert.Contains(await Check(Anchor + Anchor), d => d.Id == "FND017005");
+    public async Task Authorizing_anchor_twice_is_flagged()
+    {
+        ImmutableArray<Diagnostic> diagnostics = await Check(Anchor + Anchor);
+
+        Assert.Single(diagnostics, static d => d.Id == "FND017005");
+    }
 
     [Fact]
-    public async Task Foreign_run_id_is_flagged() =>
-        Assert.Contains(await Check(Anchor.Replace("runId, ct", "otherRun, ct") + Resolved),
-            d => d.Id == "FND017005");
+    public async Task Foreign_run_id_is_flagged()
+    {
+        ImmutableArray<Diagnostic> diagnostics =
+            await Check(Anchor.Replace("runId, ct", "otherRun, ct") + Resolved);
+
+        Assert.Single(diagnostics, static d => d.Id == "FND017005");
+    }
 
     [Fact]
-    public async Task Tenant_binding_mismatch_is_flagged() =>
-        Assert.Contains(await Check(Anchor.Replace("scope.TenantId", "scope.ProjectId") + Resolved),
-            d => d.Id == "FND017005");
+    public async Task Tenant_binding_mismatch_is_flagged()
+    {
+        ImmutableArray<Diagnostic> diagnostics =
+            await Check(Anchor.Replace("scope.TenantId", "scope.ProjectId") + Resolved);
+
+        Assert.Single(diagnostics, static d => d.Id == "FND017005");
+    }
 
     [Fact]
-    public async Task Missing_resolved_gate_is_flagged() =>
-        Assert.Contains(await Check(Anchor), d => d.Id == "FND017005");
+    public async Task Missing_resolved_gate_is_flagged()
+    {
+        ImmutableArray<Diagnostic> diagnostics = await Check(Anchor);
+
+        Assert.Single(diagnostics, static d => d.Id == "FND017005");
+    }
 }

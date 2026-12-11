@@ -144,13 +144,13 @@ describe("HelpConnectAzureSecurelyGuideView", () => {
     // Hub returnHref must still land on the Azure detail validate panel (anchor is not on the hub).
     const verifyHref = buildConnectAzureSecurelyVerifyHref("/integrations/cloud-connections");
     expect(verifyHref).toBe("/integrations/cloud-connections/azure#validate-connection");
-    expect(screen.getAllByRole("link", { name: "verify the connection" })[0]).toHaveAttribute("href", verifyHref);
+    expect(screen.getAllByRole("link", { name: "verify the Azure cloud connection" })[0]).toHaveAttribute("href", verifyHref);
     expect(screen.getByRole("link", { name: CONNECT_AZURE_SECURELY_CONNECTION_STATUS_LINK_LABEL })).toHaveAttribute(
       "href",
       CONNECT_AZURE_SECURELY_CONNECTION_STATUS_HREF,
     );
 
-    for (const link of screen.getAllByRole("link", { name: /verify the connection/i })) {
+    for (const link of screen.getAllByRole("link", { name: /verify the Azure cloud connection/i })) {
       expect(link.getAttribute("href")).not.toContain("/help/");
     }
   });
@@ -163,7 +163,7 @@ describe("HelpConnectAzureSecurelyGuideView", () => {
     render(<HelpConnectAzureSecurelyGuideView entry={entry} returnHref="/integrations/cloud-connections/azure" />);
 
     const verifyHref = buildConnectAzureSecurelyVerifyHref("/integrations/cloud-connections/azure");
-    expect(screen.getAllByRole("link", { name: "verify the connection" })[0]).toHaveAttribute("href", verifyHref);
+    expect(screen.getAllByRole("link", { name: "verify the Azure cloud connection" })[0]).toHaveAttribute("href", verifyHref);
     expect(screen.getByRole("link", { name: /Fix a failed permission check/i })).toHaveAttribute("href", "#troubleshoot");
   });
 

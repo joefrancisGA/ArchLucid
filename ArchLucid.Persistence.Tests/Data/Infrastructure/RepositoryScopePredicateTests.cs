@@ -29,6 +29,7 @@ public sealed class RepositoryScopePredicateTests
         string clause = RepositoryScopePredicate.AndTripleWhere(scope);
 
         clause.Should().Be(" AND TenantId = @ScopeTenantId AND WorkspaceId = @ScopeWorkspaceId AND ProjectId = @ScopeProjectId");
+        clause.Should().Contain("@ScopeTenantId").And.Contain("@ScopeProjectId");
     }
 
     [SkippableFact]

@@ -43,5 +43,6 @@ public sealed class CachingTenantSuspensionTests
         inner.VerifyAll();
 
         cache.Verify(store => store.RemoveAsync(key, CancellationToken.None), Times.Once);
+        cache.Verify(store => store.RemoveAsync(key, request.Token), Times.Never);
     }
 }

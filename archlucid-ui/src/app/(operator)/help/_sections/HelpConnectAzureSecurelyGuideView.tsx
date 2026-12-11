@@ -156,7 +156,7 @@ function ConnectAzureSecurelyGuideSections(props: { readonly verifyHref: string 
                   <>
                     Return to ArchLucid and{" "}
                     <Link href={verifyHref} className={OPERATOR_LINK.nav}>
-                      verify the connection
+                      verify the Azure cloud connection
                     </Link>
                     . See{" "}
                     <a href="#connect-azure-securely-verification-callout" className={OPERATOR_LINK.nav}>
@@ -326,7 +326,7 @@ function ConnectAzureSecurelyActionPanel(props: { readonly verifyHref: string })
           <Link href={CONNECT_AZURE_SECURELY_CONFIGURE_HREF}>{CONNECT_AZURE_SECURELY_CONFIGURE_ACTION}</Link>
         </Button>
         <Button asChild size="sm" variant="outline">
-          <Link href={props.verifyHref}>Verify the connection</Link>
+          <Link href={props.verifyHref}>Verify the Azure cloud connection</Link>
         </Button>
         <Link href={CONNECT_AZURE_SECURELY_CONNECTION_STATUS_HREF} className={cn(OPERATOR_LINK.stepPill, "no-underline")}>
           {CONNECT_AZURE_SECURELY_CONNECTION_STATUS_LINK_LABEL}

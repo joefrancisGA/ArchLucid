@@ -1,4 +1,5 @@
 using ArchLucid.Application.Runs;
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Models;
@@ -76,6 +77,35 @@ public sealed class AuthorityRunDetailReadServiceTests
         result.Should().BeSameAs(detail);
         result!.ExecutionFlavorBuyerSummary.Should().NotBeNull();
         enricher.VerifyAll();
+    }
+
+    [Fact]
+    public async Task GetBuyerSummaryResponseAsync_returns_null_when_projection_missing()
+    {
+        Mock<IScopeContextProvider> scopes = new();
+        scopes.Setup(s => s.GetCurrentScope()).Returns(Scope);
+
+        Mock<IAuthorityQueryService> query = new(MockBehavior.Strict);
+        query.Setup(q => q.GetRunDetailForBuyerSummaryAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((RunDetailDto?)null);
+
+        AuthorityRunDetailReadService sut = BuildSut(scopes.Object, query.Object);
+
+        BuyerRunDetailSummaryDto? result = await sut.GetBuyerSummaryResponseAsync(RunId, CancellationToken.None);
+
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public void MapBuyerSummaryResponse_uses_default_deny_mapper()
+    {
+        RunDetailDto detail = new() { Run = new RunRecord { RunId = RunId, ProjectId = "p" } };
+        AuthorityRunDetailReadService sut = BuildSut();
+
+        BuyerRunDetailSummaryDto mapped = sut.MapBuyerSummaryResponse(detail);
+
+        mapped.Run.RunId.Should().Be(RunId);
+        mapped.Run.ProjectId.Should().Be("p");
     }
 
     [Fact]

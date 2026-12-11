@@ -333,7 +333,7 @@ export function buildCustomerConnectionAdminHandoffVerificationLines(): readonly
   return [
     "Confirm this workspace has an enabled customer-provided AI connection for review completions.",
     "Contact ArchLucid support with the review id — connection credentials and probes are managed outside tenant administration.",
-    "After the connection is restored, the operator can click Re-run review on the review page.",
+    "After the AI connection is restored, the operator can click Re-run review on the review page.",
   ] as const;
 }
 

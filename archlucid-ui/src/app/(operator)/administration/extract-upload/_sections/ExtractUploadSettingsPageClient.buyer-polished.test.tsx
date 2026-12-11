@@ -114,6 +114,7 @@ describe("ExtractUploadSettingsPageClient buyer-polished shell (ADX)", () => {
     });
 
     const primaryContent = screen.getByTestId(EXTRACT_UPLOAD_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", EXTRACT_UPLOAD_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(EXTRACT_UPLOAD_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationTop = screen.getByTestId("extract-upload-settings-orientation-top");
     const pageLayout = screen.getByTestId("extract-upload-page-layout");
