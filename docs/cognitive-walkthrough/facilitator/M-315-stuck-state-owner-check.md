@@ -8,18 +8,20 @@
 
 - Product: Security shell, signed-in operator with permissions to open Home and linked destinations.
 - Start at **Home** (`/`).
-- Open **When you are stuck** (or equivalent Home link to the self-service note).
+- Use the **When you are stuck** section (four rows).
 
 ## Four situations (one pass, no coaching)
 
-For each row, follow only what the UI offers; record **actual URL** landed.
+Home rows land on **`/administration/securenow-self-service#…`** anchors first. From that operator page, each step offers **Open in product** (and a second link for ranking). Record **every URL** visited and whether the participant needed a hint to click through.
 
-| # | Situation | Pass signal (landing) |
+| # | Situation | Pass signal (after following visible links) |
 | --- | --- | --- |
 | 1 | Collection missing or stale | `/integrations/cloud-connections` |
 | 2 | Connector will not finish | `/administration/connection-status` |
 | 3 | No ranked path, or not verified | `/security/remediation-factory` and/or `/security/remediation-instances` |
 | 4 | Still stuck | `mailto:support@archlucid.net` with subject `SecureNow` |
+
+Canonical copy and hrefs align with [`securenow-self-service-copy.ts`](../../../archlucid-ui/src/lib/product-line/securenow-self-service-copy.ts) and [`SELF_SERVICE.md`](../../securenow/SELF_SERVICE.md).
 
 ## Do not
 
