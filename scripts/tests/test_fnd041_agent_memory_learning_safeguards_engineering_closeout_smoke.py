@@ -30,7 +30,7 @@ class Fnd041AgentMemoryLearningCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-041 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-041", table_ids)
-        self.assertIn("FND-049", table_ids)
+        self.assertIn("FND-050", table_ids)
 
 
 if __name__ == "__main__":
