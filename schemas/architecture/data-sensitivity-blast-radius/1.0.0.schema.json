@@ -1,0 +1,289 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/data-sensitivity-blast-radius/1.0.0.json",
+  "title": "FND-022 Data Sensitivity and Blast Radius Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "blastRadiusDocumentId",
+    "graphDocumentId",
+    "evaluatedAt",
+    "dataClassifications",
+    "dataFlows",
+    "blastRadiusAssessments",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "blastRadiusDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "dataClassifications": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dataClassification"
+      }
+    },
+    "dataFlows": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/dataFlowEdge"
+      }
+    },
+    "blastRadiusAssessments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/blastRadiusAssessment"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/blastRadiusSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "evidenceProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "freshnessStatus",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "declared",
+            "observed",
+            "inferred"
+          ]
+        },
+        "freshnessStatus": {
+          "enum": [
+            "current",
+            "stale",
+            "unknown"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "dataClassification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classificationId",
+        "nodeId",
+        "sensitivityTier",
+        "safetyCritical",
+        "provenance"
+      ],
+      "properties": {
+        "classificationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sensitivityTier": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted",
+            "unknown"
+          ]
+        },
+        "dataCategories": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "safetyCritical": {
+          "type": "boolean"
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "dataFlowEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "flowId",
+        "fromNodeId",
+        "toNodeId",
+        "sensitivityCarried",
+        "provenance"
+      ],
+      "properties": {
+        "flowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edgeKind": {
+          "enum": [
+            "data_flow",
+            "depends_on"
+          ]
+        },
+        "sensitivityCarried": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted",
+            "unknown"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "blastRadiusAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assessmentId",
+        "originNodeId",
+        "impactLevel",
+        "impactedNodeIds",
+        "provenance"
+      ],
+      "properties": {
+        "assessmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impactLevel": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical",
+            "unknown"
+          ]
+        },
+        "impactedNodeIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "safetyCriticalServiceCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "blastRadiusSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "classificationCount",
+        "dataFlowCount",
+        "assessmentCount",
+        "safetyCriticalNodeCount",
+        "highOrCriticalImpactCount",
+        "unresolvedNodeRefs"
+      ],
+      "properties": {
+        "classificationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dataFlowCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assessmentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "safetyCriticalNodeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "highOrCriticalImpactCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolvedNodeRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

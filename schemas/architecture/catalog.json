@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-021)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-022)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -45,6 +45,13 @@
       "directory": "control-policy-knowledge-graph",
       "schemaFile": "1.0.0.schema.json",
       "description": "Controls, policies, compliance mappings, coverage bindings, and exceptions over topology targets."
+    },
+    {
+      "kind": "architecture.data-sensitivity-blast-radius",
+      "schemaVersion": "1.0.0",
+      "directory": "data-sensitivity-blast-radius",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Data classifications, flows, and blast-radius assessments over FND-016 topology graphs."
     }
   ]
 }

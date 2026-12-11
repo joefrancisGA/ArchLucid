@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Data sensitivity and blast-radius modeling (FND-022) remains the next Low foundations row.
+Data sensitivity and blast-radius modeling closes at FND-022 ([FND022 closeout](FND022_DATA_SENSITIVITY_BLAST_RADIUS_ENGINEERING_CLOSEOUT.md)).
