@@ -179,6 +179,8 @@ describe("GovernanceApprovalLineagePageView buyer-polished chrome (GAI)", () => 
     expect(firstViewport.compareDocumentPosition(overview) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(overview.compareDocumentPosition(workspace) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(workspace.compareDocumentPosition(orientation) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId("approval-lineage-next-request-footer")).toBeInTheDocument();
+    expect(screen.getByTestId("approval-lineage-next-review-footer")).toBeInTheDocument();
   });
 });
 

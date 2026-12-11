@@ -99,9 +99,11 @@ python3 scripts/tests/test_fnd102_closeout_smoke.py
 python3 scripts/ci/check_forty_seven_quality_score_unblock.py
 python3 scripts/tests/test_forty_seven_quality_score_unblock.py
 
-log_section "FND-221–223 operator decision follow-ups"
+log_section "FND-221–226 operator decision follow-ups"
 python3 scripts/ci/check_fnd221_223_operator_decision_followups.py
 python3 scripts/tests/test_fnd221_223_engineering_closeout_smoke.py
+python3 scripts/ci/check_fnd224_226_decision_workflows.py
+python3 scripts/tests/test_fnd224_226_engineering_closeout_smoke.py
 dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release --no-restore \
   --filter 'FullyQualifiedName~OperatorDecisionFollowUpTests'
 dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \

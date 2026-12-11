@@ -129,6 +129,7 @@ describe("ResourcesExplorerClient buyer-polished chrome", () => {
     await waitFor(() => {
       expect(screen.getByTestId("infra-resource-row-11111111-1111-1111-1111-111111111111")).toBeInTheDocument();
     });
+    expect(screen.getByText("gateway-pip")).toBeInTheDocument();
     expect(
       screen.queryByTestId("infra-resource-row-arm-id-disclosure-11111111-1111-1111-1111-111111111111"),
     ).not.toBeInTheDocument();

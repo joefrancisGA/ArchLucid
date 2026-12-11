@@ -24,10 +24,12 @@ describe("live-seat sample scope honesty (LS-013)", () => {
   it("keeps NOT LIVE DATA banner when Working Record is selected on static demo", () => {
     render(<DemoVsLiveChromeBanner usedStaticDemoRun={true} />);
 
-    expect(screen.getByTestId("demo-vs-live-chrome-banner")).toHaveTextContent("NOT LIVE DATA");
-    expect(screen.getByTestId("demo-vs-live-record-mode-reminder")).toHaveTextContent(
-      PUBLIC_DEMO_RECORD_MODE_CHROME_REMINDER,
-    );
+    const banner = screen.getByTestId("demo-vs-live-chrome-banner");
+    expect(banner).toBeVisible();
+    expect(banner).toHaveTextContent("NOT LIVE DATA");
+    const reminder = screen.getByTestId("demo-vs-live-record-mode-reminder");
+    expect(reminder).toBeVisible();
+    expect(reminder).toHaveTextContent(PUBLIC_DEMO_RECORD_MODE_CHROME_REMINDER);
   });
 
   it("does not gate demo honesty banners on review type in banner source", () => {

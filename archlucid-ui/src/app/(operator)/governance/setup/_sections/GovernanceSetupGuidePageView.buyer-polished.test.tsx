@@ -60,8 +60,8 @@ describe("GovernanceSetupGuidePageView buyer-polished shell (GFX)", () => {
       "href",
       `#${GOVERNANCE_SETUP_PRIMARY_CONTENT_ID}`,
     );
-    expect(screen.getByTestId("governance-setup-claim-discipline").textContent).toContain(
-      GOVERNANCE_SETUP_CLAIM_DISCIPLINE.slice(0, 40),
+    expect(screen.getByTestId("governance-setup-claim-discipline")).toHaveTextContent(
+      GOVERNANCE_SETUP_CLAIM_DISCIPLINE,
     );
     expect(screen.getByText(GOVERNANCE_SETUP_PAGE_SUBTITLE_BUYER)).toBeInTheDocument();
     expect(screen.getByTestId("governance-setup-first-viewport")).toBeInTheDocument();
