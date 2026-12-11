@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/policy-as-code-autonomy-tiers/1.0.0.json",
+  "title": "FND-032 Policy As Code Autonomy Tiers Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "policyDocumentId",
+    "evaluatedAt",
+    "tierDefinitions",
+    "capabilityCatalog",
+    "policyRules",
+    "effectiveGrants",
+    "summary",
+    "denyByDefault"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "policyDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "consoleDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "controllerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "assignedAutonomyTier": {
+      "enum": [
+        "observe",
+        "recommend",
+        "stage",
+        "approve",
+        "deploy"
+      ]
+    },
+    "tierDefinitions": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/tierDefinition"
+      }
+    },
+    "capabilityCatalog": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/capabilityDefinition"
+      }
+    },
+    "policyRules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/policyRule"
+      }
+    },
+    "effectiveGrants": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/effectiveGrant"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/policySummary"
+    },
+    "denyByDefault": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "autonomyTier": {
+      "enum": [
+        "observe",
+        "recommend",
+        "stage",
+        "approve",
+        "deploy"
+      ]
+    },
+    "tierDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tier",
+        "title",
+        "precedenceRank",
+        "description"
+      ],
+      "properties": {
+        "tier": {
+          "$ref": "#/$defs/autonomyTier"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "precedenceRank": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "capabilityDefinition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilityId",
+        "title",
+        "minimumTier"
+      ],
+      "properties": {
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "minimumTier": {
+          "$ref": "#/$defs/autonomyTier"
+        }
+      }
+    },
+    "policyRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "capabilityId",
+        "effect",
+        "requiredTier"
+      ],
+      "properties": {
+        "ruleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effect": {
+          "enum": [
+            "allow",
+            "deny"
+          ]
+        },
+        "requiredTier": {
+          "$ref": "#/$defs/autonomyTier"
+        },
+        "justification": {
+          "type": "string"
+        }
+      }
+    },
+    "effectiveGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capabilityId",
+        "grantStatus",
+        "resolvedTier",
+        "matchedRuleId"
+      ],
+      "properties": {
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "grantStatus": {
+          "enum": [
+            "granted",
+            "denied_implicit_default",
+            "denied_explicit",
+            "denied_insufficient_tier"
+          ]
+        },
+        "resolvedTier": {
+          "$ref": "#/$defs/autonomyTier"
+        },
+        "matchedRuleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "policySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tierDefinitionCount",
+        "capabilityCount",
+        "policyRuleCount",
+        "grantedCapabilityCount",
+        "deniedCapabilityCount"
+      ],
+      "properties": {
+        "tierDefinitionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "capabilityCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policyRuleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grantedCapabilityCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deniedCapabilityCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
