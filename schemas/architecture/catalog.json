@@ -185,6 +185,13 @@
       "directory": "agent-memory-learning-safeguards",
       "schemaFile": "1.0.0.schema.json",
       "description": "Evidence-gated memory updates, feedback review queues, drift controls, and poisoning quarantine policies."
+    },
+    {
+      "kind": "architecture.decision-explanation-evidence-citations",
+      "schemaVersion": "1.0.0",
+      "directory": "decision-explanation-evidence-citations",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Reproducible rationale blocks, evidence citations, limitation disclosures, and explanation verdicts."
     }
   ]
 }

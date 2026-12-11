@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Decision explanation and evidence citations (FND-042) is the next Low foundations table row after FND-041.
+Cost-aware adaptive analysis (FND-043) is the next Low foundations table row after FND-042.
