@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.cisa.jointCryptoCapabilities.pin.v1",
+  "publication": "Joint statement on recent advances in cryptographic and cybersecurity capabilities",
+  "publishedDate": "2026-12-02",
+  "source": "https://www.cisa.gov/news-events/news/joint-statement-recent-advances-cryptographic-and-cybersecurity-capabilities",
+  "h2Rank": 38,
+  "scope": "December 2026 CISA joint statement themes for rank #38. Federal buyer-signal and architecture-review honesty only — not a CISA conformity assessment, not classified capability replication, and not automated post-quantum or offensive-capability detection in-product.",
+  "themes": [
+    {
+      "id": "buyer-signal-not-control-baseline",
+      "label": "Government statement as buyer signal",
+      "summary": "H2 indexes the title and timing; ArchLucid does not paraphrase unreleased technical annexes as product requirements."
+    },
+    {
+      "id": "crypto-advances-with-cyber-posture",
+      "label": "Cryptographic and cyber capability advances paired",
+      "summary": "Procurement may discuss declared cryptography alongside defensive posture on the committed architecture package."
+    },
+    {
+      "id": "read-with-uk-pqc-rank-39",
+      "label": "Same week as UK post-quantum notices",
+      "summary": "Rank #39 NCSC urgent PQC slice (when authored) owns UK notice copy; this pin stays on the CISA joint statement."
+    },
+    {
+      "id": "separate-from-pqc-execution-slices",
+      "label": "Distinct from OMB, NIST, and EO PQC slices",
+      "summary": "Ranks #12, #23, and #26 hold execution schedules and federal policy umbrellas — not merged into one federal attestation sentence with this statement."
+    },
+    {
+      "id": "customer-evidence-not-capability-attestation",
+      "label": "Review evidence — not capability attestation",
+      "summary": "Sealed packages document declared TLS, certificates, and identity flows; they do not certify adoption of government cryptographic advances."
+    }
+  ]
+}

@@ -206,6 +206,27 @@
       "directory": "what-if-architecture-simulation",
       "schemaFile": "1.0.0.schema.json",
       "description": "Dry-run proposed graph mutations, counterfactual blast-radius impacts, and simulation verdicts."
+    },
+    {
+      "kind": "architecture.resilience-contingency-analysis",
+      "schemaVersion": "1.0.0",
+      "directory": "resilience-contingency-analysis",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "N-1/N-2 dependency failure scenarios, continuity tiers, and resilience verdicts linked to what-if simulation."
+    },
+    {
+      "kind": "architecture.architecture-alternatives-optimizer",
+      "schemaVersion": "1.0.0",
+      "directory": "architecture-alternatives-optimizer",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Pareto architecture alternatives with risk, cost, performance, and compliance objective scores."
+    },
+    {
+      "kind": "architecture.multi-tenant-isolation-verification",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-tenant-isolation-verification",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Cross-tenant isolation test cases, boundary assertions, and verification verdicts."
     }
   ]
 }
