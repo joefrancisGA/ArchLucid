@@ -141,6 +141,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 153 | Aspects-rule-simulation-result | #10797 | `cursor/test-aspects-rule-simulation-result-deser-577a` |
 | 152 | Aspects-alert-routing-signal | #10788 | `cursor/test-aspects-alert-routing-signal-deser-577a` |
 
 ## Queued (dequeue in order)
