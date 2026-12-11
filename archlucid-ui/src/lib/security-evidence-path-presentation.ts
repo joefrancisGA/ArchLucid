@@ -1,4 +1,5 @@
 import type { EnterpriseStatusKind } from "@/lib/design-tokens";
+import { BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL } from "@/lib/graph-buyer-trail-relationship-copy";
 import {
   SECURITY_EVIDENCE_PATH_HOP_ORDER_NOT_STORED,
   SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
@@ -820,6 +821,8 @@ export function formatSecurityEvidencePathRelationshipLabel(edgeType: string | n
   if (
     trimmed === SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED
     || trimmed === "Relationship type was not stored"
+    || trimmed === BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL
+    || trimmed === "Relationship was not stored"
   ) {
     return SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED;
   }
