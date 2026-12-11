@@ -58,6 +58,10 @@ describe("DriftSnapshotsTable", () => {
       "aria-selected",
       "true",
     );
+    expect(screen.getByTestId("infra-drift-snapshot-row-22222222-2222-2222-2222-222222222222")).toHaveAttribute(
+      "aria-selected",
+      "false",
+    );
     expect(screen.getByTestId("infra-drift-snapshot-selected-11111111-1111-1111-1111-111111111111")).toBeInTheDocument();
     expect(screen.getByTestId("infra-drift-snapshot-captured-11111111-1111-1111-1111-111111111111")).toHaveAttribute(
       "dateTime",

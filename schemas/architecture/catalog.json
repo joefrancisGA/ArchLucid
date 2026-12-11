@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-029)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-032)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -101,6 +101,55 @@
       "directory": "sandboxed-remediation-executor",
       "schemaFile": "1.0.0.schema.json",
       "description": "Sandbox profiles, approval policies, and gated execution intents for staged remediation envelopes."
+    },
+    {
+      "kind": "architecture.autonomous-controller-state-machine",
+      "schemaVersion": "1.0.0",
+      "directory": "autonomous-controller-state-machine",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Idempotent plan-act-verify controller cycles with bounded authority over FND-029 intents."
+    },
+    {
+      "kind": "architecture.human-in-the-loop-approval-console",
+      "schemaVersion": "1.0.0",
+      "directory": "human-in-the-loop-approval-console",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Impact summaries, explainability, approval evidence bundles, and SoD verification for HITL review."
+    },
+    {
+      "kind": "architecture.policy-as-code-autonomy-tiers",
+      "schemaVersion": "1.0.0",
+      "directory": "policy-as-code-autonomy-tiers",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Observe through deploy autonomy tiers with deny-by-default policy rules and effective grants."
+    },
+    {
+      "kind": "architecture.change-conflict-concurrency-manager",
+      "schemaVersion": "1.0.0",
+      "directory": "change-conflict-concurrency-manager",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Stale-baseline and concurrent-edit findings with advisory merge and cancellation recommendations."
+    },
+    {
+      "kind": "architecture.verification-harness-security-corrections",
+      "schemaVersion": "1.0.0",
+      "directory": "verification-harness-security-corrections",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Static, dynamic, regression, exploitability, and rollback suite outcomes with a release gate verdict."
+    },
+    {
+      "kind": "architecture.adversarial-evaluation-harness",
+      "schemaVersion": "1.0.0",
+      "directory": "adversarial-evaluation-harness",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Authorized attack-vs-defense experiment cohorts, runs, and verdicts gated by verification harness posture."
+    },
+    {
+      "kind": "architecture.defensive-advantage-measurement",
+      "schemaVersion": "1.0.0",
+      "directory": "defensive-advantage-measurement",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Time-to-exploitation versus remediation observations with censored outcomes and advantage metrics."
     }
   ]
 }
