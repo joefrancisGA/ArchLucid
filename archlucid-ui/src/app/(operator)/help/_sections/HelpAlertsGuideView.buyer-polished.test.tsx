@@ -101,6 +101,8 @@ describe("HelpAlertsGuideView buyer-polished shell (HA)", () => {
     expect(screen.getByTestId("help-alerts-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ALERTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ALERTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ALERTS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-alerts-action-panel");
     const orientationBottom = screen.getByTestId("help-alerts-orientation-bottom");

@@ -40,6 +40,7 @@ import {
 } from "@/lib/api-contracts-help-evidence-copy";
 import {
   API_CONTRACTS_HELP_FIRST_VIEWPORT_TEST_ID,
+  API_CONTRACTS_HELP_PRIMARY_CONTENT_ID,
   API_CONTRACTS_HELP_ORIENTATION_BOTTOM_TEST_ID,
   API_CONTRACTS_HELP_PAGE_LEAD,
   API_CONTRACTS_HELP_PAGE_SUBTITLE_BUYER,
@@ -81,7 +82,9 @@ describe("HelpApiContractsGuideView buyer-polished shell (HG)", () => {
     expect(screen.getByTestId("help-api-contracts-sources")).toBeInTheDocument();
     expect(screen.queryByTestId("governance-setup-config-hubs-vocabulary")).toBeNull();
 
-    const primaryContent = screen.getByTestId("help-api-contracts-primary-content");
+    const primaryContent = screen.getByTestId(API_CONTRACTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", API_CONTRACTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(API_CONTRACTS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-api-contracts-action-panel");
     const orientationBottom = screen.getByTestId(API_CONTRACTS_HELP_ORIENTATION_BOTTOM_TEST_ID);

@@ -114,6 +114,8 @@ describe("HelpAiUsageGuideView buyer-polished shell (HAI)", () => {
     expect(screen.getByRole("heading", { level: 2, name: AI_USAGE_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AI_USAGE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AI_USAGE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(AI_USAGE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-ai-usage-action-panel");
     const overview = screen.getByTestId("help-ai-usage-overview");
