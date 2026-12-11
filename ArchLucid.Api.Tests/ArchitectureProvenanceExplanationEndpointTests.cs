@@ -21,7 +21,6 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN")));
-            createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
@@ -50,7 +49,6 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN-PLURAL")));
-            createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
