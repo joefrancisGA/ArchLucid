@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-030)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-031)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -108,6 +108,13 @@
       "directory": "autonomous-controller-state-machine",
       "schemaFile": "1.0.0.schema.json",
       "description": "Idempotent plan-act-verify controller cycles with bounded authority over FND-029 intents."
+    },
+    {
+      "kind": "architecture.human-in-the-loop-approval-console",
+      "schemaVersion": "1.0.0",
+      "directory": "human-in-the-loop-approval-console",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Impact summaries, explainability, approval evidence bundles, and SoD verification for HITL review."
     }
   ]
 }
