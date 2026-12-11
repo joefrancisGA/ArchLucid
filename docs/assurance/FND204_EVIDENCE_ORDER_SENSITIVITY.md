@@ -10,7 +10,7 @@
 | `scripts/assurance/fnd204_evidence_order_sensitivity_harness.py` | Builds beginning/middle/end variants, verifies serialization, compares disposition + decisive reference, negative control |
 | `scripts/tests/test_fnd204_evidence_order_sensitivity.py` | Test Aspects lane: stub verification + position-effect detection |
 
-Existing pilot comparison harness (`fnd204_pilot_ai_comparison_harness.py`) remains the baseline-vs-candidate closure drift check; this slice is **evidence-order** sensitivity only.
+Existing pilot comparison harness (`fnd204_pilot_ai_comparison_harness.py`) remains the baseline-vs-candidate closure drift check; this slice is **evidence-order** sensitivity only. For explanation length / caveat scoring bias, see [`FND204_VERBOSITY_BIAS.md`](FND204_VERBOSITY_BIAS.md).
 
 ## Verification (stub — establishes harness behavior)
 
