@@ -58,6 +58,7 @@ describe("GovernanceWorkflowSubmitSection breathing room (TB-2000)", () => {
 
   it("does not loop on fresh-but-equivalent project-runs query objects", () => {
     renderSubmitSection();
+    expect(queryMockState.calls).toBeGreaterThan(0);
     expect(queryMockState.calls).toBeLessThan(20);
   });
 

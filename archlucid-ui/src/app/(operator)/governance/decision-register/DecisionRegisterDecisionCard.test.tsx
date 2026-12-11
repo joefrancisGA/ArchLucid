@@ -26,6 +26,10 @@ describe("DecisionRegisterDecisionCard (P-10)", () => {
     expect(screen.getByText("Decision rationale was not stored.")).toBeInTheDocument();
     expect(screen.getByText("Locked with sealed review record")).toBeInTheDocument();
     expect(screen.queryByText(/^Signed$/)).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open review" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("11111111-1111-1111-1111-111111111111"),
+    );
   });
 
   it("maps buyer confidence source through explainability labels (P-15)", () => {
