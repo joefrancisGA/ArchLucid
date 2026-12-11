@@ -244,6 +244,14 @@ public sealed class RunDetailPageBundleShareAccessTests
                     });
         }
 
+        internal IRunDetailCriticalPageBundleReadService CriticalPageBundleReadService() =>
+            new RunDetailCriticalPageBundleReadService(
+                Query.Object,
+                runDetailRead.Object,
+                Artifacts.Object,
+                Verification.Object,
+                Hash.Object);
+
         internal void AllowRun(Guid runId) => Gate.Setup(g => g.EnsureRunReadAllowedAsync(
                 It.IsAny<ControllerBase>(), It.IsAny<ClaimsPrincipal>(),
                 Scope, runId, It.IsAny<CancellationToken>()))
@@ -334,7 +342,7 @@ public sealed class RunDetailPageBundleShareAccessTests
 
         internal RunDetailPageBundleController Controller() => new(
             Query.Object,
-            runDetailRead.Object,
+            CriticalPageBundleReadService(),
             Artifacts.Object,
             Verification.Object,
             Timeline.Object,
