@@ -27,4 +27,21 @@ describe("DriftChangesTableHead", () => {
     expect(screen.getByLabelText("Filter Property")).toBeInTheDocument();
     expect(screen.getByLabelText("Filter Risk")).toBeInTheDocument();
   });
+
+  it("shows clear-all when drift filters are active", () => {
+    render(
+      <table>
+        <DriftChangesTableHead
+          tableFilterState={DEFAULT_DRIFT_TABLE_FILTER_STATE}
+          hasActiveFilters
+          showDiffColumns
+          onSortColumn={vi.fn()}
+          onTableFiltersChange={vi.fn()}
+          onClearFilters={vi.fn()}
+        />
+      </table>,
+    );
+
+    expect(screen.getByRole("button", { name: "Clear all filters" })).toBeInTheDocument();
+  });
 });
