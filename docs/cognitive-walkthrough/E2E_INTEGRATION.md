@@ -37,6 +37,28 @@ SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 
 Each case writes its own packet under the configured Playwright output directory. The supplied-snapshot case captures entry and result. The missing-ID case captures the entry blocker. Each has a neutral screenshot and visible-text checkpoint with a separate test witness. Give the reviewer one checkpoint at a time and start with “What would you do next from this screen?” This does not establish homepage discovery, live sign-in, scope grants, snapshot creation, or whether a first-time user can obtain a snapshot without help.
 
+## CW-001 recovery (503 retry)
+
+From `archlucid-ui`, opt-in capture on the preloaded-snapshot retry scenario:
+
+```bash
+SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-free.mock.config.ts --grep 'recovers the same snapshot on retry'
+```
+
+Writes `load-failed` and `recovered` checkpoints (failure alert + retry, then collapsed preload with results). Combine with the CW-001 and `@cw-entry` captures in one run by setting all three `SECURENOW_FREE_*_WALKTHROUGH_CAPTURE=1` flags when replaying the full pilot packet set.
+
+## CW-004 stuck-state (signed-in mock)
+
+From `archlucid-ui`, opt-in capture on all four stuck-state rows (collection, connector, ranking, email) — each `@cw-stuck` test writes its own packet:
+
+```bash
+SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep @cw-stuck
+```
+
+Uses the Security standalone mock shell (`playwright.securenow-mock.config.ts`). Prepares **M-315**; does not replace the owner walk.
+
 ## What to capture
 
 Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:

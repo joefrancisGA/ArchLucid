@@ -212,10 +212,9 @@ public sealed class AuthorityRunInventoryShareAccessTests
         }
 
         AuthorityQueryController legacy = new(
-            _authority.Object, handlers, Mock.Of<IAuthorityRunDetailOperatorEnricher>(), Mock.Of<IRunRetrievalGroundingService>(),
+            _authority.Object, handlers, Mock.Of<IAuthorityRunDetailReadService>(), Mock.Of<IRunRetrievalGroundingService>(),
             _scopes.Object, Mock.Of<IActorContext>(), Mock.Of<IRunOperatorGovernanceDispositionService>(), hash,
-            Mock.Of<IConfiguration>(), Mock.Of<IEffectiveAgentExecutionModeAccessor>(), _gate.Object,
-            NullLogger<AuthorityQueryController>.Instance) { ControllerContext = context };
+            Mock.Of<IConfiguration>(), _gate.Object) { ControllerContext = context };
 
 #pragma warning disable CS0618 // Exercise both supported legacy HTTP actions.
         return route == "legacy-scope"

@@ -121,7 +121,7 @@ public sealed partial class AuthorityQueryController
             if (shareDenied is not null)
                 return shareDenied;
 
-            RunDetailDto? result = await queryService.GetRunDetailForBuyerSummaryAsync(scope, runId, ct);
+            RunDetailDto? result = await authorityRunDetailReadService.GetBuyerSummaryRunDetailAsync(runId, ct);
 
             if (result is null)
                 return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
@@ -130,25 +130,6 @@ public sealed partial class AuthorityQueryController
 
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
-
-            result.ExecutionFlavorBuyerSummary = RunExecutionFlavorSummary.Build(
-                result.Run.RealModeFellBackToSimulator,
-                _effectiveAgentExecutionModeAccessor.GetEffectiveMode());
-
-            try
-            {
-                await runDetailOperatorEnricher
-                    .EnrichBuyerSummaryAsync(result, _effectiveAgentExecutionModeAccessor.GetEffectiveMode(), ct)
-                    .ConfigureAwait(false);
-            }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Buyer-summary enrichment failed for run {RunId}; returning unenriched proof DTO.", runId);
-            }
 
             BuyerRunDetailSummaryDto buyerSummary = RunDetailBuyerMapper.Map(result);
 

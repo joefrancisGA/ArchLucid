@@ -62,6 +62,7 @@ public sealed class WaiverExpiryReminderIdempotencyTests
         string key = WaiverExpiryReminderIdempotency.BuildKey(RiskExceptionId, Expiry, 14);
 
         key.Should().StartWith(WaiverExpiryReminderIdempotency.EmailTemplateId);
+        key.Should().Contain(RiskExceptionId.ToString("N"));
         key.Should().Contain("2026-09-01T08:30:00.0000000Z");
         key.Should().EndWith(":14");
     }

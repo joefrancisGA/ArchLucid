@@ -75,16 +75,14 @@ public sealed class AuthorityQueryControllerDispositionTests
         return new(
             _queryService.Object,
             readHandlers,
-            Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+            Mock.Of<IAuthorityRunDetailReadService>(),
             Mock.Of<IRunRetrievalGroundingService>(),
             _scopeProvider.Object,
             Mock.Of<IActorContext>(),
             _dispositionService.Object,
             Mock.Of<IManifestHashService>(),
             Mock.Of<IConfiguration>(),
-            Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
-            _shareAccessGate.Object,
-            Mock.Of<ILogger<AuthorityQueryController>>())
+            _shareAccessGate.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };

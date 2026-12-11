@@ -84,7 +84,10 @@ describe("RecurrenceSchedulesClient buyer-polished shell (GRX)", () => {
       "href",
       `#${RECURRENCE_SCHEDULES_SKIP_TARGET_ID}`,
     );
-    expect(screen.getByTestId(RECURRENCE_SCHEDULES_PRIMARY_CONTENT_ID)).toBeInTheDocument();
+    expect(screen.getByTestId(RECURRENCE_SCHEDULES_PRIMARY_CONTENT_ID)).toHaveAttribute(
+      "id",
+      RECURRENCE_SCHEDULES_SKIP_TARGET_ID,
+    );
     expect(screen.getByTestId("governance-recurrence-schedules-first-viewport")).toBeInTheDocument();
     expect(screen.getByTestId("governance-recurrence-schedules-intro")).toHaveTextContent(RECURRENCE_SCHEDULES_PAGE_LEAD);
     expect(screen.getByTestId("governance-recurrence-schedules-buyer-start-here-helper")).toHaveTextContent(

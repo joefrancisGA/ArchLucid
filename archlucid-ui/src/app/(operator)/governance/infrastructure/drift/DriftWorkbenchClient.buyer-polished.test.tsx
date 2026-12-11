@@ -183,6 +183,10 @@ describe("DriftWorkbenchClient buyer-polished chrome", () => {
     expect(await screen.findByRole("button", { name: "Review recorded evidence coverage" })).toBeInTheDocument();
     expect(await screen.findByTestId("infra-drift-adoption-friction-next-step")).toBeInTheDocument();
     expect(await screen.findByTestId("securenow-drift-post-capture-next-step")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-drift-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_INFRASTRUCTURE_DRIFT_PRIMARY_CONTENT_ID,
+    );
   });
 
   it("hides inline resource id behind disclosure when scoped", async () => {

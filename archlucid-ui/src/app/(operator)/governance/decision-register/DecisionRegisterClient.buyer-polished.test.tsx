@@ -99,6 +99,7 @@ describe("DecisionRegisterClient buyer-polished shell", () => {
     expect(screen.queryByTestId("decision-register-findings-vocabulary")).not.toBeInTheDocument();
 
     const primary = screen.getByTestId("governance-decision-register-primary-content");
+    expect(primary).toHaveAttribute("id", GOVERNANCE_DECISION_REGISTER_PRIMARY_CONTENT_ID);
     const orientation = screen.getByTestId("decision-register-orientation-bottom");
     const emptyState = screen.getByTestId("decision-register-empty-state");
 
