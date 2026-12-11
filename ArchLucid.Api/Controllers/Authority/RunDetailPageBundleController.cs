@@ -28,7 +28,7 @@ public sealed partial class RunDetailPageBundleController(
     IAuthorityQueryService queryService,
     IRunDetailCriticalPageBundleReadService criticalPageBundleReadService,
     IRunDetailTimelinesBundleReadService timelinesBundleReadService,
-    IRunDetailWorkspacePriorCompareReadService workspacePriorCompareReadService,
+    IRunDetailWorkspaceContextBundleReadService workspaceContextBundleReadService,
     IArtifactQueryService artifactQueryService,
     IFindingVerificationReportQueryService findingVerificationReportQueryService,
     IScopeContextProvider scopeProvider,
@@ -37,7 +37,6 @@ public sealed partial class RunDetailPageBundleController(
     IArchitectureShareAccessGate architectureShareAccessGate,
     ILogger<RunDetailPageBundleController> logger) : ControllerBase
 {
-    private const int DeferredProjectRunTake = 60;
     private readonly IAuthorityQueryService _queryService =
         queryService ?? throw new ArgumentNullException(nameof(queryService));
 
@@ -54,9 +53,9 @@ public sealed partial class RunDetailPageBundleController(
     private readonly IRunDetailTimelinesBundleReadService _timelinesBundleReadService =
         timelinesBundleReadService ?? throw new ArgumentNullException(nameof(timelinesBundleReadService));
 
-    private readonly IRunDetailWorkspacePriorCompareReadService _workspacePriorCompareReadService =
-        workspacePriorCompareReadService
-        ?? throw new ArgumentNullException(nameof(workspacePriorCompareReadService));
+    private readonly IRunDetailWorkspaceContextBundleReadService _workspaceContextBundleReadService =
+        workspaceContextBundleReadService
+        ?? throw new ArgumentNullException(nameof(workspaceContextBundleReadService));
 
     private readonly IScopeContextProvider _scopeProvider =
         scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
