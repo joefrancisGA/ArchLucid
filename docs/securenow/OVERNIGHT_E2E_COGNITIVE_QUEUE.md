@@ -53,6 +53,21 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 146 | Aspects-prompt-variant-stats | #10716 | `cursor/test-aspects-prompt-variant-stats-deser-577a` |
+| 145 | Aspects-agent-eval-perspective | #10715 | `cursor/test-aspects-agent-eval-perspective-deser-577a` |
+| 144 | Aspects-recommendation-record | #10714 | `cursor/test-aspects-recommendation-record-deser-577a` |
+| 143 | Aspects-learning-operational-status | #10713 | `cursor/test-aspects-learning-operational-status-deser-577a` |
+| 142 | Aspects-improvement-recommendation | #10712 | `cursor/test-aspects-improvement-recommendation-deser-577a` |
+| 141 | Aspects-advisory-contract | #10711 | `cursor/test-aspects-advisory-contract-deser-577a` |
+| 140 | Aspects-token-claims-diagnostic | #10710 | `cursor/test-aspects-token-claims-diagnostic-deser-577a` |
+| 139 | Aspects-operator-diagnostics | #10708 | `cursor/test-aspects-operator-diagnostics-deser-577a` |
+| 138 | Aspects-idp-diagnostics | #10707 | `cursor/test-aspects-idp-diagnostics-deser-577a` |
+| 137 | Aspects-admin-contract-list | #10706 | `cursor/test-aspects-admin-contract-list-deser-577a` |
+| 136 | Aspects-branding-admin | #10705 | `cursor/test-aspects-branding-admin-deser-577a` |
+| 135 | Aspects-evidence-hub-response | #10704 | `cursor/test-aspects-evidence-hub-response-deser-577a` |
+| 134 | Aspects-cloud-config-section | #10703 | `cursor/test-aspects-cloud-config-section-deser-577a` |
+| 133 | Aspects-ask-response | #10702 | `cursor/test-aspects-ask-response-deser-577a` |
+| 132 | Aspects-mermaid-completeness-summary | #10699 | `cursor/test-aspects-mermaid-completeness-summary-deser-577a` |
 | 131 | Aspects-mermaid-render-response | #10698 | `cursor/test-aspects-mermaid-render-response-deser-577a` |
 | 130 | Aspects-mermaid-preview-response | #10696 | `cursor/test-aspects-mermaid-preview-response-deser-577a` |
 | 129 | Aspects-question-response | #10695 | `cursor/test-aspects-question-response-deser-577a` |
