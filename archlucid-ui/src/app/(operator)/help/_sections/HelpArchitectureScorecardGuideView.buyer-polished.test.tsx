@@ -85,6 +85,8 @@ describe("HelpArchitectureScorecardGuideView buyer-polished shell (HER)", () => 
     ).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ARCHITECTURE_SCORECARD_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ARCHITECTURE_SCORECARD_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ARCHITECTURE_SCORECARD_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-architecture-scorecard-action-panel");
     const sourcesSection = screen.getByTestId("help-architecture-scorecard-sources");

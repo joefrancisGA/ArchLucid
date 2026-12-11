@@ -44,6 +44,7 @@ public sealed class CommercialTenantEligibilityTests
         };
 
         CommercialTenantEligibility.IsEligibleForWeeklySponsorReport(tenant).Should().BeFalse();
+        CommercialTenantEligibility.MeetsCommercialTenantTierGate(tenant, TenantTier.Standard).Should().BeFalse();
     }
 
     [Fact]

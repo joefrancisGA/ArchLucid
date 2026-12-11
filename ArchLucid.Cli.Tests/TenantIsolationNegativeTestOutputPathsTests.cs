@@ -1,6 +1,7 @@
 using ArchLucid.Cli.Commands;
 
 using FluentAssertions;
+using FluentAssertions.Specialized;
 
 namespace ArchLucid.Cli.Tests;
 
@@ -66,6 +67,8 @@ public sealed class TenantIsolationNegativeTestOutputPathsTests
 
         resolution.JsonPath.Should().BeNull();
         resolution.MarkdownPath.Should().BeNull();
+        resolution.WillWriteJson.Should().BeFalse();
+        resolution.WillWriteMarkdown.Should().BeFalse();
     }
 
     [Fact]
@@ -92,6 +95,8 @@ public sealed class TenantIsolationNegativeTestOutputPathsTests
 
         Action build = () => TenantIsolationNegativeTestOutputPaths.BuildDefaultRunDirectory(repositoryRoot, artifactKey);
 
-        build.Should().Throw<ArgumentException>();
+        ExceptionAssertions<ArgumentException> thrown = build.Should().Throw<ArgumentException>();
+        thrown.Which.ParamName.Should().Be("combinedPath");
+        thrown.Which.Message.Should().Contain("Tenant isolation artifact path must stay under artifacts/tenant-isolation-negative-test.");
     }
 }

@@ -97,6 +97,12 @@ public sealed class PillarPostureDeserializationTests
 
         result.Should().NotBeNull();
         result!.FindingCounts.Should().NotBeNull();
+        result.FindingCounts.CriticalCount.Should().Be(0);
+        result.FindingCounts.ErrorCount.Should().Be(0);
+        result.FindingCounts.WarningCount.Should().Be(0);
+        result.FindingCounts.InfoCount.Should().Be(0);
+        result.FindingCounts.DispositionedCount.Should().Be(0);
+        result.FindingCounts.MutedCount.Should().Be(0);
     }
 
     [Theory]

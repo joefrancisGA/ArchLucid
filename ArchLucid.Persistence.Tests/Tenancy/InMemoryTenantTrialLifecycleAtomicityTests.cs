@@ -48,6 +48,7 @@ public sealed class InMemoryTenantTrialLifecycleAtomicityTests
             await Task.WhenAll(debit, baseline);
 
             TenantRecord current = (await repository.GetByIdAsync(tenantId, CancellationToken.None))!;
+            current.TrialStatus.Should().Be(TrialLifecycleStatus.Active);
             current.TrialRunsUsed.Should().Be(1);
             current.BaselineReviewCycleHours.Should().Be(24m);
             current.BaselineReviewCycleSource.Should().Be("measured");

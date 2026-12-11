@@ -120,6 +120,8 @@ describe("HelpArchitectureIntelligenceGuideView buyer-polished shell (EAR)", () 
     expect(screen.getByTestId("help-architecture-intelligence-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ARCHITECTURE_INTELLIGENCE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ARCHITECTURE_INTELLIGENCE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ARCHITECTURE_INTELLIGENCE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-architecture-intelligence-action-panel");
     const orientationBottom = screen.getByTestId(ARCHITECTURE_INTELLIGENCE_HELP_ORIENTATION_BOTTOM_TEST_ID);

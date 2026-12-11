@@ -115,6 +115,8 @@ describe("HelpAcceleratorChooserGuideView buyer-polished chrome (HAX)", () => {
     );
 
     const primary = screen.getByTestId(ACCELERATOR_CHOOSER_HELP_PRIMARY_CONTENT_ID);
+    expect(primary).toHaveAttribute("id", ACCELERATOR_CHOOSER_HELP_PRIMARY_CONTENT_ID);
+    expect(primary).toBeVisible();
     const firstViewport = screen.getByTestId(ACCELERATOR_CHOOSER_HELP_FIRST_VIEWPORT_TEST_ID);
     const overview = screen.getByTestId("help-accelerator-chooser-overview");
     const workspace = screen.getByTestId(ACCELERATOR_CHOOSER_HELP_WORKSPACE_TEST_ID);

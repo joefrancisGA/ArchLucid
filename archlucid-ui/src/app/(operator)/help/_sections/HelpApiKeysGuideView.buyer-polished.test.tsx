@@ -71,6 +71,7 @@ import {
 } from "@/lib/api-keys-help-evidence-copy";
 import {
   API_KEYS_HELP_FIRST_VIEWPORT_TEST_ID,
+  API_KEYS_HELP_PRIMARY_CONTENT_ID,
   API_KEYS_HELP_ORIENTATION_BOTTOM_TEST_ID,
   API_KEYS_HELP_PAGE_LEAD,
   API_KEYS_HELP_PAGE_SUBTITLE_BUYER,
@@ -110,7 +111,9 @@ describe("HelpApiKeysGuideView buyer-polished shell (HEP)", () => {
     expect(screen.getByRole("heading", { level: 2, name: API_KEYS_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-api-keys-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-api-keys-primary-content");
+    const primaryContent = screen.getByTestId(API_KEYS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", API_KEYS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(API_KEYS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-api-keys-action-panel");
     const orientationBottom = screen.getByTestId(API_KEYS_HELP_ORIENTATION_BOTTOM_TEST_ID);
