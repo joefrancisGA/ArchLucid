@@ -79,6 +79,14 @@
 | 132 | Aspects-mermaid-completeness-summary | #10699 | `cursor/test-aspects-mermaid-completeness-summary-deser-577a` |
 | 131 | Aspects-mermaid-render-response | #10698 | `cursor/test-aspects-mermaid-render-response-deser-577a` |
 | 130 | Aspects-mermaid-preview-response | #10696 | `cursor/test-aspects-mermaid-preview-response-deser-577a` |
+| 129 | Aspects-question-response | #10695 | `cursor/test-aspects-question-response-deser-577a` |
+| 128 | Aspects-question-disposition | #10682 | `cursor/test-aspects-question-disposition-deser-577a` |
+| 127 | Aspects-branding-presentation | #10671 | `cursor/test-aspects-branding-presentation-deser-577a` |
+| 126 | Aspects-path-detail | #10669 | `cursor/test-aspects-path-detail-deser-577a` |
+| 125 | Aspects-path-explanation | #10667 | `cursor/test-aspects-path-explanation-deser-577a` |
+| 124 | Aspects-path-explanation-result | #10659 | `cursor/test-aspects-path-explanation-result-deser-577a` |
+| 123 | Aspects-cut-point-summary | #10652 | `cursor/test-aspects-cut-point-summary-deser-577a` |
+| 122 | Aspects-path-rank-summary | #10624 | `cursor/test-aspects-path-rank-summary-deser-577a` |
 | 121 | Aspects-path-rank-detail | #10613 | `cursor/test-aspects-path-rank-detail-deser-577a` |
 | 120 | Aspects-hypothesis-response | #10608 | `cursor/test-aspects-hypothesis-response-deser-577a` |
 | 119 | Aspects-finding-lookup-request | #10607 | `cursor/test-aspects-finding-lookup-request-deser-577a` |
