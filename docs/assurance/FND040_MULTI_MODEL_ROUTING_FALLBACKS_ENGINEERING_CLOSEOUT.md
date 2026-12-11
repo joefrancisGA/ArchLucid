@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Agent memory and learning safeguards (FND-041) is the next Low foundations table row after FND-040.
+Decision explanation and evidence citations (FND-042) is the next Low foundations table row after FND-041.
