@@ -30,7 +30,7 @@ class Fnd039ModelGovernanceCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-039 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-039", table_ids)
-        self.assertIn("FND-040", table_ids)
+        self.assertIn("FND-041", table_ids)
 
 
 if __name__ == "__main__":
