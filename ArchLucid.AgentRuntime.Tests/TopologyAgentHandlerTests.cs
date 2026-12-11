@@ -124,6 +124,7 @@ public sealed class TopologyAgentHandlerTests
             ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
             ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider.Object),
             ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            ComplianceAgentHandlerTestDependencies.CreateGroundedReviewRetrievalOptionsMonitor(),
             AgentSchemaRemediationOptionsMonitorTestFactory.Create(),
             ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
 
@@ -199,6 +200,7 @@ public sealed class TopologyAgentHandlerTests
             ComplianceAgentHandlerTestDependencies.CreateEmptyRetrievalQueryService(),
             ComplianceAgentHandlerTestDependencies.CreatePolicyPackRetrievalAppender(scopeProvider.Object),
             ComplianceAgentHandlerTestDependencies.CreateNoOpGroundingTraceWriter(),
+            ComplianceAgentHandlerTestDependencies.CreateGroundedReviewRetrievalOptionsMonitor(),
             AgentSchemaRemediationOptionsMonitorTestFactory.Create(),
             ComplianceAgentHandlerTestDependencies.CreateTopologyNullLogger());
         ArchitectureRequest request = new() { RequestId = "REQ-LEDGER", SystemName = "EnterpriseRag", Description = "Design a secure Azure RAG system.", Environment = "prod", CloudProvider = CloudProvider.Azure };
