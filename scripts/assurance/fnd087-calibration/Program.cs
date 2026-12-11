@@ -43,12 +43,13 @@ try
     Calibration.Validate(cohort);
     var profiles = cohort.Profiles.OrderBy(profile => profile.Id, StringComparer.Ordinal)
         .Select(profile => Calibration.Compare(cohort.CohortId, profile)).ToArray();
+    object? dualWindowReplay = cohort.DualWindowReplay is null ? null : DualWindowReplay.Run(cohort.CohortId, cohort.DualWindowReplay);
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         schemaVersion = 1, cohort.CohortId, cohort.EvidenceClass, cohortSha256 = digest,
         legacyRule = RemediationPrioritizationConstants.RuleVersion,
         advisoryRule = RemediationRiskScoreEvaluator.AdvisoryRuleVersion,
-        activationAuthorized = false, profiles,
+        activationAuthorized = false, profiles, dualWindowReplay,
     }, json));
     return 0;
 }
@@ -69,7 +70,8 @@ catch (Exception error) when (error is IOException or UnauthorizedAccessExceptio
     return 2;
 }
 
-internal sealed record Cohort(int SchemaVersion, string CohortId, string EvidenceClass, Profile[] Profiles);
+internal sealed record Cohort(int SchemaVersion, string CohortId, string EvidenceClass, Profile[] Profiles,
+    DualWindowReplay.Config? DualWindowReplay = null);
 internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings,
     ReviewCutoff? ReviewCutoff = null, string? RankedAt = null);
 internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides,
@@ -100,8 +102,21 @@ internal static class Calibration
     public static void Validate(Cohort cohort)
     {
         if (cohort.SchemaVersion != 1 || !IsToken(cohort.CohortId) ||
-            cohort.EvidenceClass is not ("synthetic" or "reviewed-export") || cohort.Profiles.Length is < 1 or > 32)
-            throw new InvalidDataException("Invalid cohort header or profile count.");
+            cohort.EvidenceClass is not ("synthetic" or "reviewed-export"))
+            throw new InvalidDataException("Invalid cohort header.");
+
+        DualWindowReplay.Validate(cohort.DualWindowReplay, cohort.EvidenceClass);
+        if (cohort.DualWindowReplay is null && cohort.Profiles.Length is < 1 or > 32)
+            throw new InvalidDataException("Invalid profile count.");
+
+        if (cohort.DualWindowReplay is not null && cohort.Profiles.Length is > 32)
+            throw new InvalidDataException("Invalid profile count.");
+
+        if (cohort.DualWindowReplay is not null)
+            ValidateDualWindowFindings(cohort.DualWindowReplay);
+
+        if (cohort.Profiles.Length is < 1 && cohort.DualWindowReplay is null)
+            throw new InvalidDataException("The cohort must include profiles or dual-window replay.");
 
         HashSet<string> profileIds = new(StringComparer.Ordinal);
         foreach (Profile profile in cohort.Profiles)
@@ -207,7 +222,7 @@ internal static class Calibration
         };
     }
 
-    private static Dictionary<RemediationRiskFactor, decimal> ResolveWeights(
+    internal static Dictionary<RemediationRiskFactor, decimal> ResolveWeights(
         Dictionary<string, decimal> overrides, out SortedSet<string> blockers)
     {
         var weights = RemediationRiskScoreEvaluator.DefaultWeights().ToDictionary();
@@ -256,10 +271,11 @@ internal static class Calibration
             configuredBonus = bonus,
             adjustments = adjustments.Values.OrderBy(row => row.Id, StringComparer.Ordinal).ToArray(),
         };
-        var baseline = SelectCutoff(legacy, capacity);
-        var candidate = SelectCutoff(Tiers(rows, row =>
+        var baseline = CutoffSelection.Select(legacy.Groups, capacity);
+        var candidateRanking = Tiers(rows, row =>
             adjustments is not null && adjustments.TryGetValue(row.Id, out var adjustment)
-                ? adjustment.ScoreAfter : row.Candidate), capacity);
+                ? adjustment.ScoreAfter : row.Candidate);
+        var candidate = CutoffSelection.Select(candidateRanking.Groups, capacity);
         var samplingRequest = profile.ReviewCutoff?.BelowCutoffSampling;
         object? belowCutoffSampling = null;
         if (baseline.BoundaryTie.Length > 0 || candidate.BoundaryTie.Length > 0)
@@ -340,18 +356,35 @@ internal static class Calibration
         };
     }
 
-    private static (string[] Included, string[] BoundaryTie) SelectCutoff(Ranking ranking, int capacity)
+    private static void ValidateDualWindowFindings(DualWindowReplay.Config config)
     {
-        List<string> included = [];
-        foreach (string[] tier in ranking.Groups)
+        foreach (DualWindowReplay.ReplayWindow window in config.Windows)
         {
-            if (included.Count == capacity)
-                break;
-            if (included.Count + tier.Length > capacity)
-                return ([], tier);
-            included.AddRange(tier);
+            if (config.Capacity > window.Findings.Length)
+                throw new InvalidDataException("Dual-window replay capacity exceeds a window queue size.");
+
+            HashSet<string> ids = new(StringComparer.Ordinal);
+            foreach (Finding finding in window.Findings)
+            {
+                if (finding is null || !IsToken(finding.Id) || !ids.Add(finding.Id) ||
+                    (finding.LegacyCompensatingControlsPresent && !finding.HasActiveException) ||
+                    finding.Reachability is not (null or "unknown" or "verified_reachable") ||
+                    (finding.ReachabilityEvidenceRef is { } evidenceRef && !IsToken(evidenceRef)) ||
+                    (finding.RankerExposureEvidenceRef is { } rankerRef && !IsToken(rankerRef)) ||
+                    (finding.ReachabilityDecisive == true && finding.ReviewPriority != true) ||
+                    !IsBounded(finding.Severity) || !IsBounded(finding.Exposure) || !IsBounded(finding.Exploitability) ||
+                    !IsBounded(finding.BusinessCriticality) || !IsBounded(finding.BlastRadius) || !IsBounded(finding.Automation))
+                    throw new InvalidDataException("Invalid or duplicate finding within a dual-window replay.");
+
+                HistoricalCalibration.ValidateTiming(finding, historical: true);
+                HashSet<string> keys = new(StringComparer.OrdinalIgnoreCase);
+                foreach (Metadata entry in finding.Metadata ?? [])
+                {
+                    if (entry is null || !MetadataKeys.Contains(entry.Key) || !keys.Add(entry.Key) || !IsBounded(entry.Value))
+                        throw new InvalidDataException("Invalid or duplicate scoring metadata.");
+                }
+            }
         }
-        return (included.ToArray(), []);
     }
 
     private static Scored Score(Finding finding, Dictionary<RemediationRiskFactor, decimal> weights,
@@ -403,7 +436,7 @@ internal static class Calibration
     private static int? Rank(Ranking ranking, string id) => ranking.Ranks.TryGetValue(id, out int result) ? result : null;
 
     private static bool IsBounded(string? value) => value is null || (value.Length <= 128 && !value.Any(char.IsControl));
-    private static bool IsToken(string value) => value.Length is > 0 and <= 64
+    internal static bool IsToken(string value) => value.Length is > 0 and <= 64
         && value[0] is >= 'a' and <= 'z' && value.All(c => c is >= 'a' and <= 'z' or >= '0' and <= '9' or '.' or '_' or '-');
 
     private sealed record InteractionAdjustment(string Id, decimal ScoreBefore, decimal ScoreAfter, decimal AppliedBonus);
