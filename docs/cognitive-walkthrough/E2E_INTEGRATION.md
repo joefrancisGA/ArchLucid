@@ -48,6 +48,17 @@ SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 
 Writes `load-failed` and `recovered` checkpoints (failure alert + retry, then collapsed preload with results). Combine with the CW-001 and `@cw-entry` captures in one run by setting all three `SECURENOW_FREE_*_WALKTHROUGH_CAPTURE=1` flags when replaying the full pilot packet set.
 
+## CW-004 stuck-state (signed-in mock)
+
+From `archlucid-ui`, opt-in capture on the collection-missing path (Home → self-service → Azure connections):
+
+```bash
+SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep @cw-stuck
+```
+
+Uses the Security standalone mock shell (`playwright.securenow-mock.config.ts`). Prepares **M-315**; does not replace the owner walk.
+
 ## What to capture
 
 Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:
