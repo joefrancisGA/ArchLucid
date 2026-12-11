@@ -263,7 +263,7 @@ export const IDENTITY_PROVIDERS_SAML_TEST_MAPPING_UNSAVED_NOTICE =
   "You have unsaved configuration edits — the test below uses the last saved mapping, not the values currently in the form.";
 
 export const IDENTITY_PROVIDERS_SAML_STATUS_DISABLED_EXPLANATION =
-  "SAML sign-in is not enabled for this organization, so settings saved here are stored but not yet used to sign anyone in. Turning it on is a platform configuration change your platform administrator makes outside this screen. To configure and test the connection in the meantime, use the";
+  "SAML sign-in is not enabled for this organization, so settings saved here are stored but not yet used to sign anyone in. Turning it on is a platform configuration change your platform administrator makes outside this screen. To configure and test the SAML SSO connection in the meantime, use the";
 export const IDENTITY_PROVIDERS_SAML_STATUS_DISABLED_NEXT_STEP_HREF =
   "/administration/identity/sso-wizard" as const;
 export const IDENTITY_PROVIDERS_SAML_STATUS_DISABLED_NEXT_STEP_LABEL = "SSO setup wizard";

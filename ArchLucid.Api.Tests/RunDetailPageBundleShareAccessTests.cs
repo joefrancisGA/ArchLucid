@@ -9,6 +9,7 @@ using ArchLucid.Application.Findings.FindingVerification;
 using ArchLucid.Application.Runs;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.Contracts.Persistence.Artifacts;
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
@@ -234,10 +235,22 @@ public sealed class RunDetailPageBundleShareAccessTests
         internal Harness()
         {
             scopes.Setup(x => x.GetCurrentScope()).Returns(Scope);
-            runDetailRead.Setup(x => x.EnrichBuyerSummaryAsync(
+            runDetailRead.Setup(x => x.ToBuyerSummaryResponseAsync(
                     It.IsAny<RunDetailDto>(), It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
+                .ReturnsAsync((RunDetailDto detail, CancellationToken _) =>
+                    new BuyerRunDetailSummaryDto
+                    {
+                        Run = new BuyerRunDetailRunDto { RunId = detail.Run.RunId },
+                    });
         }
+
+        internal IRunDetailCriticalPageBundleReadService CriticalPageBundleReadService() =>
+            new RunDetailCriticalPageBundleReadService(
+                Query.Object,
+                runDetailRead.Object,
+                Artifacts.Object,
+                Verification.Object,
+                Hash.Object);
 
         internal void AllowRun(Guid runId) => Gate.Setup(g => g.EnsureRunReadAllowedAsync(
                 It.IsAny<ControllerBase>(), It.IsAny<ClaimsPrincipal>(),
@@ -329,7 +342,7 @@ public sealed class RunDetailPageBundleShareAccessTests
 
         internal RunDetailPageBundleController Controller() => new(
             Query.Object,
-            runDetailRead.Object,
+            CriticalPageBundleReadService(),
             Artifacts.Object,
             Verification.Object,
             Timeline.Object,

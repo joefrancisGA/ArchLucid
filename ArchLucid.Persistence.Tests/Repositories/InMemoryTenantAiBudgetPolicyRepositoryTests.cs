@@ -36,13 +36,14 @@ public sealed class InMemoryTenantAiBudgetPolicyRepositoryTests
         }).ToArray();
 
         start.SetResult();
-        (int Budget, bool Inserted)[] results = await Task.WhenAll(attempts);
-        (int Budget, bool Inserted) winner = Assert.Single(results, static attempt => attempt.Inserted);
-        Assert.Equal(1, results.Count(static attempt => attempt.Inserted));
+        (int Budget, bool Inserted)[] outcomes = await Task.WhenAll(attempts);
+        (int Budget, bool Inserted) winner = Assert.Single(outcomes, static attempt => attempt.Inserted);
+        Assert.Equal(15, outcomes.Count(static attempt => !attempt.Inserted));
         TenantAiBudgetPolicyRow? stored = await repository.GetByTenantIdAsync(tenantId);
 
         Assert.NotNull(stored);
         Assert.Equal((decimal)winner.Budget, stored.BudgetAmountUsd);
+        Assert.Equal(tenantId, stored.TenantId);
         Assert.Equal(trialExpiration, stored.TrialExpirationUtc);
     }
 }

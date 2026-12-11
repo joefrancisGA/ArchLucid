@@ -11,6 +11,7 @@ public sealed class InMemoryTenantCatalogMigrationRepositoryTests
     {
         InMemoryTenantCatalogMigrationRepository repository = new();
         Guid tenantId = Guid.NewGuid();
+        (await repository.GetActiveByTenantIdAsync(tenantId, CancellationToken.None)).Should().BeNull();
         TenantCatalogMigrationRecord first = new() { MigrationId = Guid.NewGuid(), TenantId = tenantId };
         TenantCatalogMigrationRecord second = new() { MigrationId = Guid.NewGuid(), TenantId = tenantId };
 

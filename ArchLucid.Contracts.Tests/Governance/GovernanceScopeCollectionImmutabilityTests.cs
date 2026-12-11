@@ -10,6 +10,7 @@ public sealed class GovernanceScopeCollectionImmutabilityTests
     [Fact]
     public void Canonical_scope_levels_cannot_be_replaced()
     {
+        Assert.Equal(3, GovernanceScopeLevel.All.Count);
         Assert.Equal(new[] { GovernanceScopeLevel.Tenant, GovernanceScopeLevel.Workspace, GovernanceScopeLevel.Project },
             GovernanceScopeLevel.All.ToArray());
         IList<string> levels = Assert.IsAssignableFrom<IList<string>>(GovernanceScopeLevel.All);

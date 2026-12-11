@@ -121,17 +121,19 @@ public sealed partial class AuthorityQueryController
             if (shareDenied is not null)
                 return shareDenied;
 
-            RunDetailDto? result = await authorityRunDetailReadService.GetBuyerSummaryRunDetailAsync(runId, ct);
+            RunDetailDto? proofProjection = await authorityRunDetailReadService
+                .GetBuyerSummaryRunDetailAsync(runId, ct);
 
-            if (result is null)
+            if (proofProjection is null)
                 return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
 
-            IActionResult? sealedGuardResult = EnsureGoldenManifestSealedReadAllowed(result, runId);
+            IActionResult? sealedGuardResult = EnsureGoldenManifestSealedReadAllowed(proofProjection, runId);
 
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
 
-            BuyerRunDetailSummaryDto buyerSummary = RunDetailBuyerMapper.Map(result);
+            BuyerRunDetailSummaryDto buyerSummary = authorityRunDetailReadService
+                .MapBuyerSummaryResponse(proofProjection);
 
             return Ok(buyerSummary);
         }

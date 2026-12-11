@@ -69,7 +69,7 @@ export const CONNECT_GCP_SECURELY_SETUP_STEPS = [
   },
   {
     id: "verify",
-    text: "Save the connection, then run Re-poll now to confirm federation and inventory access.",
+    text: "Save the GCP cloud connection, then run Re-poll now to confirm federation and inventory access.",
   },
 ] as const;
 

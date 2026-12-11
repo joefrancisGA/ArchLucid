@@ -110,6 +110,7 @@ describe("ApiKeysSettingsPageClient buyer-polished shell (ADP)", () => {
     expect(screen.queryByTestId("developer-api-contracts-api-keys-vocabulary-rail")).not.toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(API_KEYS_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", API_KEYS_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(API_KEYS_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationTop = screen.getByTestId("api-keys-settings-orientation-top");
     const summaryRow = screen.getByTestId("api-keys-summary-row");

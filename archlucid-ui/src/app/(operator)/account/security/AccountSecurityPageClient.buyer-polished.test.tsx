@@ -78,6 +78,7 @@ describe("AccountSecurityPageClient buyer-polished shell (ADS)", () => {
     expect(screen.getByRole("heading", { name: ACCOUNT_SECURITY_PAGE_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ACCOUNT_SECURITY_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ACCOUNT_SECURITY_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(ACCOUNT_SECURITY_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("account-security-orientation-bottom");
     const sourcesSection = screen.getByTestId("account-security-settings-sources");

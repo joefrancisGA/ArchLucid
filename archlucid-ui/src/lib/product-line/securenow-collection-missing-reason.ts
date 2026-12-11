@@ -1,3 +1,5 @@
+import { SECURENOW_LIVE_AZURE_INVENTORY_OPTIONAL_SENTENCE } from "@/lib/product-line/securenow-live-azure-inventory-optional-copy";
+
 export type SecureNowCollectionMissingInput = {
   readonly hasConfiguredProvider: boolean;
   readonly azureSubscriptionIdsPresent: boolean;
@@ -23,19 +25,21 @@ export function formatSecureNowHomeSubscriptionScopeLine(subscriptionLabel: stri
 export function resolveSecureNowCollectionMissingDetail(
   input: SecureNowCollectionMissingInput,
 ): string {
+  const optional = SECURENOW_LIVE_AZURE_INVENTORY_OPTIONAL_SENTENCE;
+
   if (!input.hasConfiguredProvider) {
-    return "Next: grant Reader role on one Azure subscription in Cloud connections.";
+    return `No Azure cloud connection is configured. ${optional} Next: grant Reader role on one Azure subscription in Azure connections.`;
   }
 
   if (!input.azureSubscriptionIdsPresent) {
-    return "Next: select one Azure subscription for the SecureNow scope.";
+    return `Azure subscription scope is not selected on your Azure cloud connection. ${optional} Next: select one Azure subscription for the SecureNow scope.`;
   }
 
   if (!input.hasSuccessfulPull) {
-    return "Capture failed or has not finished. Next: upload an extractor ZIP on Manual upload, or run your scheduled extractor.";
+    return `Azure inventory capture failed or has not finished. ${optional} Next: upload an extractor ZIP on Manual upload, or run your scheduled extractor.`;
   }
 
-  return "Collection status is missing for this scope.";
+  return "Azure inventory collection status is missing for this scope.";
 }
 
 export function shouldShowSecureNowCollectionMissingBlock(
