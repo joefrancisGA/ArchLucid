@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-019 for delivered engineering scope (2026-12-11):** Temporal topology change history exchange schema, catalog record `architecture.topology-temporal-history`, reference builder `fnd019_topology_temporal_history.py` (reuses FND-018 reconciliation), contract tests, and [ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md) acceptance ([engineering closeout](assurance/FND019_TOPOLOGY_TEMPORAL_HISTORY_ENGINEERING_CLOSEOUT.md)). Point-in-time diff only; no retention executor or graph-at-time HTTP. Row removed from the active Low 2.0 foundations table.
+
 - **Closed FND-018 for delivered engineering scope (2026-12-11):** Declared vs observed topology reconciliation exchange schema, catalog record `architecture.topology-reconciliation`, reference reconciler `fnd018_topology_reconciliation.py`, contract tests, and [ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md) acceptance ([engineering closeout](assurance/FND018_TOPOLOGY_RECONCILIATION_ENGINEERING_CLOSEOUT.md)). Report-only outcomes on FND-016 ontology graph pairs; no live reconciler job or HTTP route. Resilience reference modules under `fnd018_failure_containment.py` remain a separate track. Row removed from the active Low 2.0 foundations table.
 
 - **Transferred FND-017 ingestion adapters to GTM (2026-12-11):** Architecture graph **ingestion** (Azure-first incremental adapters into the FND-016 ontology) is gated on an owner-authorized **live validation cohort** — completed SecureNow inventory captures plus at least one bound ArchLucid architecture graph on an approved tenant scope. Offline golden-ZIP / fixture mapper slices may still ship without that cohort; always-on production ingest, FND-024 scheduling, and AWS/GCP expansion do not. Tracking: [G-OPS-31](go-to-market/GTM_BACKLOG.md#engineering-adjacent-items-requiring-owner--human-execution) and [M-321](go-to-market/GTM_BACKLOG.md#securenow-20-go-to-market-cost-and-proof-gate-2026-11-22). **Not** the separate **conformance FND-017** track (`FND017001` Roslyn boundary and advisory scanners). Row removed from the active Low 2.0 foundations table.
@@ -884,11 +886,10 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 
 ### Low
 
-#### 2.0 foundations (57)
+#### 2.0 foundations (56)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
-| FND-019 | Temporal graph and change history | New proposal (not implemented); Point-in-time topology, impact diff, lineage, snapshot retention |
 | FND-020 | Attack-path representation | New proposal (not implemented); Authorized reachability and control-path modeling with confidence |
 | FND-021 | Control and policy knowledge graph | New proposal (not implemented); Control coverage, compliance mappings, exceptions and ownership |
 | FND-022 | Data sensitivity and blast-radius model | New proposal (not implemented); Classifications, data flows, dependency impact and safety-critical services |
@@ -962,7 +963,7 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
-- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-019 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-019 has an accepted ADR at temporal change-history report scope ([ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-020 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference
