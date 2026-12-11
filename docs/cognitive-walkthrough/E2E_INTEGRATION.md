@@ -69,12 +69,16 @@ SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 ```
 
 - **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
+- **@cw-collect-agent** — Data sources → **Collection agent** (`/infrastructure/collection-agent`).
 - **@cw-collect-connection-status** — Data sources → **Connection status** (`/administration/connection-status`).
+- **@cw-collect-declared** — Data sources → **Declared connections** (`/infrastructure/declared-connections`).
+- **@cw-collect-manual-upload** — Data sources → **Manual upload** (`/infrastructure/manual-upload`).
 - **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
 - **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
 - **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
 - **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
 - **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
+- **@cw-remediate-patterns** — Remediation → **Remediation patterns** (`/security/remediation-patterns`).
 - **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
 
 Does not prove live collection, ranked paths, or preview grants.
