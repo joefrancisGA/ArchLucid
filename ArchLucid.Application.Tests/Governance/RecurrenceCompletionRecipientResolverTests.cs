@@ -2,6 +2,7 @@ using System;
 
 using ArchLucid.Application.Governance;
 using ArchLucid.Core.Tenancy;
+using FluentAssertions;
 using Moq;
 
 namespace ArchLucid.Application.Tests.Governance;
@@ -22,8 +23,8 @@ public sealed class RecurrenceCompletionRecipientResolverTests
         IReadOnlyList<string> recipients = await sut.ListRecipientMailboxesAsync(
             tenant, "creator@", CancellationToken.None);
 
-        Assert.Equal(["admin@example.com"], recipients);
-        Assert.DoesNotContain(recipients, static address => address.Contains('@') == false || address.Trim() == "@");
+        recipients.Should().Equal("admin@example.com");
+        lookup.Verify(x => x.ListRecipientMailboxesAsync(tenant, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -38,7 +39,6 @@ public sealed class RecurrenceCompletionRecipientResolverTests
         IReadOnlyList<string> recipients = await sut.ListRecipientMailboxesAsync(
             tenant, "person@example.com", CancellationToken.None);
 
-        Assert.Single(recipients);
-        Assert.Equal("person@example.com", recipients[0], StringComparer.OrdinalIgnoreCase);
+        recipients.Should().ContainSingle().Which.Should().Be("person@example.com");
     }
 }
