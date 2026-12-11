@@ -106,8 +106,8 @@ describe("ManifestDetailPageView buyer polish", () => {
     expect(screen.getByRole("tab", { name: "Decision" })).toHaveAttribute("aria-selected", "true");
     expect(screen.getByRole("tab", { name: "Evidence" })).toHaveAttribute("aria-selected", "false");
 
-    expect(screen.getByTestId("sealed-record-detail-claim-discipline").textContent).toContain(
-      SIGNED_RECORD_CLAIM_DISCIPLINE.slice(0, 40),
+    expect(screen.getByTestId("sealed-record-detail-claim-discipline")).toHaveTextContent(
+      SIGNED_RECORD_CLAIM_DISCIPLINE,
     );
     expect(screen.getByText(SEALED_RECORD_DETAIL_PAGE_SUBTITLE_BUYER)).toBeInTheDocument();
     expect(screen.getByTestId("governance-sealed-record-detail-first-viewport")).toBeInTheDocument();

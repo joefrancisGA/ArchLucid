@@ -1,4 +1,6 @@
-import type { GraphNodeVm, GraphViewModel } from "@/types/graph";
+import { BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL } from "@/lib/graph-buyer-trail-relationship-copy";
+import { buyerTrailEdgeDisplayPhrase } from "@/lib/graph-mapper";
+import type { GraphEdgeVm, GraphNodeVm, GraphViewModel } from "@/types/graph";
 
 function buildAdjacency(graph: GraphViewModel): Map<string, string[]> {
   const adjacency = new Map<string, string[]>();
@@ -100,6 +102,12 @@ export function graphNodeLabelForPanel(node: GraphNodeVm): string {
   return node.type;
 }
 
+export type BuyerTrailBreadcrumbSegment = {
+  readonly nodeTypeLabel: string;
+  /** Omitted on the first segment; prose label for the hop from the previous node. */
+  readonly relationshipFromPrevious: string | null;
+};
+
 function buyerTrailBreadcrumbLabel(nodeType: string): string {
   switch (nodeType) {
     case "Finding":
@@ -125,14 +133,10 @@ function buyerTrailBreadcrumbLabel(nodeType: string): string {
   }
 }
 
-/**
- * Short inspector trail from the selected node toward the Finalized review record.
- * Uses BFS so the breadcrumb stays a linear path, not the full path intersection set.
- */
-export function resolveBuyerTrailPathBreadcrumb(
+function resolveBuyerTrailPathNodeIdChain(
   graph: GraphViewModel,
   selectedNodeId: string,
-): string[] {
+): readonly string[] {
   const trimmed = selectedNodeId.trim();
 
   if (trimmed.length === 0) {
@@ -148,7 +152,7 @@ export function resolveBuyerTrailPathBreadcrumb(
   const reviewPackageNode = graph.nodes.find((node) => node.type === "GoldenManifest");
 
   if (reviewPackageNode === undefined || reviewPackageNode.id === trimmed) {
-    return [buyerTrailBreadcrumbLabel(selected.type)];
+    return [trimmed];
   }
 
   const adjacency = buildAdjacency(graph);
@@ -179,9 +183,8 @@ export function resolveBuyerTrailPathBreadcrumb(
     }
   }
 
-  const pathIds: string[] = [];
-
   if (reachedReview) {
+    const pathIds: string[] = [];
     let cursor: string | null = reviewPackageNode.id;
 
     while (cursor !== null) {
@@ -190,27 +193,115 @@ export function resolveBuyerTrailPathBreadcrumb(
     }
 
     pathIds.reverse();
-  } else {
-    pathIds.push(trimmed, reviewPackageNode.id);
+
+    return pathIds;
   }
 
-  const labels: string[] = [];
+  return [trimmed, reviewPackageNode.id];
+}
 
-  for (const nodeId of pathIds) {
+function findEdgeBetween(graph: GraphViewModel, fromId: string, toId: string): GraphEdgeVm | undefined {
+  return (
+    graph.edges.find((edge) => edge.source === fromId && edge.target === toId)
+    ?? graph.edges.find((edge) => edge.source === toId && edge.target === fromId)
+  );
+}
+
+function buyerTrailRelationshipLabelForEdge(edge: GraphEdgeVm | undefined): string {
+  if (edge === undefined) {
+    return BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL;
+  }
+
+  const phrase = buyerTrailEdgeDisplayPhrase(edge.type).trim();
+
+  if (phrase.length === 0 || phrase === "Relationship was not stored") {
+    return BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL;
+  }
+
+  return phrase.endsWith(".") ? phrase : `${phrase}.`;
+}
+
+function collapseBuyerTrailSegmentsByNodeType(
+  segments: readonly BuyerTrailBreadcrumbSegment[],
+): BuyerTrailBreadcrumbSegment[] {
+  const collapsed: BuyerTrailBreadcrumbSegment[] = [];
+
+  for (const segment of segments) {
+    const previous = collapsed[collapsed.length - 1];
+
+    if (previous !== undefined && previous.nodeTypeLabel === segment.nodeTypeLabel) {
+      continue;
+    }
+
+    collapsed.push(segment);
+  }
+
+  return collapsed;
+}
+
+/** Trail segments include stored or omission relationship labels between node types. */
+export function resolveBuyerTrailPathBreadcrumbSegments(
+  graph: GraphViewModel,
+  selectedNodeId: string,
+): BuyerTrailBreadcrumbSegment[] {
+  const pathIds = resolveBuyerTrailPathNodeIdChain(graph, selectedNodeId);
+
+  if (pathIds.length === 0) {
+    return [];
+  }
+
+  const segments: BuyerTrailBreadcrumbSegment[] = [];
+
+  for (let index = 0; index < pathIds.length; index++) {
+    const nodeId = pathIds[index]!;
     const node = graph.nodes.find((candidate) => candidate.id === nodeId);
 
     if (node === undefined) {
       continue;
     }
 
-    const label = buyerTrailBreadcrumbLabel(node.type);
+    const relationshipFromPrevious =
+      index === 0
+        ? null
+        : buyerTrailRelationshipLabelForEdge(
+            findEdgeBetween(graph, pathIds[index - 1]!, nodeId),
+          );
 
-    if (labels[labels.length - 1] === label) {
-      continue;
-    }
-
-    labels.push(label);
+    segments.push({
+      nodeTypeLabel: buyerTrailBreadcrumbLabel(node.type),
+      relationshipFromPrevious,
+    });
   }
 
-  return labels;
+  return collapseBuyerTrailSegmentsByNodeType(segments);
+}
+
+export function formatBuyerTrailPathBreadcrumbLine(segments: readonly BuyerTrailBreadcrumbSegment[]): string {
+  if (segments.length === 0) {
+    return "";
+  }
+
+  const parts: string[] = [segments[0]!.nodeTypeLabel];
+
+  for (let index = 1; index < segments.length; index++) {
+    const segment = segments[index]!;
+
+    parts.push(segment.relationshipFromPrevious ?? BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL);
+    parts.push(segment.nodeTypeLabel);
+  }
+
+  return parts.join(" → ");
+}
+
+/**
+ * Short inspector trail from the selected node toward the Finalized review record.
+ * Uses BFS so the breadcrumb stays a linear path, not the full path intersection set.
+ */
+export function resolveBuyerTrailPathBreadcrumb(
+  graph: GraphViewModel,
+  selectedNodeId: string,
+): string[] {
+  return resolveBuyerTrailPathBreadcrumbSegments(graph, selectedNodeId).map(
+    (segment) => segment.nodeTypeLabel,
+  );
 }
