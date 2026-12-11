@@ -32,5 +32,37 @@ describe("useGovernanceFindingTriage", () => {
 
     expect(result.current.open).toBe(true);
     expect(result.current.activeRow?.findingId).toBe("  finding-a  ");
+    expect(result.current.activeIndex).toBe(0);
+  });
+
+  it("does not open triage when the row is not in the displayed finding list", () => {
+    const rows = [findingRow("finding-a")];
+    const { result } = renderHook(() => useGovernanceFindingTriage(rows));
+
+    act(() => {
+      result.current.openForRow(findingRow("finding-missing"));
+    });
+
+    expect(result.current.open).toBe(false);
+    expect(result.current.activeRow).toBeNull();
+  });
+
+  it("close clears open state but keeps the last active row until selection changes", () => {
+    const rows = [findingRow("finding-a"), findingRow("finding-b")];
+    const { result } = renderHook(() => useGovernanceFindingTriage(rows));
+
+    act(() => {
+      result.current.openAtIndex(1);
+    });
+
+    expect(result.current.open).toBe(true);
+    expect(result.current.activeRow?.findingId).toBe("finding-b");
+
+    act(() => {
+      result.current.close();
+    });
+
+    expect(result.current.open).toBe(false);
+    expect(result.current.activeRow?.findingId).toBe("finding-b");
   });
 });

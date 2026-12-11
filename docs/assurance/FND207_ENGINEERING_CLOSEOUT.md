@@ -45,6 +45,10 @@ dotnet test ArchLucid.Api.Tests/ArchLucid.Api.Tests.csproj --filter 'FullyQualif
 
 Observed locally: **24 passed**, 0 failed, 0 skipped. That set includes the four new share-ordering tests and the existing sponsor-summary and pilot sealed-manifest controller tests.
 
+## Investigation prompt
+
+Historical agent workflow (updated to match this closeout): [`.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md`](../../.cursor/prompts/fnd-207-sponsor-report-share-authorization-closeout.md).
+
 ## Out of scope
 
 - Filtering project-level sponsor ROI, the reports sponsor summary, or the quarterly board pack by architecture share.
