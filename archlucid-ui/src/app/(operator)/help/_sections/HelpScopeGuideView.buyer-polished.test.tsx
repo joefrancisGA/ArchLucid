@@ -79,6 +79,7 @@ import {
 import {
   SCOPE_HELP_FIRST_VIEWPORT_TEST_ID,
   SCOPE_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  SCOPE_HELP_PRIMARY_CONTENT_ID,
   SCOPE_HELP_SKIP_LINK_LABEL,
   SCOPE_HELP_SKIP_TARGET_ID,
 } from "@/lib/scope-help-page-copy";
@@ -107,7 +108,9 @@ describe("HelpScopeGuideView buyer-polished shell (HSX)", () => {
     expect(screen.getByRole("heading", { level: 2, name: SCOPE_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-scope-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-scope-primary-content");
+    const primaryContent = screen.getByTestId(SCOPE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SCOPE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SCOPE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-scope-action-panel");
     const scopePanel = screen.getByTestId("scope-help-current-scope-panel");

@@ -41,6 +41,13 @@ public sealed class EventGridPublisherPrivilegeReviewTests
             ],
         };
 
-        Assert.Equal(expected, EventGridPublisherPrivilegeReview.Evaluate(candidate));
+        string? actual = EventGridPublisherPrivilegeReview.Evaluate(candidate);
+
+        Assert.Equal(expected, actual);
+
+        if (expected is not null)
+        {
+            Assert.False(string.IsNullOrWhiteSpace(actual));
+        }
     }
 }

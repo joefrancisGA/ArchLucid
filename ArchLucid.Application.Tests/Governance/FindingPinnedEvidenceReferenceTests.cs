@@ -41,8 +41,14 @@ public sealed class FindingPinnedEvidenceReferenceTests
             FindingEvidenceReferentialIntegrityValidator.GetBlockingReasons(header, [finding]);
 
         if (explicitReference)
+        {
             Assert.Empty(reasons);
+        }
         else
-            Assert.Contains("lacks resolvable evidence linkage", Assert.Single(reasons));
+        {
+            string reason = Assert.Single(reasons);
+            Assert.Contains("lacks resolvable evidence linkage", reason);
+            Assert.DoesNotContain("evidencePackage:", reason, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

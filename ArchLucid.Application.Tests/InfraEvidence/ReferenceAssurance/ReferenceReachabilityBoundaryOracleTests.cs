@@ -37,6 +37,7 @@ public sealed class ReferenceReachabilityBoundaryOracleTests
         IReadOnlySet<string> actual = ReferenceReachabilityOracle.EnumeratePathSignatures(
             "A", outgoing, new HashSet<string>(StringComparer.Ordinal) { "A", "B", "C", "D" }, edgeBudget);
 
+        Assert.Equal(expected.Count, actual.Count);
         Assert.Equal(expected, actual.Order(StringComparer.Ordinal));
     }
 }

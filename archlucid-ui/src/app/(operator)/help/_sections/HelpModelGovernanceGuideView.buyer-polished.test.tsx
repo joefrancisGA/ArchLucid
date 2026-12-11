@@ -58,6 +58,8 @@ describe("HelpModelGovernanceGuideView buyer-polished shell (HMO)", () => {
     expect(screen.getByTestId("help-model-governance-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(MODEL_GOVERNANCE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", MODEL_GOVERNANCE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(MODEL_GOVERNANCE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-model-governance-action-panel");
     const orientationBottom = screen.getByTestId("help-model-governance-orientation-bottom");

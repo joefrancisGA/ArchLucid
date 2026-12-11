@@ -155,6 +155,8 @@ Across windows it estimates each window’s overall priority rate from the fully
 
 Representative SecureNow cohort validation remains under **G-ASSURANCE-08**.
 
+Step-by-step operator flow (initial run, blinded adjudication, label merge, second run): [FND087_DUAL_WINDOW_REPLAY_RUNBOOK.md](./FND087_DUAL_WINDOW_REPLAY_RUNBOOK.md). Merge labels with `scripts/assurance/merge_fnd087_review_labels.py`.
+
 ### Isolate a reachability × data sensitivity interaction
 
 For an offline experiment, set `reviewCutoff.verifiedReachabilitySensitivityBonus` to a positive decimal at most 1. Set `rankedAt` and use identical **effective** baseline and candidate v1 weights. A mismatch withholds the cutoff comparison rather than mixing a change in weights with a change in the interaction. Without the option, the experiment is off.
