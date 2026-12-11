@@ -27,6 +27,7 @@ public sealed class DefenderAuditEvidenceSelector : IAuditEvidenceSelector
         ArgumentNullException.ThrowIfNull(requirement);
 
         List<AuditEvidenceCandidateRecord> candidates = [];
+        HashSet<(string ResourceId, string AssessmentKey)> countedAssessments = [];
 
         foreach (AzureInventoryDefenderAssessmentReadModel assessment in snapshot.DefenderAssessments)
         {
@@ -37,6 +38,14 @@ public sealed class DefenderAuditEvidenceSelector : IAuditEvidenceSelector
             }
 
             string resourceId = ArmResourceIdNormalizer.Normalize(assessment.ResourceId);
+            // The assessment key is per recommendation, not per asset. Delivery receipts remain
+            // in the snapshot, but one recommendation on one asset is one countable candidate.
+            if (resourceId.Length > 0 && !string.IsNullOrWhiteSpace(assessment.AssessmentKey)
+                && !countedAssessments.Add((resourceId.ToUpperInvariant(), assessment.AssessmentKey.Trim().ToUpperInvariant())))
+            {
+                continue;
+            }
+
             AzureInventoryResourceRecord? resource = snapshot.Resources.FirstOrDefault(candidate =>
                 ArmResourceIdNormalizer.Normalize(candidate.AzureResourceId)
                     .Equals(resourceId, StringComparison.OrdinalIgnoreCase));

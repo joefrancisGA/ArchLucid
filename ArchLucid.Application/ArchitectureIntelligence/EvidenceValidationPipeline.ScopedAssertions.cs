@@ -42,6 +42,7 @@ public sealed partial class EvidenceValidationPipeline
 
         QuarantineAmbiguousReceipts(rows);
         List<Conflict> conflicts = [];
+        List<EvidenceGroup> comparableGroups = [];
         bool compared = false;
 
         foreach (var subject in rows.Where(row => row.Canonical is not null)
@@ -55,9 +56,10 @@ public sealed partial class EvidenceValidationPipeline
         {
             // Collapse duplicate meanings without collapsing their references or imputing a longer interval.
             var groups = subject.GroupBy(row => (row.Canonical!.Value, row.Canonical.ApplicableFrom, row.Canonical.ApplicableUntil))
-                .Select(group => (group.Key, Members: new EvidenceGroup(Freeze(group))))
+                .Select(group => (group.Key, Members: DescribeOrigins(Freeze(group))))
                 .OrderBy(group => group.Key.ApplicableFrom).ThenBy(group => group.Key.ApplicableUntil)
                 .ThenBy(group => group.Key.Value, StringComparer.Ordinal).ToArray();
+            comparableGroups.AddRange(groups.Select(group => group.Members));
             compared |= groups.Any(group => group.Members.Observations
                 .Select(row => row.Original.EvidenceReference).Distinct(StringComparer.Ordinal).Skip(1).Any());
 
@@ -91,8 +93,47 @@ public sealed partial class EvidenceValidationPipeline
         Status status = conflicts.Count > 0 ? Status.Conflict
             : rows.Count == 0 || rows.Any(row => row.Canonical is null) ? Status.Incomplete
             : compared ? Status.NoConflictObserved : Status.Incomparable;
-        return new(status, Freeze(rows), Freeze(conflicts));
+        return new(status, Freeze(rows), Freeze(conflicts)) { ComparableGroups = Freeze(comparableGroups) };
     }
+
+    private static EvidenceGroup DescribeOrigins(IReadOnlyList<Observation> observations)
+    {
+        // A citation reused with inconsistent or unknown origin cannot establish a measurement.
+        var measurements = observations.GroupBy(row => row.Original.EvidenceReference, StringComparer.Ordinal)
+            .Select(rows => (Origins: rows.Select(row => ReadOrigin(row.Original.Origin)).Distinct().Take(2).ToArray(),
+                Dependencies: rows.SelectMany(row => row.Original.Lineage).Append(rows.Key)))
+            .Where(receipt => receipt.Origins is [not null])
+            .GroupBy(receipt => receipt.Origins[0]!)
+            .Select(group => (Origin: group.Key,
+                Dependencies: group.SelectMany(receipt => receipt.Dependencies).ToHashSet(StringComparer.Ordinal)))
+            .ToArray();
+
+        bool independent = false;
+        for (int i = 0; i < measurements.Length && !independent; i++)
+        {
+            for (int j = i + 1; j < measurements.Length; j++)
+            {
+                if (measurements[i].Origin.Producer != measurements[j].Origin.Producer
+                    && !measurements[i].Dependencies.Overlaps(measurements[j].Dependencies))
+                {
+                    independent = true;
+                    break;
+                }
+            }
+        }
+
+        return new(observations) { KnownMeasurementCount = measurements.Length, IndependentlyCorroborated = independent };
+    }
+
+    private static MeasurementOrigin? ReadOrigin(MeasurementOrigin? origin) =>
+        origin is not null && Token(origin.Producer) && ValidText(origin.ObservationKey, 512)
+            && origin.ObservationKey == origin.ObservationKey.Trim()
+            && !string.Equals(origin.Producer, "unknown", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(origin.Producer, "unspecified", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(origin.ObservationKey, "unknown", StringComparison.OrdinalIgnoreCase)
+            && !string.Equals(origin.ObservationKey, "unspecified", StringComparison.OrdinalIgnoreCase)
+            ? origin with { Producer = origin.Producer.ToLowerInvariant() }
+            : null;
 
     private static void QuarantineAmbiguousReceipts(List<Observation> rows)
     {

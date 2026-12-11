@@ -179,20 +179,20 @@ export type FindingConfidenceExplanationInput = {
 
 export const REASONING_TRACE_FIELDS_NOT_STORED_LABEL = "Reasoning trace fields were not stored." as const;
 
-function evidenceSourceClause(count: number | null): string {
+function evidenceReferenceClause(count: number | null): string {
   if (count === null) {
-    return "supporting sources were not stored";
+    return "evidence references were not stored";
   }
 
   if (count <= 0) {
-    return "no supporting source was recorded";
+    return "no evidence references were stored";
   }
 
   if (count === 1) {
-    return "only one supporting source was identified";
+    return "one evidence reference was stored";
   }
 
-  return `${count} supporting sources were identified`;
+  return `${count} evidence references were stored`;
 }
 
 function traceDimensionClause(missingCount: number | null): string {
@@ -220,8 +220,8 @@ function confidenceLeadIn(label: string | null): string {
 }
 
 /**
- * Turns the bare confidence bucket into a statement of *why* ArchLucid is more or less certain,
- * using signals already present on the explainability payload.
+ * Displays the stored confidence bucket separately from citation and trace counts.
+ * The payload does not attest that citations came from independent sources.
  */
 export function findingConfidenceExplanation(
   input: FindingConfidenceExplanationInput,
@@ -229,7 +229,10 @@ export function findingConfidenceExplanation(
   const label =
     input.level === "High" || input.level === "Medium" || input.level === "Low" ? input.level : null;
 
-  const reason = `${confidenceLeadIn(label)} ${evidenceSourceClause(input.evidenceRefCount)}, and ${traceDimensionClause(input.missingTraceFieldCount)}.`;
+  const independenceNote = (input.evidenceRefCount ?? 0) > 1
+    ? " Multiple references do not establish independent corroboration."
+    : "";
+  const reason = `${confidenceLeadIn(label)} ${evidenceReferenceClause(input.evidenceRefCount)}, and ${traceDimensionClause(input.missingTraceFieldCount)}.${independenceNote}`;
 
   return { label, reason };
 }

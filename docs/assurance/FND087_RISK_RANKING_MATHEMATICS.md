@@ -91,3 +91,37 @@ Record the two required legacy exception booleans as they applied at the export'
 The output reports v1 score tiers, urgency tiers and separate execution-risk tiers. Equal scores stay tied. The runner does not replay the live GUID tie break. Urgency rank changes and strict pairwise reversals are measured on the same subset with a known urgency score, so omitting an unknown finding does not make other findings appear to improve. Withheld scores retain their bounds and the affected evidence states. An unweighted axis has neither a score nor an interval. No raw metadata or exception text is emitted.
 
 The scoped CLI check reuses all 15 independently worked rows in the existing synthetic cohort. A representative review still needs an authorized export and weight profiles, an independent review of material reversals and withheld scores, and a separate migration decision. No live rankings, scores, or rollout settings are changed.
+
+
+### Compare membership at a fixed review capacity
+
+Optionally add `"reviewCutoff": {"capacity": 2, "candidateWeightOverrides": {"Severity": 0.7}}` to a profile. Both sides use the unchanged v1 evaluator on the same findings. The baseline uses the existing profile overrides. The candidate starts from shipped defaults and applies the candidate overrides, not a patch over the baseline. The report lists each entrant and displacement by pseudonymous token and records the effective candidate weights. If a score tier straddles the cutoff on either side, the report lists the tied tokens and withholds membership changes because the export cannot reproduce live tie-breaking. Without a requested cutoff, the existing tier comparison still runs and `reviewCutoff` is null.
+
+An optional finding `reviewPriority` Boolean records an independent review label. A side's count is null when any of its selected findings is unlabeled. An export may supply `"reachability": "verified_reachable"` and a pseudonymous `reachabilityEvidenceRef` for an independently reviewed observation. Only the pair produces the verified label in the report. A missing anchor, absent label, or `unknown` label remains unknown even with high exposure. The CLI does not resolve or authenticate this reference, does not emit it, and cannot turn a public IP, inferred path, or model narrative into observation. Verify the binding to the scoped target and observation before exporting. The cutoff report is diagnostic only and neither reserves queue capacity nor changes a release gate.
+
+### Assemble historical inputs before scoring
+
+Use a profile `rankedAt` for a point-in-time replay. Supply UTC instants ending in `Z`. Availability means the exact fact or version was visible to the ranker, not when it was observed, when its resource first existed, or when the export was generated. If the source cannot establish an order within a timestamp, do not attest that a fact with the same timestamp was available to the ranker.
+
+- Each finding needs a `scoringSnapshotAvailableAt` at or before the cutoff. Attest this only for the **exact non-network input snapshot** (severity, exploitability, metadata, business impact, controls, rollback and automation), not a later reconstruction using current values. Missing or late snapshots withhold that profile's comparison because silently dropping findings would change the population.
+- `exposureAvailableAt` applies to the exact exposure value. If unknown or late, it is masked before either scorer runs. The report records the gap. The historical v1 evaluator still uses its legacy missing-input behavior; its numeric fallback is not evidence of non-exposure. The advisory axis preserves its existing unknown handling.
+- A reviewed reachability observation needs both `reachabilityObservedAt` and `reachabilityAvailableAt`, with availability at or after observation, in addition to the verdict and evidence reference. Observations available after the cutoff are listed separately and never influence historical scores or membership. The recorded exposure level alone still does not establish observed reachability.
+- `reviewPriority` remains an independently reviewed outcome for reporting counts, never a scoring input.
+
+The CLI applies these rules before invoking either evaluator. It does not query source history, infer availability timestamps, or verify the contents or provenance of the export. Source data assembly must use retained, correctly scoped snapshots and reviewed provenance. Untimed cohorts remain valid for non-historical calibration but make no as-of claim.
+
+### Diagnose reviewed misses below the cutoff
+
+For a historical comparison with unambiguous top-K membership, `missDiagnostics` reports each side separately. It counts the population below the cutoff, the number of independently labeled findings there, the reviewed priorities missed, and how many of those priorities lack a reachability assessment. Unlabeled rows are not counted as non-priorities. These are sample counts, not an estimate of missed priorities across an unreviewed queue.
+
+Set `reachabilityDecisive` for a reviewed priority only when the independent review judged that the exact verified-reachability observation materially affected priority. An authorized exporter can set `rankerExposureTraceComplete` only if it knows exactly what was passed as the exposure input at rank time. Set `rankerExposureEvidenceRef` to the pseudonymous source token for that input, when present. A matching token and a recognized on-time positive exposure input are needed to label a miss `reached_scoring`. A complete trace without a match is `available_not_received` for **that observation**, not proof there was no alternate evidence. Otherwise, distinguish late availability, unknown availability, an incomplete trace or inconsistent input. A conflicting trace never upgrades an observation. None of these fields changes a score or supplies a reachability verdict, and the report does not emit the tokens. These stages guide experiments, not causal conclusions.
+
+Representative authorized capture and adjudication remain in [G-ASSURANCE-08](../go-to-market/GTM_BACKLOG.md). The corresponding mounted ArchLucid retrieval/evaluator comparison is tracked under G-ASSURANCE-33.
+
+### Isolate a reachability × data sensitivity interaction
+
+For an offline experiment, set `reviewCutoff.verifiedReachabilitySensitivityBonus` to a positive decimal at most 1. Set `rankedAt` and use identical **effective** baseline and candidate v1 weights. A mismatch withholds the cutoff comparison rather than mixing a change in weights with a change in the interaction. Without the option, the experiment is off.
+
+Only the candidate gets the bonus. It requires verified internet reachability in the historical projection and a recorded high or critical sensitivity factor (normalized to at least 0.85 by the current v1 scale). Exposure alone, later verification, missing observation proof and missing or conflicting sensitivity do not qualify. Candidate scores cap at 1. The report records the configured bonus and the before, after and applied increment for each qualifying pseudonymous finding, including saturation. If the bonus creates a tie across the cutoff, the report keeps the adjustments but withholds membership changes.
+
+Compare the entrants and displacements at the same review capacity. Treat the synthetic result as a test of mechanics, not evidence that a bonus improves a real queue. Representative validation remains under G-ASSURANCE-08. No live sort key or queue policy changes.
