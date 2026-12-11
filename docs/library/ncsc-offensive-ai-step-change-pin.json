@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncsc.offensiveAiStepChange.pin.v1",
+  "publication": "A major step change in AI's offensive cyber capability demands a response",
+  "publishedDate": "2026-12-01",
+  "source": "https://www.ncsc.gov.uk/blogs/major-step-change-in-ais-offensive-cyber-capability-demands-response",
+  "h2Rank": 35,
+  "scope": "Contributor pin for SecureNow and board-level buyer honesty when citing the December 2026 NCSC offensive-capability blog. Not UK government or NCSC attestation, not an NCSC conformity assessment, and not a product benchmark for offensive-AI maturity or live threat replication.",
+  "themes": [
+    {
+      "id": "board-posture-not-product-standard",
+      "ncscTheme": "Leadership should treat offensive AI as a step change requiring defensive response",
+      "secureNowPosture": "Procurement and architecture-review context only — not an NCSC-certified defensive posture score."
+    },
+    {
+      "id": "response-starts-with-exposure",
+      "ncscTheme": "Defenders must harden reachable surfaces, credentials, and blast radius — not only buy AI defense tools",
+      "secureNowPosture": "Path rank and inspect (`SA09-rank-v1`) on captured inventory; findings require cited `PathId`."
+    },
+    {
+      "id": "step-change-not-measured-in-product",
+      "ncscTheme": "National blog describes macro capability shift — not vendor certification",
+      "secureNowPosture": "No in-product offensive-AI maturity index, no NCSC blog ingestion, no campaign timeline SLA."
+    },
+    {
+      "id": "read-with-intrusion-and-agentic-slices",
+      "ncscTheme": "Complements intrusion reporting and faster exploitation of familiar weaknesses",
+      "secureNowPosture": "Rank #33 intrusion report and rank #41 blog own detailed themes; this pin stays on December step-change framing."
+    },
+    {
+      "id": "separate-from-agentic-adoption-checklists",
+      "ncscTheme": "Offensive escalation narrative is distinct from pre-adoption agentic checklists",
+      "secureNowPosture": "Rank #17 and #29 slices own agentic management copy — do not merge into one NCSC endorsement story."
+    }
+  ]
+}

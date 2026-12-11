@@ -133,6 +133,18 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0135](0135-fnd-030-autonomous-controller-state-machine.md) | FND-030 autonomous controller state machine exchange (**Status: Accepted** 2026-12-11) |
 | [0136](0136-fnd-031-human-in-the-loop-approval-console.md) | FND-031 human-in-the-loop approval console exchange (**Status: Accepted** 2026-12-11) |
 | [0137](0137-fnd-032-policy-as-code-autonomy-tiers.md) | FND-032 policy-as-code autonomy tiers exchange (**Status: Accepted** 2026-12-11) |
+| [0138](0138-fnd-033-change-conflict-concurrency-manager.md) | FND-033 change conflict and concurrency manager exchange (**Status: Accepted** 2026-12-11) |
+| [0139](0139-fnd-034-verification-harness-security-corrections.md) | FND-034 verification harness security corrections exchange (**Status: Accepted** 2026-12-11) |
+| [0140](0140-fnd-035-adversarial-evaluation-harness.md) | FND-035 adversarial evaluation harness exchange (**Status: Accepted** 2026-12-11) |
+| [0141](0141-fnd-036-defensive-advantage-measurement.md) | FND-036 defensive advantage measurement exchange (**Status: Accepted** 2026-12-11) |
+| [0142](0142-fnd-037-risk-reduction-impact-estimator.md) | FND-037 risk reduction impact estimator exchange (**Status: Accepted** 2026-12-11) |
+| [0143](0143-fnd-038-false-positive-negative-evaluation.md) | FND-038 false-positive negative evaluation exchange (**Status: Accepted** 2026-12-11) |
+| [0144](0144-fnd-039-model-governance-prompt-injection-defenses.md) | FND-039 model governance prompt-injection defenses exchange (**Status: Accepted** 2026-12-11) |
+| [0145](0145-fnd-040-multi-model-routing-fallbacks.md) | FND-040 multi-model routing fallbacks exchange (**Status: Accepted** 2026-12-11) |
+| [0146](0146-fnd-041-agent-memory-learning-safeguards.md) | FND-041 agent memory learning safeguards exchange (**Status: Accepted** 2026-12-11) |
+| [0147](0147-fnd-042-decision-explanation-evidence-citations.md) | FND-042 decision explanation evidence citations exchange (**Status: Accepted** 2026-12-11) |
+| [0148](0148-fnd-043-cost-aware-adaptive-analysis.md) | FND-043 cost-aware adaptive analysis exchange (**Status: Accepted** 2026-12-11) |
+| [0149](0149-fnd-044-what-if-architecture-simulation.md) | FND-044 what-if architecture simulation exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

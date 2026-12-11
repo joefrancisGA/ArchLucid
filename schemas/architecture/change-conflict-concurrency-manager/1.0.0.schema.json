@@ -1,0 +1,267 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/change-conflict-concurrency-manager/1.0.0.json",
+  "title": "FND-033 Change Conflict And Concurrency Manager Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "managerDocumentId",
+    "evaluatedAt",
+    "currentHeadRevision",
+    "changeIntents",
+    "conflictFindings",
+    "resolutionRecommendations",
+    "summary",
+    "advisoryOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "managerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "policyDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "controllerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remediationPlanDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "currentHeadRevision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "changeIntents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/changeIntent"
+      }
+    },
+    "conflictFindings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/conflictFinding"
+      }
+    },
+    "resolutionRecommendations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/resolutionRecommendation"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/managerSummary"
+    },
+    "advisoryOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "changeIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentId",
+        "resourceScope",
+        "baseRevision",
+        "proposedRevision",
+        "actorId",
+        "submittedAt",
+        "status"
+      ],
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "resourceScope": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "proposedRevision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "actorId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "submittedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "superseded",
+            "cancelled",
+            "merged"
+          ]
+        },
+        "cancellationReason": {
+          "type": "string"
+        }
+      }
+    },
+    "conflictFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "findingId",
+        "conflictKind",
+        "severity",
+        "affectedIntentIds",
+        "reasons"
+      ],
+      "properties": {
+        "findingId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "conflictKind": {
+          "enum": [
+            "concurrent_edit",
+            "stale_baseline",
+            "orphan_proposal"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "affectedIntentIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "resourceScope": {
+          "type": "string"
+        },
+        "reasons": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "resolutionRecommendation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recommendationId",
+        "actionKind",
+        "targetIntentIds",
+        "rationale"
+      ],
+      "properties": {
+        "recommendationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actionKind": {
+          "enum": [
+            "merge",
+            "cancel",
+            "refresh_baseline",
+            "defer"
+          ]
+        },
+        "targetIntentIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "relatedFindingIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "managerSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pendingIntentCount",
+        "conflictFindingCount",
+        "staleBaselineCount",
+        "concurrentEditCount",
+        "recommendationCount"
+      ],
+      "properties": {
+        "pendingIntentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conflictFindingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "staleBaselineCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "concurrentEditCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "recommendationCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
