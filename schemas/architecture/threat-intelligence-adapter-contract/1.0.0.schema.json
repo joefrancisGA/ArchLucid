@@ -1,0 +1,293 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/threat-intelligence-adapter-contract/1.0.0.json",
+  "title": "FND-025 Threat Intelligence Adapter Contract Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "adapterContractDocumentId",
+    "evaluatedAt",
+    "feedAdapters",
+    "indicators",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "adapterContractDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "feedAdapters": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/feedAdapter"
+      }
+    },
+    "indicators": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/threatIndicator"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/adapterContractSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "feedAdapter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adapterId",
+        "providerKind",
+        "license",
+        "provenance",
+        "stalenessPolicy"
+      ],
+      "properties": {
+        "adapterId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "providerKind": {
+          "enum": [
+            "offline_fixture",
+            "commercial_feed",
+            "government_feed",
+            "community_feed",
+            "internal_curated",
+            "unknown"
+          ]
+        },
+        "license": {
+          "$ref": "#/$defs/feedLicense"
+        },
+        "provenance": {
+          "$ref": "#/$defs/feedProvenance"
+        },
+        "stalenessPolicy": {
+          "$ref": "#/$defs/stalenessPolicy"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "feedLicense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "licenseRef",
+        "redistributionAllowed",
+        "attributionRequired"
+      ],
+      "properties": {
+        "licenseRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "redistributionAllowed": {
+          "type": "boolean"
+        },
+        "attributionRequired": {
+          "type": "boolean"
+        },
+        "commercialUseAllowed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "feedProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceLabel",
+        "feedRef",
+        "retrievedAt",
+        "freshnessStatus"
+      ],
+      "properties": {
+        "sourceLabel": {
+          "type": "string",
+          "minLength": 1
+        },
+        "feedRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "retrievedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "freshnessStatus": {
+          "enum": [
+            "fresh",
+            "stale",
+            "unknown",
+            "expired"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "stalenessPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxIndicatorAgeSeconds",
+        "rejectExpiredIndicators"
+      ],
+      "properties": {
+        "maxIndicatorAgeSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "rejectExpiredIndicators": {
+          "type": "boolean"
+        }
+      }
+    },
+    "threatIndicator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "indicatorId",
+        "adapterId",
+        "indicatorKind",
+        "value",
+        "observedAt",
+        "validationStatus",
+        "stalenessStatus"
+      ],
+      "properties": {
+        "indicatorId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adapterId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "indicatorKind": {
+          "enum": [
+            "ipv4",
+            "ipv6",
+            "domain",
+            "url",
+            "file_hash_sha256",
+            "email",
+            "unknown"
+          ]
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "validationStatus": {
+          "enum": [
+            "valid",
+            "invalid_format",
+            "rejected_license",
+            "rejected_stale",
+            "unknown"
+          ]
+        },
+        "stalenessStatus": {
+          "enum": [
+            "fresh",
+            "stale",
+            "expired",
+            "unknown"
+          ]
+        },
+        "confidence": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        }
+      }
+    },
+    "adapterContractSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "feedAdapterCount",
+        "enabledFeedAdapterCount",
+        "indicatorCount",
+        "validIndicatorCount",
+        "rejectedIndicatorCount",
+        "staleIndicatorCount"
+      ],
+      "properties": {
+        "feedAdapterCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabledFeedAdapterCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "indicatorCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validIndicatorCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "rejectedIndicatorCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "staleIndicatorCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
