@@ -1,0 +1,37 @@
+#!/usr/bin/env python3
+"""Smoke: FND-054 free-tier isolation ADR and ACTIVE backlog hygiene."""
+from __future__ import annotations
+
+import json
+import re
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+ADR = ROOT / "docs" / "architecture" / "adrs" / "0159-fnd-054-free-tier-assessment-isolation-quotas.md"
+SCHEMA = ROOT / "schemas" / "architecture" / "free-tier-assessment-isolation-quotas" / "1.0.0.schema.json"
+CATALOG = ROOT / "schemas" / "architecture" / "catalog.json"
+CLOSEOUT = ROOT / "docs" / "assurance" / "FND054_FREE_TIER_ASSESSMENT_ISOLATION_QUOTAS_ENGINEERING_CLOSEOUT.md"
+ACTIVE = ROOT / "docs" / "ACTIVE_TECHNICAL_BACKLOG.md"
+_ROW = re.compile(r"^\s*\|{1,2}\s*(FND-\d+)\s*\|", re.MULTILINE)
+
+
+class Fnd054FreeTierCloseoutSmokeTests(unittest.TestCase):
+    def test_adr_and_catalog(self) -> None:
+        self.assertIn("**Status:** Accepted", ADR.read_text(encoding="utf-8"))
+        catalog = json.loads(CATALOG.read_text(encoding="utf-8"))
+        kinds = [row["kind"] for row in catalog["records"]]
+        self.assertIn("architecture.free-tier-assessment-isolation-quotas", kinds)
+        self.assertTrue(SCHEMA.is_file())
+        self.assertTrue(CLOSEOUT.is_file())
+
+    def test_fnd054_row_removed(self) -> None:
+        active = ACTIVE.read_text(encoding="utf-8")
+        self.assertIn("Closed FND-054 for delivered", active)
+        table_ids = set(_ROW.findall(active))
+        self.assertNotIn("FND-054", table_ids)
+        self.assertIn("FND-055", table_ids)
+
+
+if __name__ == "__main__":
+    unittest.main()

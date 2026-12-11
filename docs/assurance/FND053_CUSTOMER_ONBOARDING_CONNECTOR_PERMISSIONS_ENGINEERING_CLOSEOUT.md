@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Free-tier assessment isolation and quotas (FND-054) is the next Low foundations table row after FND-053.
+Subscription entitlements and packaging (FND-055) is the next Low foundations table row after FND-054 free-tier closeout.

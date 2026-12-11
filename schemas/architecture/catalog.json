@@ -269,6 +269,13 @@
       "directory": "customer-onboarding-connector-permissions",
       "schemaFile": "1.0.0.schema.json",
       "description": "Least-privilege read-only bootstrap, consent capture, and scope validation for connectors."
+    },
+    {
+      "kind": "architecture.free-tier-assessment-isolation-quotas",
+      "schemaVersion": "1.0.0",
+      "directory": "free-tier-assessment-isolation-quotas",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Public-IP and architecture assessment isolation, metering caps, and anti-abuse quotas."
     }
   ]
 }
