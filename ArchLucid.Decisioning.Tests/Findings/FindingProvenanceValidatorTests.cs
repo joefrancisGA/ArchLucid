@@ -77,7 +77,8 @@ public sealed class FindingProvenanceValidatorTests
         };
 
         _sut.GetEmissionViolation(finding)
-            .Should().Contain("engine-1");
+            .Should()
+            .Be("Finding 'engine-1' (TopologyGap) lacks typed-engine Evidence provenance.");
     }
 
     [Fact]

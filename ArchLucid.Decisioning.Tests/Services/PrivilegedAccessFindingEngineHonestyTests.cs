@@ -38,6 +38,8 @@ public sealed class PrivilegedAccessFindingEngineHonestyTests
         IReadOnlyList<Finding> findings = await sut.AnalyzeAsync(snapshot, null, CancellationToken.None);
 
         findings.Should().ContainSingle();
+        findings[0].FindingType.Should().Be("PrivilegedAccessFinding");
+        findings[0].Category.Should().Be("Security");
         findings[0].Title.Should().Contain("kind Both");
         findings[0].Title.Should().Contain("Graph node label was not stored.");
         findings[0].Rationale.Should().Contain("not-stored copy");

@@ -1,0 +1,323 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/topology-graph-ontology/1.0.0.json",
+  "title": "FND-016 Enterprise Topology Graph Ontology Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "ontologyVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "graphDocumentId",
+    "capturedAt",
+    "freshness",
+    "readOnly",
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "ontologyVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "capturedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "freshness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evaluatedAt",
+        "status"
+      ],
+      "properties": {
+        "evaluatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "status": {
+          "enum": [
+            "current",
+            "stale",
+            "unknown"
+          ]
+        },
+        "maxAgeSeconds": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "lineage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sourceEvidenceRefs"
+      ],
+      "properties": {
+        "graphSnapshotId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "inventorySnapshotId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceEvidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "readOnly": {
+      "const": true
+    },
+    "nodes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/topologyNode"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/topologyEdge"
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "evidenceProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "freshnessStatus",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "declared",
+            "observed",
+            "inferred"
+          ]
+        },
+        "freshnessStatus": {
+          "enum": [
+            "current",
+            "stale",
+            "unknown"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "nativeAnchorRef": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "enum": [
+                  "declared",
+                  "observed"
+                ]
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evidenceRefs": {
+                "minItems": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source": {
+                "const": "inferred"
+              }
+            },
+            "required": [
+              "source"
+            ]
+          },
+          "then": {
+            "properties": {
+              "freshnessStatus": {
+                "const": "unknown"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "operationalAnnotation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "businessCriticality": {
+          "enum": [
+            "none",
+            "low",
+            "medium",
+            "high",
+            "critical",
+            "unknown"
+          ]
+        },
+        "requirement": {
+          "enum": [
+            "required",
+            "conditional",
+            "unspecified"
+          ]
+        },
+        "activationCondition": {
+          "type": "string",
+          "minLength": 1
+        },
+        "alternativeRole": {
+          "enum": [
+            "primary",
+            "standby",
+            "redundant",
+            "unspecified"
+          ]
+        },
+        "alternativeGroup": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "topologyNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "nodeKind",
+        "provenance"
+      ],
+      "properties": {
+        "nodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "nodeKind": {
+          "enum": [
+            "application",
+            "business_service",
+            "infrastructure",
+            "network",
+            "identity",
+            "dns",
+            "data_store",
+            "external_integration",
+            "asset",
+            "trust_boundary"
+          ]
+        },
+        "canonicalResourceId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        },
+        "operational": {
+          "$ref": "#/$defs/operationalAnnotation"
+        }
+      }
+    },
+    "topologyEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fromNodeId",
+        "toNodeId",
+        "edgeKind",
+        "provenance"
+      ],
+      "properties": {
+        "edgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "edgeKind": {
+          "enum": [
+            "depends_on",
+            "uses_identity",
+            "trust",
+            "data_flow",
+            "connectivity",
+            "hosts"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        },
+        "operational": {
+          "$ref": "#/$defs/operationalAnnotation"
+        }
+      }
+    }
+  }
+}

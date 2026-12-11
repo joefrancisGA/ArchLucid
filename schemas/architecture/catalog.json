@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011)",
-  "description": "Read-only snapshot exchange documents. readOnly is a contract flag, not authorization.",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016)",
+  "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
     {
@@ -10,6 +10,13 @@
       "directory": "read-only-snapshot",
       "schemaFile": "1.0.0.schema.json",
       "description": "Versioned read-only graph exchange with freshness and lineage."
+    },
+    {
+      "kind": "architecture.topology-graph-ontology",
+      "schemaVersion": "1.0.0",
+      "directory": "topology-graph-ontology",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Canonical node kinds, edge kinds, trust semantics, and evidence provenance for enterprise topology graphs."
     }
   ]
 }

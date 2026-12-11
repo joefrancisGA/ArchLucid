@@ -27,7 +27,7 @@ public sealed class AuditScopedDefaultFailClosedTests
                 () => _ = repository.UpdateItemFreshnessInScopeAsync(scope, id, []),
             ];
             foreach (Action operation in operations)
-                operation.Should().Throw<NotSupportedException>();
+                operation.Should().Throw<NotSupportedException>().Which.Message.Should().NotBeNullOrWhiteSpace();
         }
         implementation.TenantOnlyCalls.Should().Be(0);
     }
@@ -47,7 +47,7 @@ public sealed class AuditScopedDefaultFailClosedTests
                 () => _ = repository.ListEvidenceItemsByEvaluationInScopeAsync(scope, id),
             ];
             foreach (Action operation in operations)
-                operation.Should().Throw<NotSupportedException>();
+                operation.Should().Throw<NotSupportedException>().Which.Message.Should().NotBeNullOrWhiteSpace();
         }
         implementation.TenantOnlyCalls.Should().Be(0);
     }

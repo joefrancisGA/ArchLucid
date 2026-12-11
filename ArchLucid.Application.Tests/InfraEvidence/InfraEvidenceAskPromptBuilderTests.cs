@@ -36,6 +36,15 @@ public sealed class InfraEvidenceAskPromptBuilderTests
     }
 
     [Fact]
+    public void Ask_system_prompt_distinguishes_reference_count_from_independent_measurements()
+    {
+        InfraEvidenceAskPromptBuilder.BuildSystemPrompt(InfraEvidenceAskTopicKinds.ResourceOverview)
+            .Should().Contain("record references, not measurement origins")
+            .And.Contain("Do not call agreement across citation IDs independent verification")
+            .And.Contain("use citation count to increase confidence");
+    }
+
+    [Fact]
     public void FormatCitationLabelForPrompt_uses_honesty_copy_for_blank_remediation_pattern()
     {
         InfraEvidenceAskCitation citation = new()

@@ -30,9 +30,10 @@ public sealed class TenantIsolationNegativeTestCommandArtifactsTests
                 string.Empty,
                 CancellationToken.None);
 
-            File.Exists(Path.Combine(workingDirectory, "tenant-isolation-negative-test.json"))
-                .Should()
-                .BeTrue();
+            string jsonPath = Path.Combine(workingDirectory, "tenant-isolation-negative-test.json");
+
+            File.Exists(jsonPath).Should().BeTrue();
+            (await File.ReadAllTextAsync(jsonPath)).Should().Be("""{"overallVerdict":"pass"}""");
         }
         finally
         {
@@ -70,7 +71,12 @@ public sealed class TenantIsolationNegativeTestCommandArtifactsTests
             byte[] markdownBytes = await File.ReadAllBytesAsync(Path.Combine(workingDirectory, "report.md"));
 
             jsonBytes.Should().StartWith([(byte)'{']);
+            jsonBytes.Take(3).Should().NotEqual([(byte)0xEF, (byte)0xBB, (byte)0xBF]);
             markdownBytes.Should().StartWith([(byte)'#']);
+            markdownBytes.Take(3).Should().NotEqual([(byte)0xEF, (byte)0xBB, (byte)0xBF]);
+            (await File.ReadAllTextAsync(Path.Combine(workingDirectory, "report.md")))
+                .Should()
+                .Be("# Tenant isolation");
         }
         finally
         {

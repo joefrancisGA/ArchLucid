@@ -56,6 +56,23 @@ public sealed class CuratedComplianceRuleMapperTests
         rule.Description.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void TryMapToComplianceRule_BlankTitle_FallsBackToTrimmedRuleId(string title)
+    {
+        CuratedRulesRuleEntry entry = new()
+        {
+            Id = "  tenant-rule-title-fallback  ",
+            Title = title,
+        };
+
+        ComplianceRule? rule = CuratedComplianceRuleMapper.TryMapToComplianceRule(entry);
+
+        rule.Should().NotBeNull();
+        rule!.ControlName.Should().Be("tenant-rule-title-fallback");
+    }
+
     [Fact]
     public void TryMapToComplianceRule_TitleAndSeverityProvided_AreTrimmed()
     {
