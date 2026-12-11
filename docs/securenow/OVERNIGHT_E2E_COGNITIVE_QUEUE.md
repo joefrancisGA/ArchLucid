@@ -141,6 +141,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 154 | Aspects-threshold-recommendation-request | #10799 | `cursor/test-aspects-threshold-recommendation-request-deser-577a` |
 | 153 | Aspects-rule-simulation-result | #10797 | `cursor/test-aspects-rule-simulation-result-deser-577a` |
 | 152 | Aspects-alert-routing-signal | #10788 | `cursor/test-aspects-alert-routing-signal-deser-577a` |
 
