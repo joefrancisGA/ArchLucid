@@ -439,16 +439,14 @@ public sealed class AuthorityManifestSummaryShareAccessTests
             return new AuthorityQueryController(
                 Query.Object,
                 handler,
-                Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+                Mock.Of<IAuthorityRunDetailReadService>(),
                 Mock.Of<IRunRetrievalGroundingService>(),
                 scopes.Object,
                 Mock.Of<IActorContext>(),
                 Mock.Of<IRunOperatorGovernanceDispositionService>(),
                 Hash.Object,
                 Mock.Of<IConfiguration>(),
-                Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
-                Gate.Object,
-                Mock.Of<ILogger<AuthorityQueryController>>())
+                Gate.Object)
             {
                 ControllerContext = new ControllerContext
                 {

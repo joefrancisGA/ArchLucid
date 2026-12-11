@@ -19,6 +19,8 @@ public sealed class RecurringArchitectureReviewRequestClonerIdTests
             source, prior, instant.AddTicks(1));
 
         Assert.NotEqual(first.RequestId, second.RequestId);
+        Assert.StartsWith(source.Description, first.Description);
+        Assert.StartsWith(source.Description, second.Description);
         Assert.True(first.RequestId.Length <= 64);
         Assert.True(second.RequestId.Length <= 64);
     }

@@ -122,27 +122,9 @@ public sealed partial class RunDetailPageBundleController
         RunDetailDto detail,
         CancellationToken cancellationToken)
     {
-        detail.ExecutionFlavorBuyerSummary = RunExecutionFlavorSummary.Build(
-            detail.Run.RealModeFellBackToSimulator,
-            _effectiveAgentExecutionModeAccessor.GetEffectiveMode());
-
-        try
-        {
-            await _runDetailOperatorEnricher
-                .EnrichBuyerSummaryAsync(detail, _effectiveAgentExecutionModeAccessor.GetEffectiveMode(), cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(
-                ex,
-                "Buyer-summary enrichment failed for run {RunId}; returning unenriched proof DTO.",
-                detail.Run.RunId);
-        }
+        await _authorityRunDetailReadService
+            .EnrichBuyerSummaryAsync(detail, cancellationToken)
+            .ConfigureAwait(false);
 
         return RunDetailBuyerMapper.Map(detail);
     }

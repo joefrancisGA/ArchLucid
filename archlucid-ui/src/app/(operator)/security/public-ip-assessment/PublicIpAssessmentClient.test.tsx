@@ -142,6 +142,18 @@ it("uses distinct React keys for the viewer and download for one snapshot", asyn
   }
 });
 
+it("collapses the snapshot form after a preloaded URL load and surfaces the primary IP in the summary", async () => {
+  fetchAssessment.mockResolvedValue(response({ totalCount: 1, items: [ATTACHED], hasMore: false }));
+  render(preview());
+
+  await screen.findByRole("button", { name: "Change snapshot" });
+  expect(screen.queryByRole("button", { name: "Load assessment" })).not.toBeInTheDocument();
+  const summary = screen.getByRole("region", { name: "Assessment summary" });
+  expect(summary).toHaveTextContent(
+    "Address 192.0.2.1 has a recorded inbound deny rule in inventory; live reachability was not tested.",
+  );
+});
+
 it("leads with the recorded count and separates capture gaps from untested reachability", async () => {
   fetchAssessment.mockResolvedValue(response({ totalCount: 51, hasMore: true }));
   render(<PublicIpAssessmentClient initialSnapshotId={SNAPSHOT} diagramEnabled />);
@@ -211,8 +223,9 @@ it("shows IPv4, recorded restrictions, capture gaps, and row citations without a
   expect(within(rows[1]!).getByText(NIC)).toBeInTheDocument();
   expect(within(rows[1]!).getAllByText(ROW)).toHaveLength(2);
   expect(within(rows[1]!).queryByRole("link")).not.toBeInTheDocument();
-  fireEvent.click(screen.getByText("Snapshot reference"));
-  expect(screen.getByText(SNAPSHOT)).toBeInTheDocument();
+  const summaryRegion = screen.getByRole("region", { name: "Assessment summary" });
+  fireEvent.click(within(summaryRegion).getByText("Snapshot reference"));
+  expect(within(summaryRegion).getByText(SNAPSHOT)).toBeInTheDocument();
   expect(await axe(container)).toHaveNoViolations();
 });
 
@@ -317,6 +330,7 @@ it("removes previously loaded evidence when the same snapshot is no longer grant
   render(preview());
 
   expect(await screen.findByText("192.0.2.1")).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Change snapshot" }));
   fireEvent.click(screen.getByRole("button", { name: "Load assessment" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(/unavailable in the current scope/i);
   expect(screen.queryByRole("table")).not.toBeInTheDocument();

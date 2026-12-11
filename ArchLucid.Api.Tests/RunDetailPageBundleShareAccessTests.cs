@@ -229,15 +229,13 @@ public sealed class RunDetailPageBundleShareAccessTests
         internal readonly Mock<ICompareRunsApplicationFacade> PairFacade = new(MockBehavior.Strict);
         internal readonly Mock<IManifestHashService> Hash = new(MockBehavior.Strict);
         private readonly Mock<IScopeContextProvider> scopes = new(MockBehavior.Strict);
-        private readonly Mock<IAuthorityRunDetailOperatorEnricher> enricher = new(MockBehavior.Strict);
-        private readonly Mock<IEffectiveAgentExecutionModeAccessor> executionMode = new(MockBehavior.Strict);
+        private readonly Mock<IAuthorityRunDetailReadService> runDetailRead = new(MockBehavior.Strict);
 
         internal Harness()
         {
             scopes.Setup(x => x.GetCurrentScope()).Returns(Scope);
-            executionMode.Setup(x => x.GetEffectiveMode()).Returns("Simulator");
-            enricher.Setup(x => x.EnrichBuyerSummaryAsync(
-                    It.IsAny<RunDetailDto>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
+            runDetailRead.Setup(x => x.EnrichBuyerSummaryAsync(
+                    It.IsAny<RunDetailDto>(), It.IsAny<CancellationToken>()))
                 .Returns(Task.CompletedTask);
         }
 
@@ -331,7 +329,7 @@ public sealed class RunDetailPageBundleShareAccessTests
 
         internal RunDetailPageBundleController Controller() => new(
             Query.Object,
-            enricher.Object,
+            runDetailRead.Object,
             Artifacts.Object,
             Verification.Object,
             Timeline.Object,
@@ -342,7 +340,6 @@ public sealed class RunDetailPageBundleShareAccessTests
             scopes.Object,
             Hash.Object,
             new ConfigurationBuilder().Build(),
-            executionMode.Object,
             Gate.Object,
             Mock.Of<ILogger<RunDetailPageBundleController>>())
         {
