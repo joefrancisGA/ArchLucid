@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncsc.urgentPqcMigration.pin.v1",
+  "publication": "NCSC advises urgent action on migration to post-quantum cryptography",
+  "publishedDate": "2026-12-02",
+  "source": "https://www.ncsc.gov.uk/news/ncsc-advises-urgent-action-on-migration-to-post-quantum-cryptography",
+  "h2Rank": 39,
+  "scope": "December 2026 UK NCSC urgent PQC notice themes for rank #39. Architecture-review buyer honesty for UK-regulated estates — not UK government or NCSC attestation, not an NCSC conformity assessment, and not automated post-quantum migration execution.",
+  "themes": [
+    {
+      "id": "urgent-uk-pqc-migration-signal",
+      "ncscTheme": "NCSC urges urgent migration to post-quantum cryptography",
+      "archlucidPosture": "Procurement context for UK buyers — customer-owned migration plans and timelines."
+    },
+    {
+      "id": "public-key-inventory-in-review",
+      "ncscTheme": "Organisations should know where public-key cryptography sits",
+      "archlucidPosture": "Sealed review packages capture declared TLS, certificates, Key Vault, and federation on committed snapshots."
+    },
+    {
+      "id": "uk-companion-to-us-pqc-slices",
+      "ncscTheme": "UK notice pairs with US PQC policy activity same week",
+      "archlucidPosture": "Cross-link ranks #38, #12, and #23 without merged US/UK conformity sentences."
+    },
+    {
+      "id": "separate-from-platform-ir-8587",
+      "ncscTheme": "Workload crypto inventory distinct from cloud token protection",
+      "archlucidPosture": "Platform JWT sizing remains rank #8; do not merge workload PQC inventory claims."
+    },
+    {
+      "id": "customer-owned-plan-not-ncsc-filing",
+      "ncscTheme": "National guidance — not vendor certification",
+      "archlucidPosture": "Exports inform CISO planning; they are not NCSC submissions or attestation artifacts."
+    }
+  ]
+}
