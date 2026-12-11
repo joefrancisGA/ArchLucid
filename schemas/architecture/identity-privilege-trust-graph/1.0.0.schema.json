@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/identity-privilege-trust-graph/1.0.0.json",
+  "title": "FND-023 Identity Privilege and Trust Graph Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "identityTrustGraphDocumentId",
+    "graphDocumentId",
+    "evaluatedAt",
+    "principals",
+    "privilegeGrants",
+    "delegations",
+    "trustBoundaries",
+    "lateralMovementAssessments",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "identityTrustGraphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "principals": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/identityPrincipal"
+      }
+    },
+    "privilegeGrants": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/privilegeGrant"
+      }
+    },
+    "delegations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/delegationEdge"
+      }
+    },
+    "trustBoundaries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/trustBoundary"
+      }
+    },
+    "lateralMovementAssessments": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/lateralMovementAssessment"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/identityTrustSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "evidenceProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "freshnessStatus",
+        "evidenceRefs"
+      ],
+      "properties": {
+        "source": {
+          "enum": [
+            "declared",
+            "observed",
+            "inferred"
+          ]
+        },
+        "freshnessStatus": {
+          "enum": [
+            "current",
+            "stale",
+            "unknown"
+          ]
+        },
+        "evidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "identityPrincipal": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principalId",
+        "principalKind",
+        "displayName",
+        "ownerRef",
+        "provenance"
+      ],
+      "properties": {
+        "principalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principalKind": {
+          "enum": [
+            "workload",
+            "user",
+            "service_principal",
+            "managed_identity",
+            "group",
+            "unknown"
+          ]
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topologyNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ownerRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "privilegeGrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grantId",
+        "principalId",
+        "privilegeKind",
+        "scopeRef",
+        "confidence",
+        "provenance"
+      ],
+      "properties": {
+        "grantId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "principalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "privilegeKind": {
+          "enum": [
+            "reader",
+            "contributor",
+            "owner",
+            "custom_role",
+            "unknown"
+          ]
+        },
+        "scopeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topologyNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "delegationEdge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "delegationId",
+        "delegatorPrincipalId",
+        "delegatePrincipalId",
+        "crossesTrustBoundary",
+        "provenance"
+      ],
+      "properties": {
+        "delegationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delegatorPrincipalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "delegatePrincipalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "crossesTrustBoundary": {
+          "type": "boolean"
+        },
+        "trustBoundaryId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "trustBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundaryId",
+        "displayName",
+        "memberNodeIds",
+        "provenance"
+      ],
+      "properties": {
+        "boundaryId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "memberNodeIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "lateralMovementAssessment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assessmentId",
+        "originPrincipalId",
+        "exposureLevel",
+        "reachablePrincipalIds",
+        "crossedBoundaryIds",
+        "provenance"
+      ],
+      "properties": {
+        "assessmentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "originPrincipalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "exposureLevel": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical",
+            "unknown"
+          ]
+        },
+        "reachablePrincipalIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "crossedBoundaryIds": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "provenance": {
+          "$ref": "#/$defs/evidenceProvenance"
+        }
+      }
+    },
+    "identityTrustSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "principalCount",
+        "grantCount",
+        "delegationCount",
+        "boundaryCount",
+        "highExposureAssessmentCount",
+        "unresolvedPrincipalRefs",
+        "unresolvedTopologyNodeRefs"
+      ],
+      "properties": {
+        "principalCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "grantCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "delegationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "boundaryCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "highExposureAssessmentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unresolvedPrincipalRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "unresolvedTopologyNodeRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}
