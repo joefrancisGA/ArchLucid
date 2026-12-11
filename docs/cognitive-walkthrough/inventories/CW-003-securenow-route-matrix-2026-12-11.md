@@ -1,8 +1,8 @@
+> **Scope:** User-facing operator routes in the **Security** product shell (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`). This inventory does not claim live reachability, tenant authorization, or participant comprehension. It reconciles navigation exposure, journey membership, and existing synthetic evidence.
+
 # CW-003 — SecureNow route / role / journey matrix
 
 **Pinned UI revision:** `82370a0cf6b9519b58578b34f248b4faeff582e5` (post–#10782 D1–D3). Walkthrough harness (retry + `@cw-stuck`): trunk **`961cbbb9be`** (**#10786** merged).
-
-**Scope:** User-facing operator routes in the **Security** product shell (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`). This inventory does not claim live reachability, tenant authorization, or participant comprehension. It reconciles navigation exposure, journey membership, and existing synthetic evidence.
 
 ## Coverage vocabulary
 

@@ -1,3 +1,5 @@
+> **Scope:** SecureNow cognitive walkthrough Playwright integration, capture env vars, and engineering replay commands. Not a release gate and not proof of human participant comprehension.
+
 # End-to-end testing integration
 
 **Design recommendation:** One instrumented browser run, two outputs. Leave Playwright responsible for deterministic correctness. Use a separate advisory pass to assess discoverability, simplicity, confidence, consistency and help. No AI finding changes a test result, a required check, or a release decision.
