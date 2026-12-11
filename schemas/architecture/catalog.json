@@ -136,6 +136,13 @@
       "directory": "verification-harness-security-corrections",
       "schemaFile": "1.0.0.schema.json",
       "description": "Static, dynamic, regression, exploitability, and rollback suite outcomes with a release gate verdict."
+    },
+    {
+      "kind": "architecture.adversarial-evaluation-harness",
+      "schemaVersion": "1.0.0",
+      "directory": "adversarial-evaluation-harness",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Authorized attack-vs-defense experiment cohorts, runs, and verdicts gated by verification harness posture."
     }
   ]
 }
