@@ -1,0 +1,25 @@
+name: FND-034 Verification Harness Security Corrections
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd034-verification-harness-security-corrections-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd034_verification_harness_security_corrections.py' -v
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd034_verification_harness_security_corrections_engineering_closeout_smoke.py' -v

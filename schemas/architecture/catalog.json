@@ -129,6 +129,13 @@
       "directory": "change-conflict-concurrency-manager",
       "schemaFile": "1.0.0.schema.json",
       "description": "Stale-baseline and concurrent-edit findings with advisory merge and cancellation recommendations."
+    },
+    {
+      "kind": "architecture.verification-harness-security-corrections",
+      "schemaVersion": "1.0.0",
+      "directory": "verification-harness-security-corrections",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Static, dynamic, regression, exploitability, and rollback suite outcomes with a release gate verdict."
     }
   ]
 }
