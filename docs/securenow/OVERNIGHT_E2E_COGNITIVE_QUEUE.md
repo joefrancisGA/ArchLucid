@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 145 | Aspects-agent-eval-perspective | #10715 | `cursor/test-aspects-agent-eval-perspective-deser-577a` |
 | 144 | Aspects-recommendation-record | #10714 | `cursor/test-aspects-recommendation-record-deser-577a` |
 | 143 | Aspects-learning-operational-status | #10713 | `cursor/test-aspects-learning-operational-status-deser-577a` |
 | 142 | Aspects-improvement-recommendation | #10712 | `cursor/test-aspects-improvement-recommendation-deser-577a` |
