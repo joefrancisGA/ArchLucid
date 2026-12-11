@@ -4,7 +4,7 @@
 
 **Index:** [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md) · **Pin:** [`eu-ai-code-practice-transparency-pin.json`](eu-ai-code-practice-transparency-pin.json) · **Crosswalk:** [`EU_AI_CODE_PRACTICE_TRANSPARENCY_ARCHITECTURE_CROSSWALK.md`](EU_AI_CODE_PRACTICE_TRANSPARENCY_ARCHITECTURE_CROSSWALK.md)
 
-**Related:** rank **#22** Article 50 transparency — [`EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md`](EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md) · rank **#37** Commission opinion on the code (future slice).
+**Related:** rank **#22** Article 50 transparency — [`EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md`](EU_AI_ACT_ARTICLE_50_RESPONSE_PLAN.md) · rank **#37** Commission opinion on the code — [`EU_COMMISSION_CODE_OPINION_TRANSPARENCY_RESPONSE_PLAN.md`](EU_COMMISSION_CODE_OPINION_TRANSPARENCY_RESPONSE_PLAN.md).
 
 ## Decision
 
