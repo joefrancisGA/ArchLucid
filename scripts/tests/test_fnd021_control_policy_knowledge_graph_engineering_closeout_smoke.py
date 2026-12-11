@@ -29,7 +29,7 @@ class Fnd021ControlPolicyKnowledgeGraphCloseoutSmokeTests(unittest.TestCase):
         active = ACTIVE.read_text(encoding="utf-8")
         self.assertIn("Closed FND-021 for delivered", active)
         self.assertNotIn("FND-021", set(_ROW.findall(active)))
-        self.assertIn("FND-022", set(_ROW.findall(active)))
+        self.assertIn("FND-023", set(_ROW.findall(active)))
 
 
 if __name__ == "__main__":
