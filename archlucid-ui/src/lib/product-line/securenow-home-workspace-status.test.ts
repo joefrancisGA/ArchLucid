@@ -11,6 +11,7 @@ import {
   SECURENOW_REMEDIATION_FACTORY_PATH,
 } from "@/lib/governance/governance-route-paths";
 import type { SecureNowCollectionMissingInput } from "@/lib/product-line/securenow-collection-missing-reason";
+import { resolveSecureNowCollectionMissingDetail } from "@/lib/product-line/securenow-collection-missing-reason";
 import {
   resolveSecureNowHomeWorkspaceStatus,
   type SecureNowHomeCount,
@@ -110,14 +111,16 @@ describe("resolveSecureNowHomeWorkspaceStatus", () => {
     expect(status.readOnlyClause).toBe(SECURENOW_HOME_READ_ONLY_CLAUSE);
   });
 
-  it("asks for a connection when no capture exists and the connection is missing", () => {
+  it("names optional Azure setup when no capture exists and no Azure cloud connection is configured", () => {
     const status = resolveSecureNowHomeWorkspaceStatus(input({
       snapshots: [],
       collectionSetup: MISSING_CONNECTION,
     }));
 
     expect(status.headline).toBe(SECURENOW_HOME_NO_LIVE_EVIDENCE_HEADLINE);
-    expect(status.detail).toBe("The connection is missing.");
+    expect(status.detail).toBe(resolveSecureNowCollectionMissingDetail(MISSING_CONNECTION));
+    expect(status.detail).toMatch(/Azure cloud connection/i);
+    expect(status.detail).toMatch(/optional/i);
     expect(status.primaryAction).toEqual({
       label: SECURENOW_HOME_PRIMARY_CONNECT_SOURCE,
       href: "/integrations/cloud-connections#cloud-connections-options-heading",
