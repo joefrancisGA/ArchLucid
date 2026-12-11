@@ -227,6 +227,13 @@
       "directory": "multi-tenant-isolation-verification",
       "schemaFile": "1.0.0.schema.json",
       "description": "Cross-tenant isolation test cases, boundary assertions, and verification verdicts."
+    },
+    {
+      "kind": "architecture.secure-secrets-connector-credentials",
+      "schemaVersion": "1.0.0",
+      "directory": "secure-secrets-connector-credentials",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Scoped credential TTL policies, connector bindings, and secrets governance verdicts."
     }
   ]
 }
