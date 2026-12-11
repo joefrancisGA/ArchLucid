@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-What-if architecture simulation (FND-044) is the next Low foundations table row after FND-043.
+Resilience and contingency analysis (FND-045) is the next Low foundations table row after FND-044.

@@ -199,6 +199,13 @@
       "directory": "cost-aware-adaptive-analysis",
       "schemaFile": "1.0.0.schema.json",
       "description": "Compute budget envelopes, staged analysis depth, information-gain floors, and stop rules."
+    },
+    {
+      "kind": "architecture.what-if-architecture-simulation",
+      "schemaVersion": "1.0.0",
+      "directory": "what-if-architecture-simulation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Dry-run proposed graph mutations, counterfactual blast-radius impacts, and simulation verdicts."
     }
   ]
 }
