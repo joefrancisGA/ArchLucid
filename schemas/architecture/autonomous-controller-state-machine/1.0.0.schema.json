@@ -1,0 +1,257 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/autonomous-controller-state-machine/1.0.0.json",
+  "title": "FND-030 Autonomous Controller State Machine Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "controllerDocumentId",
+    "evaluatedAt",
+    "authorityBounds",
+    "controllerCycles",
+    "summary",
+    "resumable",
+    "simulationOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "controllerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "executorDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remediationPlanDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "resumeToken": {
+      "type": "string",
+      "minLength": 1
+    },
+    "authorityBounds": {
+      "$ref": "#/$defs/authorityBounds"
+    },
+    "controllerCycles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/controllerCycle"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/controllerSummary"
+    },
+    "resumable": {
+      "const": true
+    },
+    "simulationOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "authorityBounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "autonomyTier",
+        "maxActsPerCycle",
+        "maxConcurrentCycles",
+        "requireVerifyBeforeNextAct"
+      ],
+      "properties": {
+        "autonomyTier": {
+          "enum": [
+            "observe",
+            "recommend",
+            "stage_only"
+          ]
+        },
+        "maxActsPerCycle": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 32
+        },
+        "maxConcurrentCycles": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "requireVerifyBeforeNextAct": {
+          "type": "boolean"
+        }
+      }
+    },
+    "cycleStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stepId",
+        "phase",
+        "idempotencyKey",
+        "stepStatus"
+      ],
+      "properties": {
+        "stepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "phase": {
+          "enum": [
+            "plan",
+            "act",
+            "verify"
+          ]
+        },
+        "idempotencyKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepStatus": {
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed",
+            "failed",
+            "skipped"
+          ]
+        },
+        "linkedIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedPlanStepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "completedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "controllerCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleId",
+        "cycleStatus",
+        "currentPhase",
+        "steps",
+        "cycleIntegrityStatus"
+      ],
+      "properties": {
+        "cycleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cycleStatus": {
+          "enum": [
+            "pending",
+            "in_progress",
+            "completed",
+            "failed",
+            "paused"
+          ]
+        },
+        "currentPhase": {
+          "enum": [
+            "plan",
+            "act",
+            "verify",
+            "none"
+          ]
+        },
+        "steps": {
+          "type": "array",
+          "minItems": 3,
+          "items": {
+            "$ref": "#/$defs/cycleStep"
+          }
+        },
+        "cycleIntegrityStatus": {
+          "enum": [
+            "valid",
+            "invalid_phase_order",
+            "authority_exceeded",
+            "blocked_executor_intent"
+          ]
+        },
+        "integrityReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "controllerSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycleCount",
+        "completedCycleCount",
+        "pausedCycleCount",
+        "failedCycleCount",
+        "activeConcurrentCycles",
+        "idempotencyKeyCount"
+      ],
+      "properties": {
+        "cycleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completedCycleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pausedCycleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedCycleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "activeConcurrentCycles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "idempotencyKeyCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

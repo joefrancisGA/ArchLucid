@@ -1,0 +1,25 @@
+name: FND-032 Policy As Code Autonomy Tiers
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd032-policy-as-code-autonomy-tiers-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd032_policy_as_code_autonomy_tiers.py' -v
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd032_policy_as_code_autonomy_tiers_engineering_closeout_smoke.py' -v
