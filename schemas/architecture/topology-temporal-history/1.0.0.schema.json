@@ -1,0 +1,271 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/topology-temporal-history/1.0.0.json",
+  "title": "FND-019 Topology Temporal Change History Report v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "temporalHistoryReportId",
+    "evaluatedAt",
+    "inputs",
+    "joinPolicy",
+    "summary",
+    "nodeChanges",
+    "edgeChanges",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "temporalHistoryReportId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "earlierGraphDocumentId",
+        "laterGraphDocumentId",
+        "earlierCapturedAt",
+        "laterCapturedAt"
+      ],
+      "properties": {
+        "earlierGraphDocumentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "laterGraphDocumentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "earlierCapturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "laterCapturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lineageEvidenceRefs": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "joinPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeCorrelationOrder"
+      ],
+      "properties": {
+        "nodeCorrelationOrder": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "canonicalResourceId",
+              "nativeAnchorRef",
+              "nodeId"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "addedNodes",
+        "removedNodes",
+        "modifiedNodes",
+        "unchangedNodes",
+        "uncertainNodes",
+        "addedEdges",
+        "removedEdges",
+        "modifiedEdges",
+        "unchangedEdges",
+        "uncertainEdges"
+      ],
+      "properties": {
+        "addedNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removedNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modifiedNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchangedNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertainNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "addedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "modifiedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unchangedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertainEdges": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "nodeChanges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nodeChange"
+      }
+    },
+    "edgeChanges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edgeChange"
+      }
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "topologyChangeKind": {
+      "enum": [
+        "added",
+        "removed",
+        "modified",
+        "unchanged",
+        "uncertain"
+      ]
+    },
+    "fieldChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "earlierValue",
+        "laterValue"
+      ],
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "earlierValue": {},
+        "laterValue": {}
+      }
+    },
+    "nodeChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changeKind",
+        "correlationKey"
+      ],
+      "properties": {
+        "changeKind": {
+          "$ref": "#/$defs/topologyChangeKind"
+        },
+        "correlationKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "earlierNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "laterNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldChanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldChange"
+          }
+        }
+      }
+    },
+    "edgeChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "changeKind",
+        "edgeFingerprint"
+      ],
+      "properties": {
+        "changeKind": {
+          "$ref": "#/$defs/topologyChangeKind"
+        },
+        "edgeFingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "earlierEdgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "laterEdgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fieldChanges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fieldChange"
+          }
+        }
+      }
+    }
+  }
+}

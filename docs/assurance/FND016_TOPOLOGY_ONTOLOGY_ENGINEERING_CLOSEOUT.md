@@ -15,11 +15,12 @@
 ## Not claimed
 
 - Architecture graph ingestion adapters (FND-017) or cloud collectors.
-- Declared-vs-observed reconciliation (FND-018) or temporal graph history (FND-019).
+- Temporal graph history (FND-019). FND-018 reconciliation closes separately ([FND018 closeout](FND018_TOPOLOGY_RECONCILIATION_ENGINEERING_CLOSEOUT.md)).
 - Attack-path reachability engines (FND-020) or remediation execution.
 - Retrofitting all persisted `nodeType` / `edgeType` strings to the canonical enums at write time.
 - Any change to remediation-safety reference modules (`scripts/integration/fnd016_recovery_stop_gate.py`, and related files).
 
 ## Follow-up
 
-Authorized adapters may project FND-011 snapshots and FND-117 operational dependency graphs into this exchange shape. Enum enforcement in production writers belongs in later rows.
+- **Delivered (reference):** `scripts/integration/fnd011_topology_ontology_projection.py` projects a validated FND-011 read-only envelope into this exchange shape; `scripts/tests/test_fnd011_topology_ontology_projection.py` validates against the ontology schema. Not wired to HTTP or persistence.
+- **GTM / owner:** FND-117 operational dependency graph → ontology reference projection (**G-OPS-32**). Production writers, enum retrofit at persist time, and buyer-facing export (**G-OPS-33**).
