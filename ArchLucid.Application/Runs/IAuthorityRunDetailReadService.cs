@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Persistence.Queries;
 
 namespace ArchLucid.Application.Runs;
@@ -26,4 +27,18 @@ public interface IAuthorityRunDetailReadService
     ///     that run sealed-manifest guards before enriching).
     /// </summary>
     Task EnrichBuyerSummaryAsync(RunDetailDto detail, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     TB-930 buyer projection load plus enrichment, mapped to <see cref="BuyerRunDetailSummaryDto" /> when callers do
+    ///     not need an intermediate sealed-manifest guard on <see cref="RunDetailDto" />.
+    /// </summary>
+    Task<BuyerRunDetailSummaryDto?> GetBuyerSummaryResponseAsync(Guid runId, CancellationToken cancellationToken = default);
+
+    /// <summary>Maps an enriched buyer-summary projection to the TB-283 proof DTO (default-deny).</summary>
+    BuyerRunDetailSummaryDto MapBuyerSummaryResponse(RunDetailDto enrichedBuyerSummaryProjection);
+
+    /// <summary>
+    ///     Enriches an already-guarded buyer-summary projection and maps to <see cref="BuyerRunDetailSummaryDto" />.
+    /// </summary>
+    Task<BuyerRunDetailSummaryDto> ToBuyerSummaryResponseAsync(RunDetailDto detail, CancellationToken cancellationToken = default);
 }

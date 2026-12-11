@@ -1,3 +1,4 @@
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Queries;
@@ -91,5 +92,26 @@ public sealed class AuthorityRunDetailReadService(
                 "Buyer-summary enrichment failed for run {RunId}; returning unenriched proof projection.",
                 detail.Run.RunId);
         }
+    }
+
+    public async Task<BuyerRunDetailSummaryDto?> GetBuyerSummaryResponseAsync(
+        Guid runId,
+        CancellationToken cancellationToken = default)
+    {
+        RunDetailDto? detail = await GetBuyerSummaryRunDetailAsync(runId, cancellationToken).ConfigureAwait(false);
+
+        return detail is null ? null : MapBuyerSummaryResponse(detail);
+    }
+
+    public BuyerRunDetailSummaryDto MapBuyerSummaryResponse(RunDetailDto enrichedBuyerSummaryProjection) =>
+        RunDetailBuyerMapper.Map(enrichedBuyerSummaryProjection);
+
+    public async Task<BuyerRunDetailSummaryDto> ToBuyerSummaryResponseAsync(
+        RunDetailDto detail,
+        CancellationToken cancellationToken = default)
+    {
+        await EnrichBuyerSummaryAsync(detail, cancellationToken).ConfigureAwait(false);
+
+        return RunDetailBuyerMapper.Map(detail);
     }
 }
