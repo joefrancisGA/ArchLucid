@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Verification harness for security corrections (FND-034) is the next Low foundations table row after FND-033.
+Adversarial evaluation harness (FND-035) is the next Low foundations table row after FND-034.

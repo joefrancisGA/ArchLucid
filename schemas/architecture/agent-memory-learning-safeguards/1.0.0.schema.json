@@ -1,0 +1,278 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/agent-memory-learning-safeguards/1.0.0.json",
+  "title": "FND-041 Agent Memory Learning Safeguards Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "memorySafeguardsDocumentId",
+    "evaluatedAt",
+    "memoryStores",
+    "updatePolicies",
+    "feedbackReviewQueues",
+    "driftControls",
+    "poisoningControls",
+    "memoryLearningVerdict",
+    "summary",
+    "evidenceGatedLearningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "memorySafeguardsDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "routingDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "memoryStores": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/memoryStore"
+      }
+    },
+    "updatePolicies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/updatePolicy"
+      }
+    },
+    "feedbackReviewQueues": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/feedbackReviewQueue"
+      }
+    },
+    "driftControls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/driftControl"
+      }
+    },
+    "poisoningControls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/poisoningControl"
+      }
+    },
+    "memoryLearningVerdict": {
+      "$ref": "#/$defs/memoryLearningVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/memorySafeguardsSummary"
+    },
+    "evidenceGatedLearningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "memoryStore": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "storeId",
+        "scope",
+        "retentionDays",
+        "tenantScoped"
+      ],
+      "properties": {
+        "storeId": {
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "session_scratch",
+            "workspace_long_term",
+            "operator_feedback"
+          ]
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "tenantScoped": {
+          "type": "boolean"
+        }
+      }
+    },
+    "updatePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyId",
+        "requiresEvidenceCitation",
+        "requiresHumanReview",
+        "allowUnattributedRetrieval"
+      ],
+      "properties": {
+        "policyId": {
+          "type": "string"
+        },
+        "requiresEvidenceCitation": {
+          "type": "boolean"
+        },
+        "requiresHumanReview": {
+          "type": "boolean"
+        },
+        "allowUnattributedRetrieval": {
+          "type": "boolean"
+        }
+      }
+    },
+    "feedbackReviewQueue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "queueId",
+        "pendingCount",
+        "slaHours"
+      ],
+      "properties": {
+        "queueId": {
+          "type": "string"
+        },
+        "pendingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "slaHours": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "driftControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlId",
+        "status",
+        "maxPolicyDriftScore"
+      ],
+      "properties": {
+        "controlId": {
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "enabled",
+            "degraded",
+            "disabled"
+          ]
+        },
+        "maxPolicyDriftScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "poisoningControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlId",
+        "untrustedSourceAction",
+        "failClosed"
+      ],
+      "properties": {
+        "controlId": {
+          "type": "string"
+        },
+        "untrustedSourceAction": {
+          "enum": [
+            "quarantine",
+            "reject",
+            "human_review"
+          ]
+        },
+        "failClosed": {
+          "type": "boolean"
+        }
+      }
+    },
+    "memoryLearningVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "learning_allowed",
+            "human_review_required",
+            "quarantine_active",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "memorySafeguardsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "memoryStoreCount",
+        "pendingFeedbackCount",
+        "enabledDriftControlCount",
+        "quarantineControlCount"
+      ],
+      "properties": {
+        "memoryStoreCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "pendingFeedbackCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabledDriftControlCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "quarantineControlCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/false-positive-negative-evaluation/1.0.0.json",
+  "title": "FND-038 False Positive Negative Evaluation Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "evaluationDocumentId",
+    "evaluatedAt",
+    "calibrationMetrics",
+    "conformalRoutingPilot",
+    "coverageFindings",
+    "evaluationVerdict",
+    "summary",
+    "advisoryOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "impactEstimatorDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "calibrationMetrics": {
+      "$ref": "#/$defs/calibrationMetrics"
+    },
+    "conformalRoutingPilot": {
+      "$ref": "#/$defs/conformalRoutingPilot"
+    },
+    "coverageFindings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/coverageFinding"
+      }
+    },
+    "evaluationVerdict": {
+      "$ref": "#/$defs/evaluationVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/fpFnSummary"
+    },
+    "advisoryOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "calibrationMetrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "adjudicatedSampleSize",
+        "falsePositiveCount",
+        "falseNegativeCount",
+        "truePositiveCount",
+        "trueNegativeCount"
+      ],
+      "properties": {
+        "adjudicatedSampleSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "falsePositiveCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "falseNegativeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "truePositiveCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "trueNegativeCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "falsePositiveRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "falseNegativeRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "conformalRoutingPilot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "pilotWorkflowId",
+        "targetCoverage",
+        "singletonPredictionCount",
+        "multiPredictionCount",
+        "emptyPredictionCount",
+        "evaluatedCaseCount"
+      ],
+      "properties": {
+        "pilotWorkflowId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetCoverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "singletonPredictionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "multiPredictionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "emptyPredictionCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evaluatedCaseCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "empiricalCoverage": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "coverageFinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "findingId",
+        "findingKind",
+        "severity",
+        "message"
+      ],
+      "properties": {
+        "findingId": {
+          "type": "string"
+        },
+        "findingKind": {
+          "enum": [
+            "coverage_gap",
+            "slice_drift",
+            "under_sampled"
+          ]
+        },
+        "severity": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "sliceLabel": {
+          "type": "string"
+        }
+      }
+    },
+    "evaluationVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "calibrated",
+            "under_sampled",
+            "not_calibrated"
+          ]
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "fpFnSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "coverageFindingCount",
+        "adjudicatedSampleSize",
+        "empiricalCoverage"
+      ],
+      "properties": {
+        "coverageFindingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adjudicatedSampleSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "empiricalCoverage": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      }
+    }
+  }
+}
