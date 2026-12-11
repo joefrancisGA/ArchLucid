@@ -1,11 +1,11 @@
 using ArchLucid.Contracts.Metadata;
 
-namespace ArchLucid.Api.Support;
+namespace ArchLucid.Application.Runs;
 
 /// <summary>
 ///     Buyer-facing execution summary for run detail payloads — aligns with first-value report provenance semantics.
 /// </summary>
-internal static class RunExecutionFlavorSummary
+public static class RunExecutionFlavorSummary
 {
     /// <summary>
     ///     Short paragraph explaining agent execution for sponsors. <paramref name="hostAgentExecutionMode" /> reflects

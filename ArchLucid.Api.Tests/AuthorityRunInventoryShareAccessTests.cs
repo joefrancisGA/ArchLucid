@@ -191,14 +191,13 @@ public sealed class AuthorityRunInventoryShareAccessTests
         IManifestHashService hash = SealedManifestHashTestSupport.CreateManifestHashService();
         AuthorityRunReadHandlers handlers = new(
             _authority.Object,
-            Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+            Mock.Of<IAuthorityRunDetailReadService>(),
             Mock.Of<IRunRationaleService>(),
             Mock.Of<IRunPipelineAuditTimelineService>(),
             _scopes.Object,
             Mock.Of<IProvenanceGraphAccessService>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IActorContext>(),
-            Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
             hash,
             NullLogger<AuthorityRunReadHandlers>.Instance,
             new AuthorityRunInventoryQuery(_runs.Object, _traces.Object),

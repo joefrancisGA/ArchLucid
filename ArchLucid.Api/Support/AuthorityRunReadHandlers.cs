@@ -28,14 +28,13 @@ namespace ArchLucid.Api.Support;
 /// </summary>
 public sealed partial class AuthorityRunReadHandlers(
     IAuthorityQueryService queryService,
-    IAuthorityRunDetailOperatorEnricher runDetailOperatorEnricher,
+    IAuthorityRunDetailReadService authorityRunDetailReadService,
     IRunRationaleService runRationaleService,
     IRunPipelineAuditTimelineService pipelineAuditTimeline,
     IScopeContextProvider scopeProvider,
     IProvenanceGraphAccessService provenanceGraphAccess,
     IAuditService auditService,
     IActorContext actorContext,
-    IEffectiveAgentExecutionModeAccessor effectiveAgentExecutionModeAccessor,
     IManifestHashService manifestHashService,
     ILogger<AuthorityRunReadHandlers> logger,
     AuthorityRunInventoryQuery inventoryQuery,
@@ -44,8 +43,8 @@ public sealed partial class AuthorityRunReadHandlers(
     private readonly IManifestHashService _manifestHashService =
         manifestHashService ?? throw new ArgumentNullException(nameof(manifestHashService));
 
-    private readonly IEffectiveAgentExecutionModeAccessor _effectiveAgentExecutionModeAccessor =
-        effectiveAgentExecutionModeAccessor ?? throw new ArgumentNullException(nameof(effectiveAgentExecutionModeAccessor));
+    private readonly IAuthorityRunDetailReadService _authorityRunDetailReadService =
+        authorityRunDetailReadService ?? throw new ArgumentNullException(nameof(authorityRunDetailReadService));
 
     private readonly ILogger<AuthorityRunReadHandlers> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -53,18 +52,10 @@ public sealed partial class AuthorityRunReadHandlers(
     public async Task<RunDetailDto?> GetRunDetailAsync(Guid runId, CancellationToken ct)
     {
         ScopeContext scope = scopeProvider.GetCurrentScope();
-        RunDetailDto? result = await queryService.GetRunDetailAsync(scope, runId, ct);
+        RunDetailDto? result = await _authorityRunDetailReadService.GetOperatorRunDetailAsync(runId, ct);
 
         if (result is null)
             return null;
-
-        result.ExecutionFlavorBuyerSummary = RunExecutionFlavorSummary.Build(
-            result.Run.RealModeFellBackToSimulator,
-            _effectiveAgentExecutionModeAccessor.GetEffectiveMode());
-
-        await runDetailOperatorEnricher
-            .EnrichAsync(result, _effectiveAgentExecutionModeAccessor.GetEffectiveMode(), ct)
-            .ConfigureAwait(false);
 
         int findingCount = result.FindingsSnapshot?.Findings?.Count ?? 0;
         FindingsListAccessTelemetry.LogFindingSnapshotExpose(_logger, scope, runId, nameof(GetRunDetailAsync), findingCount);

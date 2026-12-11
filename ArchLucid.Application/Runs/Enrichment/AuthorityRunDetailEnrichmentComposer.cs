@@ -4,9 +4,9 @@ namespace ArchLucid.Application.Runs.Enrichment;
 
 public sealed class AuthorityRunDetailEnrichmentComposer(
     RunDetailHeaderEnrichmentSlice headerSlice,
+    RunDetailArchitectureResultsEnrichmentSlice architectureResultsSlice,
     RunDetailLlmCostEnrichmentSlice llmCostSlice,
     RunDetailEstimatedUsdSavingsEnrichmentSlice estimatedUsdSavingsSlice,
-    RunDetailArchitectureResultsEnrichmentSlice architectureResultsSlice,
     RunDetailBuyerResultsEnrichmentSlice buyerResultsSlice,
     RunDetailRetrievalGroundingEnrichmentSlice retrievalGroundingSlice,
     RunDetailDecisionExplainabilityEnrichmentSlice decisionExplainabilitySlice,
@@ -27,9 +27,9 @@ public sealed class AuthorityRunDetailEnrichmentComposer(
         };
 
         await headerSlice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
+        await architectureResultsSlice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
         await llmCostSlice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
         await estimatedUsdSavingsSlice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
-        await architectureResultsSlice.EnrichAsync(context, cancellationToken).ConfigureAwait(false);
 
         if (context.StopFurtherSlices || context.ArchitectureDetail is null)
             return;

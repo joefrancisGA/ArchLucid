@@ -59,14 +59,13 @@ public sealed class AuthorityQueryControllerDispositionTests
     {
         AuthorityRunReadHandlers readHandlers = new(
             _queryService.Object,
-            Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+            Mock.Of<IAuthorityRunDetailReadService>(),
             Mock.Of<IRunRationaleService>(),
             Mock.Of<IRunPipelineAuditTimelineService>(),
             _scopeProvider.Object,
             Mock.Of<IProvenanceGraphAccessService>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IActorContext>(),
-            Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
             Mock.Of<IManifestHashService>(),
             Mock.Of<ILogger<AuthorityRunReadHandlers>>(),
             new AuthorityRunInventoryQuery(Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),

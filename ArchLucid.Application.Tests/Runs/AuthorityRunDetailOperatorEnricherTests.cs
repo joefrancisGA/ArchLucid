@@ -580,9 +580,9 @@ public sealed class AuthorityRunDetailOperatorEnricherTests
         IConfiguration configuration) =>
         new(new AuthorityRunDetailEnrichmentComposer(
             new RunDetailHeaderEnrichmentSlice(),
+            new RunDetailArchitectureResultsEnrichmentSlice(runDetailQuery),
             new RunDetailLlmCostEnrichmentSlice(traces, estimator),
             new RunDetailEstimatedUsdSavingsEnrichmentSlice(savingsResolver, tenantCostSettings),
-            new RunDetailArchitectureResultsEnrichmentSlice(runDetailQuery),
             new RunDetailBuyerResultsEnrichmentSlice(agentResults),
             new RunDetailRetrievalGroundingEnrichmentSlice(groundingReader, configuration),
             new RunDetailDecisionExplainabilityEnrichmentSlice(decisionNodes),
