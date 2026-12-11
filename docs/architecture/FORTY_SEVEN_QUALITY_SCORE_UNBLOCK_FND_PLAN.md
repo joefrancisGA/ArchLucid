@@ -1,7 +1,7 @@
 > **Scope:** Engineering plan for unblocking later movement of the 47-quality architecture assessment scores. Internal only. A row does not authorize implementation, a release, a customer capture, or a score change.
 > **Anchor desk:** [`../assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md`](../assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md) — SecureNow **76.66%** (9199/120), ArchLucid **79.78%** (9574/120), through score-lift round **51**.
 > **Later copy:** `docs/CHANGELOG.md` score-lift rounds **52–200** (through 2026-12-02) name buyer-surface prerequisites. Each round states that `PathRankingEngine` weights are unchanged.
-> **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-208**–**FND-210**
+> **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-208**–**FND-211**
 > **Status:** Proposed 2026-12-11. Not a 1.0 release blocker. Owner directs one FND per session.
 
 # 47-quality score movement — FND plan
@@ -19,8 +19,9 @@ Those four qualities, plus Marketability and Proof-of-ROI, hold most of the rema
 | 1 | **FND-208** | Each of the 47 qualities, for both products, has a cap class a later desk can apply | — |
 | 2 | **FND-209** | The AI substrate the desk already scored is a diffable packet | **FND-208** |
 | 3 | **FND-210** | Empty receipt slots for a non-fixture SecureNow capture and a sealed ArchLucid tenant review | **FND-208** |
+| 4 | **FND-211** | The review prompt stops using retrieval hit classes the faithfulness harness shows are uncited or harmful | **FND-209** |
 
-**FND-209** and **FND-210** can proceed in parallel after **FND-208**. Neither row fills a receipt or changes model behavior.
+**FND-208** through **FND-210** do not change retrieval, prompts, or model behavior. They do not raise Cutting-Edge AI Technology or AI/Agent Readiness. **FND-209** only makes a later substrate change visible. **FND-211** is that change. **FND-210** stays the owner-proof slot and does not feed the AI qualities.
 
 ## Cap classes
 
@@ -87,3 +88,15 @@ The other 40 qualities are classified by **FND-208** from the same anchor file. 
 **Reuse:** Existing fixture-versus-stored and sample-versus-tenant labels. Do not run a capture. Do not finalize a customer review.
 
 **Done when:** Empty is the committed state. Time-to-Value and Adoption Friction stay at the anchor scores while the slots are empty. Proof-of-ROI stays `owner-proof` in the ledger and does not grow a third slot in this band.
+
+## FND-211 — Cited retrieval substrate
+
+**Question:** Which already-shipped retrieval hits should a review prompt stop using, because the faithfulness harness shows they are uncited or harmful?
+
+**Evidence already on trunk:** [`../quality/faithfulness-report.md`](../quality/faithfulness-report.md) (TB-595). All-on positive readiness is **0.9792**. All advanced off is **1.0000** (Δ **+0.0208**). HyDE off is **1.0000** (Δ **+0.0208**). A positive delta when a flag is disabled means those attributed hits were uncited or unhelpful. The one live Graph-RAG exemplar in [`../quality/rag-live-model-faithfulness-summary.md`](../quality/rag-live-model-faithfulness-summary.md) cites better with neighbor hits removed (**1.0** versus **0.6667**). Seventeen other live exemplars have no retrieval hits, so they do not justify a live-model spend in this row.
+
+**Build:** Change the grounded review path, including SecureNow path explanation when it injects the same retrieval hits, so the hit classes that lose on that table are not part of the prompt a run uses. Record the winning profile on the **FND-209** packet and change its hash. Reuse `GraphRagNeighborExpander`, the HyDE and query-rewrite clients, and `scripts/ci/retrieval_ablation_profiles.py`.
+
+**Do not build:** A new ranker. A SecureNow-only model route. Enabling community summarization (**TB-877**), iterative retrieve-critique-retry (**TB-878**), or semantic chunking (**TB-686**). Those already exist and default off. This ablation does not show a lift for turning them on. A live Azure OpenAI regression run. That stays owner-gated.
+
+**Done when:** The profile a grounded run uses is one the TB-595 table shows is not worse than all-on on positive readiness. The **FND-209** hash changes because of that profile. Cutting-Edge AI Technology and AI/Agent Readiness are the only qualities this row can unlock. Security: the packet stores profile flags and the harness digest, not prompt text or customer evidence. Scalability: the same offline golden set, not a per-request scorer. Reliability: a profile that lowers positive readiness fails the check and stays off the run path. Cost: no new model calls. The committed harness is the measurement.
