@@ -46,6 +46,27 @@ public sealed class RunDetailCriticalPageBundleReadService(
         if (detail is null)
             return null;
 
+        return await BuildFromBuyerSummaryProjectionAsync(scope, runId, detail, cancellationToken)
+            .ConfigureAwait(false);
+    }
+
+    public Task<RunDetailCriticalPageBundleReadModel> TryBuildFromBuyerSummaryProjectionAsync(
+        ScopeContext scope,
+        Guid runId,
+        RunDetailDto buyerSummaryProjection,
+        CancellationToken cancellationToken = default) =>
+        BuildFromBuyerSummaryProjectionAsync(scope, runId, buyerSummaryProjection, cancellationToken);
+
+    private async Task<RunDetailCriticalPageBundleReadModel> BuildFromBuyerSummaryProjectionAsync(
+        ScopeContext scope,
+        Guid runId,
+        RunDetailDto detail,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(detail);
+        ArgumentNullException.ThrowIfNull(detail.Run);
+
         Guid? manifestId = detail.Run.GoldenManifestId;
         ManifestSummaryDto? manifest = null;
 

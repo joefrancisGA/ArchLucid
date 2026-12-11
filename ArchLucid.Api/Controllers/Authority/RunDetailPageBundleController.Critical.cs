@@ -43,14 +43,9 @@ public sealed partial class RunDetailPageBundleController
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
 
-            RunDetailCriticalPageBundleReadModel? bundle = await _criticalPageBundleReadService
-                .TryBuildAsync(scope, runId, cancellationToken)
+            RunDetailCriticalPageBundleReadModel bundle = await _criticalPageBundleReadService
+                .TryBuildFromBuyerSummaryProjectionAsync(scope, runId, sealedGuardDetail, cancellationToken)
                 .ConfigureAwait(false);
-
-            if (bundle is null)
-            {
-                return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
-            }
 
             RunDetailCriticalPageBundleResponse body = new()
             {

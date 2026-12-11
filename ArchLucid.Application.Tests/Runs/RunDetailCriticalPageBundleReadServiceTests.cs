@@ -42,6 +42,42 @@ public sealed class RunDetailCriticalPageBundleReadServiceTests
     }
 
     [Fact]
+    public async Task TryBuildFromBuyerSummaryProjectionAsync_does_not_reload_buyer_projection()
+    {
+        RunDetailDto detail = new() { Run = new RunRecord { RunId = RunId } };
+
+        Mock<IAuthorityQueryService> query = new(MockBehavior.Strict);
+        query.Setup(q => q.GetRunSummaryAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunSummaryDto { RunId = RunId });
+
+        Mock<IAuthorityRunDetailReadService> read = new(MockBehavior.Strict);
+        read.Setup(r => r.ToBuyerSummaryResponseAsync(detail, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new BuyerRunDetailSummaryDto
+            {
+                Run = new BuyerRunDetailRunDto { RunId = RunId },
+            });
+
+        Mock<IFindingVerificationReportQueryService> verification = new(MockBehavior.Strict);
+        verification.Setup(v => v.ListArtifactDescriptorsByRunAsync(
+                Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<ArtifactDescriptor>());
+
+        RunDetailCriticalPageBundleReadService sut = BuildSut(
+            query: query.Object,
+            read: read.Object,
+            verification: verification.Object);
+
+        RunDetailCriticalPageBundleReadModel result = await sut.TryBuildFromBuyerSummaryProjectionAsync(
+            Scope, RunId, detail, CancellationToken.None);
+
+        result.BuyerSummary.Run.RunId.Should().Be(RunId);
+        query.Verify(
+            q => q.GetRunDetailForBuyerSummaryAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task TryBuildAsync_assembles_buyer_summary_and_fanout_without_manifest()
     {
         RunDetailDto detail = new() { Run = new RunRecord { RunId = RunId } };

@@ -1,4 +1,5 @@
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.Queries;
 
 namespace ArchLucid.Application.Runs;
 
@@ -11,5 +12,14 @@ public interface IRunDetailCriticalPageBundleReadService
     Task<RunDetailCriticalPageBundleReadModel?> TryBuildAsync(
         ScopeContext scope,
         Guid runId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Assembles the bundle from an already-loaded buyer-summary projection (callers run HTTP sealed guards first).
+    /// </summary>
+    Task<RunDetailCriticalPageBundleReadModel> TryBuildFromBuyerSummaryProjectionAsync(
+        ScopeContext scope,
+        Guid runId,
+        RunDetailDto buyerSummaryProjection,
         CancellationToken cancellationToken = default);
 }
