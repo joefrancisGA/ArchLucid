@@ -72,6 +72,8 @@
 
 **Rank 35 (NCSC offensive AI step change):** [`NCSC_OFFENSIVE_AI_STEP_CHANGE_RESPONSE_PLAN.md`](NCSC_OFFENSIVE_AI_STEP_CHANGE_RESPONSE_PLAN.md) · step-change pin [`ncsc-offensive-ai-step-change-pin.json`](ncsc-offensive-ai-step-change-pin.json) · SecureNow crosswalk [`NCSC_OFFENSIVE_AI_STEP_CHANGE_SECURENOW_CROSSWALK.md`](NCSC_OFFENSIVE_AI_STEP_CHANGE_SECURENOW_CROSSWALK.md).
 
+**Rank 36 (UK AISI unsanctioned agent incident):** [`UK_AISI_UNSANCTIONED_AGENT_INCIDENT_RESPONSE_PLAN.md`](UK_AISI_UNSANCTIONED_AGENT_INCIDENT_RESPONSE_PLAN.md) · incident pin [`uk-aisi-unsanctioned-agent-incident-pin.json`](uk-aisi-unsanctioned-agent-incident-pin.json) · platform crosswalk [`UK_AISI_UNSANCTIONED_AGENT_INCIDENT_PLATFORM_CROSSWALK.md`](UK_AISI_UNSANCTIONED_AGENT_INCIDENT_PLATFORM_CROSSWALK.md).
+
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
