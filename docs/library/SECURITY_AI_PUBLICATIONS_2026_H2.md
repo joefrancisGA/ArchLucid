@@ -86,6 +86,8 @@
 
 **Rank 40 (NIST SP 800-82 Rev. 4 OT draft):** [`NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-82-rev4-ot-draft-pin.json`](nist-sp-800-82-rev4-ot-draft-pin.json) · crosswalk [`NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md`](NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md).
 
+**Rank 41 (NCSC familiar weaknesses, exploited faster):** [`NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md) · blog pin [`ncsc-familiar-weaknesses-faster-pin.json`](ncsc-familiar-weaknesses-faster-pin.json) · SecureNow crosswalk [`NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md).
+
 **Rank 41 (NCSC familiar weaknesses, exploited faster):** [`NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md) · pin [`ncsc-familiar-weaknesses-faster-pin.json`](ncsc-familiar-weaknesses-faster-pin.json) · crosswalk [`NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md).
 
 **Rank 42 (NIST SP 800-239 AI data center draft):** [`NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-239-ai-datacenter-draft-pin.json`](nist-sp-800-239-ai-datacenter-draft-pin.json) · crosswalk [`NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md`](NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md).
