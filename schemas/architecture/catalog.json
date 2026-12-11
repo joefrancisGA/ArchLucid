@@ -192,6 +192,13 @@
       "directory": "decision-explanation-evidence-citations",
       "schemaFile": "1.0.0.schema.json",
       "description": "Reproducible rationale blocks, evidence citations, limitation disclosures, and explanation verdicts."
+    },
+    {
+      "kind": "architecture.cost-aware-adaptive-analysis",
+      "schemaVersion": "1.0.0",
+      "directory": "cost-aware-adaptive-analysis",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Compute budget envelopes, staged analysis depth, information-gain floors, and stop rules."
     }
   ]
 }

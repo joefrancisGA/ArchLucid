@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Cost-aware adaptive analysis (FND-043) is the next Low foundations table row after FND-042.
+What-if architecture simulation (FND-044) is the next Low foundations table row after FND-043.

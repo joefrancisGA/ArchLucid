@@ -30,7 +30,7 @@ class Fnd042DecisionExplanationCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-042 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-042", table_ids)
-        self.assertIn("FND-043", table_ids)
+        self.assertIn("FND-044", table_ids)
 
 
 if __name__ == "__main__":
