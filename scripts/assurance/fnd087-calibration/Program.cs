@@ -42,7 +42,7 @@ try
         ?? throw new InvalidDataException("The cohort must be a JSON object.");
     Calibration.Validate(cohort);
     var profiles = cohort.Profiles.OrderBy(profile => profile.Id, StringComparer.Ordinal)
-        .Select(Calibration.Compare).ToArray();
+        .Select(profile => Calibration.Compare(cohort.CohortId, profile)).ToArray();
     Console.WriteLine(JsonSerializer.Serialize(new
     {
         schemaVersion = 1, cohort.CohortId, cohort.EvidenceClass, cohortSha256 = digest,
@@ -73,7 +73,7 @@ internal sealed record Cohort(int SchemaVersion, string CohortId, string Evidenc
 internal sealed record Profile(string Id, Dictionary<string, decimal> WeightOverrides, Finding[] Findings,
     ReviewCutoff? ReviewCutoff = null, string? RankedAt = null);
 internal sealed record ReviewCutoff(int Capacity, Dictionary<string, decimal> CandidateWeightOverrides,
-    decimal? VerifiedReachabilitySensitivityBonus = null);
+    decimal? VerifiedReachabilitySensitivityBonus = null, BelowCutoffSampling.Request? BelowCutoffSampling = null);
 internal sealed record Finding(string Id, bool HasActiveException, bool LegacyCompensatingControlsPresent,
     string? Severity = null, string? Exposure = null, string? Exploitability = null, string? BusinessCriticality = null,
     string? BlastRadius = null, string? Automation = null, bool? RollbackDefined = null,
@@ -118,6 +118,7 @@ internal static class Calibration
             if (profile.ReviewCutoff?.VerifiedReachabilitySensitivityBonus is { } bonus &&
                 (!rankedAt.HasValue || bonus is <= 0m or > 1m))
                 throw new InvalidDataException("The interaction requires a ranking timestamp and a bonus in (0, 1].");
+            BelowCutoffSampling.Validate(profile.ReviewCutoff?.BelowCutoffSampling, profile.ReviewCutoff, rankedAt.HasValue);
             HashSet<string> ids = new(StringComparer.Ordinal);
             foreach (Finding finding in profile.Findings)
             {
@@ -142,7 +143,7 @@ internal static class Calibration
         }
     }
 
-    public static object Compare(Profile profile)
+    public static object Compare(string cohortId, Profile profile)
     {
         var weights = ResolveWeights(profile.WeightOverrides, out var blockers);
         if (blockers.Count > 0)
@@ -190,7 +191,7 @@ internal static class Calibration
             urgencyTiers = urgency.Groups, executionRiskTiers = risk.Groups,
             comparison = new { comparableFindings = comparable.Length, strictReversals = reversals, legacyTiesResolved, urgencyTiesIntroduced },
             historicalEvidence = historical?.Report,
-            reviewCutoff = cutoff is null ? null : DescribeCutoff(rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!, profile, historical?.Report),
+            reviewCutoff = cutoff is null ? null : DescribeCutoff(cohortId, rows, legacy, cutoff.Capacity, candidateWeights, candidateBlockers!, profile, historical?.Report),
             findings = rows.Select(row =>
             {
                 int? before = Rank(comparableLegacy, row.Id);
@@ -226,7 +227,7 @@ internal static class Calibration
         return weights;
     }
 
-    private static object DescribeCutoff(Scored[] rows, Ranking legacy, int capacity,
+    private static object DescribeCutoff(string cohortId, Scored[] rows, Ranking legacy, int capacity,
         Dictionary<RemediationRiskFactor, decimal> candidateWeights, SortedSet<string> blockers,
         Profile profile, HistoricalCalibration.EvidenceReport? historical)
     {
@@ -259,9 +260,16 @@ internal static class Calibration
         var candidate = SelectCutoff(Tiers(rows, row =>
             adjustments is not null && adjustments.TryGetValue(row.Id, out var adjustment)
                 ? adjustment.ScoreAfter : row.Candidate), capacity);
+        var samplingRequest = profile.ReviewCutoff?.BelowCutoffSampling;
+        object? belowCutoffSampling = null;
         if (baseline.BoundaryTie.Length > 0 || candidate.BoundaryTie.Length > 0)
+        {
+            belowCutoffSampling = samplingRequest is null
+                ? null
+                : BelowCutoffSampling.WithheldBecauseBaselineCutoffAmbiguous();
             return new { status = "ambiguous_cutoff_tie", capacity,
-                baselineBoundaryTie = baseline.BoundaryTie, candidateBoundaryTie = candidate.BoundaryTie, interactionExperiment };
+                baselineBoundaryTie = baseline.BoundaryTie, candidateBoundaryTie = candidate.BoundaryTie, interactionExperiment, belowCutoffSampling };
+        }
 
         var findings = rows.ToDictionary(row => row.Id, StringComparer.Ordinal);
         object DescribeMovement(string id)
@@ -274,19 +282,61 @@ internal static class Calibration
         int? CountReviewPriorities(string[] ids) => ids.All(id => findings[id].Finding.ReviewPriority.HasValue)
             ? ids.Count(id => findings[id].Finding.ReviewPriority == true) : null;
 
+        int? baselineReviewPriorities = CountReviewPriorities(baseline.Included);
+        int? candidateReviewPriorities = CountReviewPriorities(candidate.Included);
+        object? topKCoverageGap = baselineReviewPriorities is null || candidateReviewPriorities is null
+            ? new
+            {
+                baselineTopKUnlabeled = baseline.Included.Count(id => !findings[id].Finding.ReviewPriority.HasValue),
+                candidateTopKUnlabeled = candidate.Included.Count(id => !findings[id].Finding.ReviewPriority.HasValue),
+            }
+            : null;
+
+        var findingsById = rows.ToDictionary(row => row.Id, row => row.Finding, StringComparer.Ordinal);
+        BelowCutoffSampling.Result? samplingResult = null;
+        if (samplingRequest is not null)
+            samplingResult = BelowCutoffSampling.Describe(cohortId, samplingRequest, legacy.Groups, baseline.Included, findingsById);
+
+        belowCutoffSampling = samplingResult?.Report;
+
+        object? missDiagnostics = historical is null ? null : HistoricalCalibration.DescribeRankingMisses(profile, historical,
+            rows.Select(row => (row.Finding, RecordedPositiveExposure: row.Advisory.Urgency.Factors.Any(factor =>
+                factor.Factor == RemediationRiskFactor.InternetExposure &&
+                factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue > 0m))),
+            baseline.Included, candidate.Included);
+
+        object? sampledMissDiagnostics = null;
+        if (historical is not null && samplingResult is not null && samplingResult.SelectedByBand.Count > 0)
+        {
+            string[] allSampled = samplingResult.SelectedByBand.Values.SelectMany(ids => ids).Distinct(StringComparer.Ordinal).ToArray();
+            var projected = rows.Where(row => allSampled.Contains(row.Id, StringComparer.Ordinal))
+                .Select(row => (row.Finding, RecordedPositiveExposure: row.Advisory.Urgency.Factors.Any(factor =>
+                    factor.Factor == RemediationRiskFactor.InternetExposure &&
+                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue > 0m))).ToArray();
+            sampledMissDiagnostics = new
+            {
+                bandOutcomes = BelowCutoffSampling.BandOutcomes(samplingResult.SelectedByBand, findingsById),
+                missDiagnostics = HistoricalCalibration.DescribeRankingMisses(profile, historical, projected, [], []),
+                note = "sample_counts_not_extrapolated_to_queue",
+            };
+        }
+
         return new
         {
             status = "compared", capacity, interactionExperiment,
             candidateEffectiveWeights = candidateWeights.OrderBy(item => item.Key).ToDictionary(item => item.Key.ToString(), item => item.Value),
             displaced = baseline.Included.Except(candidate.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
             entered = candidate.Included.Except(baseline.Included, StringComparer.Ordinal).Select(DescribeMovement).ToArray(),
-            baselineReviewPriorities = CountReviewPriorities(baseline.Included),
-            candidateReviewPriorities = CountReviewPriorities(candidate.Included),
-            missDiagnostics = historical is null ? null : HistoricalCalibration.DescribeRankingMisses(profile, historical,
-                rows.Select(row => (row.Finding, RecordedPositiveExposure: row.Advisory.Urgency.Factors.Any(factor =>
-                    factor.Factor == RemediationRiskFactor.InternetExposure &&
-                    factor.Evidence == RemediationAdvisoryEvidence.Recorded && factor.NormalizedValue > 0m))),
-                baseline.Included, candidate.Included),
+            baselineReviewPriorities,
+            candidateReviewPriorities,
+            topKCoverageGap,
+            missDiagnostics,
+            belowCutoffSampling,
+            sampledMissDiagnostics = topKCoverageGap is null ? sampledMissDiagnostics : new
+            {
+                status = "withheld_incomplete_top_k_labels",
+                topKCoverageGap,
+            },
         };
     }
 

@@ -469,6 +469,113 @@ class CalibrationCliTests(unittest.TestCase):
         self.assertEqual("", proc.stdout)
         self.assertIn("duplicate finding", proc.stderr)
 
+    def with_below_cutoff_sampling(self, *, capacity=2, seed="recorded-pre-review-seed-v1", just_below=5, deeper=5):
+        profile, _ = self.with_historical_cutoff()
+        profile["reviewCutoff"]["capacity"] = capacity
+        profile["reviewCutoff"]["candidateWeightOverrides"] = profile["weightOverrides"].copy()
+        profile["reviewCutoff"]["belowCutoffSampling"] = {
+            "seed": seed,
+            "justBelowCount": just_below,
+            "deeperCount": deeper,
+        }
+        template = profile["findings"][0]
+        common = {"rollbackDefined": True, "scoringSnapshotAvailableAt": "2026-12-07T11:30:00Z",
+                  "exposureAvailableAt": "2026-12-07T12:00:00Z"}
+        profile["findings"] = profile["findings"][:2]
+        profile["findings"].append({**template, **common, "id": "just-below-a", "severity": "medium", "exposure": "low"})
+        profile["findings"].append({**template, **common, "id": "just-below-b", "severity": "medium", "exposure": "low"})
+        for index in range(8):
+            profile["findings"].append({**template, **common, "id": f"deeper-{index:02d}",
+                                        "severity": "low", "exposure": "none"})
+        return profile
+
+    def sampling_from(self):
+        cutoff = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("compared", cutoff["status"])
+        return cutoff["belowCutoffSampling"]
+
+    def test_below_cutoff_sampling_excludes_top_k_and_avoids_duplicates(self):
+        self.with_below_cutoff_sampling()
+        report = self.report()
+        profile = report["profiles"][0]
+        sampling = profile["reviewCutoff"]["belowCutoffSampling"]
+        self.assertEqual("compared", sampling["status"])
+        manifest = sampling["auditManifest"]
+        selected = [item for band in manifest["selectedIds"].values() for item in band]
+        top_k = {row["id"] for row in profile["findings"] if row["legacyRank"] <= profile["reviewCutoff"]["capacity"]}
+        self.assertFalse(top_k.intersection(selected))
+        self.assertEqual(len(selected), len(set(selected)))
+        self.assertEqual(7, len(selected))
+
+    def test_below_cutoff_sampling_is_reproducible_when_inputs_reorder(self):
+        profile = self.with_below_cutoff_sampling(seed="reorder-proof-seed")
+        first = self.sampling_from()
+        profile["findings"].reverse()
+        second = self.sampling_from()
+        self.assertEqual(first["auditManifest"]["selectedIds"], second["auditManifest"]["selectedIds"])
+
+    def test_below_cutoff_sampling_reports_undersized_bands_without_borrowing(self):
+        profile = self.with_below_cutoff_sampling(just_below=5, deeper=5)
+        sampling = self.sampling_from()
+        shortfalls = sampling["auditManifest"]["shortfalls"]
+        self.assertEqual(3, shortfalls["justBelowCutoff"]["shortfall"])
+        self.assertNotIn("deeperQueue", shortfalls)
+        self.assertEqual(2, len(sampling["auditManifest"]["selectedIds"]["justBelowCutoff"]))
+        self.assertEqual(5, len(sampling["auditManifest"]["selectedIds"]["deeperQueue"]))
+
+    def test_below_cutoff_sampling_withholds_on_ambiguous_baseline_cutoff_tie(self):
+        profile = self.with_below_cutoff_sampling(capacity=1)
+        profile["findings"][0]["severity"] = profile["findings"][1]["severity"] = "critical"
+        profile["findings"][0]["exposure"] = profile["findings"][1]["exposure"] = "high"
+        cutoff = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertEqual("ambiguous_cutoff_tie", cutoff["status"])
+        self.assertEqual("withheld", cutoff["belowCutoffSampling"]["status"])
+        self.assertEqual("ambiguous_baseline_cutoff_tie", cutoff["belowCutoffSampling"]["reason"])
+
+    def test_reviewer_packet_omits_ranking_and_sampling_fields(self):
+        self.with_below_cutoff_sampling()
+        packet = self.sampling_from()["reviewerPacket"]
+        payload = json.dumps(packet, default=str)
+        for forbidden in ("legacyScore", "legacyRank", "urgencyRank", "reviewPriority", "justBelowCutoff",
+                          "deeperQueue", "sampling", "candidate", "displaced", "entered"):
+            self.assertNotIn(forbidden, payload)
+
+    def test_below_cutoff_sampling_ignores_candidate_weights_and_review_labels(self):
+        profile = self.with_below_cutoff_sampling(seed="immutable-selection-seed")
+        baseline_manifest = self.sampling_from()["auditManifest"]
+        for finding in profile["findings"]:
+            finding["reviewPriority"] = True
+        self.assertEqual(baseline_manifest, self.sampling_from()["auditManifest"])
+        profile["reviewCutoff"]["candidateWeightOverrides"] = {"InternetExposure": 0.11, "Severity": 0.0}
+        self.assertEqual(baseline_manifest, self.sampling_from()["auditManifest"])
+
+    def test_sampled_miss_diagnostics_withhold_when_top_k_labels_incomplete(self):
+        profile = self.with_below_cutoff_sampling()
+        for finding in profile["findings"][:2]:
+            finding.pop("reviewPriority", None)
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertIsNotNone(result["topKCoverageGap"])
+        self.assertEqual("withheld_incomplete_top_k_labels", result["sampledMissDiagnostics"]["status"])
+
+    def test_sampled_miss_diagnostics_count_reviewed_priorities_by_band(self):
+        profile = self.with_below_cutoff_sampling(just_below=2, deeper=2)
+        profile["findings"][0]["reviewPriority"] = False
+        profile["findings"][1]["reviewPriority"] = False
+        manifest = self.sampling_from()["auditManifest"]
+        for band, tokens in manifest["selectedIds"].items():
+            for index, token in enumerate(tokens):
+                finding = next(item for item in profile["findings"] if item["id"] == token)
+                finding["reviewPriority"] = index == 0
+                if band == "justBelowCutoff" and index == 0:
+                    finding["reachabilityDecisive"] = True
+        result = self.report()["profiles"][0]["reviewCutoff"]
+        self.assertIsNone(result["topKCoverageGap"])
+        sampled = result["sampledMissDiagnostics"]
+        self.assertEqual("sample_counts_not_extrapolated_to_queue", sampled["note"])
+        for band, tokens in manifest["selectedIds"].items():
+            self.assertEqual({"selected": len(tokens), "reviewed": len(tokens), "missedPriorities": min(1, len(tokens))},
+                             sampled["bandOutcomes"][band])
+
 
 if __name__ == "__main__":
     unittest.main()
