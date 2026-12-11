@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank77.pin.v1",
+  "publication": "Charset-induced smuggling in LLM application pipelines",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.10582",
+  "h2Rank": 77,
+  "scope": "H2 rank #77 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "What a scanner sees can differ from what the model consumes."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to document and architecture-intake parsers."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "What a scanner sees can differ from what the model consumes. Relevant to document and architecture-intake parsers."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "What a scanner sees can differ from what the model consumes. Relevant to document and architecture-intake parsers."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "What a scanner sees can differ from what the model consumes. Relevant to document and architecture-intake parsers."
+    }
+  ]
+}

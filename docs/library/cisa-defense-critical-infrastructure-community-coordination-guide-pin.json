@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank86.pin.v1",
+  "publication": "Defense Critical Infrastructure Community Coordination Guide",
+  "publishedDate": "2026-12-02",
+  "source": "https://www.cisa.gov/resources-tools/resources/defense-critical-infrastructure-community-coordination-guide",
+  "h2Rank": 86,
+  "scope": "H2 rank #86 themes. Not a cisa conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Coordination guide for defense critical-infrastructure communities."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Narrow buyer set, useful where a review touches defense-industrial dependencies."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Coordination guide for defense critical-infrastructure communities. Narrow buyer set, useful where a review touches defense-industrial dependencies."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Coordination guide for defense critical-infrastructure communities. Narrow buyer set, useful where a review touches defense-industrial dependencies."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Coordination guide for defense critical-infrastructure communities. Narrow buyer set, useful where a review touches defense-industrial dependencies."
+    }
+  ]
+}

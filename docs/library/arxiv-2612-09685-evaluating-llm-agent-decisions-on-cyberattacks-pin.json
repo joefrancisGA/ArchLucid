@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank66.pin.v1",
+  "publication": "Evaluating LLM agent decisions on cyberattacks versus authorized maintenance",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09685",
+  "h2Rank": 66,
+  "scope": "H2 rank #66 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Agents can confuse attack steps with maintenance."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Supports keeping a hypothesis open until a cited operational finding exists."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Agents can confuse attack steps with maintenance. Supports keeping a hypothesis open until a cited operational finding exists."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Agents can confuse attack steps with maintenance. Supports keeping a hypothesis open until a cited operational finding exists."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Agents can confuse attack steps with maintenance. Supports keeping a hypothesis open until a cited operational finding exists."
+    }
+  ]
+}

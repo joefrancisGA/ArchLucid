@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank79.pin.v1",
+  "publication": "SRGuard: a reasoning guard against indirect prompt injection",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.12436",
+  "h2Rank": 79,
+  "scope": "H2 rank #79 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "A guard on intermediate reasoning."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "One more research control."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "It does not retire deterministic tool allowlists."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "A guard on intermediate reasoning. One more research control. It does not retire deterministic tool allowlists."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "A guard on intermediate reasoning. One more research control. It does not retire deterministic tool allowlists."
+    }
+  ]
+}

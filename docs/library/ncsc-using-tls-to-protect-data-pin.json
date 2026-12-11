@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank49.pin.v1",
+  "publication": "Using TLS to protect data",
+  "publishedDate": "2026-10-15",
+  "source": "https://www.ncsc.gov.uk/guidance/using-tls-to-protect-data",
+  "h2Rank": 49,
+  "scope": "H2 rank #49 themes. Not an ncsc conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Updated TLS configuration guidance."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to the hosted service and to reviews that still describe TLS 1.2-only designs."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "The post-quantum change note is a separate page."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Updated TLS configuration guidance. Relevant to the hosted service and to reviews that still describe TLS 1.2-only designs. The post-quantum change note is a separate page."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Updated TLS configuration guidance. Relevant to the hosted service and to reviews that still describe TLS 1.2-only designs. The post-quantum change note is a separate page."
+    }
+  ]
+}

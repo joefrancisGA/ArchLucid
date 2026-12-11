@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.nistSp800239AiDatacenterDraft.pin.v1",
+  "reportTitle": "NIST SP 800-239 AI data center security analysis (draft IPD)",
+  "publishedDate": "2026-07-27",
+  "sourceLandingPage": "https://csrc.nist.gov/pubs/sp/800/239/ipd",
+  "h2Rank": 42,
+  "documentStatus": "draft",
+  "scope": "Draft SP 800-239 themes for rank #42. Customer architecture-review honesty when training or serving estates are in scope — not NIST endorsement, not an SP 800-239 conformity assessment, and not proof that ArchLucid secures customer AI data centers.",
+  "themes": [
+    {
+      "id": "draft-ipd-not-final-baseline",
+      "label": "Initial public draft — not final SP 800-239",
+      "summary": "Procurement cites IPD status; do not map unpublished draft chapters as shipped product controls."
+    },
+    {
+      "id": "training-serving-estate-in-scope",
+      "label": "Reviews may declare training or serving estates",
+      "summary": "Sealed packages document customer-declared AI/HPC dependencies in intake — not live data-center telemetry."
+    },
+    {
+      "id": "hpc-threat-posture-context",
+      "label": "HPC-driven threat and posture analysis framing",
+      "summary": "Buyer conversations about GPU clusters and model-serving boundaries — evidence packaging only."
+    },
+    {
+      "id": "separate-from-archlucid-hosted-saas",
+      "label": "Customer AI DC ≠ ArchLucid hosted platform",
+      "summary": "Platform security claims stay on tenant isolation and ingress docs; this pin covers customer estate reviews."
+    },
+    {
+      "id": "evidence-not-nist-datacenter-cert",
+      "label": "Review exports — not NIST data-center certification",
+      "summary": "Architecture review manifests inform customer planning; they are not SP 800-239 assessments."
+    }
+  ]
+}

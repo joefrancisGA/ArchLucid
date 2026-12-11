@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank94.pin.v1",
+  "publication": "SP 800-38E Rev. 1: XTS-AES for storage confidentiality (draft)",
+  "publishedDate": "2026-09-03",
+  "source": "https://csrc.nist.gov/pubs/sp/800/38/e/r1/ipd",
+  "h2Rank": 94,
+  "scope": "H2 rank #94 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft update for the storage encryption mode."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Pairs with the storage-infrastructure draft when a review discusses disk encryption."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft update for the storage encryption mode. Pairs with the storage-infrastructure draft when a review discusses disk encryption."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft update for the storage encryption mode. Pairs with the storage-infrastructure draft when a review discusses disk encryption."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft update for the storage encryption mode. Pairs with the storage-infrastructure draft when a review discusses disk encryption."
+    }
+  ]
+}

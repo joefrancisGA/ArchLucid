@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank69.pin.v1",
+  "publication": "What a model evaluation score hides",
+  "publishedDate": "2026-12-03",
+  "source": "https://arxiv.org/abs/2612.06496",
+  "h2Rank": 69,
+  "scope": "H2 rank #69 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "An evaluation score can omit the auditable evidence behind it."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Supports pass-as-of-gate-version, and a model score is not a sealed review."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "An evaluation score can omit the auditable evidence behind it. Supports pass-as-of-gate-version, and a model score is not a sealed review."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "An evaluation score can omit the auditable evidence behind it. Supports pass-as-of-gate-version, and a model score is not a sealed review."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "An evaluation score can omit the auditable evidence behind it. Supports pass-as-of-gate-version, and a model score is not a sealed review."
+    }
+  ]
+}

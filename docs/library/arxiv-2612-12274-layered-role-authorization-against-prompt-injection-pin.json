@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank70.pin.v1",
+  "publication": "Layered role authorization against prompt injection",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.12274",
+  "h2Rank": 70,
+  "scope": "H2 rank #70 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Execution-time role checks are the control, and the prompt is untrusted."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Same shape as least-privilege tool use."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Execution-time role checks are the control, and the prompt is untrusted. Same shape as least-privilege tool use."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Execution-time role checks are the control, and the prompt is untrusted. Same shape as least-privilege tool use."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Execution-time role checks are the control, and the prompt is untrusted. Same shape as least-privilege tool use."
+    }
+  ]
+}
