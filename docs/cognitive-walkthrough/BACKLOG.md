@@ -1,6 +1,6 @@
 # Cognitive walkthrough backlog
 
-This backlog owns walkthrough coverage, friction investigations and their follow-through. It references [GTM](../go-to-market/GTM_BACKLOG.md) rather than duplicating GTM statuses, estimates, or tasks. Existing technical bugs and E2E implementation work keep their canonical engineering issue or PR. Keep references here when they support a walkthrough item.
+This backlog owns walkthrough coverage, friction investigations and their follow-through. It references [GTM](../go-to-market/GTM_BACKLOG.md) rather than duplicating GTM statuses, estimates, or tasks. Owner facilitator sheets: [M-311](facilitator/M-311-uncoached-teach-back.md), [G-QA-08](facilitator/G-QA-08-securenow-free-preview.md), [M-315](facilitator/M-315-stuck-state-owner-check.md). Existing technical bugs and E2E implementation work keep their canonical engineering issue or PR. Keep references here when they support a walkthrough item.
 
 **Status vocabulary:** Proposed · Ready · In progress · Decision needed · Deferred · Verified. Verified requires evidence at the level claimed. For example, a verified UI regression on a fixture is not a completed participant session or a beta decision. Initial rows are planning items, not findings from a completed audit.
 
