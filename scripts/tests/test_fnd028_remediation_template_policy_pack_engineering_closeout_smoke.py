@@ -30,7 +30,7 @@ class Fnd028RemediationTemplatePolicyPackCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-028 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-028", table_ids)
-        self.assertIn("FND-053", table_ids)
+        self.assertIn("FND-054", table_ids)
 
 
 if __name__ == "__main__":

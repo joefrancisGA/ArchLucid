@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/customer-onboarding-connector-permissions/1.0.0.json",
+  "title": "FND-053 Customer Onboarding Connector Permissions Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "customerOnboardingConnectorPermissionsDocumentId",
+    "evaluatedAt",
+    "connectorPermissions",
+    "onboardingVerdict",
+    "summary",
+    "customerOnboardingConnectorPermissionsPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "customerOnboardingConnectorPermissionsDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "dataResidencyPrivacyGovernanceDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "connectorPermissions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/connectorPermission"
+      }
+    },
+    "onboardingVerdict": {
+      "$ref": "#/$defs/onboardingVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/onboardingSummary"
+    },
+    "customerOnboardingConnectorPermissionsPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "connectorPermission": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "permissionId",
+        "permissionKind",
+        "accessMode"
+      ],
+      "properties": {
+        "permissionId": {
+          "type": "string"
+        },
+        "permissionKind": {
+          "enum": [
+            "read_only_bootstrap",
+            "consent_capture",
+            "scope_validation",
+            "least_privilege_enforcement"
+          ]
+        },
+        "accessMode": {
+          "enum": [
+            "read_only",
+            "read_metadata",
+            "delegated_consent"
+          ]
+        }
+      }
+    },
+    "onboardingVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "onboarding_plan_ready",
+            "onboarding_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "onboardingSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "permissionCount",
+        "readOnlyBootstrapCount",
+        "consentPermissionCount"
+      ],
+      "properties": {
+        "permissionCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "readOnlyBootstrapCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "consentPermissionCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

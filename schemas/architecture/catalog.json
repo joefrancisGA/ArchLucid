@@ -262,6 +262,13 @@
       "directory": "data-residency-privacy-governance",
       "schemaFile": "1.0.0.schema.json",
       "description": "Retention, deletion, minimization, regional routing, and compliance attestation policies."
+    },
+    {
+      "kind": "architecture.customer-onboarding-connector-permissions",
+      "schemaVersion": "1.0.0",
+      "directory": "customer-onboarding-connector-permissions",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Least-privilege read-only bootstrap, consent capture, and scope validation for connectors."
     }
   ]
 }
