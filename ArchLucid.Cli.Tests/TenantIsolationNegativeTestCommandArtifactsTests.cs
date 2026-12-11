@@ -30,9 +30,10 @@ public sealed class TenantIsolationNegativeTestCommandArtifactsTests
                 string.Empty,
                 CancellationToken.None);
 
-            File.Exists(Path.Combine(workingDirectory, "tenant-isolation-negative-test.json"))
-                .Should()
-                .BeTrue();
+            string jsonPath = Path.Combine(workingDirectory, "tenant-isolation-negative-test.json");
+
+            File.Exists(jsonPath).Should().BeTrue();
+            File.ReadAllText(jsonPath).Should().Contain("\"overallVerdict\":\"pass\"");
         }
         finally
         {

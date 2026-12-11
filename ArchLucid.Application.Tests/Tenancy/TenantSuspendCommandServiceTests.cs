@@ -342,6 +342,8 @@ public sealed class TenantSuspendCommandServiceTests
         TenantSuspendOutcome outcome = await sut.TrySuspendAsync(TenantId, "u1", "admin", null, CancellationToken.None);
 
         Assert.Equal(TenantSuspendOutcome.InErasureQuarantine, outcome);
+        tenants.Verify(t => t.TrySuspendTenantAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()), Times.Never);
+        audit.Verify(a => a.AppendAsync(It.IsAny<PlatformAuditEvent>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     private static TenantRecord ActiveTenant() =>
