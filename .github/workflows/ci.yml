@@ -117,9 +117,9 @@ jobs:
           fetch-depth: 0
 
       - name: Scan repository history for secrets (blocking)
-        uses: gacts/gitleaks@cefb14c48dd747562cb3de7727c1fdb4001839ec # v1.3.3, Node 24
-        with:
-          fail-on-error: true
+        env:
+          GITLEAKS_VERSION: "8.30.1"
+        run: bash scripts/ci/run_gitleaks_ci_git_scan.sh
 
   beta-readiness-wiring-guards:
     name: "CI: beta-readiness wiring guards"

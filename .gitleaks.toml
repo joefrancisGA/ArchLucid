@@ -75,6 +75,13 @@ paths = [
 ]
 
 [[allowlists]]
+description = "Architecture JSON schema fixtures: synthetic tenant/workspace/document ids for validation cases, not deployed credentials; generic-api-key false positive on UUID-like property values"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(?:^|/)schemas/architecture/[^/]+/fixtures/.*\.json$''',
+]
+
+[[allowlists]]
 description = "Config lint guidance: ASP.NET configuration key names only (no credential values); generic-api-key false positives on Authentication:ApiKey:* paths"
 paths = [
   '''(?:^|/)ArchLucid\.Cli/Commands/ConfigLintFindingGuidance\.cs$''',
