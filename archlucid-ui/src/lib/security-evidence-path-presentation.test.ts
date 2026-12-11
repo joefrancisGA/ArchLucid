@@ -398,6 +398,9 @@ describe("security-evidence-path-presentation", () => {
     expect(formatSecurityEvidencePathRelationshipLabel("Relationship type was not stored")).toBe(
       SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
     );
+    expect(formatSecurityEvidencePathRelationshipLabel("Relationship was not stored.")).toBe(
+      SECURITY_EVIDENCE_PATH_RELATIONSHIP_TYPE_NOT_STORED,
+    );
   });
 
 

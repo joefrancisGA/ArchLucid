@@ -7,6 +7,7 @@ import {
 } from "@/lib/graph-node-kind-presentation";
 import { isProvenanceTrailCoordinatorType } from "@/lib/provenance-graph-presentation";
 import { ARCHITECTURE_DIAGRAM_NODE_LABEL_NOT_STORED } from "@/lib/architecture/architecture-diagram-provenance";
+import { BUYER_TRAIL_RELATIONSHIP_NOT_STORED_CANVAS_LABEL } from "@/lib/graph-buyer-trail-relationship-copy";
 import {
   isActiveSampleHeroFindingId,
   isSampleHeroFindingReferenceId,
@@ -55,7 +56,7 @@ function humanizeEdgeLabel(edgeType: string): string {
   const t = edgeType.trim();
 
   if (t.length === 0) {
-    return "Relationship was not stored";
+    return BUYER_TRAIL_RELATIONSHIP_NOT_STORED_CANVAS_LABEL;
   }
 
   return t.replace(/[._]/g, " ");
