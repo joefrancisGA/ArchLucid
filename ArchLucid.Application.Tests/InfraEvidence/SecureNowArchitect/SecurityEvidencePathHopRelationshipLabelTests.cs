@@ -5,6 +5,8 @@ using Xunit;
 
 namespace ArchLucid.Application.Tests.InfraEvidence.SecureNowArchitect;
 
+[Trait("Suite", "Core")]
+[Trait("Category", "Unit")]
 public sealed class SecurityEvidencePathHopRelationshipLabelTests
 {
     [Theory]

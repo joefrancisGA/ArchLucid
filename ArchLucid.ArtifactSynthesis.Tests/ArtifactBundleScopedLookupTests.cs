@@ -92,7 +92,9 @@ public sealed class ArtifactBundleScopedLookupTests
         ArtifactBundle? descriptor = await repository.GetByBundleIdInScopeAsync(
             scope, bundleId, loadArtifactBodies: false, CancellationToken.None);
         descriptor.Should().NotBeNull();
-        descriptor!.Artifacts[0].Content.Should().BeEmpty();
+        descriptor!.Artifacts.Should().ContainSingle();
+        descriptor.Artifacts[0].ArtifactType.Should().Be(ArtifactType.Inventory);
+        descriptor.Artifacts[0].Content.Should().BeEmpty();
         descriptor.Artifacts[0].ContentHash.Should().Be("hash-kept");
 
         (await repository.GetByBundleIdInScopeAsync(

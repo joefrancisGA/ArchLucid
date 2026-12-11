@@ -49,7 +49,9 @@ public sealed class WorkOwnershipDeleteAuthorizationServiceTests
 
         Func<Task> act = () => service.EnsureCanDeleteOwnedWorkAsync("jwt:tenant:creator", CancellationToken.None);
 
-        await act.Should().ThrowAsync<WorkOwnershipDeleteForbiddenException>();
+        await act.Should()
+            .ThrowAsync<WorkOwnershipDeleteForbiddenException>()
+            .WithMessage("Only the creator or a workspace administrator may delete or archive this item.");
     }
 
     [Fact]
@@ -62,7 +64,10 @@ public sealed class WorkOwnershipDeleteAuthorizationServiceTests
 
         Func<Task> act = () => service.EnsureCanDeleteOwnedWorkAsync("jwt:tenant:creator", CancellationToken.None);
 
-        await act.Should().ThrowAsync<WorkOwnershipDeleteForbiddenException>();
+        await act.Should()
+            .ThrowAsync<WorkOwnershipDeleteForbiddenException>()
+            .WithMessage(
+                "Workspace administrators disabled creator delete for this tenant. Ask an administrator to remove this item.");
     }
 
     [Theory]
