@@ -221,7 +221,7 @@ describe("SecureNowHomeWorkspaceStatus", () => {
     );
   });
 
-  it("shows connect a source when nothing has been collected", async () => {
+  it("offers optional Azure connections when nothing has been collected", async () => {
     renderStatus();
 
     expect(await screen.findByRole("heading", { name: SECURENOW_HOME_NO_LIVE_EVIDENCE_HEADLINE })).toBeInTheDocument();

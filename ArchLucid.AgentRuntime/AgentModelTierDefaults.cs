@@ -8,8 +8,9 @@ namespace ArchLucid.AgentRuntime;
 public static class AgentModelTierDefaults
 {
     /// <summary>
-    ///     Default agent-type tier mappings for GPT-5.6 routing:
-    ///     Topology/Cost → Economy (Luna); Compliance → Standard (Terra); Critic/Judge → Premium (Sol).
+    ///     Default agent-type tier mappings:
+    ///     Topology/Cost → Economy (gpt-5.6-luna); Compliance → Standard (gpt-6.1-terra);
+    ///     Critic/Judge → Premium (gpt-5.6-sol).
     /// </summary>
     public static IReadOnlyDictionary<string, string> DefaultAgentTypeTiers { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)

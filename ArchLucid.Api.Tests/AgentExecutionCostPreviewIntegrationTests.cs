@@ -61,11 +61,11 @@ public sealed class AgentExecutionCostPreviewIntegrationTests
         body.EstimatedCostBasis.Should().Contain("65536");
         body.PricingUsesIllustrativeUsdRates.Should().BeTrue();
 
-        // Default LlmCostEstimation rates (GPT-5.6 Terra): low = one completion at 8192 in @ 2.5/M + 1024 out @ 15/M
-        body.EstimatedCostUsdLow!.Value.Should().BeApproximately(0.03584, 0.000001);
+        // Default LlmCostEstimation rates (GPT-6.1 Terra short context): low = one completion at 8192 in @ 1/M + 1024 out @ 5/M
+        body.EstimatedCostUsdLow!.Value.Should().BeApproximately(0.013312, 0.000001);
 
-        // High = 4 × (65536 in @ 2.5/M + 1024 out @ 15/M)
-        body.EstimatedCostUsdHigh!.Value.Should().BeApproximately(0.7168, 0.000001);
+        // High = 4 × (65536 in @ 1/M + 1024 out @ 5/M)
+        body.EstimatedCostUsdHigh!.Value.Should().BeApproximately(0.282624, 0.000001);
     }
 
     private sealed class AgentExecutionCostPreviewDto

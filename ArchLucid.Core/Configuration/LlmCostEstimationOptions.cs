@@ -24,24 +24,24 @@ public sealed class LlmCostEstimationOptions
     } = true;
 
     /// <summary>
-    ///     USD per 1M prompt (input) tokens. Defaults to GPT-5.6 Terra Global Standard list price
-    ///     (<see cref="Gpt56AzureOpenAiModels.TerraInputUsdPerMillionTokens" />).
+    ///     USD per 1M prompt (input) tokens. Defaults to GPT-6.1 Terra Global Standard short-context list price
+    ///     (<see cref="Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens" />).
     /// </summary>
     public decimal InputUsdPerMillionTokens
     {
         get;
         set;
-    } = Gpt56AzureOpenAiModels.TerraInputUsdPerMillionTokens;
+    } = Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens;
 
     /// <summary>
-    ///     USD per 1M completion (output) tokens. Defaults to GPT-5.6 Terra Global Standard list price
-    ///     (<see cref="Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens" />).
+    ///     USD per 1M completion (output) tokens. Defaults to GPT-6.1 Terra Global Standard short-context list price
+    ///     (<see cref="Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens" />).
     /// </summary>
     public decimal OutputUsdPerMillionTokens
     {
         get;
         set;
-    } = Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens;
+    } = Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens;
 
     /// <summary>
     ///     USD per 1M reasoning tokens when the provider reports them separately. Zero defaults to

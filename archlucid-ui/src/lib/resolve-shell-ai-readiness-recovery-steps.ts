@@ -15,8 +15,8 @@ function managedPlatformShellSteps(productLineId: ProductLineId): readonly strin
 function customerConnectionShellSteps(): readonly string[] {
   return [
     "Open Administration → AI models and verify your workspace customer-provided AI connection.",
-    "Press Check AI availability to re-run the live probe after the connection is restored.",
-    "Open Report a problem if the probe still fails after your connection is updated.",
+    "Press Check AI availability to re-run the live probe after the AI connection is restored.",
+    "Open Report a problem if the probe still fails after your AI connection is updated.",
   ];
 }
 

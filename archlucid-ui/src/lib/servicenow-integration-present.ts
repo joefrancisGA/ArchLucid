@@ -96,7 +96,7 @@ export function resolveServiceNowConnectionStatus(input: {
       status: "testing",
       label: STATUS_LABELS.testing,
       explanation: "ArchLucid is checking connectivity to ServiceNow.",
-      nextAction: "Wait for the connection test to finish.",
+      nextAction: "Wait for the ServiceNow connection test to finish.",
     };
   }
 
@@ -143,7 +143,7 @@ export function resolveServiceNowConnectionStatus(input: {
       status: "connected",
       label: STATUS_LABELS.connected,
       explanation: "ArchLucid can reach ServiceNow with the configured credentials.",
-      nextAction: "You can create incidents from findings or run another connection test.",
+      nextAction: "You can create incidents from findings or run another ServiceNow connection test.",
     };
   }
 
@@ -157,15 +157,15 @@ export function resolveServiceNowConnectionStatus(input: {
         detail.length > 0
           ? detail
           : "ArchLucid could not reach ServiceNow with the current credentials.",
-      nextAction: "Verify the instance URL and credentials, then test the connection again.",
+      nextAction: "Verify the instance URL and credentials, then test the ServiceNow connection again.",
     };
   }
 
   return {
     status: "setup-incomplete",
     label: STATUS_LABELS["setup-incomplete"],
-    explanation: "Credentials are recorded but a successful connection check has not completed yet.",
-    nextAction: "Run a connection test after setup is complete.",
+    explanation: "Credentials are recorded but a successful ServiceNow connection check has not completed yet.",
+    nextAction: "Run a ServiceNow connection test after setup is complete.",
   };
 }
 
@@ -176,7 +176,7 @@ export function resolveServiceNowConnectionTestGate(input: {
   readonly isSaving: boolean;
 }): ServiceNowConnectionTestGate {
   if (input.isTesting) {
-    return { allowed: false, reason: "A connection test is already running." };
+    return { allowed: false, reason: "A ServiceNow connection test is already running." };
   }
 
   if (input.isSaving) {
@@ -193,7 +193,7 @@ export function resolveServiceNowConnectionTestGate(input: {
   if (!input.credentialsReady) {
     return {
       allowed: false,
-      reason: "Complete credential setup before testing the connection.",
+      reason: "Complete credential setup before testing the ServiceNow connection.",
     };
   }
 
@@ -303,7 +303,7 @@ export function resolveServiceNowSetupSteps(input: {
     },
     {
       id: "verified",
-      label: "Connection verified",
+      label: "ServiceNow connection verified",
       complete: input.probe?.reachable === true,
     },
   ];

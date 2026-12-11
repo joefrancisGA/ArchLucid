@@ -9,6 +9,11 @@ public static class Gpt56AzureOpenAiModels
 {
     public const string LunaDeploymentName = "gpt-5.6-luna";
 
+    /// <summary>
+    ///     GPT-5.6 Terra deployment label. The Standard tier now binds to
+    ///     <see cref="Gpt61AzureOpenAiModels.TerraDeploymentName" />. These rates remain so a deployment
+    ///     that is still named <c>gpt-5.6-terra</c> is not priced as GPT-6.1 Terra.
+    /// </summary>
     public const string TerraDeploymentName = "gpt-5.6-terra";
 
     /// <summary>

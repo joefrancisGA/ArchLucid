@@ -47,5 +47,6 @@ public sealed class CachingTenantLegalHoldTests
         inner.VerifyAll();
 
         cache.Verify(store => store.RemoveAsync(key, CancellationToken.None), Times.Once);
+        cache.Verify(store => store.RemoveAsync(key, request.Token), Times.Never);
     }
 }

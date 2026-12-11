@@ -180,6 +180,7 @@ describe("CostReportingSettingsPageView buyer-polished shell (ADI)", () => {
     expect(screen.getByRole("heading", { level: 2, name: AI_USAGE_SETTINGS_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AI_USAGE_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AI_USAGE_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(AI_USAGE_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const quietEmpty = screen.getByTestId("ai-usage-period-zero-state");
     const orientationBottom = screen.getByTestId("ai-usage-settings-orientation-bottom");

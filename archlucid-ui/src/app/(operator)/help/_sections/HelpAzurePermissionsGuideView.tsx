@@ -99,7 +99,7 @@ const AZURE_PERMISSIONS_TOC_HEADINGS: readonly HelpMarkdownHeading[] = [
   { id: "required-roles-summary", title: "Roles to assign first", level: 2 },
   { id: "read-only-summary", title: "Read-only by design", level: 2 },
   { id: "setup", title: "Assign the Azure roles", level: 2 },
-  { id: "azure-permissions-verify-heading", title: "Verify the connection", level: 2 },
+  { id: "azure-permissions-verify-heading", title: "Verify the Azure cloud connection", level: 2 },
   { id: "connection-context-heading", title: "Connection values", level: 2 },
   { id: "permissions-matrix", title: "Required and optional permissions", level: 2 },
   { id: "recommended-scope", title: "Choose the narrowest practical scope", level: 2 },

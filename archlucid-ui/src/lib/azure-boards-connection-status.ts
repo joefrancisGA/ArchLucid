@@ -73,7 +73,7 @@ export function resolveAzureBoardsConnectionStatus(input: {
       status: "testing",
       label: STATUS_LABELS.testing,
       explanation: "ArchLucid is checking connectivity to Azure DevOps.",
-      nextAction: "Wait for the connection test to finish.",
+      nextAction: "Wait for the Azure Boards connection test to finish.",
     };
   }
 
@@ -109,7 +109,7 @@ export function resolveAzureBoardsConnectionStatus(input: {
       status: "setup-incomplete",
       label: STATUS_LABELS["setup-incomplete"],
       explanation: "Azure DevOps organization URL and personal access token reference are not configured yet.",
-      nextAction: "Complete connection settings with a secure token reference.",
+      nextAction: "Complete Azure Boards connection settings with a secure token reference.",
     };
   }
 
@@ -137,7 +137,7 @@ export function resolveAzureBoardsConnectionStatus(input: {
       label: STATUS_LABELS["connection-issue"],
       explanation:
         sanitizeCustomerFacingProbeSummary(input.health.summary) ||
-        "The connection check failed. Verify the organization URL, token permissions, and project access.",
+        "The Azure Boards connection check failed. Verify the organization URL, token permissions, and project access.",
       nextAction: "Run Test connection after correcting credentials or permissions.",
     };
   }
@@ -145,7 +145,7 @@ export function resolveAzureBoardsConnectionStatus(input: {
   return {
     status: "setup-incomplete",
     label: STATUS_LABELS["setup-incomplete"],
-    explanation: "Connection settings are saved but have not been validated yet.",
+    explanation: "Azure Boards connection settings are saved but have not been validated yet.",
     nextAction: "Run Test connection to confirm Azure Boards access.",
   };
 }
@@ -162,7 +162,7 @@ export function sanitizeCustomerFacingProbeSummary(summary: string | null | unde
   }
 
   if (/statuscode|_apis|json-patch|api-version/i.test(trimmed)) {
-    return "Connection check failed. Verify organization access and token permissions.";
+    return "Azure Boards connection check failed. Verify organization access and token permissions.";
   }
 
   return trimmed;

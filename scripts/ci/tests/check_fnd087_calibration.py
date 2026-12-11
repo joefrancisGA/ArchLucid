@@ -576,6 +576,228 @@ class CalibrationCliTests(unittest.TestCase):
             self.assertEqual({"selected": len(tokens), "reviewed": len(tokens), "missedPriorities": min(1, len(tokens))},
                              sampled["bandOutcomes"][band])
 
+    def dual_window_template(self):
+        template = self.cohort["profiles"][0]["findings"][0]
+        common = {
+            **template,
+            "rollbackDefined": True,
+            "scoringSnapshotAvailableAt": "2026-12-07T11:30:00Z",
+            "exposureAvailableAt": "2026-12-07T12:00:00Z",
+            "hasActiveException": False,
+            "legacyCompensatingControlsPresent": False,
+        }
+        weights = {"Severity": 0.7, "InternetExposure": 0.1}
+        payload = {
+            "schemaVersion": 1,
+            "cohortId": "dual-window-fixture",
+            "evidenceClass": "reviewed-export",
+            "profiles": [],
+            "dualWindowReplay": {
+                "capacity": 2,
+                "baselineWeightOverrides": weights,
+                "candidateWeightOverrides": dict(weights),
+                "unionRemainderSampling": {
+                    "seed": "dual-window-seed-v1",
+                    "justBelowCount": 1,
+                    "deeperCount": 1,
+                },
+                "windows": [],
+            },
+        }
+        return payload, common, weights
+
+    def report_dual(self, payload):
+        proc, _ = self.run_cli(payload)
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        report = json.loads(proc.stdout, parse_float=Decimal)
+        self.assertIn("dualWindowReplay", report)
+        return report["dualWindowReplay"]
+
+    def test_dual_window_candidate_regression_on_identical_ranker_inputs(self):
+        payload, common, weights = self.dual_window_template()
+        findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "below-a", "severity": "medium", "exposure": "low", "reviewPriority": False},
+            {**common, "id": "below-b", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        window = {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings}
+        payload["dualWindowReplay"]["windows"] = [window, {**window, "id": "after"}]
+        replay = self.report_dual(payload)
+        self.assertEqual("compared", replay["status"])
+        before = next(item for item in replay["windows"] if item["id"] == "before")
+        within = before["withinWindowComparison"]
+        self.assertEqual("compared", within["status"])
+        self.assertEqual(0, within["reviewedPriorityDifference"])
+        self.assertEqual([], within["reviewedPrioritiesGained"])
+        self.assertEqual([], within["reviewedPrioritiesDisplaced"])
+
+    def test_dual_window_hand_calculated_base_rate_drop_with_unchanged_capture_at_k(self):
+        payload, common, weights = self.dual_window_template()
+        payload["dualWindowReplay"]["capacity"] = 4
+        payload["dualWindowReplay"]["unionRemainderSampling"]["justBelowCount"] = 0
+        payload["dualWindowReplay"]["unionRemainderSampling"]["deeperCount"] = 0
+        before_findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "below-a", "severity": "medium", "exposure": "low", "reviewPriority": True},
+            {**common, "id": "below-b", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        after_findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": False},
+            {**common, "id": "below-a", "severity": "medium", "exposure": "low", "reviewPriority": False},
+            {**common, "id": "below-b", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": before_findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": after_findings},
+        ]
+        replay = self.report_dual(payload)
+        before = next(item for item in replay["windows"] if item["id"] == "before")
+        after = next(item for item in replay["windows"] if item["id"] == "after")
+        self.assertEqual(Decimal("0.75"), before["cells"]["baseline"]["topKYield"]["yield"])
+        self.assertEqual(Decimal("0.25"), after["cells"]["baseline"]["topKYield"]["yield"])
+        self.assertEqual("compared", before["priorityRateEstimate"]["status"])
+        self.assertGreater(before["priorityRateEstimate"]["point"], after["priorityRateEstimate"]["point"])
+
+    def test_dual_window_base_rate_drop_and_candidate_capture_regression(self):
+        payload, common, weights = self.dual_window_template()
+        payload["dualWindowReplay"]["baselineWeightOverrides"] = {"Severity": 0.7, "InternetExposure": 0.1}
+        payload["dualWindowReplay"]["candidateWeightOverrides"] = {"Severity": 0.0, "InternetExposure": 0.1}
+        profile, _ = self.with_historical_cutoff()
+        before_findings = profile["findings"]
+        after_findings = [
+            {**common, "id": "retained", "severity": "critical", "exposure": "high", "reviewPriority": True,
+             "scoringSnapshotAvailableAt": "2026-12-07T11:30:00Z", "exposureAvailableAt": "2026-12-07T12:00:00Z"},
+            {**common, "id": "observed", "severity": "low", "exposure": "high", "reviewPriority": False,
+             "reachability": "verified_reachable", "reachabilityEvidenceRef": "proof-1",
+             "reachabilityObservedAt": "2026-12-07T10:00:00Z", "reachabilityAvailableAt": "2026-12-07T12:00:00Z",
+             "scoringSnapshotAvailableAt": "2026-12-07T11:30:00Z", "exposureAvailableAt": "2026-12-07T12:00:00Z"},
+            {**common, "id": "entrant", "severity": "high", "exposure": "medium", "reviewPriority": False,
+             "scoringSnapshotAvailableAt": "2026-12-07T11:30:00Z", "exposureAvailableAt": "2026-12-07T12:00:00Z"},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": before_findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": after_findings},
+        ]
+        replay = self.report_dual(payload)
+        before = next(item for item in replay["windows"] if item["id"] == "before")
+        within = before["withinWindowComparison"]
+        self.assertLess(within["reviewedPriorityDifference"], 0)
+        after = next(item for item in replay["windows"] if item["id"] == "after")
+        self.assertLess(after["cells"]["baseline"]["topKYield"]["yield"], before["cells"]["baseline"]["topKYield"]["yield"])
+
+    def test_dual_window_overlapping_top_k_union_and_blinded_packet(self):
+        payload, common, _ = self.dual_window_template()
+        payload["dualWindowReplay"]["baselineWeightOverrides"] = {"Severity": 0.7, "InternetExposure": 0.1}
+        payload["dualWindowReplay"]["candidateWeightOverrides"] = {"Severity": 0.0, "InternetExposure": 0.1}
+        profile, _ = self.with_historical_cutoff()
+        findings = profile["findings"] + [
+            {**common, "id": "below", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        blinded = replay["windows"][0]["blindedReview"]
+        self.assertGreaterEqual(blinded["auditManifest"]["unionTopKCount"], 2)
+        self.assertGreater(len(replay["windows"][0]["withinWindowComparison"]["displaced"]), 0)
+        payload_text = json.dumps(blinded["reviewerPacket"], default=str)
+        for forbidden in ("legacyScore", "legacyRank", "justBelowCutoff", "candidate", "baseline", "sampling"):
+            self.assertNotIn(forbidden, payload_text)
+
+    def test_dual_window_missing_top_k_labels_show_gap_not_yield(self):
+        payload, common, weights = self.dual_window_template()
+        findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high"},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "below-a", "severity": "medium", "exposure": "low", "reviewPriority": False},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        cell = replay["windows"][0]["cells"]["baseline"]
+        self.assertIn("baselineTopKUnlabeled", cell["topKYield"])
+        self.assertEqual("withheld", replay["windows"][0]["withinWindowComparison"]["status"])
+
+    def test_dual_window_unsampled_nonempty_band_is_inconclusive_not_zero(self):
+        payload, common, weights = self.dual_window_template()
+        payload["dualWindowReplay"]["unionRemainderSampling"]["deeperCount"] = 0
+        findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "just-below", "severity": "medium", "exposure": "low", "reviewPriority": True},
+            {**common, "id": "deeper", "severity": "low", "exposure": "none", "reviewPriority": True},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        estimate = replay["windows"][0]["priorityRateEstimate"]
+        self.assertEqual("inconclusive", estimate["status"])
+        self.assertIn("deeperQueue", estimate["note"])
+
+    def test_dual_window_cutoff_tie_withholds_union_remainder_sampling(self):
+        payload, common, weights = self.dual_window_template()
+        payload["dualWindowReplay"]["capacity"] = 1
+        findings = [
+            {**common, "id": "tie-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "tie-b", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "below", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        window = replay["windows"][0]
+        self.assertEqual("ambiguous_cutoff_tie", window["status"])
+        self.assertEqual("withheld", window["unionRemainderSampling"]["status"])
+
+    def test_dual_window_late_evidence_does_not_change_historical_membership(self):
+        payload, common, weights = self.dual_window_template()
+        profile, observed = self.with_historical_cutoff()
+        observed.update(reachabilityObservedAt="2026-12-07T10:00:00Z",
+                        reachabilityAvailableAt="2026-12-10T14:00:00Z",
+                        exposureAvailableAt="2026-12-10T14:00:00Z")
+        findings = profile["findings"]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": profile["rankedAt"], "findings": findings},
+            {"id": "after", "rankedAt": profile["rankedAt"], "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        control = deepcopy(payload)
+        for finding in control["dualWindowReplay"]["windows"][0]["findings"] + control["dualWindowReplay"]["windows"][1]["findings"]:
+            if finding["id"] != "observed":
+                continue
+            for key in ("exposure", "exposureAvailableAt", "reachability", "reachabilityEvidenceRef",
+                        "reachabilityObservedAt", "reachabilityAvailableAt"):
+                finding.pop(key, None)
+        replay_control = self.report_dual(control)
+        self.assertEqual(replay_control["windows"][0]["cells"], replay["windows"][0]["cells"])
+        self.assertEqual([], replay_control["windows"][0]["withinWindowComparison"]["displaced"])
+
+    def test_dual_window_union_remainder_sampling_is_separate_from_baseline_mode(self):
+        payload, common, weights = self.dual_window_template()
+        findings = [
+            {**common, "id": "top-a", "severity": "critical", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "top-b", "severity": "high", "exposure": "high", "reviewPriority": True},
+            {**common, "id": "below-a", "severity": "medium", "exposure": "low", "reviewPriority": False},
+            {**common, "id": "below-b", "severity": "low", "exposure": "none", "reviewPriority": False},
+        ]
+        payload["dualWindowReplay"]["windows"] = [
+            {"id": "before", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+            {"id": "after", "rankedAt": "2026-12-07T12:00:00Z", "findings": findings},
+        ]
+        replay = self.report_dual(payload)
+        remainder = replay["windows"][0]["unionRemainderSampling"]
+        self.assertEqual("union_remainder_below_both_cutoffs", remainder["mode"])
+
 
 if __name__ == "__main__":
     unittest.main()

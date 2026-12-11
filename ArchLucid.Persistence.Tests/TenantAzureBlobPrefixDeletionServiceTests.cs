@@ -38,6 +38,10 @@ public sealed class TenantAzureBlobPrefixDeletionServiceTests
 
         result.BlobsDeletedByContainer.Should().HaveCount(3);
         result.BlobsDeletedByContainer["golden-manifests"].Should().Be(0);
+        result.BlobsDeletedByContainer["artifact-bundles"].Should().Be(0);
+        result.BlobsDeletedByContainer["agent-traces"].Should().Be(0);
+        service.Verify(c => c.GetBlobContainerClient("golden-manifests"), Times.Once);
+        service.Verify(c => c.GetBlobContainerClient("artifact-bundles"), Times.Once);
         service.Verify(c => c.GetBlobContainerClient("agent-traces"), Times.Once);
     }
 }

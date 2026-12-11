@@ -39,7 +39,7 @@ export const IDENTITY_PROVIDERS_SSO_WIZARD_WHY_TWO =
   "Identity providers is the hub for sign-in overview, SAML and OIDC configuration areas, role mapping, and diagnostics. The SSO wizard is guided setup that records and verifies a single SSO connection. Browsing provider health is not the same as walking the setup wizard." as const;
 
 export const IDENTITY_PROVIDERS_SSO_WIZARD_COMPACT_LINE =
-  "Identity providers is the hub; SSO wizard is guided setup that records and verifies the connection — open the other when you need both." as const;
+  "Identity providers is the hub; SSO wizard is guided setup that records and verifies the SSO connection — open the other when you need both." as const;
 
 export const IDENTITY_PROVIDERS_SSO_WIZARD_HUB_LINK: IdentityProvidersSsoWizardLink = {
   id: "identity-providers",
