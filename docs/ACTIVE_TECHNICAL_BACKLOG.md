@@ -444,7 +444,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 264 | 136 | 0 | 400 |
-| Medium | 15 | 2 | 4 | 21 |
+| Medium | 15 | 2 | 7 | 24 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -909,6 +909,16 @@ Proposed 2026-12-11. Not a 1.0 release blocker. Plan: [`architecture/FORTY_SEVEN
 #### 2.0 foundations (0)
 
 **FND-008** through **FND-015** are closed at exchange-schema scope ([closeout](assurance/FND008_015_SCHEMA_ENGINEERING_CLOSEOUT.md)). Production adapters and enforcement stay out of that closeout.
+
+#### 2.0 foundations — SecureNow operator decision follow-ups (3)
+
+Proposed 2026-12-11. Read-only follow-ups to delivered capabilities, not reopenings or 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the plan adds a reporting acceptance case, not a duplicate verifier item.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-221 | Explain what changed risk versus visibility | Extend the existing FND-126 preview for one ingress pattern. Attribute supportable deltas, keep coverage changes and unknowns distinct, and reuse the result in the FND-218 narrative when available. |
+| FND-222 | Show material evidence gaps beside each affected verdict | Reuse FND-102 coverage semantics and the FND-132 evidence-gap and recollection boundaries. Identify the missing input, affected claim and scoped next step without auto-refreshing Azure. |
+| FND-223 | Show the best reviewed actions that fit this week's constraints | Read-only presentation of existing FND-089/FND-090 and FND-142–FND-150 results where supported. Compare with severity order, show tradeoffs and uncertainty, and leave existing owner and GTM work in place. |
 
 #### 2.0 foundations — modular component replacement (0)
 
