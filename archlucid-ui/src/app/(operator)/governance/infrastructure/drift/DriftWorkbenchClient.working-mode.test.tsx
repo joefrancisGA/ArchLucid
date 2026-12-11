@@ -78,6 +78,7 @@ describe("DriftWorkbenchClient working mode", () => {
       GOVERNANCE_INFRASTRUCTURE_DRIFT_CLAIM_DISCIPLINE,
     );
     expect(screen.getByTestId("infra-drift-scope-status")).toHaveTextContent("Not scoped");
+    expect(document.getElementById(GOVERNANCE_INFRASTRUCTURE_DRIFT_PRIMARY_CONTENT_ID)).toBeInTheDocument();
     expect(screen.getByTestId("infra-drift-page-shortcuts")).toBeInTheDocument();
     expect(screen.queryByTestId("infra-drift-breadcrumb")).not.toBeInTheDocument();
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
