@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Event bus and workflow durability (FND-049) is the next Low foundations table row after FND-048.
+Observability and SLO framework (FND-050) is the next Low foundations table row after FND-049 engineering closeout.

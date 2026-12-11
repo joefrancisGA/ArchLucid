@@ -234,6 +234,13 @@
       "directory": "secure-secrets-connector-credentials",
       "schemaFile": "1.0.0.schema.json",
       "description": "Scoped credential TTL policies, connector bindings, and secrets governance verdicts."
+    },
+    {
+      "kind": "architecture.event-bus-workflow-durability",
+      "schemaVersion": "1.0.0",
+      "directory": "event-bus-workflow-durability",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Transactional outbox, retry, ordering, and dead-letter durability policies for workflows."
     }
   ]
 }

@@ -149,6 +149,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0151](0151-fnd-046-architecture-alternatives-optimizer.md) | FND-046 architecture alternatives optimizer exchange (**Status: Accepted** 2026-12-11) |
 | [0152](0152-fnd-047-multi-tenant-isolation-verification.md) | FND-047 multi-tenant isolation verification exchange (**Status: Accepted** 2026-12-11) |
 | [0153](0153-fnd-048-secure-secrets-connector-credentials.md) | FND-048 secure secrets and connector credentials exchange (**Status: Accepted** 2026-12-11) |
+| [0154](0154-fnd-049-event-bus-workflow-durability.md) | FND-049 event bus and workflow durability exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

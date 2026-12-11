@@ -1,0 +1,181 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/event-bus-workflow-durability/1.0.0.json",
+  "title": "FND-049 Event Bus Workflow Durability Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "workflowDurabilityDocumentId",
+    "evaluatedAt",
+    "durabilityPolicies",
+    "messagingGuarantees",
+    "durabilityVerdict",
+    "summary",
+    "workflowDurabilityPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workflowDurabilityDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "secretsConnectorCredentialsDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "durabilityPolicies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/durabilityPolicy"
+      }
+    },
+    "messagingGuarantees": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/messagingGuarantee"
+      }
+    },
+    "durabilityVerdict": {
+      "$ref": "#/$defs/durabilityVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/workflowDurabilitySummary"
+    },
+    "workflowDurabilityPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "durabilityPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyId",
+        "pattern",
+        "maxDeliveryAttempts",
+        "idempotencyKeyRequired"
+      ],
+      "properties": {
+        "policyId": {
+          "type": "string"
+        },
+        "pattern": {
+          "enum": [
+            "transactional_outbox",
+            "at_least_once_retry",
+            "ordered_partition",
+            "dead_letter_quarantine"
+          ]
+        },
+        "maxDeliveryAttempts": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "idempotencyKeyRequired": {
+          "type": "boolean"
+        }
+      }
+    },
+    "messagingGuarantee": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "guaranteeId",
+        "workflowKind",
+        "orderingScope"
+      ],
+      "properties": {
+        "guaranteeId": {
+          "type": "string"
+        },
+        "workflowKind": {
+          "enum": [
+            "remediation_orchestration",
+            "evidence_ingest",
+            "operator_notification"
+          ]
+        },
+        "orderingScope": {
+          "enum": [
+            "per_tenant",
+            "per_workspace",
+            "per_aggregate"
+          ]
+        }
+      }
+    },
+    "durabilityVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "durability_plan_ready",
+            "durability_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "workflowDurabilitySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyCount",
+        "guaranteeCount",
+        "outboxPolicyCount"
+      ],
+      "properties": {
+        "policyCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "guaranteeCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "outboxPolicyCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

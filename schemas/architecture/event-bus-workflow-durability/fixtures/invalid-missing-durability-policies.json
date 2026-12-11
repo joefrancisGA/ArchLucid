@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "workspaceId": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+  "projectId": "c3d4e5f6-a7b8-9012-cdef-123456789012",
+  "workflowDurabilityDocumentId": "d4e5f6a7-b8c9-0123-def0-234567890123",
+  "evaluatedAt": "2026-12-11T12:00:00Z",
+  "messagingGuarantees": [
+    {
+      "guaranteeId": "msg:remediation",
+      "workflowKind": "remediation_orchestration",
+      "orderingScope": "per_tenant"
+    }
+  ],
+  "durabilityVerdict": {
+    "verdict": "blocked",
+    "rationale": "pending"
+  },
+  "summary": {
+    "policyCount": 0,
+    "guaranteeCount": 1,
+    "outboxPolicyCount": 0
+  },
+  "workflowDurabilityPlanningOnly": true
+}
