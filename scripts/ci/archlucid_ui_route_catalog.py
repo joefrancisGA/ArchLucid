@@ -43,6 +43,8 @@ PREFERRED_NEW_ROW_IDS: dict[str, str] = {
     "/architecture/reviews/[reviewId]?reviewTab=review-package": "RPK",
     "/insights/pilot-outcomes": "SPP",
     "/insights/sponsor-report": "SPE",
+    # FND115 deep-link shell — never reuse retired GOI (legacy alerts ?tab=inbox).
+    "/governance/infrastructure/engineering-coverage-impacts": "GEC",
 }
 
 # When workbook path migrations collide, keep the canonical tab/hub row id (ADV hub retired → ADT).

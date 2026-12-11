@@ -30,6 +30,7 @@ import {
   JIRA_INTEGRATION_HELP_SOURCES,
 } from "@/lib/jira-integration-help-evidence-copy";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+import { JIRA_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/jira-integration-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 
 describe("HelpJiraIntegrationGuideView", () => {
@@ -51,14 +52,14 @@ describe("HelpJiraIntegrationGuideView", () => {
     expect(screen.queryByTestId("help-jira-integration-connection-precondition-tag")).not.toBeInTheDocument();
     expect(screen.getByTestId("help-jira-integration-overview").className).toContain(HELP_PAGE_LAYOUT.readingBody);
     expect(screen.getByTestId("help-jira-integration-overview").textContent?.toLowerCase()).not.toContain("ticket");
-    expect(screen.getByTestId("help-jira-integration-claim-discipline-strip")).toHaveTextContent(
-      JIRA_INTEGRATION_HELP_CLAIM_DISCIPLINE,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-jira-integration",
-      "help-jira-integration-claim-discipline",
+      "help-jira-integration-claim-discipline-strip",
       JIRA_INTEGRATION_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(JIRA_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      JIRA_INTEGRATION_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(
       screen,

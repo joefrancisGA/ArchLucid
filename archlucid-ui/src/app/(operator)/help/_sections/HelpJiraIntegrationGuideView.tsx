@@ -12,7 +12,12 @@ import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfCont
 import { Button } from "@/components/ui/button";
 import { PageContextualHelpButton } from "@/components/usability/PageContextualHelpButton";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import {
   OPERATOR_LAYOUT,
   OPERATOR_LINK,
@@ -154,14 +159,20 @@ export function HelpJiraIntegrationGuideView(props: HelpJiraIntegrationGuideView
           navHref={JIRA_INTEGRATION_HELP_CANONICAL_PATH}
           headingLevel="h1"
           metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
-          claimDiscipline={buyerPolishedShell ? JIRA_INTEGRATION_HELP_CLAIM_DISCIPLINE : undefined}
-          claimDisciplineTestId={
-            buyerPolishedShell ? JIRA_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID : undefined
-          }
+          claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+            "help-jira-integration",
+            JIRA_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+          )}
+          claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+            "help-jira-integration",
+            JIRA_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+          )}
           actions={buyerPolishedShell ? undefined : <PageContextualHelpButton />}
         />
 
-        {buyerPolishedShell ? null : <JiraIntegrationHelpClaimDisciplineStrip />}
+        {buyerPolishedShell || !expectsVisibleClaimDisciplineBand("help-jira-integration") ? null : (
+          <JiraIntegrationHelpClaimDisciplineStrip />
+        )}
 
         {buyerPolishedShell ? (
           <div

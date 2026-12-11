@@ -69,7 +69,12 @@ import {
   OPERATOR_SHELL_SCROLL_OFFSET_CLASS,
   OPERATOR_TYPOGRAPHY,
 } from "@/lib/design-tokens";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { HELP_PAGE_LAYOUT, HELP_PAGE_MIN_TOC_HEADINGS, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -188,31 +193,27 @@ export function HelpAdvisoryScansGuideView(props: HelpAdvisoryScansGuideViewProp
         data-testid={buyerPolishedShell ? ADVISORY_SCANS_HELP_PRIMARY_CONTENT_ID : undefined}
         className={cn(buyerPolishedShell && "scroll-mt-24 space-y-6", buyerPolishedShell && OPERATOR_LAYOUT.sectionStack)}
       >
-        {buyerPolishedShell ? (
-          <HelpTopicGuidePageHeader
-            eyebrow={ADVISORY_SCANS_HELP_PAGE_EYEBROW}
-            title={ADVISORY_SCANS_HELP_PAGE_TITLE}
-            titleTestId="help-advisory-scans-page-title"
-            subtitle={ADVISORY_SCANS_HELP_PAGE_SUBTITLE}
-            navHref={ADVISORY_SCANS_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            claimDiscipline={ADVISORY_SCANS_HELP_CLAIM_DISCIPLINE}
-            claimDisciplineTestId={ADVISORY_SCANS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID}
-            metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
-          />
-        ) : (
-          <HelpTopicGuidePageHeader
-            eyebrow={ADVISORY_SCANS_HELP_PAGE_EYEBROW}
-            title={ADVISORY_SCANS_HELP_PAGE_TITLE}
-            titleTestId="help-advisory-scans-page-title"
-            subtitle={ADVISORY_SCANS_HELP_PAGE_SUBTITLE}
-            navHref={ADVISORY_SCANS_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
-          />
-        )}
+        <HelpTopicGuidePageHeader
+          eyebrow={ADVISORY_SCANS_HELP_PAGE_EYEBROW}
+          title={ADVISORY_SCANS_HELP_PAGE_TITLE}
+          titleTestId="help-advisory-scans-page-title"
+          subtitle={ADVISORY_SCANS_HELP_PAGE_SUBTITLE}
+          navHref={ADVISORY_SCANS_HELP_CANONICAL_PATH}
+          headingLevel="h1"
+          claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+            "help-advisory-scans",
+            ADVISORY_SCANS_HELP_CLAIM_DISCIPLINE,
+          )}
+          claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+            "help-advisory-scans",
+            ADVISORY_SCANS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+          )}
+          metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
+        />
 
-        {buyerPolishedShell ? null : <AdvisoryScansHelpClaimDisciplineStrip />}
+        {!expectsVisibleClaimDisciplineBand("help-advisory-scans") ? null : (
+          <AdvisoryScansHelpClaimDisciplineStrip />
+        )}
 
         <SponsorSendPathHonestyPanel testIdPrefix="help-advisory-scans" showSsoOptional={false} />
 

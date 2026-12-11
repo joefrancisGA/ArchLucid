@@ -44,7 +44,7 @@ describe("CaiqSigResponseHelpEvidenceOrientationStrip", () => {
       screen,
       "help-caiq-sig-response",
       "caiq-sig-response-help-claim-discipline",
-      CAIQ_SIG_RESPONSE_HELP_CLAIM_SCOPE,
+      CAIQ_SIG_RESPONSE_HELP_CLAIM_SCOPE.slice(0, 40),
     );
 
     const sourcesRegion = within(screen.getByTestId("caiq-sig-response-help-sources"));

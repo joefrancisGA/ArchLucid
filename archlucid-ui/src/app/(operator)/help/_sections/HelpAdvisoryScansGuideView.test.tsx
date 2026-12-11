@@ -29,6 +29,7 @@ import {
   ADVISORY_SCANS_HELP_CLAIM_DISCIPLINE_HEADING,
   ADVISORY_SCANS_HELP_SOURCES,
 } from "@/lib/advisory-scans-help-evidence-copy";
+import { ADVISORY_SCANS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/advisory-scans-help-page-copy";
 import {
   ADVISORY_SCANS_HELP_BEFORE_YOU_START_TITLE,
   ADVISORY_SCANS_HELP_CLAIM_HEADING_ID,
@@ -82,14 +83,14 @@ describe("HelpAdvisoryScansGuideView", () => {
       "executions",
     );
     expect(screen.queryByRole("heading", { name: ADVISORY_SCANS_HELP_CLAIM_DISCIPLINE_HEADING })).not.toBeInTheDocument();
-    expect(screen.getByTestId("help-advisory-scans-claim-discipline-strip")).toHaveTextContent(
-      ADVISORY_SCANS_INLINE_CAPABILITY_BOUNDARY,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-advisory-scans",
-      "help-advisory-scans-claim-discipline",
+      "help-advisory-scans-claim-discipline-strip",
       ADVISORY_SCANS_INLINE_CAPABILITY_BOUNDARY.slice(0, 40),
+    );
+    expect(screen.getByTestId(ADVISORY_SCANS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      ADVISORY_SCANS_INLINE_CAPABILITY_BOUNDARY,
     );
     expectClaimDisciplineHeading(
       screen,
