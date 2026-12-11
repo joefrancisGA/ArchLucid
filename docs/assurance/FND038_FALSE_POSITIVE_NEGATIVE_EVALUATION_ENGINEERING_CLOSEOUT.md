@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Model governance and prompt-injection defenses (FND-039) is the next Low foundations table row after FND-038. Long-form conformal pilot acceptance criteria remain in [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md) under FND-038 pilot notes for owner execution.
+Multi-model routing and model fallbacks (FND-040) is the next Low foundations table row after FND-039. Long-form conformal pilot acceptance criteria remain in [ACTIVE_TECHNICAL_BACKLOG.md](../ACTIVE_TECHNICAL_BACKLOG.md) under FND-038 pilot notes for owner execution.

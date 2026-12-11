@@ -164,6 +164,13 @@
       "directory": "false-positive-negative-evaluation",
       "schemaFile": "1.0.0.schema.json",
       "description": "FP/FN calibration metrics, conformal routing pilot stats, and coverage findings for advisory review."
+    },
+    {
+      "kind": "architecture.model-governance-prompt-injection-defenses",
+      "schemaVersion": "1.0.0",
+      "directory": "model-governance-prompt-injection-defenses",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Trust boundaries, deny-by-default tool scopes, retrieval provenance, and injection defense statuses."
     }
   ]
 }
