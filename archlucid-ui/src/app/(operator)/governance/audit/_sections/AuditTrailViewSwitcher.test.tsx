@@ -37,4 +37,14 @@ describe("AuditTrailViewSwitcher", () => {
     expect(storyLink).toHaveAttribute("href", "/governance/audit?runId=abc&view=story");
     expect(tableLink).toHaveAttribute("href", "/governance/audit?runId=abc");
   });
+
+  it("marks the table view as current when viewMode is table", () => {
+    render(<AuditTrailViewSwitcher viewMode="table" currentSearch="runId=abc" />);
+
+    const storyLink = screen.getByRole("link", { name: AUDIT_TRAIL_VIEW_STORY_LABEL });
+    const tableLink = screen.getByRole("link", { name: AUDIT_TRAIL_VIEW_TABLE_LABEL });
+
+    expect(storyLink).not.toHaveAttribute("aria-current");
+    expect(tableLink).toHaveAttribute("aria-current", "page");
+  });
 });

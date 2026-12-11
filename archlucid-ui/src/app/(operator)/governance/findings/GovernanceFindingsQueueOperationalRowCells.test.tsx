@@ -74,4 +74,19 @@ describe("GovernanceFindingsQueueOperationalRowCells", () => {
     expect(screen.queryByTestId("finding-policy-traceability-badges")).toBeNull();
     expect(screen.getByText(/Policy area: Security/)).toBeInTheDocument();
   });
+
+  it("renders the recorded severity label for operational queue rows", () => {
+    render(
+      <table>
+        <tbody>
+          <tr>
+            <GovernanceFindingsQueueOperationalRowCells row={baseRow()} />
+          </tr>
+        </tbody>
+      </table>,
+    );
+
+    expect(screen.getByText("High")).toBeInTheDocument();
+    expect(screen.getByText("Encrypt storage at rest")).toBeInTheDocument();
+  });
 });

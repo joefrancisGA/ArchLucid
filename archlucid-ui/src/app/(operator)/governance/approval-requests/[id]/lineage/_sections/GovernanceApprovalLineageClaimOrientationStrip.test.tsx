@@ -21,6 +21,7 @@ describe("GovernanceApprovalLineageClaimOrientationStrip", () => {
 
     expect(sourcesSection).toBeInTheDocument();
     expect(screen.queryByTestId("approval-lineage-claim-discipline")).not.toBeInTheDocument();
+    expect(within(sourcesSection).getAllByRole("link").length).toBeGreaterThan(0);
 
     expectWhereToGoNextFollowUpLinks(
       within(sourcesSection),

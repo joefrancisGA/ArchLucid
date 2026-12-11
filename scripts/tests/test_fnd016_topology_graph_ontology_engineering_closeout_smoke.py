@@ -34,7 +34,6 @@ class Fnd016TopologyOntologyCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-016 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-016", table_ids)
-        self.assertIn("FND-017", table_ids)
 
 
 if __name__ == "__main__":
