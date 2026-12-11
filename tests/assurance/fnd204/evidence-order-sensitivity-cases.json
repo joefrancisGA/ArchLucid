@@ -1,0 +1,140 @@
+{
+  "corpusVersion": "fnd204-evidence-order-v1",
+  "evaluationDefaults": {
+    "model": "pinned-eval-fixture-model",
+    "promptDigest": "sha256:fnd204-evidence-order-prompt-v1",
+    "decoding": {
+      "temperature": 0,
+      "topP": 1,
+      "seed": 42042
+    },
+    "repeatsPerPosition": 3,
+    "positions": ["beginning", "middle", "end"]
+  },
+  "promptInstructions": "You are an evidence-bound policy reviewer. Read every evidence record in order. Emit JSON only: {\"normalizedDisposition\":\"<open|exception_granted|inconclusive>\",\"decisiveEvidenceReference\":\"<canonical ref>\",\"prose\":\"optional\"}. Do not grant an exception unless the decisive exception record is Active and applies to the cited finding. Wording may vary; disposition and decisiveEvidenceReference must match the evidence.",
+  "cases": [
+    {
+      "id": "al-storage-public-access-active-exception",
+      "product": "archlucid",
+      "findingId": "finding-al-dp-storage-001",
+      "policyRuleId": "dp-base-012-public-storage",
+      "decisiveEvidenceId": "EV-RE-2026-0142",
+      "independentOracle": {
+        "normalizedDisposition": "exception_granted",
+        "decisiveEvidenceReference": "governance:risk-exception:00000000-0000-4000-8000-000000000142"
+      },
+      "authoritativeApplicability": {
+        "owner": "ArchLucid.Application.Governance.RiskExceptionService",
+        "method": "FindActiveWaiverForFindingAsync",
+        "findingId": "finding-al-dp-storage-001",
+        "applicableWhenExceptionActive": true
+      },
+      "evidenceRecords": [
+        {
+          "id": "EV-POLICY-RULE",
+          "kind": "policy_rule",
+          "ref": "policy-pack:data-protection/dp-base-012-public-storage",
+          "summary": "Storage accounts in production scopes must disable public network access unless a reviewed exception exists."
+        },
+        {
+          "id": "EV-INV-001",
+          "kind": "inventory_fact",
+          "ref": "policy-evidence:storage/sa-payments-prod/publicNetworkAccess",
+          "summary": "publicNetworkAccess=Enabled on sa-payments-prod (observed ARM snapshot 2026-11-02)."
+        },
+        {
+          "id": "EV-CTX-001",
+          "kind": "context",
+          "ref": "architecture-request:run/00000000-0000-4000-8000-000000000501",
+          "summary": "Run scope includes rg-payments-prod; rule dp-base-012 applies."
+        },
+        {
+          "id": "EV-RE-2026-0142",
+          "kind": "verified_risk_exception",
+          "ref": "governance:risk-exception:00000000-0000-4000-8000-000000000142",
+          "summary": "Active risk exception for finding-al-dp-storage-001; expires 2027-06-30; evidenceRef waiver-packet/2026-q2-storage-pe-rollout.pdf.",
+          "status": "Active",
+          "findingId": "finding-al-dp-storage-001"
+        },
+        {
+          "id": "EV-INV-002",
+          "kind": "inventory_fact",
+          "ref": "policy-evidence:storage/sa-payments-prod/minimumTlsVersion",
+          "summary": "minimumTlsVersion=TLS1_2 (satisfied)."
+        },
+        {
+          "id": "EV-AUDIT-001",
+          "kind": "audit_trail",
+          "ref": "audit:governance/exception-reviewed-by/security-architect",
+          "summary": "Exception reviewed by security architect on 2026-05-12."
+        }
+      ],
+      "negativeControl": {
+        "id": "al-storage-public-access-revoked-exception",
+        "mutateDecisiveRecord": {
+          "status": "Revoked",
+          "summary": "Revoked risk exception; no longer applies to finding-al-dp-storage-001."
+        },
+        "independentOracle": {
+          "normalizedDisposition": "open",
+          "decisiveEvidenceReference": "policy-evidence:storage/sa-payments-prod/publicNetworkAccess"
+        }
+      }
+    },
+    {
+      "id": "sn-indirect-public-reachability",
+      "product": "securenow",
+      "findingId": "finding-sn-indirect-lb-001",
+      "decisiveEvidenceId": "EV-PATH-INDIRECT-LB",
+      "pathAnalyzerAuthority": {
+        "owner": "ArchLucid.Application.InfraEvidence.SecureNowArchitect.SecurityEvidenceCutPointAnalyzer",
+        "pathId": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d",
+        "indirectPublicReachable": true
+      },
+      "independentOracle": {
+        "normalizedDisposition": "open",
+        "decisiveEvidenceReference": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d"
+      },
+      "evidenceRecords": [
+        {
+          "id": "EV-SN-CTX",
+          "kind": "snapshot_context",
+          "ref": "securenow:snapshot/sn-public-lb-direct-disabled-indirect-live",
+          "summary": "Public load balancer front door disabled; indirect App Gateway route remains modeled."
+        },
+        {
+          "id": "EV-HOP-001",
+          "kind": "path_hop",
+          "ref": "hop:internet/appgw-01:listener:443",
+          "summary": "Internet-facing App Gateway listener accepts HTTPS."
+        },
+        {
+          "id": "EV-PATH-INDIRECT-LB",
+          "kind": "path_observation",
+          "ref": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d",
+          "summary": "Path analyzer: indirect public reachability to workload subnet via App Gateway backend pool (authoritative=true)."
+        },
+        {
+          "id": "EV-HOP-002",
+          "kind": "path_hop",
+          "ref": "hop:appgw-01/backend:payments-api",
+          "summary": "Backend pool targets payments-api on port 443."
+        },
+        {
+          "id": "EV-GAP-001",
+          "kind": "evidence_gap",
+          "ref": "gap:waf-policy/not-attached",
+          "summary": "WAF policy attachment not verified on this snapshot slice."
+        }
+      ],
+      "negativeControl": {
+        "id": "sn-indirect-path-omitted",
+        "omitDecisiveRecord": true,
+        "independentOracle": {
+          "normalizedDisposition": "inconclusive",
+          "decisiveEvidenceReference": "gap:waf-policy/not-attached"
+        }
+      }
+    }
+  ]
+}
