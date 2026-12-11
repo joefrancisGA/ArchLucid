@@ -77,6 +77,7 @@ describe("AuditEvidenceLookupClient buyer-polished chrome", () => {
     expect(screen.getByTestId("page-contextual-help-button")).toHaveTextContent(PAGE_HELP_SHORT_TRIGGER_TEXT);
     expect(screen.getByTestId("audit-evidence-lookup-build-provenance-limitation")).toBeInTheDocument();
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId("audit-evidence-primary-content")).toHaveAttribute("id", AUDIT_EVIDENCE_PRIMARY_CONTENT_ID);
 
     const submit = screen.getByRole("button", { name: AUDIT_EVIDENCE_OPEN_LINEAGE_ACTION });
     expect(submit).toBeDisabled();

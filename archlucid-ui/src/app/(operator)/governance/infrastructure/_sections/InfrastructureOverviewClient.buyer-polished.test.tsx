@@ -85,6 +85,8 @@ describe("InfrastructureOverviewClient buyer-polished chrome", () => {
     );
     expect(screen.getByRole("link", { name: GOVERNANCE_INFRASTRUCTURE_OVERVIEW_START_HERE_ACTION })).toBeInTheDocument();
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
-    expect(screen.getByTestId("governance-infrastructure-overview-primary-content")).toBeInTheDocument();
+    const primary = screen.getByTestId("governance-infrastructure-overview-primary-content");
+    expect(primary).toBeVisible();
+    expect(primary).toHaveAttribute("id", GOVERNANCE_INFRASTRUCTURE_OVERVIEW_PRIMARY_CONTENT_ID);
   });
 });

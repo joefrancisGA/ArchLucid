@@ -134,9 +134,12 @@ describe("GovernanceResolutionPageView buyer-polished shell", () => {
   it("renders standards/rules inspection content instead of approval workflow", () => {
     render(<GovernanceResolutionPageView model={buildModel()} />);
 
-    expect(screen.getByRole("link", { name: GOVERNANCE_STANDARDS_RULES_SKIP_LINK_LABEL })).toHaveAttribute(
-      "href",
-      `#${GOVERNANCE_STANDARDS_RULES_PRIMARY_CONTENT_ID}`,
+    const skipLink = screen.getByRole("link", { name: GOVERNANCE_STANDARDS_RULES_SKIP_LINK_LABEL });
+    expect(skipLink).toBeVisible();
+    expect(skipLink).toHaveAttribute("href", `#${GOVERNANCE_STANDARDS_RULES_PRIMARY_CONTENT_ID}`);
+    expect(screen.getByTestId("governance-standards-rules-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_STANDARDS_RULES_PRIMARY_CONTENT_ID,
     );
     expect(screen.getByTestId("standards-rules-claim-discipline").textContent).toContain(
       STANDARDS_RULES_CLAIM_DISCIPLINE.slice(0, 40),
