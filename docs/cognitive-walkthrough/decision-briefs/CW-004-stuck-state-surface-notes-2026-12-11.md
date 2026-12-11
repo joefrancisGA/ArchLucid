@@ -22,8 +22,17 @@
 
 1. **Disclosure gate:** **When you are stuck** sits inside the Home **Pilot & evidence** `<details>` block (`securenow-home-guides-disclosure`), not on the default viewport. Synthetic capture: `SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1` / `@cw-stuck` on trunk (**#10786** merged).
 2. **Extra hop:** Home rows link to the self-service operator page before **Open in product** reaches workload routes. Does that help (context) or hurt (M-315 “lands on X” read literally from Home only)?
-2. **Ranking step:** Body text names two paths; UI exposes two links with product labels (**Priorities & waves**, **remediation tracker**) — compare against nav labels in [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/securenow-nav-labels.ts).
-3. **Free assessment journey:** `/security/public-ip-assessment` uses **snapshot** language; collection journey uses **capture/collection** — legitimate domain split vs terminology drift (tie to CW-003 `J-free-link` / `J-collect`).
+3. **Ranking step:** Body text names two paths; UI exposes two links with product labels (**Priorities & waves**, **remediation tracker**) — compare against nav labels in [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/securenow-nav-labels.ts).
+4. **Free assessment journey:** `/security/public-ip-assessment` uses **snapshot** language; collection journey uses **capture/collection** — legitimate domain split vs terminology drift (tie to CW-003 `J-free-link` / `J-collect`).
+
+## Compare outcomes (code + synthetic, 2026-12-11)
+
+| Question | Result | Owner decision |
+| --- | --- | --- |
+| Disclosure gate | Confirmed: stuck rows are not visible until **Pilot & evidence** opens. `@cw-stuck` clicks the disclosure before capture. **M-315** sheet should tell owners to expand that block first. | None — facilitator note only |
+| Extra hop | Home never deep-links to workload routes; it always routes via `/administration/securenow-self-service#{id}` then **Open in product**. Gives NO_GO guardrail + step copy before workload. | Defer — observe M-315 whether the hop helps comprehension |
+| Ranking labels | Nav labels (`SECURENOW_NAV_LABELS`) match link text on the ranking step: **Priorities & waves** → `/security/remediation-factory`, **Open remediation tracker** → `/security/remediation-instances`. Body prose and [`SELF_SERVICE.md`](../../securenow/SELF_SERVICE.md) cite the same paths. | None — aligned |
+| Snapshot vs collection | Different journeys (`J-free-link` vs `J-collect` in CW-003); wording differs by design, not a stuck-surface inconsistency. | None — track only if a blind reviewer flags confusion |
 
 ## Suggested next capture
 
