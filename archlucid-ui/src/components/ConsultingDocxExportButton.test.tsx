@@ -1,7 +1,14 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 import { CONSULTING_DOCX_EXPORT_PERMISSION } from "@/lib/current-principal";
+import { downloadConsultingArchitectureReportDocx } from "@/lib/api/downloads-blob-trigger-reports";
+import { showError } from "@/lib/toast";
+
+vi.mock("@/lib/api/http", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/api/http")>(),
+  ensureOidcBearerReady: vi.fn(async () => {}),
+}));
 
 vi.mock("@/lib/toast", () => ({
   showError: vi.fn(),
@@ -54,5 +61,35 @@ describe("ConsultingDocxExportButton", () => {
     render(<ConsultingDocxExportButton runId="run-abc" manifestVersion="manifest-abc" />);
     fireEvent.click(screen.getByTestId("consulting-docx-export-button"));
     expect(downloadMock).toHaveBeenCalledWith("run-abc");
+  });
+
+  it.each([
+    [{ status: 409 }, /Refresh the review and check that it is ready to export before retrying/],
+    [{ status: 409, title: "Conflict", detail: "   " }, /Refresh the review and check that it is ready to export before retrying/],
+    [{ status: 409, detail: "Re-seal this review before retrying." }, /Re-seal this review before retrying\./],
+  ])("surfaces export recovery guidance for a 409 response %j", async (problem, expected) => {
+    nav.permissionClaimValues = [CONSULTING_DOCX_EXPORT_PERMISSION];
+    downloadMock.mockImplementationOnce(downloadConsultingArchitectureReportDocx);
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(problem), {
+      status: 409,
+      headers: { "Content-Type": "application/problem+json" },
+    }));
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      render(<ConsultingDocxExportButton runId="run-abc" manifestVersion="manifest-abc" />);
+      fireEvent.click(screen.getByRole("button", { name: "Export to DOCX" }));
+      await waitFor(() => expect(showError).toHaveBeenCalled());
+      expect(fetchMock).toHaveBeenCalledExactlyOnceWith(
+        "/api/proxy/v1/architecture/review/run-abc/analysis-report/export/docx/consulting",
+        expect.objectContaining({ method: "POST" }),
+      );
+      expect(showError).toHaveBeenCalledExactlyOnceWith(
+        "Could not export consulting DOCX",
+        expect.stringMatching(expected),
+      );
+      expect(screen.getByRole("button", { name: "Export to DOCX" })).toBeEnabled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
