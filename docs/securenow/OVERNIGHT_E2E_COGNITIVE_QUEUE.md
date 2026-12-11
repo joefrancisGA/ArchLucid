@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 149 | Aspects-re-review-scope | #10771 |
 | 148 | Aspects-alert-record | #10758 |
 | 147 | Aspects-real-agent-failure-triage | #10750 |
 | 146 | Aspects-prompt-variant-stats | #10716 |
@@ -138,7 +139,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 149 | Aspects-re-review-scope | #10771 | `cursor/test-aspects-re-review-scope-deser-577a` |
+| 150 | Aspects-composite-alert-rule | #10774 | `cursor/test-aspects-composite-alert-rule-deser-577a` |
 
 ## Queued (dequeue in order)
 
