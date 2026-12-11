@@ -152,6 +152,8 @@ describe("ArchitectureCreatedWorkspace buyer-polished Governance tab (REG)", () 
     expect(screen.queryByTestId("architecture-created-compact-first-viewport")).not.toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ARCHITECTURE_CREATED_GOVERNANCE_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ARCHITECTURE_CREATED_GOVERNANCE_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ARCHITECTURE_CREATED_GOVERNANCE_FIRST_VIEWPORT_TEST_ID);
     const overview = screen.getByTestId("architecture-created-governance-overview");
     const workspace = screen.getByTestId(ARCHITECTURE_CREATED_GOVERNANCE_WORKSPACE_TEST_ID);

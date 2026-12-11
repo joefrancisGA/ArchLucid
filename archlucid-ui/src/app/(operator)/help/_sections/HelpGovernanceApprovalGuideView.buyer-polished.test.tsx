@@ -56,6 +56,7 @@ import {
 import {
   GOVERNANCE_APPROVAL_HELP_FIRST_VIEWPORT_TEST_ID,
   GOVERNANCE_APPROVAL_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  GOVERNANCE_APPROVAL_HELP_PRIMARY_CONTENT_ID,
   GOVERNANCE_APPROVAL_HELP_SKIP_LINK_LABEL,
   GOVERNANCE_APPROVAL_HELP_SKIP_TARGET_ID,
 } from "@/lib/governance/governance-approval-help-page-copy";
@@ -87,7 +88,9 @@ describe("HelpGovernanceApprovalGuideView buyer-polished shell (GO)", () => {
     expect(screen.getByRole("heading", { level: 2, name: GOVERNANCE_APPROVAL_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-governance-approval-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-governance-approval-primary-content");
+    const primaryContent = screen.getByTestId(GOVERNANCE_APPROVAL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", GOVERNANCE_APPROVAL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(GOVERNANCE_APPROVAL_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-governance-approval-action-panel");
     const orientationBottom = screen.getByTestId("help-governance-approval-orientation-bottom");

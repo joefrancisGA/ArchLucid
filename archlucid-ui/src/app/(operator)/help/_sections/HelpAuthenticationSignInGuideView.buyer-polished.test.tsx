@@ -96,6 +96,8 @@ describe("HelpAuthenticationSignInGuideView buyer-polished shell (HEA)", () => {
     expect(screen.getByRole("heading", { level: 2, name: AUTHENTICATION_SIGN_IN_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AUTHENTICATION_SIGN_IN_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AUTHENTICATION_SIGN_IN_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const buyerFirstViewport = screen.getByTestId(AUTHENTICATION_SIGN_IN_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-authentication-sign-in-action-panel");
     const overview = screen.getByTestId("help-authentication-sign-in-overview");

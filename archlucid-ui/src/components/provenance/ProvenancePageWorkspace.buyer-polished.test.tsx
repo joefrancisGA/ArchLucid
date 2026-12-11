@@ -194,6 +194,8 @@ describe("ProvenancePageWorkspace buyer-polished shell (RRP)", () => {
     });
 
     const primaryContent = screen.getByTestId(PROVENANCE_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PROVENANCE_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(PROVENANCE_FIRST_VIEWPORT_TEST_ID);
     const overview = screen.getByTestId("provenance-overview");
     const workspace = screen.getByTestId(PROVENANCE_WORKSPACE_TEST_ID);
