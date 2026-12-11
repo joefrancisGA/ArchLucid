@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank50.pin.v1",
+  "publication": "Frontier open-weight AI risk management framework",
+  "publishedDate": "2026-11-16",
+  "source": "https://arxiv.org/abs/2611.28082",
+  "h2Rank": 50,
+  "scope": "H2 rank #50 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "An open-weight risk framework published while the NIST SI RMF draft was still pending."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Comparison material."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "It is not a NIST profile."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "An open-weight risk framework published while the NIST SI RMF draft was still pending. Comparison material. It is not a NIST profile."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "An open-weight risk framework published while the NIST SI RMF draft was still pending. Comparison material. It is not a NIST profile."
+    }
+  ]
+}

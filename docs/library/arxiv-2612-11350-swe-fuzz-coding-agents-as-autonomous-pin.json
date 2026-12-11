@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank81.pin.v1",
+  "publication": "SWE-Fuzz: coding agents as autonomous software fuzzers",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.11350",
+  "h2Rank": 81,
+  "scope": "H2 rank #81 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Coding agents used as fuzzers."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Raises supply-chain exposure in architectures that let agents open pull requests."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Coding agents used as fuzzers. Raises supply-chain exposure in architectures that let agents open pull requests."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Coding agents used as fuzzers. Raises supply-chain exposure in architectures that let agents open pull requests."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Coding agents used as fuzzers. Raises supply-chain exposure in architectures that let agents open pull requests."
+    }
+  ]
+}

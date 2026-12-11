@@ -88,12 +88,16 @@ public sealed class TopologyAgentHandlerLegacyRunIdTests
         Mock<IOptionsMonitor<PolicyPackCorpusIndexerOptions>> corpusOptions = new();
         corpusOptions.Setup(o => o.CurrentValue).Returns(new PolicyPackCorpusIndexerOptions());
 
+        Mock<IOptionsMonitor<GroundedReviewRetrievalOptions>> groundedReviewOptions = new();
+        groundedReviewOptions.Setup(o => o.CurrentValue).Returns(new GroundedReviewRetrievalOptions());
+
         AgentPolicyPackRetrievalAppender policyPackAppender = new(
             scopeProvider.Object,
             retrieval.Object,
             new RetrievalCitationFormatter(),
             groundingTrace.Object,
             new AgentPolicyPackRulePackIdResolver(policyPackResolver.Object, corpusOptions.Object),
+            groundedReviewOptions.Object,
             NullLogger<AgentPolicyPackRetrievalAppender>.Instance);
 
         AgentSchemaRemediationOptions remediationOptions = new();
@@ -113,6 +117,7 @@ public sealed class TopologyAgentHandlerLegacyRunIdTests
             retrieval.Object,
             policyPackAppender,
             groundingTrace.Object,
+            groundedReviewOptions.Object,
             remediationMonitor.Object,
             NullLogger<TopologyAgentHandler>.Instance);
 

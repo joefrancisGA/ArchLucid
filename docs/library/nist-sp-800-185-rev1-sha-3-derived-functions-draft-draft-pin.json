@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank97.pin.v1",
+  "publication": "SP 800-185 Rev. 1: SHA-3 derived functions (draft)",
+  "publishedDate": "2026-10-08",
+  "source": "https://csrc.nist.gov/pubs/sp/800/185/r1/ipd",
+  "h2Rank": 97,
+  "scope": "H2 rank #97 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft update for cSHAKE, KMAC, TupleHash, and ParallelHash."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Platform cryptography maintenance, with little architecture-review surface."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft update for cSHAKE, KMAC, TupleHash, and ParallelHash. Platform cryptography maintenance, with little architecture-review surface."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft update for cSHAKE, KMAC, TupleHash, and ParallelHash. Platform cryptography maintenance, with little architecture-review surface."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft update for cSHAKE, KMAC, TupleHash, and ParallelHash. Platform cryptography maintenance, with little architecture-review surface."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank90.pin.v1",
+  "publication": "EconSecBench: economic security of LLM agents",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.12320",
+  "h2Rank": 90,
+  "scope": "H2 rank #90 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Cost and economic abuse of agents."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Adjacent to tenant LLM budgets and to unbounded consumption, which rose in the 2026 LLM Top 10."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Cost and economic abuse of agents. Adjacent to tenant LLM budgets and to unbounded consumption, which rose in the 2026 LLM Top 10."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Cost and economic abuse of agents. Adjacent to tenant LLM budgets and to unbounded consumption, which rose in the 2026 LLM Top 10."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Cost and economic abuse of agents. Adjacent to tenant LLM budgets and to unbounded consumption, which rose in the 2026 LLM Top 10."
+    }
+  ]
+}

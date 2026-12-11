@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank58.pin.v1",
+  "publication": "CISA strategy announcement for national cyber defense",
+  "publishedDate": "2026-10-26",
+  "source": "https://www.cisa.gov/news-events/news/cisa-unveils-new-strategy-strengthen-national-cyber-defense-and-critical-infrastructure-security",
+  "h2Rank": 58,
+  "scope": "H2 rank #58 themes. Not a cisa conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Strategy announcement for critical-infrastructure defense."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Directional for federal buyers."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "The control detail lives in directives such as BOD 26-04."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Strategy announcement for critical-infrastructure defense. Directional for federal buyers. The control detail lives in directives such as BOD 26-04."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Strategy announcement for critical-infrastructure defense. Directional for federal buyers. The control detail lives in directives such as BOD 26-04."
+    }
+  ]
+}

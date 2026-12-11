@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank74.pin.v1",
+  "publication": "STAV: validating access-control vulnerabilities via latent policy recovery",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.12784",
+  "h2Rank": 74,
+  "scope": "H2 rank #74 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Research on proving access-control flaws from recovered policy."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Interesting beside privilege paths."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "It is not a finding engine."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Research on proving access-control flaws from recovered policy. Interesting beside privilege paths. It is not a finding engine."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Research on proving access-control flaws from recovered policy. Interesting beside privilege paths. It is not a finding engine."
+    }
+  ]
+}

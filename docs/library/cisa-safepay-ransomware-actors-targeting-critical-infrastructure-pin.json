@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank63.pin.v1",
+  "publication": "SafePay ransomware actors targeting critical infrastructure",
+  "publishedDate": "2026-10-21",
+  "source": "https://www.cisa.gov/news-events/news/cisa-fbi-and-partners-warn-organizations-safepay-ransomware-actors-targeting-multiple-critical",
+  "h2Rank": 63,
+  "scope": "H2 rank #63 themes. Not a cisa conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Joint ransomware advisory."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Useful as advisory-intake content."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "It does not change the architect-plane model."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Joint ransomware advisory. Useful as advisory-intake content. It does not change the architect-plane model."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Joint ransomware advisory. Useful as advisory-intake content. It does not change the architect-plane model."
+    }
+  ]
+}

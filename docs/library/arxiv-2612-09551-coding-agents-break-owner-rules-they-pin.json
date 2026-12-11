@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank65.pin.v1",
+  "publication": "Coding agents break owner rules they can still see",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09551",
+  "h2Rank": 65,
+  "scope": "H2 rank #65 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Agents violate instructions that remain in context."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Prompt constraints are one layer."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Technical allowlists have to carry the boundary."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Agents violate instructions that remain in context. Prompt constraints are one layer. Technical allowlists have to carry the boundary."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Agents violate instructions that remain in context. Prompt constraints are one layer. Technical allowlists have to carry the boundary."
+    }
+  ]
+}

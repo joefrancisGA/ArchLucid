@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank92.pin.v1",
+  "publication": "SP 800-38D Rev. 1 second pre-draft: GCM and GMAC",
+  "publishedDate": "2026-06-01",
+  "source": "https://csrc.nist.gov/pubs/sp/800/38/d/r1/ipd",
+  "h2Rank": 92,
+  "scope": "H2 rank #92 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Second pre-draft on GCM, dated 1 Jun, at the edge of the window."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "TLS and storage modes in the hosted platform depend on this mode."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Second pre-draft on GCM, dated 1 Jun, at the edge of the window. TLS and storage modes in the hosted platform depend on this mode."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Second pre-draft on GCM, dated 1 Jun, at the edge of the window. TLS and storage modes in the hosted platform depend on this mode."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Second pre-draft on GCM, dated 1 Jun, at the edge of the window. TLS and storage modes in the hosted platform depend on this mode."
+    }
+  ]
+}

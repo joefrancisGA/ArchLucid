@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank72.pin.v1",
+  "publication": "Hardening single sign-on for a multi-tenant, multi-product platform",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09322",
+  "h2Rank": 72,
+  "scope": "H2 rank #72 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Proof-bound grants and tenant-scoped handoff."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to Entra sign-in across the architecture and security product lines."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Proof-bound grants and tenant-scoped handoff. Relevant to Entra sign-in across the architecture and security product lines."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Proof-bound grants and tenant-scoped handoff. Relevant to Entra sign-in across the architecture and security product lines."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Proof-bound grants and tenant-scoped handoff. Relevant to Entra sign-in across the architecture and security product lines."
+    }
+  ]
+}
