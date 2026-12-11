@@ -33,7 +33,7 @@ class Fnd018TopologyReconciliationCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-018 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-018", table_ids)
-        self.assertIn("FND-023", table_ids)
+        self.assertIn("FND-024", table_ids)
 
 
 if __name__ == "__main__":

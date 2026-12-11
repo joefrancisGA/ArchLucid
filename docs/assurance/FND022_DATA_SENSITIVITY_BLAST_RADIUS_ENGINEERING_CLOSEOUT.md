@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Identity privilege and trust graph (FND-023) remains the next Low foundations row.
+Identity privilege and trust graph closes at FND-023 ([FND023 closeout](FND023_IDENTITY_PRIVILEGE_TRUST_GRAPH_ENGINEERING_CLOSEOUT.md)).
