@@ -19,8 +19,11 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+<<<<<<< HEAD
 - **Proposed FND-208–FND-210 (2026-12-11):** Engineering prerequisites for a later 47-quality desk to raise headline `(A)` on qualities that score-lift copy cannot move. Plan: [`architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md`](architecture/FORTY_SEVEN_QUALITY_SCORE_UNBLOCK_FND_PLAN.md). Not a 1.0 release blocker. Rows do not authorize a score change, a customer capture, or a `PathRankingEngine` change. Beta **NO_GO**, public fees, SOC 2 CPA, third-party pen test, and owner cohorts stay `(B)`.
 
+=======
+>>>>>>> c82d1adc74be327dce27728af5f02d41f0b55673
 - **Closed FND-025 for delivered engineering scope (2026-12-11):** Threat intelligence adapter contract exchange schema, catalog record `architecture.threat-intelligence-adapter-contract`, reference validators `fnd025_threat_intelligence_adapter_contract.py`, contract tests, and [ADR 0130](architecture/adrs/0130-fnd-025-threat-intelligence-adapter-contract.md) acceptance ([engineering closeout](assurance/FND025_THREAT_INTELLIGENCE_ADAPTER_CONTRACT_ENGINEERING_CLOSEOUT.md)). Read-only feed license/provenance/staleness and indicator format validation; no live STIX/TAXII or licensed redistribution. Row removed from the active Low 2.0 foundations table.
 
 - **Closed FND-024 for delivered engineering scope (2026-12-11):** Continuous asset discovery schedule exchange schema, catalog record `architecture.continuous-asset-discovery-schedule`, reference builder `fnd024_continuous_asset_discovery_schedule.py`, contract tests, and [ADR 0129](architecture/adrs/0129-fnd-024-continuous-asset-discovery-schedule.md) acceptance ([engineering closeout](assurance/FND024_CONTINUOUS_ASSET_DISCOVERY_SCHEDULE_ENGINEERING_CLOSEOUT.md)). Read-only freshness SLAs, triggers, backpressure, and cost caps; no production scheduler or live cloud discovery (**G-OPS-31** / **M-321**). Row removed from the active Low 2.0 foundations table.
@@ -909,10 +912,18 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 
 ### Low
 
+<<<<<<< HEAD
 #### 2.0 foundations (50)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
+=======
+#### 2.0 foundations (51)
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-023 | Identity privilege and trust graph | New proposal (not implemented); Workload identity, delegation, lateral-movement exposure and boundaries |
+>>>>>>> c82d1adc74be327dce27728af5f02d41f0b55673
 | FND-026 | Defensive hypothesis and falsification engine | New proposal (not implemented); Test competing vulnerability hypotheses and report uncertainty |
 | FND-027 | Remediation planner and dependency DAG | New proposal (not implemented); Order proposed fixes, prerequisites, conflicts and constraints |
 | FND-028 | Remediation templates and policy packs | New proposal (not implemented); Parameterized infrastructure, application and configuration corrections |
@@ -980,7 +991,11 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 - [ ] Establish current RC48 and master release-blocking CI status and elevate verified blockers to Immediate.
 - [ ] Confirm SecureNow 1.0 public-IP and architecture assessment free-tier scope and release checks.
 - [ ] Verify tenant isolation, authorization, evidence provenance, rollback and supportability before public launch.
+<<<<<<< HEAD
 - [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-019 has an accepted ADR at temporal change-history report scope ([ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md)). FND-020 has an accepted ADR at attack-path representation scope ([ADR 0125](architecture/adrs/0125-fnd-020-attack-path-representation.md)). FND-021 has an accepted ADR at control-policy knowledge graph scope ([ADR 0126](architecture/adrs/0126-fnd-021-control-policy-knowledge-graph.md)). FND-022 has an accepted ADR at data sensitivity and blast-radius scope ([ADR 0127](architecture/adrs/0127-fnd-022-data-sensitivity-blast-radius.md)). FND-023 has an accepted ADR at identity privilege and trust graph scope ([ADR 0128](architecture/adrs/0128-fnd-023-identity-privilege-trust-graph.md)). FND-024 has an accepted ADR at continuous asset discovery schedule scope ([ADR 0129](architecture/adrs/0129-fnd-024-continuous-asset-discovery-schedule.md)). FND-025 has an accepted ADR at threat intelligence adapter contract scope ([ADR 0130](architecture/adrs/0130-fnd-025-threat-intelligence-adapter-contract.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-026 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
+=======
+- [x] Write minimal ADR for FND-001 ([ADR 0107](architecture/adrs/0107-fnd-001-capability-ownership-bounded-contexts.md)). FND-001 through FND-015 have accepted ADRs at delivered schema scope ([ADR 0113](architecture/adrs/0113-fnd-007-remediation-proposal.md) through [ADR 0121](architecture/adrs/0121-fnd-015-rollout-rollback.md)). FND-016 has an accepted ADR at ontology schema scope ([ADR 0122](architecture/adrs/0122-fnd-016-enterprise-topology-graph-ontology.md)). FND-018 has an accepted ADR at reconciliation report scope ([ADR 0123](architecture/adrs/0123-fnd-018-topology-reconciliation.md)). FND-019 has an accepted ADR at temporal change-history report scope ([ADR 0124](architecture/adrs/0124-fnd-019-topology-temporal-history.md)). FND-020 has an accepted ADR at attack-path representation scope ([ADR 0125](architecture/adrs/0125-fnd-020-attack-path-representation.md)). FND-021 has an accepted ADR at control-policy knowledge graph scope ([ADR 0126](architecture/adrs/0126-fnd-021-control-policy-knowledge-graph.md)). FND-022 has an accepted ADR at data sensitivity and blast-radius scope ([ADR 0127](architecture/adrs/0127-fnd-022-data-sensitivity-blast-radius.md)). FND-024 has an accepted ADR at continuous asset discovery schedule scope ([ADR 0129](architecture/adrs/0129-fnd-024-continuous-asset-discovery-schedule.md)). FND-025 has an accepted ADR at threat intelligence adapter contract scope ([ADR 0130](architecture/adrs/0130-fnd-025-threat-intelligence-adapter-contract.md)). FND-017 ingestion adapters transferred to GTM (**G-OPS-31** / **M-321**); FND-023 and FND-026 through FND-060 remain open proposals. FND-200 through FND-206 closed at pilot engineering scope ([closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)).
+>>>>>>> c82d1adc74be327dce27728af5f02d41f0b55673
 - [ ] Preserve original archive and historical source links.
 
 ## Founding reference
