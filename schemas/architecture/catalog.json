@@ -157,6 +157,55 @@
       "directory": "risk-reduction-impact-estimator",
       "schemaFile": "1.0.0.schema.json",
       "description": "People-protected estimates per segment with uncertainty bounds and causal evidence grades."
+    },
+    {
+      "kind": "architecture.false-positive-negative-evaluation",
+      "schemaVersion": "1.0.0",
+      "directory": "false-positive-negative-evaluation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FP/FN calibration metrics, conformal routing pilot stats, and coverage findings for advisory review."
+    },
+    {
+      "kind": "architecture.model-governance-prompt-injection-defenses",
+      "schemaVersion": "1.0.0",
+      "directory": "model-governance-prompt-injection-defenses",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Trust boundaries, deny-by-default tool scopes, retrieval provenance, and injection defense statuses."
+    },
+    {
+      "kind": "architecture.multi-model-routing-fallbacks",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-model-routing-fallbacks",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Evaluation-gated provider routes, fallback chains, budget caps, and fail-closed routing decisions."
+    },
+    {
+      "kind": "architecture.agent-memory-learning-safeguards",
+      "schemaVersion": "1.0.0",
+      "directory": "agent-memory-learning-safeguards",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Evidence-gated memory updates, feedback review queues, drift controls, and poisoning quarantine policies."
+    },
+    {
+      "kind": "architecture.decision-explanation-evidence-citations",
+      "schemaVersion": "1.0.0",
+      "directory": "decision-explanation-evidence-citations",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Reproducible rationale blocks, evidence citations, limitation disclosures, and explanation verdicts."
+    },
+    {
+      "kind": "architecture.cost-aware-adaptive-analysis",
+      "schemaVersion": "1.0.0",
+      "directory": "cost-aware-adaptive-analysis",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Compute budget envelopes, staged analysis depth, information-gain floors, and stop rules."
+    },
+    {
+      "kind": "architecture.what-if-architecture-simulation",
+      "schemaVersion": "1.0.0",
+      "directory": "what-if-architecture-simulation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Dry-run proposed graph mutations, counterfactual blast-radius impacts, and simulation verdicts."
     }
   ]
 }

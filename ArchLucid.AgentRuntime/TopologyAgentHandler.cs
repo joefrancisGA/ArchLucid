@@ -10,6 +10,7 @@ using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.TechnologyLedger;
 using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Audit;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Core.Scoping;
@@ -37,6 +38,7 @@ public sealed class TopologyAgentHandler(
     IRetrievalQueryService retrievalQueryService,
     AgentPolicyPackRetrievalAppender policyPackRetrievalAppender,
     IRetrievalGroundingTraceWriter retrievalGroundingTraceWriter,
+    IOptionsMonitor<GroundedReviewRetrievalOptions> groundedReviewRetrievalOptions,
     IOptionsMonitor<AgentSchemaRemediationOptions> schemaRemediationOptions,
     ILogger<TopologyAgentHandler> logger)
     : IAgentHandler
@@ -55,6 +57,10 @@ public sealed class TopologyAgentHandler(
 
     private readonly IRetrievalGroundingTraceWriter _retrievalGroundingTraceWriter =
         retrievalGroundingTraceWriter ?? throw new ArgumentNullException(nameof(retrievalGroundingTraceWriter));
+
+    private readonly IOptionsMonitor<GroundedReviewRetrievalOptions> _groundedReviewRetrievalOptions =
+        groundedReviewRetrievalOptions
+        ?? throw new ArgumentNullException(nameof(groundedReviewRetrievalOptions));
 
     private readonly ILogger<TopologyAgentHandler> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -144,6 +150,9 @@ public sealed class TopologyAgentHandler(
                 TopK = 6,
                 IncludePlatformCorpora = true,
             };
+
+            if (_groundedReviewRetrievalOptions.CurrentValue.UseFaithfulnessCitedSubstrate)
+                query.UseFaithfulnessCitedSubstrate = true;
 
             IReadOnlyList<RetrievalHit> hits = await _retrievalQueryService
                 .SearchAsync(query, cancellationToken)

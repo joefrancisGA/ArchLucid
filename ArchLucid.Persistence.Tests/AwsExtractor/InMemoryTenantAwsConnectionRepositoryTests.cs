@@ -48,6 +48,7 @@ public sealed class InMemoryTenantAwsConnectionRepositoryTests
         stored.Region.Should().Be("us-west-2");
         (await sut.TryGetByAccountAsync(tenantId, "123456789012", CancellationToken.None))!.ConnectionId
             .Should().Be(originalId);
+        (await sut.TryGetByAccountAsync(Guid.NewGuid(), "123456789012", CancellationToken.None)).Should().BeNull();
     }
 
     [Fact]

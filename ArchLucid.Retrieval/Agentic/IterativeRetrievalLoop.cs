@@ -38,7 +38,8 @@ public sealed class IterativeRetrievalLoop(
     {
         AdvancedRetrievalOptions options = _optionsMonitor.CurrentValue;
 
-        if (!options.Enabled || !options.EnableIterativeRetrieveCritiqueRetry || query.SkipQueryExpansion)
+        if (!options.Enabled || !options.EnableIterativeRetrieveCritiqueRetry || query.SkipQueryExpansion ||
+            query.UseFaithfulnessCitedSubstrate)
             return (initialHits, null);
 
         int maxRounds = options.GetEffectiveMaxIterativeRetrievalRounds();
@@ -127,6 +128,7 @@ public sealed class IterativeRetrievalLoop(
             AllowedPolicyPackRulePackIds = query.AllowedPolicyPackRulePackIds,
             SkipReranking = query.SkipReranking,
             SkipQueryExpansion = query.SkipQueryExpansion,
+            UseFaithfulnessCitedSubstrate = query.UseFaithfulnessCitedSubstrate,
         };
     }
 

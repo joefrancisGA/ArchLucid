@@ -96,6 +96,10 @@ python3 scripts/tests/test_fnd198_engineering_closeout_smoke.py
 PYTHONPATH=scripts/ci python3 -m unittest scripts.ci.tests.test_stryker_scheduled_matrix -q
 python3 scripts/tests/test_fnd138_139_closeout_doc_smoke.py
 python3 scripts/tests/test_fnd102_closeout_smoke.py
+python3 scripts/ci/check_forty_seven_quality_score_unblock.py
+python3 scripts/tests/test_forty_seven_quality_score_unblock.py
+python3 scripts/tests/test_fnd208_211_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd208_210_score_unblock_backlog_smoke.py
 python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
 python3 scripts/tests/test_fnd188_inventory_auto_flatten_closeout_smoke.py
 python3 scripts/tests/test_fnd189_inventory_storage_manifest_smoke.py
