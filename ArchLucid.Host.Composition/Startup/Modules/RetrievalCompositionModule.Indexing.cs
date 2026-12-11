@@ -47,6 +47,8 @@ partial class RetrievalCompositionModule
             configuration.GetSection(RetrievalEmbeddingModelOptions.SectionName));
         services.Configure<RetrievalRerankingOptions>(configuration.GetSection(RetrievalRerankingOptions.SectionPath));
         services.Configure<AdvancedRetrievalOptions>(configuration.GetSection(AdvancedRetrievalOptions.SectionPath));
+        services.Configure<GroundedReviewRetrievalOptions>(
+            configuration.GetSection(GroundedReviewRetrievalOptions.SectionPath));
         services.Configure<RetrievalQueryBudgetOptions>(configuration.GetSection(RetrievalQueryBudgetOptions.SectionPath));
         services.Configure<PriorManifestRetrievalOptions>(configuration.GetSection(PriorManifestRetrievalOptions.SectionPath));
         services.Configure<FineTuningOptions>(configuration.GetSection(FineTuningOptions.SectionPath));

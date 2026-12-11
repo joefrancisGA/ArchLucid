@@ -1,5 +1,6 @@
 using ArchLucid.Contracts.Common;
 using ArchLucid.Contracts.Persistence.TechnologyLedger;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Governance.PolicyPacks;
@@ -35,12 +36,16 @@ internal static class ComplianceAgentHandlerTestDependencies
             policyPackResolver,
             corpusOptions.Object);
 
+        Mock<IOptionsMonitor<GroundedReviewRetrievalOptions>> groundedReview = new();
+        groundedReview.Setup(o => o.CurrentValue).Returns(new GroundedReviewRetrievalOptions());
+
         return new AgentPolicyPackRetrievalAppender(
             scopeProvider,
             retrievalQueryService,
             CreateCitationFormatter(),
             groundingTraceWriter,
             rulePackIdResolver,
+            groundedReview.Object,
             NullLogger<AgentPolicyPackRetrievalAppender>.Instance);
     }
 
@@ -82,6 +87,14 @@ internal static class ComplianceAgentHandlerTestDependencies
 
     internal static ILogger<TopologyAgentHandler> CreateTopologyNullLogger() =>
         NullLogger<TopologyAgentHandler>.Instance;
+
+    internal static IOptionsMonitor<GroundedReviewRetrievalOptions> CreateGroundedReviewRetrievalOptionsMonitor()
+    {
+        Mock<IOptionsMonitor<GroundedReviewRetrievalOptions>> monitor = new();
+        monitor.Setup(m => m.CurrentValue).Returns(new GroundedReviewRetrievalOptions());
+
+        return monitor.Object;
+    }
 
     internal static ITechnologyLedgerRepository CreateEmptyTechnologyLedgerRepository()
     {
