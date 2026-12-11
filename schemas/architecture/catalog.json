@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-022)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-024)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -52,6 +52,13 @@
       "directory": "data-sensitivity-blast-radius",
       "schemaFile": "1.0.0.schema.json",
       "description": "Data classifications, flows, and blast-radius assessments over FND-016 topology graphs."
+    },
+    {
+      "kind": "architecture.continuous-asset-discovery-schedule",
+      "schemaVersion": "1.0.0",
+      "directory": "continuous-asset-discovery-schedule",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Freshness SLAs, discovery triggers, backpressure, and cost caps for continuous asset discovery policy exchange."
     }
   ]
 }
