@@ -66,6 +66,7 @@ public sealed class SqlAuditManualEvidenceScopePredicateTests(SqlServerPersisten
         ProjectScopeKey foreignProject = ProjectScopeKey.Create(tenant, owningScope.WorkspaceId, Guid.NewGuid());
 
         int denied = 0;
+
         foreach (ProjectScopeKey foreignScope in new[] { foreignTenant, foreignWorkspace, foreignProject })
         {
             Func<Task> action = () => evidence.InsertSubmissionInScopeAsync(foreignScope, Submission());

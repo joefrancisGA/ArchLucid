@@ -39,6 +39,7 @@ public sealed class SqlInternalCrossTenantRetryTests
         Mock<IBackgroundWorkerSqlConnectionFactory> factory = new();
 
         Func<Task> query;
+
         if (useSummary)
         {
             IInternalCrossTenantRollupRepository rollups = Mock.Of<IInternalCrossTenantRollupRepository>();

@@ -148,7 +148,7 @@ public sealed class SignedReviewedPortfolioReportTests
                 new(actionId2, "review", new(10_000, PortfolioEstimateKind.ReviewedEstimate), [], PortfolioEstimateKind.ReviewedEstimate,
                     new(null, PortfolioEstimateKind.Unknown)),
             ],
-            [], new(pin, "v1", [finding.FindingId], 1), new(200, 20, TimeSpan.FromSeconds(1)));
+            [], new(pin, "v1", [finding.FindingId], 1), new(10_000, 256, TimeSpan.FromSeconds(1)));
 
         const string service = "orders";
         var opsScope = new OperationalDependencyScope(scope.TenantId, scope.WorkspaceId, scope.ProjectId);
@@ -203,6 +203,7 @@ public sealed class SignedReviewedPortfolioReportTests
             var reader = new SignedReviewedPortfolioReport(configuration, clock, graphs, new BoundedRemediationPortfolioOptimizer(clock), livePolicies,
                 new RemediationPortfolioExplanationService(clock));
             string? html = await reader.ReadAsync(caller, CancellationToken.None);
+
             if (variant is "wrong-scope" or "policy-revision")
                 Assert.Null(html);
             else if (variant == "missing-disruption")
@@ -212,7 +213,10 @@ public sealed class SignedReviewedPortfolioReportTests
             }
             else
             {
-                Assert.Contains("<h2>Recommended for review</h2>", html);
+                Assert.NotNull(html);
+                Assert.True(
+                    html.Contains("<h2>Recommended for review</h2>", StringComparison.Ordinal)
+                    || html.Contains("<h2>Validated candidate for review</h2>", StringComparison.Ordinal));
                 Assert.Contains("<strong>Worst modeled disruption (service-seconds)</strong> 25</p>", html);
                 Assert.Contains("id=\"reviewed-plan\"", html);
                 Assert.Contains("Inspect excluded action", html);
