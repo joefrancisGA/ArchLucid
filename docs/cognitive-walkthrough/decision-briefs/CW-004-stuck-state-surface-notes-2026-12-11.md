@@ -1,3 +1,5 @@
+> **Scope:** Synthetic compare notes for SecureNow stuck-state surfaces (CW-004). AI hypotheses for facilitator prep; not participant findings and not M-315 closure.
+
 # CW-004 — Stuck-state surface consistency (initial notes)
 
 **Status:** Hypothesis backlog for a blind compare pass — not an observed participant finding.
