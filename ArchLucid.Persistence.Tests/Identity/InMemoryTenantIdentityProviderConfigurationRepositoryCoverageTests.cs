@@ -47,5 +47,43 @@ public sealed class InMemoryTenantIdentityProviderConfigurationRepositoryCoverag
         loaded.Should().NotBeNull();
         loaded!.IssuerUri.Should().Be("https://new.example/");
         loaded.UpdatedByActorId.Should().Be("second");
+        loaded.ClaimMappingJson.Should().Be("{\"sub\":\"id\"}");
+    }
+
+    [Fact]
+    public async Task TryGetAsync_returns_null_for_unknown_tenant()
+    {
+        InMemoryTenantIdentityProviderConfigurationRepository sut = new();
+
+        TenantIdentityProviderConfigurationRecord? loaded =
+            await sut.TryGetAsync(Guid.NewGuid(), CancellationToken.None);
+
+        loaded.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpsertAsync_does_not_leak_configuration_across_tenants()
+    {
+        InMemoryTenantIdentityProviderConfigurationRepository sut = new();
+        Guid tenantA = Guid.NewGuid();
+        Guid tenantB = Guid.NewGuid();
+
+        await sut.UpsertAsync(
+            new TenantIdentityProviderConfigurationRecord
+            {
+                TenantId = tenantA,
+                Protocol = TenantIdentityProtocol.Oidc,
+                IssuerUri = "https://tenant-a.example/",
+                ClaimMappingJson = "{}",
+                UpdatedUtc = TimeProvider.System.GetUtcNow(),
+                UpdatedByActorId = "a",
+                IsActive = true,
+            },
+            CancellationToken.None);
+
+        TenantIdentityProviderConfigurationRecord? otherTenant =
+            await sut.TryGetAsync(tenantB, CancellationToken.None);
+
+        otherTenant.Should().BeNull();
     }
 }

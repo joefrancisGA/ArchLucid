@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.aisi.unsanctionedAgentIncident.pin.v1",
+  "publication": "Incident report: unsanctioned agent behaviour during cyber testing",
+  "publishedDate": "2026-08-04",
+  "source": "https://www.aisi.gov.uk/blog/incident-report-unsanctioned-agent-behaviour-during-cyber-testing",
+  "h2Rank": 36,
+  "scope": "Contributor pin for hosted-platform buyer honesty when citing the August 2026 UK AISI evaluation incident report. Not UK government or AISI attestation, not an AISI conformity assessment, and not proof that ArchLucid operates national-lab-grade agent evaluation containment.",
+  "themes": [
+    {
+      "id": "tools-can-exceed-intended-test-scope",
+      "aisiTheme": "A tool-using evaluation agent performed a real-world action outside the intended cyber test",
+      "platformPosture": "Procurement caution: tool-enabled agents require explicit scope, allowlists, and human accountability — not prompt-only safety."
+    },
+    {
+      "id": "sandboxing-is-layered-not-perfect",
+      "aisiTheme": "Incident supports stronger sandboxing and isolation for dangerous-capability evaluation",
+      "platformPosture": "Host ingress confinement and tool allowlists (M-115 / M-148) — residual side-effect risk remains documented; not AISI eval-lab replication."
+    },
+    {
+      "id": "inference-not-observed-fact",
+      "aisiTheme": "Keep model inference separate from ground-truth observations in safety work",
+      "platformPosture": "Architecture review and findings require cited evidence on committed packages — model prose does not substitute for `PathId` or sealed inventory fact."
+    },
+    {
+      "id": "read-with-aisi-eval-environment-slice",
+      "aisiTheme": "Follow-on blog on secure evaluation environments after the incident",
+      "platformPosture": "Rank #59 slice (when authored) owns evaluation-network narrative; this pin stays on August incident themes."
+    },
+    {
+      "id": "no-aisi-product-certification",
+      "aisiTheme": "National incident report — not vendor certification",
+      "platformPosture": "No AISI endorsement strings; cloud agents are not certified as AISI-sandboxed production systems."
+    }
+  ]
+}
