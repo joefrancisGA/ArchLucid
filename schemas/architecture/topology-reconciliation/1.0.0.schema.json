@@ -1,0 +1,326 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/topology-reconciliation/1.0.0.json",
+  "title": "FND-018 Declared vs Observed Topology Reconciliation Report v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "reconciliationReportId",
+    "evaluatedAt",
+    "inputs",
+    "joinPolicy",
+    "summary",
+    "nodeOutcomes",
+    "edgeOutcomes",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "reconciliationReportId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "inputs": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "declaredGraphDocumentId",
+        "observedGraphDocumentId"
+      ],
+      "properties": {
+        "declaredGraphDocumentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "observedGraphDocumentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "declaredCapturedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "observedCapturedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "joinPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "nodeCorrelationOrder"
+      ],
+      "properties": {
+        "nodeCorrelationOrder": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "enum": [
+              "canonicalResourceId",
+              "nativeAnchorRef",
+              "nodeId"
+            ]
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alignedNodes",
+        "driftNodes",
+        "declaredOnlyNodes",
+        "observedOnlyNodes",
+        "uncertainNodes",
+        "alignedEdges",
+        "driftEdges",
+        "declaredOnlyEdges",
+        "observedOnlyEdges",
+        "uncertainEdges"
+      ],
+      "properties": {
+        "alignedNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "driftNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declaredOnlyNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedOnlyNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertainNodes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "alignedEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "driftEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "declaredOnlyEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "observedOnlyEdges": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "uncertainEdges": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "nodeOutcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/nodeOutcome"
+      }
+    },
+    "edgeOutcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/edgeOutcome"
+      }
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "reconciliationOutcome": {
+      "enum": [
+        "aligned",
+        "drift",
+        "declared_only",
+        "observed_only",
+        "uncertain"
+      ]
+    },
+    "driftDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "field",
+        "declaredValue",
+        "observedValue"
+      ],
+      "properties": {
+        "field": {
+          "type": "string",
+          "minLength": 1
+        },
+        "declaredValue": {},
+        "observedValue": {}
+      }
+    },
+    "nodeOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "correlationKey"
+      ],
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/reconciliationOutcome"
+        },
+        "correlationKey": {
+          "type": "string",
+          "minLength": 1
+        },
+        "declaredNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observedNodeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driftDetails": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/driftDetail"
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "declared_only"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "declaredNodeId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "const": "observed_only"
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "observedNodeId"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "outcome": {
+                "enum": [
+                  "aligned",
+                  "drift"
+                ]
+              }
+            },
+            "required": [
+              "outcome"
+            ]
+          },
+          "then": {
+            "required": [
+              "declaredNodeId",
+              "observedNodeId"
+            ]
+          }
+        }
+      ]
+    },
+    "edgeOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "outcome",
+        "edgeFingerprint"
+      ],
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/reconciliationOutcome"
+        },
+        "edgeFingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "declaredEdgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observedEdgeId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "declaredEdgeKind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observedEdgeKind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "driftDetails": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/driftDetail"
+          }
+        }
+      }
+    }
+  }
+}

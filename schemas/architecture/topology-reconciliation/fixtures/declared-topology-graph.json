@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0.0",
+  "ontologyVersion": "1.0.0",
+  "tenantId": "11111111-1111-4111-8111-111111111111",
+  "workspaceId": "22222222-2222-4222-8222-222222222222",
+  "projectId": "33333333-3333-4333-8333-333333333333",
+  "graphDocumentId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "capturedAt": "2026-12-10T10:00:00Z",
+  "freshness": {
+    "evaluatedAt": "2026-12-10T12:00:00Z",
+    "status": "unknown"
+  },
+  "readOnly": true,
+  "nodes": [
+    {
+      "nodeId": "node:app:checkout",
+      "nodeKind": "application",
+      "canonicalResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Web/sites/checkout",
+      "displayName": "checkout",
+      "provenance": {
+        "source": "declared",
+        "freshnessStatus": "unknown",
+        "evidenceRefs": [
+          "evidence:architecture-run:run-declared"
+        ]
+      }
+    },
+    {
+      "nodeId": "node:data:orders-declared",
+      "nodeKind": "data_store",
+      "canonicalResourceId": "/subscriptions/00000000-0000-0000-0000-000000000001/resourceGroups/rg/providers/Microsoft.Sql/servers/orders",
+      "displayName": "orders-db",
+      "provenance": {
+        "source": "declared",
+        "freshnessStatus": "unknown",
+        "evidenceRefs": [
+          "evidence:architecture-run:run-declared"
+        ]
+      }
+    }
+  ],
+  "edges": [
+    {
+      "edgeId": "edge:dep:checkout-orders",
+      "fromNodeId": "node:app:checkout",
+      "toNodeId": "node:data:orders-declared",
+      "edgeKind": "depends_on",
+      "provenance": {
+        "source": "declared",
+        "freshnessStatus": "unknown",
+        "evidenceRefs": [
+          "evidence:architecture-run:run-declared"
+        ]
+      }
+    }
+  ]
+}
