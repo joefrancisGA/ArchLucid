@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import type { ApiLoadFailureState } from "@/lib/api-load-failure";
-import { exportSealedManifestConflictMessage } from "@/lib/api/export-sealed-manifest-conflict";
 import {
   COMPARE_BASELINE_RUN_STORAGE_KEY,
   COMPARE_BASELINE_RUN_STORAGE_KEY_PREFIX,
@@ -98,8 +97,9 @@ describe("ASPECTS-FE-D-48810-compare-last-pair-localstorage-missing-scope-key", 
 });
 
 describe("ASPECTS-FE-D-48825-consulting-docx-empty-409-compare-copy", () => {
-  it("returns null for empty-detail 409 so export fallback copy can run", () => {
-    expect(consultingDocxMutationBlockedReason(emptyDetail409())).toBeNull();
-    expect(exportSealedManifestConflictMessage(emptyDetail409())).toContain("Export blocked");
+  it("offers export recovery without guessing why a detail-less 409 occurred", () => {
+    expect(consultingDocxMutationBlockedReason(emptyDetail409())).toMatch(
+      /Refresh the review and check that it is ready to export before retrying/,
+    );
   });
 });
