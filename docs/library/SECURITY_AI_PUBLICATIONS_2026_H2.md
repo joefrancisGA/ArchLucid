@@ -78,7 +78,11 @@
 
 **Rank 38 (CISA joint crypto and cyber capabilities):** [`CISA_JOINT_CRYPTO_CAPABILITIES_RESPONSE_PLAN.md`](CISA_JOINT_CRYPTO_CAPABILITIES_RESPONSE_PLAN.md) · joint-statement pin [`cisa-joint-crypto-capabilities-pin.json`](cisa-joint-crypto-capabilities-pin.json) · architecture crosswalk [`CISA_JOINT_CRYPTO_CAPABILITIES_ARCHITECTURE_CROSSWALK.md`](CISA_JOINT_CRYPTO_CAPABILITIES_ARCHITECTURE_CROSSWALK.md).
 
+**Rank 39 (NCSC urgent post-quantum migration):** [`NCSC_URGENT_PQC_MIGRATION_RESPONSE_PLAN.md`](NCSC_URGENT_PQC_MIGRATION_RESPONSE_PLAN.md) · PQC notice pin [`ncsc-urgent-pqc-migration-pin.json`](ncsc-urgent-pqc-migration-pin.json) · architecture crosswalk [`NCSC_URGENT_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_URGENT_PQC_ARCHITECTURE_CROSSWALK.md).
+
 **Rank 39 (NCSC urgent post-quantum migration):** [`NCSC_URGENT_PQC_MIGRATION_RESPONSE_PLAN.md`](NCSC_URGENT_PQC_MIGRATION_RESPONSE_PLAN.md) · pin [`ncsc-urgent-pqc-migration-pin.json`](ncsc-urgent-pqc-migration-pin.json) · crosswalk [`NCSC_URGENT_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_URGENT_PQC_ARCHITECTURE_CROSSWALK.md).
+
+**Rank 40 (NIST SP 800-82 Rev. 4 OT draft):** [`NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md) · OT draft pin [`nist-sp-800-82-rev4-ot-draft-pin.json`](nist-sp-800-82-rev4-ot-draft-pin.json) · SecureNow crosswalk [`NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md`](NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md).
 
 **Rank 40 (NIST SP 800-82 Rev. 4 OT draft):** [`NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-82-rev4-ot-draft-pin.json`](nist-sp-800-82-rev4-ot-draft-pin.json) · crosswalk [`NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md`](NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md).
 
@@ -201,7 +205,6 @@
 **Rank 99 (SP 800-73-6 Parts 1 and 2 working drafts: PIV data model and card com…):** [`NIST_SP_800_73_6_PARTS_1_AND_2_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_73_6_PARTS_1_AND_2_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-73-6-parts-1-and-2-draft-pin.json`](nist-sp-800-73-6-parts-1-and-2-draft-pin.json) · crosswalk [`NIST_SP_800_73_6_PARTS_1_AND_2_DRAFT_PLATFORM_CROSSWALK.md`](NIST_SP_800_73_6_PARTS_1_AND_2_DRAFT_PLATFORM_CROSSWALK.md).
 
 **Rank 100 (SP 800-219 Rev. 2: automated macOS secure configuration (draft)):** [`NIST_SP_800_219_REV2_AUTOMATED_MACOS_SECURE_CONFIGURATION_DRAFT_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_219_REV2_AUTOMATED_MACOS_SECURE_CONFIGURATION_DRAFT_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-219-rev2-automated-macos-secure-configuration-draft-draft-pin.json`](nist-sp-800-219-rev2-automated-macos-secure-configuration-draft-draft-pin.json) · crosswalk [`NIST_SP_800_219_REV2_AUTOMATED_MACOS_SECURE_CONFIGURATION_DRAFT_DRAFT_PLATFORM_CROSSWALK.md`](NIST_SP_800_219_REV2_AUTOMATED_MACOS_SECURE_CONFIGURATION_DRAFT_DRAFT_PLATFORM_CROSSWALK.md).
-
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
