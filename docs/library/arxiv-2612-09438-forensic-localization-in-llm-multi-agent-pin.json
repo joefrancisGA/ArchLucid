@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank83.pin.v1",
+  "publication": "Forensic localization in LLM multi-agent systems",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.09438",
+  "h2Rank": 83,
+  "scope": "H2 rank #83 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "How to attribute an action inside a multi-agent run."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to audit events that must name the actor and the task."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "How to attribute an action inside a multi-agent run. Relevant to audit events that must name the actor and the task."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "How to attribute an action inside a multi-agent run. Relevant to audit events that must name the actor and the task."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "How to attribute an action inside a multi-agent run. Relevant to audit events that must name the actor and the task."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank51.pin.v1",
+  "publication": "SP 800-126 Rev. 4: SCAP 1.4",
+  "publishedDate": "2026-06-08",
+  "source": "https://csrc.nist.gov/pubs/sp/800/126/r4/final",
+  "h2Rank": 51,
+  "scope": "H2 rank #51 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Final SCAP 1.4 specification, dated 8 Jun, one day before a strict six-month cut."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Included as the machine-readable configuration-assessment contract buyers still cite."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Final SCAP 1.4 specification, dated 8 Jun, one day before a strict six-month cut. Included as the machine-readable configuration-assessment contract buyers still cite."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Final SCAP 1.4 specification, dated 8 Jun, one day before a strict six-month cut. Included as the machine-readable configuration-assessment contract buyers still cite."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Final SCAP 1.4 specification, dated 8 Jun, one day before a strict six-month cut. Included as the machine-readable configuration-assessment contract buyers still cite."
+    }
+  ]
+}

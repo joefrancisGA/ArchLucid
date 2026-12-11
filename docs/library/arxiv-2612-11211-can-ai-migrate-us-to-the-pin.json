@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank80.pin.v1",
+  "publication": "Can AI migrate us to the post-quantum era? A survey",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.11211",
+  "h2Rank": 80,
+  "scope": "H2 rank #80 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Survey of using AI to find and migrate cryptographic assets."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "A lead for PQC inventory."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Discovery output still needs a human-owned plan."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Survey of using AI to find and migrate cryptographic assets. A lead for PQC inventory. Discovery output still needs a human-owned plan."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Survey of using AI to find and migrate cryptographic assets. A lead for PQC inventory. Discovery output still needs a human-owned plan."
+    }
+  ]
+}

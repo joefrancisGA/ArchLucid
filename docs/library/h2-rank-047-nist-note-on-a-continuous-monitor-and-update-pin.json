@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank47.pin.v1",
+  "publication": "NIST note on a continuous monitor-and-update security model for AI systems",
+  "publishedDate": "2026-06-09",
+  "source": "https://www.nist.gov/news-events/news/2026/06/nist-mathematical-proof-supports-transition-continuous-monitor-and-update",
+  "h2Rank": 47,
+  "scope": "H2 rank #47 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "News of a mathematical result supporting continuous monitor-and-update for AI systems."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "ArchLucid remains the customer's review record, not its continuous-monitoring system."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "News of a mathematical result supporting continuous monitor-and-update for AI systems. ArchLucid remains the customer's review record, not its continuous-monitoring system."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "News of a mathematical result supporting continuous monitor-and-update for AI systems. ArchLucid remains the customer's review record, not its continuous-monitoring system."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "News of a mathematical result supporting continuous monitor-and-update for AI systems. ArchLucid remains the customer's review record, not its continuous-monitoring system."
+    }
+  ]
+}

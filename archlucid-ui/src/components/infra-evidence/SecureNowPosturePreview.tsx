@@ -35,6 +35,25 @@ type PostureView = {
     projectionSha256: string;
     intendedExposureCount: number;
   }[];
+  operatorDecisionFollowUp?: {
+    riskVisibility?: {
+      comparisonShown: boolean;
+      plainLanguageSummary: string;
+      limitation?: string | null;
+      continuingAssetChanges: readonly { summary: string; changeKind: string }[];
+    } | null;
+    evidenceGapPanels: readonly {
+      presentation: string;
+      missingEvidence: string;
+      readOnlyNextStep: string;
+      claimsAbsence: boolean;
+    }[];
+    weeklyShortlist?: {
+      claimsOptimality: boolean;
+      advisoryBundle: { summary: string; actionIds: readonly string[]; coveredPathCount: number };
+      severityBaseline: { summary: string; actionIds: readonly string[]; coveredPathCount: number };
+    } | null;
+  } | null;
 };
 type CompleteObservation = PostureView["completeObservations"][number];
 
@@ -275,6 +294,57 @@ export function PostureComparison({ view, onReview }: Readonly<{
         </ul>
       )}
       {view.recentSampleLimited ? <p>Showing a recent sample, not the full history.</p> : null}
+      {view.operatorDecisionFollowUp ? <OperatorDecisionFollowUp followUp={view.operatorDecisionFollowUp} /> : null}
+    </div>
+  );
+}
+
+function OperatorDecisionFollowUp({ followUp }: Readonly<{
+  followUp: NonNullable<PostureView["operatorDecisionFollowUp"]>;
+}>) {
+  return (
+    <div className="space-y-3 border-t border-neutral-200 pt-3 dark:border-neutral-800" data-testid="operator-decision-follow-up">
+      <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>Operator decision context</h3>
+      <p className={OPERATOR_TYPOGRAPHY.helper}>Read-only. Distinguishes modeled risk changes from visibility limits and compares weekly remediation options.</p>
+      {followUp.riskVisibility ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Risk versus visibility (ingress scope)</h4>
+          <p>{followUp.riskVisibility.plainLanguageSummary}</p>
+          {followUp.riskVisibility.limitation ? <p>{followUp.riskVisibility.limitation}</p> : null}
+          {followUp.riskVisibility.continuingAssetChanges.length > 0 ? (
+            <ul className="list-disc pl-5">
+              {followUp.riskVisibility.continuingAssetChanges.map((item) => (
+                <li key={item.summary}>{item.summary}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {followUp.evidenceGapPanels.length > 0 ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Evidence gaps</h4>
+          <ul className="space-y-2">
+            {followUp.evidenceGapPanels.map((panel) => (
+              <li key={`${panel.presentation}:${panel.missingEvidence}`}>
+                <StatusTag kind="neutral" label={panel.presentation.replaceAll("-", " ")} />
+                <p>{panel.missingEvidence}</p>
+                <p className={OPERATOR_TYPOGRAPHY.helper}>{panel.readOnlyNextStep}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {followUp.weeklyShortlist ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Weekly remediation shortlist</h4>
+          <p>{followUp.weeklyShortlist.advisoryBundle.summary}</p>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>
+            Advisory paths covered {followUp.weeklyShortlist.advisoryBundle.coveredPathCount}; severity baseline covered{" "}
+            {followUp.weeklyShortlist.severityBaseline.coveredPathCount}.
+            {followUp.weeklyShortlist.claimsOptimality ? "" : " Not shown as optimal."}
+          </p>
+        </div>
+      ) : null}
     </div>
   );
 }

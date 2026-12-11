@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank98.pin.v1",
+  "publication": "Unauthorized LLM agent deployment and privilege abuse in an HPC environment",
+  "publishedDate": "2026-12-08",
+  "source": "https://arxiv.org/abs/2612.13458",
+  "h2Rank": 98,
+  "scope": "H2 rank #98 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Case study of a shadow agent and privilege abuse on high-performance infrastructure."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Single-environment evidence."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Case study of a shadow agent and privilege abuse on high-performance infrastructure. Single-environment evidence."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Case study of a shadow agent and privilege abuse on high-performance infrastructure. Single-environment evidence."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Case study of a shadow agent and privilege abuse on high-performance infrastructure. Single-environment evidence."
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank76.pin.v1",
+  "publication": "SP 800-213A Rev. 1 pre-draft: IoT device cybersecurity requirement catalog",
+  "publishedDate": "2026-08-31",
+  "source": "https://csrc.nist.gov/pubs/sp/800/213/a/r1/ipd",
+  "h2Rank": 76,
+  "scope": "H2 rank #76 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Pre-draft catalog companion to SP 800-213 Rev."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "1."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Track it for IoT reviews."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Do not cite it as a requirement set."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Pre-draft catalog companion to SP 800-213 Rev. 1. Track it for IoT reviews. Do not cite it as a requirement set."
+    }
+  ]
+}

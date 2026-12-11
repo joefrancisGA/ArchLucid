@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank100.pin.v1",
+  "publication": "SP 800-219 Rev. 2: automated macOS secure configuration (draft)",
+  "publishedDate": "2026-06-22",
+  "source": "https://csrc.nist.gov/pubs/sp/800/219/r2/ipd",
+  "h2Rank": 100,
+  "scope": "H2 rank #100 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft macOS baseline from the macOS Security Compliance Project."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Endpoint hygiene."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Outside the Azure evidence plane."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft macOS baseline from the macOS Security Compliance Project. Endpoint hygiene. Outside the Azure evidence plane."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft macOS baseline from the macOS Security Compliance Project. Endpoint hygiene. Outside the Azure evidence plane."
+    }
+  ]
+}

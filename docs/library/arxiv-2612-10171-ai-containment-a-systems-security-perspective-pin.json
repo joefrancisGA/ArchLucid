@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank57.pin.v1",
+  "publication": "AI containment: a systems security perspective",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.10171",
+  "h2Rank": 57,
+  "scope": "H2 rank #57 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Systems view of containing models and agents."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Aligns with sandboxing and the AISI incident."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "A preprint, not a control baseline."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Systems view of containing models and agents. Aligns with sandboxing and the AISI incident. A preprint, not a control baseline."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Systems view of containing models and agents. Aligns with sandboxing and the AISI incident. A preprint, not a control baseline."
+    }
+  ]
+}

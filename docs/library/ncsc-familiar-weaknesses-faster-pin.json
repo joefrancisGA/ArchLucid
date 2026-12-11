@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.ncsc.familiarWeaknessesFaster.pin.v1",
+  "publication": "Familiar weaknesses, exploited faster",
+  "publishedDate": "2026-11-24",
+  "source": "https://www.ncsc.gov.uk/blogs/familiar-weaknesses-exploited-faster-defending-against-agentic-cyber-attacks",
+  "h2Rank": 41,
+  "scope": "November 2026 NCSC agentic-defense blog themes for rank #41. SecureNow path-rank honesty only — not UK government or NCSC attestation, not an NCSC conformity assessment, and not agentic-offense or MITRE technique detection in-product.",
+  "themes": [
+    {
+      "id": "weaknesses-stay-familiar",
+      "ncscTheme": "Attackers still abuse familiar weaknesses — agentic tooling changes speed and scale",
+      "secureNowPosture": "Path rank on exposure and privilege (`SA09-rank-v1`) — not a new vulnerability category scanner."
+    },
+    {
+      "id": "speed-not-new-taxonomy",
+      "ncscTheme": "Defenders should prioritize fundamentals as exploitation accelerates",
+      "secureNowPosture": "Inspect workbench and cited `PathId` evidence on captured inventory snapshots."
+    },
+    {
+      "id": "no-agentic-attack-scanner",
+      "ncscTheme": "Blog is defensive guidance — not vendor certification",
+      "secureNowPosture": "No runtime agentic-attack detection, no NCSC blog ingestion, no autonomous-intrusion blocking claims."
+    },
+    {
+      "id": "read-with-intrusion-and-step-change",
+      "ncscTheme": "Complements intrusion report and offensive step-change messaging",
+      "secureNowPosture": "Ranks #33 and #35 own those publications; this pin stays on familiar-weaknesses-faster framing."
+    },
+    {
+      "id": "read-with-cisa-agentic-frameworks",
+      "ncscTheme": "Pairs with US alerts on agentic offensive tooling in operational use",
+      "secureNowPosture": "Rank #19 CISA frameworks slice — procurement context only; do not merge UK/US agentic certification wording."
+    }
+  ]
+}

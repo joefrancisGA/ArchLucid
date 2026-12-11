@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank75.pin.v1",
+  "publication": "Obfuscation as the next stage of prompt injections",
+  "publishedDate": "2026-12-07",
+  "source": "https://arxiv.org/abs/2612.11588",
+  "h2Rank": 75,
+  "scope": "H2 rank #75 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Obfuscated injections evade simple filters."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Host confinement remains a residual control, not proof that customer documents were sanitized."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Obfuscated injections evade simple filters. Host confinement remains a residual control, not proof that customer documents were sanitized."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Obfuscated injections evade simple filters. Host confinement remains a residual control, not proof that customer documents were sanitized."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Obfuscated injections evade simple filters. Host confinement remains a residual control, not proof that customer documents were sanitized."
+    }
+  ]
+}

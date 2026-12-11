@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank59.pin.v1",
+  "publication": "Building a more secure environment for evaluating dangerous capabilities",
+  "publishedDate": "2026-10-01",
+  "source": "https://www.aisi.gov.uk/blog/building-a-more-secure-environment-for-evaluating-dangerous-capabilities",
+  "h2Rank": 59,
+  "scope": "H2 rank #59 themes. Not a regulatory conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Network controls and monitoring after an evaluation incident."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Relevant to isolating any internal agent test from production tenants."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Network controls and monitoring after an evaluation incident. Relevant to isolating any internal agent test from production tenants."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Network controls and monitoring after an evaluation incident. Relevant to isolating any internal agent test from production tenants."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Network controls and monitoring after an evaluation incident. Relevant to isolating any internal agent test from production tenants."
+    }
+  ]
+}

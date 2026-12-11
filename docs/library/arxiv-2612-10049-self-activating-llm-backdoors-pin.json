@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank85.pin.v1",
+  "publication": "Self-activating LLM backdoors",
+  "publishedDate": "2026-12-06",
+  "source": "https://arxiv.org/abs/2612.10049",
+  "h2Rank": 85,
+  "scope": "H2 rank #85 themes. Not an official control baseline and not a product conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Backdoors that trigger without an obvious attacker prompt."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Another reason model supply chain stays on the provenance list."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Backdoors that trigger without an obvious attacker prompt. Another reason model supply chain stays on the provenance list."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Backdoors that trigger without an obvious attacker prompt. Another reason model supply chain stays on the provenance list."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Backdoors that trigger without an obvious attacker prompt. Another reason model supply chain stays on the provenance list."
+    }
+  ]
+}
