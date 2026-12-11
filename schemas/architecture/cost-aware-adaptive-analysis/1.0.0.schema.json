@@ -1,0 +1,207 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/cost-aware-adaptive-analysis/1.0.0.json",
+  "title": "FND-043 Cost Aware Adaptive Analysis Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "adaptiveAnalysisDocumentId",
+    "evaluatedAt",
+    "computeBudgetEnvelope",
+    "analysisStages",
+    "stopRules",
+    "analysisControlVerdict",
+    "summary",
+    "budgetAwarePlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "adaptiveAnalysisDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "decisionExplanationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "computeBudgetEnvelope": {
+      "$ref": "#/$defs/computeBudgetEnvelope"
+    },
+    "analysisStages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/analysisStage"
+      }
+    },
+    "stopRules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/stopRule"
+      }
+    },
+    "analysisControlVerdict": {
+      "$ref": "#/$defs/analysisControlVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/adaptiveAnalysisSummary"
+    },
+    "budgetAwarePlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "computeBudgetEnvelope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "tokenBudget",
+        "wallClockBudgetMs",
+        "maxAnalysisStages"
+      ],
+      "properties": {
+        "tokenBudget": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "wallClockBudgetMs": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxAnalysisStages": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "analysisStage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stageId",
+        "depthLevel",
+        "estimatedTokenCost",
+        "minInformationGain"
+      ],
+      "properties": {
+        "stageId": {
+          "type": "string"
+        },
+        "depthLevel": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "estimatedTokenCost": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "minInformationGain": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "stopRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "triggerKind",
+        "action"
+      ],
+      "properties": {
+        "ruleId": {
+          "type": "string"
+        },
+        "triggerKind": {
+          "enum": [
+            "budget_exhausted",
+            "low_information_gain",
+            "citation_gate_active"
+          ]
+        },
+        "action": {
+          "enum": [
+            "stop_early",
+            "throttle_depth",
+            "fail_closed"
+          ]
+        }
+      }
+    },
+    "analysisControlVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "proceed_full_depth",
+            "staged_throttle",
+            "stop_early_budget",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "adaptiveAnalysisSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stageCount",
+        "stopRuleCount",
+        "plannedTokenCost"
+      ],
+      "properties": {
+        "stageCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "stopRuleCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "plannedTokenCost": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

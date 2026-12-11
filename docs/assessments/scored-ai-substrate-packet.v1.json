@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.assessments.scoredAiSubstratePacket.v1",
+  "fnd": "FND-209",
+  "anchorDesk": "docs/assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md",
+  "pathRankingEngine": {
+    "weightsUnchanged": true,
+    "implementation": "ArchLucid.Application/InfraEvidence/SecureNowArchitect/PathRankingEngine.cs"
+  },
+  "secureNow": {
+    "explanationSubstrate": "stored paths plus Azure OpenAI or simulator",
+    "pathExplanationService": "ArchLucid.Application/InfraEvidence/SecurityEvidencePathExplanationService.cs",
+    "separateModelRoute": false
+  },
+  "archLucid": {
+    "platformOpenAi": true,
+    "retrievalPipeline": "ArchLucid.Retrieval/Queries/RetrievalQueryService.cs",
+    "pilotStrictGate": "ArchLucid.Application/Runs/Orchestration/RealCommitAgentOutputQualityGateEvaluator.cs",
+    "agentPolicyPackRetrieval": "ArchLucid.AgentRuntime/AgentPolicyPackRetrievalAppender.cs"
+  },
+  "retrievalAdvancedDefaults": {
+    "configSection": "Retrieval:Advanced",
+    "optionsType": "ArchLucid.Core/Configuration/AdvancedRetrievalOptions.cs",
+    "hostedProductionPromotionNote": "docs/library/QUALITY_GATE_PROMOTION_PLAN.md"
+  },
+  "groundedReviewRetrievalProfile": {
+    "fnd": "FND-211",
+    "ablationProfileKey": "all-advanced-off",
+    "tb595HarnessDigest": "3fbdbf263e64529a1fb1d9c4620f601336e34c73f739fcffe612be985306565a",
+    "tb595HarnessPath": "docs/quality/faithfulness-ablation-summary.json",
+    "positiveReadinessSupportRatio": 1.0,
+    "enableGraphRag": false,
+    "enableHyde": false,
+    "enableQueryRewrite": false,
+    "enableIterativeRetrieveCritiqueRetry": false,
+    "groundedReviewOptions": {
+      "configSection": "Retrieval:GroundedReview",
+      "optionsType": "ArchLucid.Core/Configuration/GroundedReviewRetrievalOptions.cs"
+    }
+  },
+  "contentHash": "dc760ac48a7d3bd6757ef983df77101554b983bffdec6916b15f1c311dc8dee3"
+}
