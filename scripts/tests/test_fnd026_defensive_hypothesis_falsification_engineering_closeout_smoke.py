@@ -35,7 +35,7 @@ class Fnd026DefensiveHypothesisFalsificationCloseoutSmokeTests(unittest.TestCase
         self.assertIn("Closed FND-026 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-026", table_ids)
-        self.assertIn("FND-028", table_ids)
+        self.assertIn("FND-029", table_ids)
 
 
 if __name__ == "__main__":
