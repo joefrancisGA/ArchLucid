@@ -8,6 +8,7 @@
 
 - Product: Security shell, signed-in operator with permissions to open Home and linked destinations.
 - Start at **Home** (`/`).
+- Open **Pilot & evidence** if **When you are stuck** is not already visible (it lives inside that disclosure on current builds).
 - Use the **When you are stuck** section (four rows).
 
 ## Four situations (one pass, no coaching)
