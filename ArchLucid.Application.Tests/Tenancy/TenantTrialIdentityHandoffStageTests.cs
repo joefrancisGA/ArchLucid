@@ -226,6 +226,7 @@ public sealed class TenantTrialIdentityHandoffStageTests
             CancellationToken.None);
 
         result.Outcome.Should().Be(TenantTrialHttpOutcome.Success);
+        result.Message.Should().BeNull();
         tenants.Verify(
             t => t.UpdateEntraTenantIdAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
             Times.Never);

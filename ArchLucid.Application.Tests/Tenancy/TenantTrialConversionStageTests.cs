@@ -55,9 +55,11 @@ public sealed class TenantTrialConversionStageTests
         TenantTrialConvertResult result = await sut.ConvertTrialAsync(null, "actor", CancellationToken.None);
 
         result.Outcome.Should().Be(TenantTrialHttpOutcome.Success);
+        result.Message.Should().BeNull();
         tenants.Verify(
             r => r.MarkTrialConvertedAsync(tenantId, It.IsAny<TenantTier?>(), It.IsAny<CancellationToken>()),
             Times.Once);
+        gate.Verify(g => g.EnsureManualConversionAllowedAsync(tenantId, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
