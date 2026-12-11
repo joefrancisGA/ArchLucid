@@ -7,7 +7,7 @@ export const CONNECTION_STATUS_HELP_CANONICAL_PATH = "/help/connection-status" a
 export const CONNECTION_STATUS_HELP_CLAIM_DISCIPLINE_HEADING = "What this guide does not cover";
 
 export const CONNECTION_STATUS_HELP_CLAIM_DISCIPLINE =
-  "This guide explains how to read the connection status summary strip and connector inventory — scan counts first, then open connector pages when setup or validation work remains.";
+  "This guide explains how to read the Connection status summary strip and connector inventory — scan counts first, then open connector pages when setup or validation work remains.";
 
 export const CONNECTION_STATUS_HELP_FOLLOW_UPS_TITLE = "Where to go next";
 

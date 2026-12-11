@@ -34,6 +34,7 @@ public sealed class InMemoryTenantSponsorDigestPreferencesRepositoryTests
         row.Should().NotBeNull();
         row.RecipientEmails.Should().ContainInOrder("a@x.test", "b@y.test");
         row.IanaTimeZoneId.Should().Be("America/New_York");
+        (await sut.GetByTenantAsync(Guid.NewGuid(), CancellationToken.None)).Should().BeNull();
     }
 
     [SkippableFact]

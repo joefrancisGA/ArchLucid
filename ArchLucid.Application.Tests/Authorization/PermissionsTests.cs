@@ -12,7 +12,7 @@ public sealed class PermissionsTests
     {
         Action act = () => Permissions.ValidateAndNormalize(["Runs.Read", "Not.A.Permission"]);
 
-        act.Should().Throw<ArgumentException>();
+        act.Should().Throw<ArgumentException>().WithParameterName("permissions");
     }
 
     [SkippableFact]

@@ -50,6 +50,14 @@ public sealed class ProvenancePresentationMapperTests
     }
 
     [Fact]
+    public void Map_unsupported_support_without_origin_is_unverified()
+    {
+        ClaimProvenance provenance = new() { SupportStatus = SupportStatus.Unsupported };
+
+        ProvenancePresentationMapper.Map(provenance).Should().Be(ProvenancePresentationBucket.Unverified);
+    }
+
+    [Fact]
     public void Direct_support_without_explicit_origin_does_not_become_source_backed()
     {
         ClaimProvenance provenance = new() { SupportStatus = SupportStatus.DirectlyEstablished };

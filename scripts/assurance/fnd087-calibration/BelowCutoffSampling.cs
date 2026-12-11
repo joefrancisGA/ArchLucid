@@ -31,7 +31,8 @@ internal static class BelowCutoffSampling
             throw new InvalidDataException("Below-cutoff sampling requires at least one requested draw.");
     }
 
-    internal sealed record Result(object Report, Dictionary<string, string[]> SelectedByBand);
+    internal sealed record Result(object Report, Dictionary<string, string[]> SelectedByBand,
+        Dictionary<string, int> PopulationCounts);
 
     public static Result? Describe(string cohortId, Request request, string[][] baselineGroups, string[] baselineIncluded,
         Dictionary<string, Finding> findingsById)
@@ -49,7 +50,7 @@ internal static class BelowCutoffSampling
                 continue;
 
             if (!tierExcluded)
-                return new Result(Withheld("ambiguous_cutoff_tie"), []);
+                return new Result(Withheld("ambiguous_cutoff_tie"), [], []);
 
             if (!seenBelow)
             {
@@ -60,6 +61,15 @@ internal static class BelowCutoffSampling
                 deeperPopulation.AddRange(tier.Order(StringComparer.Ordinal));
         }
 
+        return DescribeBands(cohortId, request, justBelowPopulation, deeperPopulation, included, findingsById,
+            "baseline_below_cutoff", "first_score_tier_wholly_below_baseline_cutoff",
+            "remaining_score_tiers_below_baseline_cutoff");
+    }
+
+    internal static Result DescribeBands(string cohortId, Request request, List<string> justBelowPopulation,
+        List<string> deeperPopulation, HashSet<string> forbiddenIds, Dictionary<string, Finding> findingsById,
+        string mode, string justBelowDefinition, string deeperDefinition)
+    {
         Dictionary<string, string[]> populations = new(StringComparer.Ordinal)
         {
             [JustBelowBand] = justBelowPopulation.ToArray(),
@@ -73,6 +83,7 @@ internal static class BelowCutoffSampling
 
         Dictionary<string, string[]> selected = new(StringComparer.Ordinal);
         Dictionary<string, object> shortfalls = new(StringComparer.Ordinal);
+        Dictionary<string, decimal> selectionProbabilities = new(StringComparer.Ordinal);
         foreach (KeyValuePair<string, int> band in requested)
         {
             string[] population = populations[band.Key];
@@ -81,29 +92,33 @@ internal static class BelowCutoffSampling
                 shortfalls[band.Key] = new { requested = band.Value, available = population.Length, shortfall = band.Value - draw };
 
             selected[band.Key] = DrawWithoutReplacement(request.Seed, band.Key, population, draw);
+            if (population.Length > 0)
+                selectionProbabilities[band.Key] = draw / (decimal)population.Length;
         }
 
         string[] selectedIds = selected.Values.SelectMany(ids => ids).Order(StringComparer.Ordinal).ToArray();
         HashSet<string> selectedSet = selectedIds.ToHashSet(StringComparer.Ordinal);
-        if (selectedIds.Any(included.Contains))
-            return new Result(Withheld("selected_above_cutoff"), []);
+        if (selectedIds.Any(forbiddenIds.Contains))
+            return new Result(Withheld("selected_above_cutoff"), [], []);
 
         if (selectedSet.Count != selectedIds.Length)
-            return new Result(Withheld("duplicate_selection"), []);
+            return new Result(Withheld("duplicate_selection"), [], []);
 
         object report = new
         {
             status = "compared",
+            mode,
             auditManifest = new
             {
                 cohortId,
                 seed = request.Seed,
                 bands = new[]
                 {
-                    new { id = JustBelowBand, definition = "first_score_tier_wholly_below_baseline_cutoff", requested = request.JustBelowCount },
-                    new { id = DeeperBand, definition = "remaining_score_tiers_below_baseline_cutoff", requested = request.DeeperCount },
+                    new { id = JustBelowBand, definition = justBelowDefinition, requested = request.JustBelowCount },
+                    new { id = DeeperBand, definition = deeperDefinition, requested = request.DeeperCount },
                 },
                 populationCounts = populations.ToDictionary(item => item.Key, item => item.Value.Length, StringComparer.Ordinal),
+                selectionProbabilities = selectionProbabilities.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal),
                 selectedIds = selected.ToDictionary(item => item.Key, item => item.Value, StringComparer.Ordinal),
                 shortfalls = shortfalls.Count == 0 ? null : shortfalls,
             },
@@ -113,7 +128,9 @@ internal static class BelowCutoffSampling
             },
             bandOutcomes = BandOutcomes(selected, findingsById),
         };
-        return new Result(report, selected);
+        Dictionary<string, int> populationCounts = populations.ToDictionary(item => item.Key, item => item.Value.Length,
+            StringComparer.Ordinal);
+        return new Result(report, selected, populationCounts);
     }
 
     public static object WithheldBecauseBaselineCutoffAmbiguous() => Withheld("ambiguous_baseline_cutoff_tie");
@@ -129,7 +146,7 @@ internal static class BelowCutoffSampling
         return new { selected = findings.Length, reviewed, missedPriorities = missed };
     }
 
-    private static object ScopedEvidence(Finding finding) => new
+    internal static object ScopedEvidence(Finding finding) => new
     {
         severity = finding.Severity,
         exposure = finding.Exposure,

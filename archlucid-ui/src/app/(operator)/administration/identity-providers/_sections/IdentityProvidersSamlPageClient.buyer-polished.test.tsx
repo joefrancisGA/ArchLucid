@@ -204,6 +204,7 @@ describe("IdentityProvidersSamlPageClient buyer-polished shell (ASA)", () => {
     });
 
     const primaryContent = screen.getByTestId("identity-providers-settings-primary-content");
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SAML_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationTop = screen.getByTestId("identity-providers-saml-orientation-top");
     const configurationForm = screen.getByTestId("saml-sp-configuration-form");

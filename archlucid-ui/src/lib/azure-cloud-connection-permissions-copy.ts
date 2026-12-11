@@ -18,7 +18,7 @@ export const AZURE_PERMISSIONS_READ_ONLY_INTRO =
   "ArchLucid uses Azure permissions to collect architecture evidence. It does not require Owner, Contributor, User Access Administrator, or other write-enabled roles.";
 
 export const AZURE_PERMISSIONS_COST_OPTIONAL_NOTE =
-  "Cost access is optional and is required only when cost analysis is enabled for the connection or when you collect cost data with the optional local Azure inventory script.";
+  "Cost access is optional and is required only when cost analysis is enabled for the Azure cloud connection or when you collect cost data with the optional local Azure inventory script.";
 
 export const AZURE_PERMISSIONS_TRUST_NO_MODIFY = "No resource modification";
 
@@ -59,10 +59,10 @@ export const AZURE_PERMISSIONS_CUSTOM_ROLE_HEADING = "Using a custom Azure role"
 export const AZURE_PERMISSIONS_CUSTOM_ROLE_INTRO =
   "Organizations that prohibit built-in roles may create a custom role that includes only the read actions listed below. Test the role in a non-production subscription before production rollout.";
 
-export const AZURE_PERMISSIONS_VERIFY_HEADING = "Verify the connection";
+export const AZURE_PERMISSIONS_VERIFY_HEADING = "Verify the Azure cloud connection";
 
 export const AZURE_PERMISSIONS_VERIFY_INTRO =
-  "After assigning roles, save the connection in ArchLucid and run a validation pull to confirm federated credentials and Reader access.";
+  "After assigning roles, save the Azure cloud connection in ArchLucid and run a validation pull to confirm federated credentials and Reader access.";
 
 export const AZURE_PERMISSIONS_TROUBLESHOOT_HEADING = "Troubleshoot permission checks";
 

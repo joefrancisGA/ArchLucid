@@ -21,9 +21,9 @@ public static class AgentModelCatalogPricingDefaults
                 Gpt56AzureOpenAiModels.SolOutputUsdPerMillionTokens,
                 Gpt56AzureOpenAiModels.SolOutputUsdPerMillionTokens),
             _ => (
-                Gpt56AzureOpenAiModels.TerraInputUsdPerMillionTokens,
-                Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens,
-                Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens),
+                Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens,
+                Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens,
+                Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens),
         };
     }
 }

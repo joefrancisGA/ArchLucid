@@ -142,6 +142,7 @@ describe("IdentityProvidersRoleMappingPageView buyer-polished shell (ADO)", () =
     expect(screen.getByRole("heading", { level: 2, name: ROLE_MAPPING_SETTINGS_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("identity-providers-settings-primary-content");
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ROLE_MAPPING_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationTop = screen.getByTestId("identity-providers-role-mapping-orientation-top");
     const statusCard = screen.getByTestId("identity-providers-role-mapping-status");

@@ -7,7 +7,7 @@ import { inAppHelpHref } from "@/lib/product-documentation-registry";
 export const CONNECT_AZURE_SECURELY_PAGE_TITLE = "Connect Azure securely";
 
 export const CONNECT_AZURE_SECURELY_PAGE_LEAD =
-  "Connecting Azure adds current resource and cost evidence to architecture reviews. The connection is optional — ArchLucid can still review uploaded documents, briefs, and diagrams without cloud access.";
+  "Connecting Azure adds current resource and cost evidence to architecture reviews. The Azure cloud connection is optional — ArchLucid can still review uploaded documents, briefs, and diagrams without cloud access.";
 
 export const CONNECT_AZURE_SECURELY_HELP_CANONICAL_PATH = "/help/cloud-connections/azure" as const;
 
@@ -67,7 +67,7 @@ export const CONNECT_AZURE_SECURELY_SECURITY_ITEMS = [
     id: "limited-scope",
     title: "Limited scope",
     detail:
-      "Access is assigned only to the subscriptions, management groups, or resource groups selected for the connection.",
+      "Access is assigned only to the subscriptions, management groups, or resource groups selected for the Azure cloud connection.",
   },
   {
     id: "customer-controlled",
@@ -97,7 +97,7 @@ export const CONNECT_AZURE_SECURELY_SETUP_STEPS = [
   },
   {
     id: "verify",
-    text: "Return to ArchLucid and verify the connection.",
+    text: "Return to ArchLucid and verify the Azure cloud connection.",
   },
 ] as const;
 
@@ -151,7 +151,7 @@ export const CONNECT_AZURE_SECURELY_VERIFICATION_DOES_NOT_VERIFY: readonly strin
   "Policy compliance read permissions",
 ];
 
-export const CONNECT_AZURE_SECURELY_VERIFY_STEP_TEXT = "verify the connection";
+export const CONNECT_AZURE_SECURELY_VERIFY_STEP_TEXT = "verify the Azure cloud connection";
 
 export const CONNECT_AZURE_SECURELY_CONFIGURE_HREF = "/integrations/cloud-connections/azure";
 

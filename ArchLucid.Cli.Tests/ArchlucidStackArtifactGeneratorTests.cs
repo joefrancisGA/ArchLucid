@@ -134,7 +134,7 @@ public sealed class ArchlucidStackArtifactGeneratorTests
             {
                 ComposeMode = "existing",
                 ExistingEndpoint = "https://oai-archlucid-dev.openai.azure.com/",
-                ChatDeploymentName = "gpt-5.6-terra",
+                ChatDeploymentName = "gpt-6.1-terra",
                 EconomyDeploymentName = "gpt-5.6-luna",
                 PremiumDeploymentName = "gpt-5.6-sol",
                 EmbeddingDeploymentName = "text-embedding-3-small",

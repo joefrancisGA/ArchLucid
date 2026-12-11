@@ -107,6 +107,8 @@ describe("PreferencesSettingsPageView buyer-polished shell (ADR)", () => {
     expect(screen.getByTestId("preferences-settings-page-title")).toHaveTextContent("Preferences");
 
     const primaryContent = screen.getByTestId(PREFERENCES_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
+    expect(primaryContent).toHaveAttribute("id", PREFERENCES_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(PREFERENCES_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const appearanceCard = screen.getByTestId("preferences-appearance-card");
     const orientationBottom = screen.getByTestId("preferences-settings-orientation-bottom");

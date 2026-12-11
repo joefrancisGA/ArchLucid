@@ -507,7 +507,7 @@
 | --- | ---: | ---: | ---: | ---: |
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
-| High | 264 | 136 | 0 | 400 |
+| High | 266 | 136 | 0 | 402 |
 | Medium | 15 | 2 | 10 | 27 |
 | Low | 0 | 0 | 58 | 58 |
 
@@ -529,10 +529,12 @@ No Critical FND rows remain after the 2026-12-09 systemic-remediation wave close
 
 ### High
 
-#### QA & stabilization (258)
+#### QA & stabilization (260)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
+| FND-227 | Benchmark SecureNow attack-path decisions against Microsoft Defender for Cloud | Proposed High QA; SecureNow assurance owner (TBD); [acceptance criteria](#fnd-227--benchmark-securenow-attack-path-decisions-against-defender-for-cloud). Conduct the first independently adjudicated case before expanding the cohort or starting FND-228. |
+| FND-228 | Preserve adjudicated Azure attack-path cases as offline replay regressions | Proposed High QA; SecureNow replay owner (TBD); [acceptance criteria](#fnd-228--replay-adjudicated-azure-attack-path-cases). Depends on the first adjudicated FND-227 case. |
 | TB-891 | Showcase render-mode telemetry | TECH_BACKLOG_OPEN.md; Traceability P1 **V1** |
 | TB-899 | Quick Scan cost telemetry, dashboards, reconciliation, alerts | TECH_BACKLOG_OPEN.md; Operability P1 **V1** |
 | TB-931 | Typed columns for hot scalars from JSON | TECH_BACKLOG_OPEN.md; Performance P2 **V1** — after **TB-929** inventory |
@@ -1013,6 +1015,25 @@ Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-2
 - Define which routes count as correct before calibration. Separate calibration and final evaluation by environment where feasible. Keep related cases together, and report the target coverage, sample size, sampling assumptions, and any drift or dependence that limits interpretation.
 - Report how often the set contains an adjudicated correct route, how often it returns one or multiple choices, and how often it offers no usable recommendation. Show counts and denominators for relevant slices such as provider and cross-subscription cases. Do not claim per-tenant or per-case coverage from an aggregate result. Mark sparse or shifted slices unvalidated and route them for review.
 - Recommend further use only if the set adds useful routing guidance at the chosen coverage target. A set that routinely returns every route is not useful merely because it achieves coverage. Compare workload and misses against both baselines using targeted offline evaluation.
+
+## SecureNow attack-path benchmark and replay acceptance
+
+### FND-227 — Benchmark SecureNow attack-path decisions against Defender for Cloud
+
+**Goal.** Determine whether differences in the products' attack-path findings change what an engineer should fix first. Produce a reproducible evidence packet and scorecard, not a dashboard or a release gate.
+
+- [ ] Start in one authorized nonproduction Azure subscription without customer data. Capture full Defender attack-path graphs using the [Azure Resource Graph attack-path export](https://learn.microsoft.com/en-us/azure/defender-for-cloud/attack-path-api), SecureNow results, and independent Azure configuration or observation evidence. Record subscription scope, CSPM and query coverage, collection times, evidence freshness, versions, and capture completeness. Reuse the existing collector or export where it fits; endpoint summaries alone cannot adjudicate individual hops. Keep raw captures access-controlled and repository fixtures sanitized.
+- [ ] Include a shared finding, a disagreement, and an independently verified blocked route. Match normalized entry and target resource IDs first, then compare directed, typed hops and decisive prerequisites. Use independent evidence to classify each verdict; neither engine is the oracle. Keep blocked, unobserved, stale, and out-of-scope results distinct.
+- [ ] Report confirmed paths found or missed, blocked paths incorrectly reported reachable, decisive hops without support, and whether each engine's first recommendation breaks the verified path. Explain disagreements that change the first fix, explicitly note any remaining exposure, and avoid generalizing starter-cohort counts to product-wide accuracy.
+- [ ] Deliver one controlled, independently adjudicated before-and-after case first. Record when the evidence confirms closure and when each engine reports it. Track refresh lag separately from incorrect analysis. No production changes or live ranking changes are part of this item.
+
+### FND-228 — Replay adjudicated Azure attack-path cases
+
+**Goal.** Turn adjudicated cases into deterministic, targeted tests that run without Azure access. Begin after FND-227 delivers its first adjudicated case. Extend the existing SecureNow replay where practical and preserve the original capture and replay isolation (INV-013).
+
+- [ ] Version sanitized fixtures with provenance, expected verdict, decisive supporting or contradictory evidence, and a link to the benchmark adjudication. Cover a blocked backend route with a public IP still present, a missing decisive observation that stays unknown, and fresh independent evidence confirming closure after a configuration change. A stale observation or closed ticket alone must not establish closure.
+- [ ] Keep independently verified SecureNow defects traceable to focused behavioral regressions. Store unresolved disagreements as investigation cases rather than turning the current output of either engine into an expected result. Keep deterministic evidence authoritative.
+- [ ] Run targeted replay and fixture checks only. Leave live ranking, production behavior, and full master CI out of scope.
 
 ## Acceptance and reconciliation checklist
 

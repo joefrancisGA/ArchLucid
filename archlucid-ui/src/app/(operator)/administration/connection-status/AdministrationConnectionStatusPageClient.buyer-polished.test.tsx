@@ -88,6 +88,7 @@ describe("AdministrationConnectionStatusPageClient buyer-polished shell (ADC)", 
     expect(screen.getByTestId("connection-status-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ADMINISTRATION_CONNECTION_STATUS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ADMINISTRATION_CONNECTION_STATUS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(ADMINISTRATION_CONNECTION_STATUS_FIRST_VIEWPORT_TEST_ID);
     const dashboard = screen.getByTestId("connector-operations-dashboard");
     const orientationBottom = screen.getByTestId("connection-status-orientation-bottom");
