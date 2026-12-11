@@ -249,6 +249,18 @@ regexes = [
   "fnd122\\.fixture",
 ]
 
+[[allowlists]]
+description = "FND-035 adversarial evaluation harness: synthetic authorizationId for offline fixture gate tests, not a production credential; generic-api-key false positive when master refs are scanned"
+targetRules = ["generic-api-key"]
+condition = "AND"
+regexTarget = "line"
+paths = [
+  '''(?:^|/)scripts/integration/fnd035_adversarial_evaluation_harness\.py$''',
+]
+regexes = [
+  '''"authorizationId": "auth:owner-pilot-adversarial-2026-12"''',
+]
+
 # Terraform test framework plan fixture: break-glass SQL password is a documented
 # non-production placeholder (TF_VAR_sql_admin_password is never committed in tfvars).
 [[allowlists]]
