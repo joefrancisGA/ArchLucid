@@ -1,20 +1,7 @@
 name: FND-200-206 pilot assurance
 
 on:
-  pull_request:
-    paths:
-      - 'ArchLucid.Application/**/PilotIngress/**'
-      - 'ArchLucid.Core/**/PilotIngress/**'
-      - 'ArchLucid.Application/InfraEvidence/RemediationInstances/RemediationInstanceService*'
-      - 'schemas/evidence/**'
-      - 'scripts/**/fnd20*'
-      - 'scripts/**/fnd204*'
-      - 'scripts/**/fnd205*'
-      - 'scripts/**/fnd206*'
-      - 'tests/assurance/fnd202/**'
-      - 'tests/assurance/fnd204/**'
-      - 'tests/assurance/fnd205/**'
-      - '.github/workflows/fnd200-206-pilot-assurance.yml'
+  # PR/merge_group gates live only on ci.yml; run this slice via workflow_dispatch until wired there.
   workflow_dispatch:
 
 jobs:
