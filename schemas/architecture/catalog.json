@@ -241,6 +241,13 @@
       "directory": "event-bus-workflow-durability",
       "schemaFile": "1.0.0.schema.json",
       "description": "Transactional outbox, retry, ordering, and dead-letter durability policies for workflows."
+    },
+    {
+      "kind": "architecture.observability-slo-framework",
+      "schemaVersion": "1.0.0",
+      "directory": "observability-slo-framework",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Latency, throughput, error, queue-depth, and safety-incident SLO targets for operations."
     }
   ]
 }

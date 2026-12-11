@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Observability and SLO framework (FND-050) is the next Low foundations table row after FND-049.
+Disaster recovery and kill switch (FND-051) is the next Low foundations table row after FND-050 observability closeout.

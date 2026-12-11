@@ -30,7 +30,7 @@ class Fnd040MultiModelRoutingCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-040 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-040", table_ids)
-        self.assertIn("FND-050", table_ids)
+        self.assertIn("FND-051", table_ids)
 
 
 if __name__ == "__main__":
