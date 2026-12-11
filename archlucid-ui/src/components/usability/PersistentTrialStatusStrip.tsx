@@ -19,6 +19,7 @@ import {
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { OPERATOR_NAV_GROUP_LABEL, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 
+import { isSecureNowFreePublicIpAssessmentRoute } from "@/lib/product-line/securenow-free-public-ip-assessment-route";
 import { SHOWCASE_STATIC_DEMO_RUN_ID } from "@/lib/showcase-static-demo";
 
 type TrialNextAction = {
@@ -71,6 +72,10 @@ export function PersistentTrialStatusStrip() {
   }
 
   if (pathname === "/") {
+    return null;
+  }
+
+  if (isSecureNowFreePublicIpAssessmentRoute(pathname)) {
     return null;
   }
 

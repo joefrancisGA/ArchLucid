@@ -185,13 +185,14 @@ describe("RemediationFactoryClient buyer-polished empty states", () => {
     render(<RemediationFactoryClient />);
 
     const rankedPathsEmpty = screen.getByTestId("remediation-factory-ranked-paths-empty");
-    expect(rankedPathsEmpty).toBeInTheDocument();
+    expect(rankedPathsEmpty).toBeVisible();
     expect(within(rankedPathsEmpty).getByRole("link", { name: "Synthetic ROI walkthrough" })).toHaveAttribute(
       "href",
       SECURENOW_INVESTIGATION_EFFORT_PATH,
     );
 
     const architectPanel = screen.getByTestId("securenow-architect-outcome-metrics-panel");
+    expect(architectPanel).toBeVisible();
     expect(within(architectPanel).getByRole("link", { name: "Review changes and drift" })).toHaveAttribute(
       "href",
       SECURENOW_INFRASTRUCTURE_DRIFT_PATH,

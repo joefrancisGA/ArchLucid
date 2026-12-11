@@ -159,6 +159,8 @@ describe("GovernanceFindingsQueueAssignedToMeShell buyer-polished shell (GFN)", 
       GOVERNANCE_FINDINGS_BUYER_START_HERE_HELPER,
     );
     expect(screen.getByRole("heading", { level: 2, name: GOVERNANCE_FINDINGS_FOLLOW_UPS_TITLE })).toBeInTheDocument();
+    expect(screen.getByTestId("governance-findings-primary-content")).toBeVisible();
+    expect(screen.getByTestId("governance-findings-queue-context-strip")).toBeVisible();
     expect(GOVERNANCE_FINDINGS_CLAIM_DISCIPLINE.length).toBeGreaterThan(0);
   });
 });
