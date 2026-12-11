@@ -94,6 +94,8 @@
 
 **Rank 42 (NIST SP 800-239 AI data center draft):** [`NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-239-ai-datacenter-draft-pin.json`](nist-sp-800-239-ai-datacenter-draft-pin.json) · crosswalk [`NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md`](NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md).
 
+**Rank 43 (NCSC cryptographic agility and PQC):** [`NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md`](NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md) · agility pin [`ncsc-crypto-agility-pqc-pin.json`](ncsc-crypto-agility-pqc-pin.json) · architecture crosswalk [`NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md).
+
 **Rank 43 (NCSC cryptographic agility and PQC migration):** [`NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md`](NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md) · pin [`ncsc-crypto-agility-pqc-pin.json`](ncsc-crypto-agility-pqc-pin.json) · crosswalk [`NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md).
 
 **Rank 44 (SP 800-221 Rev. 1: enterprise impact of ICT risk (draft)):** [`NIST_SP_800_221_REV1_ENTERPRISE_IMPACT_OF_ICT_RISK_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_221_REV1_ENTERPRISE_IMPACT_OF_ICT_RISK_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-221-rev1-enterprise-impact-of-ict-risk-draft-pin.json`](nist-sp-800-221-rev1-enterprise-impact-of-ict-risk-draft-pin.json) · crosswalk [`NIST_SP_800_221_REV1_ENTERPRISE_IMPACT_OF_ICT_RISK_DRAFT_ARCHITECTURE_CROSSWALK.md`](NIST_SP_800_221_REV1_ENTERPRISE_IMPACT_OF_ICT_RISK_DRAFT_ARCHITECTURE_CROSSWALK.md).
