@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/disaster-recovery-kill-switch/1.0.0.json",
+  "title": "FND-051 Disaster Recovery and Kill Switch Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "disasterRecoveryKillSwitchDocumentId",
+    "evaluatedAt",
+    "recoveryControls",
+    "disasterRecoveryVerdict",
+    "summary",
+    "disasterRecoveryKillSwitchPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "disasterRecoveryKillSwitchDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "observabilitySloFrameworkDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "recoveryControls": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/recoveryControl"
+      }
+    },
+    "disasterRecoveryVerdict": {
+      "$ref": "#/$defs/disasterRecoveryVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/disasterRecoverySummary"
+    },
+    "disasterRecoveryKillSwitchPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "recoveryControl": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlId",
+        "controlKind",
+        "scope"
+      ],
+      "properties": {
+        "controlId": {
+          "type": "string"
+        },
+        "controlKind": {
+          "enum": [
+            "fail_safe_stop",
+            "rollback",
+            "emergency_disable",
+            "operator_recovery"
+          ]
+        },
+        "scope": {
+          "enum": [
+            "tenant",
+            "workspace",
+            "remediation_pipeline"
+          ]
+        }
+      }
+    },
+    "disasterRecoveryVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "recovery_plan_ready",
+            "recovery_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "disasterRecoverySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controlCount",
+        "killSwitchControlCount",
+        "operatorRecoveryControlCount"
+      ],
+      "properties": {
+        "controlCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "killSwitchControlCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "operatorRecoveryControlCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

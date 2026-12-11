@@ -1,0 +1,25 @@
+name: FND-051 Disaster Recovery Kill Switch
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  fnd051-disaster-recovery-kill-switch-schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: python -m pip install 'jsonschema[format]==4.23.0'
+      - run: |
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd051_disaster_recovery_kill_switch.py' -v
+          python3 -m unittest discover -s scripts/tests -p 'test_fnd051_disaster_recovery_kill_switch_engineering_closeout_smoke.py' -v
