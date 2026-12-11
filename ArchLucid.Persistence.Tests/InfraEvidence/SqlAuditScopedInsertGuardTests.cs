@@ -33,6 +33,32 @@ public sealed class SqlAuditScopedInsertGuardTests
     }
 
     [Fact]
+    public async Task Manual_evidence_rejects_null_hash_before_database_access()
+    {
+        SqlAuditManualEvidenceRepository repository = new(null!);
+        ProjectScopeKey scope = ProjectScopeKey.Create(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        AuditManualEvidenceSubmissionMutation mutation = new()
+        {
+            SubmissionId = Guid.NewGuid(),
+            AssessmentId = Guid.NewGuid(),
+            ControlId = Guid.NewGuid(),
+            RequirementId = Guid.NewGuid(),
+            SubmittedBy = "security-test",
+            SubmittedUtc = DateTime.UtcNow,
+            EvidenceHashSha256 = null!,
+            BlobPointer = "test://evidence",
+            ReviewStatus = ArchLucid.Core.InfraEvidence.AuditEvidenceReviewStatus.Pending,
+            ProvenanceKind = ArchLucid.Core.InfraEvidence.ProvenanceKind.HumanAssertion,
+        };
+
+        Func<Task> action = () => repository.InsertSubmissionInScopeAsync(scope, mutation);
+
+        await action.Should().ThrowAsync<ArgumentException>()
+            .WithParameterName("mutation")
+            .WithMessage("*exactly 32 bytes*");
+    }
+
+    [Fact]
     public async Task Architecture_link_rejects_foreign_tenant_before_opening_a_database_connection()
     {
         Guid tenant = Guid.NewGuid();

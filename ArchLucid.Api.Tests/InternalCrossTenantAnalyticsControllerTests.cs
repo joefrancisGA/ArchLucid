@@ -38,7 +38,10 @@ public sealed class InternalCrossTenantAnalyticsControllerTests
 
         result.Should().BeOfType<NoContentResult>();
         audit.Verify(service => service.LogAsync(
-            It.Is<AuditEvent>(entry => entry.EventType == AuditEventTypes.InternalCrossTenantRollupRefreshed),
+            It.Is<AuditEvent>(entry =>
+                entry.EventType == AuditEventTypes.InternalCrossTenantRollupRefreshed
+                && entry.DataJson != null
+                && entry.DataJson.Contains("2026-11-16", StringComparison.Ordinal)),
             CancellationToken.None), Times.Once);
     }
 }
