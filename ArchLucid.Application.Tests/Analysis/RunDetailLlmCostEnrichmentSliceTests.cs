@@ -1,5 +1,7 @@
 using ArchLucid.Application.Runs.Enrichment;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Agents;
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Core.Configuration;
 using ArchLucid.Core.Scoping;
@@ -107,5 +109,42 @@ public sealed class RunDetailLlmCostEnrichmentSliceTests
 
         detail.AgentExecutionLlmCostEstimate.Should().NotBeNull();
         detail.AgentExecutionLlmCostEstimate!.EstimatedCostUsd.Should().Be(0.42m);
+    }
+
+    [Fact]
+    public async Task EnrichAsync_reuses_llm_cost_from_architecture_detail_without_trace_reads()
+    {
+        Guid runGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        RunAgentLlmCostEstimateDto estimate = new()
+        {
+            EstimatedCostUsd = 9.87m,
+            Model = "from-architecture-detail",
+            CostEstimationBasis = "unit-test",
+            TokenCounts = new RunLlmTokenCountsDto { Prompt = 1, Completion = 2 },
+        };
+
+        RunDetailDto detail = new()
+        {
+            Run = new RunRecord { RunId = runGuid },
+        };
+
+        Mock<IAgentExecutionTraceRepository> traces = new(MockBehavior.Strict);
+        RunDetailLlmCostEnrichmentSlice slice = new(
+            traces.Object,
+            new Mock<ILlmCostEstimator>(MockBehavior.Strict).Object);
+
+        await slice.EnrichAsync(
+            new RunDetailEnrichmentContext
+            {
+                Detail = detail,
+                ArchitectureDetail = new ArchitectureRunDetail
+                {
+                    AgentExecutionLlmCostEstimate = estimate,
+                },
+            },
+            CancellationToken.None);
+
+        detail.AgentExecutionLlmCostEstimate.Should().BeSameAs(estimate);
+        traces.VerifyNoOtherCalls();
     }
 }

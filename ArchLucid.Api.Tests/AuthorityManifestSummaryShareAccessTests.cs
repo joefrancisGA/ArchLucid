@@ -423,14 +423,13 @@ public sealed class AuthorityManifestSummaryShareAccessTests
         {
             AuthorityRunReadHandlers handler = new(
                 Query.Object,
-                Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+                Mock.Of<IAuthorityRunDetailReadService>(),
                 Mock.Of<IRunRationaleService>(),
                 Mock.Of<IRunPipelineAuditTimelineService>(),
                 scopes.Object,
                 Mock.Of<IProvenanceGraphAccessService>(),
                 Mock.Of<IAuditService>(),
                 Mock.Of<IActorContext>(),
-                Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
                 Hash.Object,
                 Mock.Of<ILogger<AuthorityRunReadHandlers>>(),
                 new AuthorityRunInventoryQuery(Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
