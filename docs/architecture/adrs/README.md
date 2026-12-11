@@ -130,6 +130,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0132](0132-fnd-027-remediation-dependency-plan.md) | FND-027 remediation dependency plan exchange (**Status: Accepted** 2026-12-11) |
 | [0133](0133-fnd-028-remediation-template-policy-pack.md) | FND-028 remediation template policy pack exchange (**Status: Accepted** 2026-12-11) |
 | [0134](0134-fnd-029-sandboxed-remediation-executor.md) | FND-029 sandboxed remediation executor exchange (**Status: Accepted** 2026-12-11) |
+| [0135](0135-fnd-030-autonomous-controller-state-machine.md) | FND-030 autonomous controller state machine exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
