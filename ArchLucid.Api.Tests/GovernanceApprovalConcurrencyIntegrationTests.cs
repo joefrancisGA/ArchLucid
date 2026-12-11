@@ -27,7 +27,9 @@ public sealed class GovernanceApprovalConcurrencyIntegrationTests(ArchLucidApiFa
     {
         string runId = await CreateRunAsync(TestRequestIds.ForScenario(nameof(GovernanceApprovalConcurrencyIntegrationTests)));
         HttpResponseMessage submitResponse = await PostGovernanceApprovalRequestAsync(runId);
-                GovernanceApprovalResponseDto? submitted =
+        submitResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        GovernanceApprovalResponseDto? submitted =
             await submitResponse.ReadJsonForTestAsync<GovernanceApprovalResponseDto>(JsonOptions);
 
         string url = $"/v1/governance/approval-requests/{submitted!.ApprovalRequestId}/approve";

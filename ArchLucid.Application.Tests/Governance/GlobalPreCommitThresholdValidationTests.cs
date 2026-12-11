@@ -1,5 +1,8 @@
+using System;
+
 using ArchLucid.Application.Governance;
 using ArchLucid.Contracts.Findings;
+using ArchLucid.Contracts.Governance;
 
 namespace ArchLucid.Application.Tests.Governance;
 
@@ -23,10 +26,13 @@ public sealed class GlobalPreCommitThresholdValidationTests
     [InlineData("999")]
     public void GatePreflight_BlocksInvalidThresholdBeforePolicyEvaluation(string threshold)
     {
-        var result = PreCommitGovernanceGate.ValidateGlobalThresholdConfiguration(threshold);
+        PreCommitGateResult? result = PreCommitGovernanceGate.ValidateGlobalThresholdConfiguration(threshold);
 
         Assert.NotNull(result);
         Assert.True(result.Blocked);
+        Assert.False(result.WarnOnly);
+        Assert.Contains("invalid", result.Reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(result.BlockingFindingIds);
     }
 
     [Theory]
