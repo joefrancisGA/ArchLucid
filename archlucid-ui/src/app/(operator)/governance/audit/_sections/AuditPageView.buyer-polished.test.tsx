@@ -135,7 +135,10 @@ describe("AuditPageView buyer-polished shell (AUD)", () => {
     );
     expect(screen.getByTestId("audit-trail-claim-discipline")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: AUDIT_TRAIL_FOLLOW_UPS_TITLE })).toBeInTheDocument();
-    expect(screen.getByTestId("governance-audit-primary-content")).toBeInTheDocument();
+    expect(screen.getByTestId("governance-audit-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_AUDIT_PRIMARY_CONTENT_ID,
+    );
     expect(screen.getByTestId("governance-audit-first-viewport")).toBeInTheDocument();
     expect(screen.getByTestId("governance-audit-intro")).toHaveTextContent(GOVERNANCE_AUDIT_PAGE_LEAD);
     expect(screen.getByTestId("governance-audit-buyer-start-here-helper")).toHaveTextContent(

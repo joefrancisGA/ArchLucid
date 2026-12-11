@@ -9,6 +9,7 @@ using ArchLucid.Application.Findings.FindingVerification;
 using ArchLucid.Application.Runs;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.Contracts.Persistence.Artifacts;
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
@@ -229,17 +230,27 @@ public sealed class RunDetailPageBundleShareAccessTests
         internal readonly Mock<ICompareRunsApplicationFacade> PairFacade = new(MockBehavior.Strict);
         internal readonly Mock<IManifestHashService> Hash = new(MockBehavior.Strict);
         private readonly Mock<IScopeContextProvider> scopes = new(MockBehavior.Strict);
-        private readonly Mock<IAuthorityRunDetailOperatorEnricher> enricher = new(MockBehavior.Strict);
-        private readonly Mock<IEffectiveAgentExecutionModeAccessor> executionMode = new(MockBehavior.Strict);
+        private readonly Mock<IAuthorityRunDetailReadService> runDetailRead = new(MockBehavior.Strict);
 
         internal Harness()
         {
             scopes.Setup(x => x.GetCurrentScope()).Returns(Scope);
-            executionMode.Setup(x => x.GetEffectiveMode()).Returns("Simulator");
-            enricher.Setup(x => x.EnrichBuyerSummaryAsync(
-                    It.IsAny<RunDetailDto>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
+            runDetailRead.Setup(x => x.ToBuyerSummaryResponseAsync(
+                    It.IsAny<RunDetailDto>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((RunDetailDto detail, CancellationToken _) =>
+                    new BuyerRunDetailSummaryDto
+                    {
+                        Run = new BuyerRunDetailRunDto { RunId = detail.Run.RunId },
+                    });
         }
+
+        internal IRunDetailCriticalPageBundleReadService CriticalPageBundleReadService() =>
+            new RunDetailCriticalPageBundleReadService(
+                Query.Object,
+                runDetailRead.Object,
+                Artifacts.Object,
+                Verification.Object,
+                Hash.Object);
 
         internal void AllowRun(Guid runId) => Gate.Setup(g => g.EnsureRunReadAllowedAsync(
                 It.IsAny<ControllerBase>(), It.IsAny<ClaimsPrincipal>(),
@@ -331,7 +342,7 @@ public sealed class RunDetailPageBundleShareAccessTests
 
         internal RunDetailPageBundleController Controller() => new(
             Query.Object,
-            enricher.Object,
+            CriticalPageBundleReadService(),
             Artifacts.Object,
             Verification.Object,
             Timeline.Object,
@@ -342,7 +353,6 @@ public sealed class RunDetailPageBundleShareAccessTests
             scopes.Object,
             Hash.Object,
             new ConfigurationBuilder().Build(),
-            executionMode.Object,
             Gate.Object,
             Mock.Of<ILogger<RunDetailPageBundleController>>())
         {

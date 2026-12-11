@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 151 | Aspects-alert-routing-criteria | #10780 |
 | 150 | Aspects-composite-alert-rule | #10774 |
 | 149 | Aspects-re-review-scope | #10771 |
 | 148 | Aspects-alert-record | #10758 |
@@ -140,7 +141,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
-| 151 | Aspects-alert-routing-criteria | #10780 | `cursor/test-aspects-alert-routing-criteria-deser-577a` |
+| 152 | Aspects-alert-routing-signal | #10788 | `cursor/test-aspects-alert-routing-signal-deser-577a` |
 
 ## Queued (dequeue in order)
 

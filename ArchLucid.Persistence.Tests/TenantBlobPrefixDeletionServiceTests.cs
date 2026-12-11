@@ -36,6 +36,7 @@ public sealed class TenantBlobPrefixDeletionServiceTests
             Func<Task> cleanup = () => service.DeleteAllTenantPrefixesAsync(tenantId, cancellation.Token);
             await cleanup.Should().ThrowAsync<OperationCanceledException>();
             File.Exists(payload).Should().BeTrue();
+            Directory.Exists(tenantDirectory).Should().BeTrue();
         }
         finally
         {

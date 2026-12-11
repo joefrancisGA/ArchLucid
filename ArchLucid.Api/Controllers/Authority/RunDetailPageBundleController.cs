@@ -30,7 +30,7 @@ namespace ArchLucid.Api.Controllers.Authority;
 [EnableRateLimiting("fixed")]
 public sealed partial class RunDetailPageBundleController(
     IAuthorityQueryService queryService,
-    IAuthorityRunDetailOperatorEnricher runDetailOperatorEnricher,
+    IRunDetailCriticalPageBundleReadService criticalPageBundleReadService,
     IArtifactQueryService artifactQueryService,
     IFindingVerificationReportQueryService findingVerificationReportQueryService,
     IRunPipelineAuditTimelineService pipelineAuditTimeline,
@@ -41,7 +41,6 @@ public sealed partial class RunDetailPageBundleController(
     IScopeContextProvider scopeProvider,
     IManifestHashService manifestHashService,
     IConfiguration configuration,
-    IEffectiveAgentExecutionModeAccessor effectiveAgentExecutionModeAccessor,
     IArchitectureShareAccessGate architectureShareAccessGate,
     ILogger<RunDetailPageBundleController> logger) : ControllerBase
 {
@@ -49,8 +48,8 @@ public sealed partial class RunDetailPageBundleController(
     private readonly IAuthorityQueryService _queryService =
         queryService ?? throw new ArgumentNullException(nameof(queryService));
 
-    private readonly IAuthorityRunDetailOperatorEnricher _runDetailOperatorEnricher =
-        runDetailOperatorEnricher ?? throw new ArgumentNullException(nameof(runDetailOperatorEnricher));
+    private readonly IRunDetailCriticalPageBundleReadService _criticalPageBundleReadService =
+        criticalPageBundleReadService ?? throw new ArgumentNullException(nameof(criticalPageBundleReadService));
 
     private readonly IArtifactQueryService _artifactQueryService =
         artifactQueryService ?? throw new ArgumentNullException(nameof(artifactQueryService));
@@ -82,9 +81,6 @@ public sealed partial class RunDetailPageBundleController(
 
     private readonly IConfiguration _configuration =
         configuration ?? throw new ArgumentNullException(nameof(configuration));
-
-    private readonly IEffectiveAgentExecutionModeAccessor _effectiveAgentExecutionModeAccessor =
-        effectiveAgentExecutionModeAccessor ?? throw new ArgumentNullException(nameof(effectiveAgentExecutionModeAccessor));
 
     private readonly IArchitectureShareAccessGate _architectureShareAccessGate =
         architectureShareAccessGate ?? throw new ArgumentNullException(nameof(architectureShareAccessGate));
