@@ -72,4 +72,80 @@ public sealed class OperatorDecisionFollowUpTests
         string line = PostureResidualExposureReporting.Describe(changeVerified: true, residualExposurePresent: true, residualCheckInconclusive: false);
         Assert.Equal(PostureResidualExposureReporting.ChangeVerifiedExposureRemains, line);
     }
+
+    [Fact]
+    public void FND224_shows_removed_and_remaining_paths_with_unknown_dependency()
+    {
+        var binding = new PreChangeSecurityConsequenceCard.PlanBinding("cap-1", "action-1", "rev-1", "scope-a");
+        PreChangeSecurityConsequenceCard.View view = PreChangeSecurityConsequenceCard.Build(
+            binding,
+            "scope-a",
+            [new("path-a", "high"), new("path-b", "high")],
+            [new("path-b", "high")],
+            ["dep-1"]);
+
+        Assert.Contains(view.PathOutcomes, outcome => outcome.PathId == "path-a" && outcome.Effect == "modeled-exposure-removed");
+        Assert.Contains(view.PathOutcomes, outcome => outcome.PathId == "path-b" && outcome.Effect == "modeled-exposure-remains");
+        Assert.Contains(view.MaterialUnknowns, unknown => unknown.Contains("dep-1", StringComparison.Ordinal));
+        Assert.False(view.AuthorizesApproval);
+    }
+
+    [Fact]
+    public void FND224_stale_plan_revision_invalidates_prior_forecast()
+    {
+        var binding = new PreChangeSecurityConsequenceCard.PlanBinding("cap-1", "action-1", "rev-1", "scope-a");
+        PreChangeSecurityConsequenceCard.View first = PreChangeSecurityConsequenceCard.Build(
+            binding, "scope-a", [new("path-a", "high")], [], []);
+        var revised = binding with { PlanRevisionId = "rev-2" };
+        PreChangeSecurityConsequenceCard.View stale = PreChangeSecurityConsequenceCard.InvalidateForRevisionChange(revised, binding, first);
+        Assert.Equal(PreChangeSecurityConsequenceCard.StatusStalePlan, stale.Status);
+    }
+
+    [Fact]
+    public void FND224_foreign_scope_receipt_is_rejected()
+    {
+        var binding = new PreChangeSecurityConsequenceCard.PlanBinding("cap-1", "action-1", "rev-1", "scope-a");
+        PreChangeSecurityConsequenceCard.View view = PreChangeSecurityConsequenceCard.Build(binding, "scope-b", [], [], []);
+        Assert.Equal(PreChangeSecurityConsequenceCard.StatusForeignScope, view.Status);
+    }
+
+    [Fact]
+    public void FND225_groups_only_when_connecting_evidence_is_supported()
+    {
+        EvidenceLinkedCombinedRiskCase.FindingMember[] members =
+        [
+            new("f1", "ingress", "high", "open", false),
+            new("f2", "data", "high", "open", false),
+        ];
+        EvidenceLinkedCombinedRiskCase.View? unsupported = EvidenceLinkedCombinedRiskCase.TryBuild(
+            "case-1", members, [new("l1", "f1", "f2", "same subnet", false)]);
+        Assert.NotNull(unsupported);
+        Assert.Equal(EvidenceLinkedCombinedRiskCase.StatusUnsupported, unsupported!.Status);
+
+        EvidenceLinkedCombinedRiskCase.View? supported = EvidenceLinkedCombinedRiskCase.TryBuild(
+            "case-1", members, [new("l1", "f1", "f2", "sensitive store reachable from ingress path", true)]);
+        Assert.NotNull(supported);
+        Assert.Equal(EvidenceLinkedCombinedRiskCase.StatusConfirmed, supported!.Status);
+    }
+
+    [Fact]
+    public void FND226_rerun_reproduces_fingerprint_and_detects_new_ingress()
+    {
+        string subscription = "11111111-1111-1111-1111-111111111111";
+        var template = new RepeatableScopedEvidenceCheck.TemplateRef(
+            RepeatableScopedEvidenceCheck.TemplatePublicIngressSinceBaseline, "1.0.0");
+        var scope = new RepeatableScopedEvidenceCheck.ScopeBinding(subscription, "cap-baseline", "accepted-baseline");
+        var baseline = new RepeatableScopedEvidenceCheck.CaptureSlice("cap-baseline", new string('a', 64), true, ["asset-1"]);
+        var comparison = new RepeatableScopedEvidenceCheck.CaptureSlice("cap-new", new string('a', 64), true, ["asset-1", "asset-2"]);
+        var request = new RepeatableScopedEvidenceCheck.RunRequest(template, scope, baseline, comparison);
+
+        RepeatableScopedEvidenceCheck.RunResult first = RepeatableScopedEvidenceCheck.Execute(request, subscription);
+        RepeatableScopedEvidenceCheck.RunResult second = RepeatableScopedEvidenceCheck.Execute(request, subscription);
+        Assert.Equal(first.CheckFingerprint, second.CheckFingerprint);
+        Assert.Contains(first.Matches, match => match.AssetId == "asset-2" && match.Result == RepeatableScopedEvidenceCheck.ResultMatched);
+
+        RepeatableScopedEvidenceCheck.RunResult foreign = RepeatableScopedEvidenceCheck.Execute(request, "22222222-2222-2222-2222-222222222222");
+        Assert.Empty(foreign.Matches);
+        Assert.NotEmpty(foreign.Limitations);
+    }
 }

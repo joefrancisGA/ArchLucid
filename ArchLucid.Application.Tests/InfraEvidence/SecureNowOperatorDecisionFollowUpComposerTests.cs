@@ -37,6 +37,9 @@ public sealed class SecureNowOperatorDecisionFollowUpComposerTests
         Assert.NotEmpty(bundle.EvidenceGapPanels);
         Assert.NotNull(bundle.WeeklyShortlist);
         Assert.True(bundle.WeeklyShortlist!.AdvisoryBundle.CoveredPathCount >= bundle.WeeklyShortlist.SeverityBaseline.CoveredPathCount);
+        Assert.NotNull(bundle.PreChangeConsequence);
+        Assert.NotNull(bundle.CombinedRiskCase);
+        Assert.NotNull(bundle.RepeatableEvidenceCheck);
     }
 
     private static Observation ObservationAt(int dayOffset, bool complete)

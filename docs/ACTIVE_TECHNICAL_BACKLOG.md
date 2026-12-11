@@ -19,6 +19,8 @@
 - 'Immediate' is reserved for **freshly verified current release blockers**; no unverified historical row is automatically labeled Immediate. The top Critical items are first to validate.
 - This is a technical backlog; commercial outreach and marketing execution stay in the separate [GTM backlog](go-to-market/GTM_BACKLOG.md), though technical release-enablement is included here.
 
+- **Closed FND-224 through FND-226 for delivered engineering scope (2026-12-11):** Pre-change security consequence card, evidence-linked combined-risk case, and repeatable scoped public-ingress evidence check on `SecureNowPostureOverview` via extended `SecureNowOperatorDecisionFollowUpComposer` ([engineering closeout](assurance/FND224_226_ENGINEERING_CLOSEOUT.md)). Read-only workflow projections; no scheduling, arbitrary queries, or approval authority. Rows removed from the active Medium SecureNow decision-to-verification workflows table.
+
 - **Closed FND-060 for delivered engineering scope (2026-12-11):** Architectural decision records and succession exchange schema, catalog `architecture.architectural-decision-records-succession`, `fnd060_architectural_decision_records_succession.py`, tests, and [ADR 0165](architecture/adrs/0165-fnd-060-architectural-decision-records-succession.md) ([closeout](assurance/FND060_ARCHITECTURAL_DECISION_RECORDS_SUCCESSION_ENGINEERING_CLOSEOUT.md)). Planning only. Row removed from Low 2.0 foundations table. Low **FND-017**–**FND-060** exchange-schema spine complete at planning scope.
 
 - **Closed FND-059 for delivered engineering scope (2026-12-11):** Independent benchmark and reproducibility kit exchange schema, catalog `architecture.independent-benchmark-reproducibility-kit`, `fnd059_independent_benchmark_reproducibility_kit.py`, tests, and [ADR 0164](architecture/adrs/0164-fnd-059-independent-benchmark-reproducibility-kit.md) ([closeout](assurance/FND059_INDEPENDENT_BENCHMARK_REPRODUCIBILITY_KIT_ENGINEERING_CLOSEOUT.md)). Planning only. Row removed from Low 2.0 foundations table.
@@ -969,15 +971,9 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 
 **FND-221** through **FND-223** engineering rows are closed ([engineering closeout](assurance/FND221_223_ENGINEERING_CLOSEOUT.md)). Plan: [SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md](assurance/SECURENOW_OPERATOR_DECISION_FND_FOLLOWUPS.md). Residual exposure verification stays with [FND-008 runtime follow-up #10615](https://github.com/joefrancisGA/ArchLucid/issues/10615); the closeout adds `PostureResidualExposureReporting` for wiring into posture reporting. **NSG stateful new-connection vs session-containment verification** remains ([#10726](https://github.com/joefrancisGA/ArchLucid/issues/10726); [acceptance](assurance/FND008_RUNTIME_NSG_STATEFUL_SESSION_VERIFICATION.md)).
 
-#### 2.0 foundations — SecureNow decision-to-verification workflows (3)
+#### 2.0 foundations — SecureNow decision-to-verification workflows (0)
 
-Proposed 2026-12-11. Read-only product follow-ups; not 1.0 release blockers. [Plan and acceptance](assurance/SECURENOW_DECISION_WORKFLOWS_FND_PLAN.md).
-
-| ID | Technical item | Origin / qualification |
-| --- | --- | --- |
-| FND-224 | Show a pre-change security consequence card | Reuse the bounded FND-142/FND-147 what-if and existing workbench advisory. Connect the selected FND-223 action to a plan-bound forecast and later FND-008 verification without conflating them. |
-| FND-225 | Present an evidence-linked case for combined risk | Reuse finding identities and the FND-142/FND-143 causal evidence. Group supported related findings into one reviewable case, without merging the source findings or their dispositions. |
-| FND-226 | Save a scoped question as a repeatable evidence check | Reuse authorized snapshot inputs and the FND-126/FND-221 comparison semantics. Start with one typed ingress check and manual reruns. No arbitrary queries, background jobs, or LLM verdicts. |
+**FND-224** through **FND-226** engineering rows are closed ([engineering closeout](assurance/FND224_226_ENGINEERING_CLOSEOUT.md)). Plan: [SECURENOW_DECISION_WORKFLOWS_FND_PLAN.md](assurance/SECURENOW_DECISION_WORKFLOWS_FND_PLAN.md). Residual FND-008 runtime verification wiring remains ([#10615](https://github.com/joefrancisGA/ArchLucid/issues/10615)).
 
 #### 2.0 foundations — modular component replacement (0)
 
