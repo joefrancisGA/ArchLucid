@@ -143,6 +143,13 @@
       "directory": "adversarial-evaluation-harness",
       "schemaFile": "1.0.0.schema.json",
       "description": "Authorized attack-vs-defense experiment cohorts, runs, and verdicts gated by verification harness posture."
+    },
+    {
+      "kind": "architecture.defensive-advantage-measurement",
+      "schemaVersion": "1.0.0",
+      "directory": "defensive-advantage-measurement",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Time-to-exploitation versus remediation observations with censored outcomes and advantage metrics."
     }
   ]
 }
