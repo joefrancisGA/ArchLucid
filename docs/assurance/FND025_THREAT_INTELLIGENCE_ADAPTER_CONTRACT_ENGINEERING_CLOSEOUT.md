@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Defensive hypothesis and falsification engine (FND-026) is the next Low foundations table row after FND-025.
+Remediation planner and dependency DAG (FND-027) is the next Low foundations table row after FND-026.
