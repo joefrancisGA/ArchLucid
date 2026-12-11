@@ -38,6 +38,7 @@ public sealed class ScopedOperationalFindingBatchingTests
 
         batches.Should().ContainSingle();
         batches[0].Should().Equal(first, second);
+        batches[0].Should().NotContain(Guid.Empty);
     }
 
     [Fact]

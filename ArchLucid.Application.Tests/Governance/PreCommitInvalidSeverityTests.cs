@@ -17,6 +17,7 @@ public sealed class PreCommitInvalidSeverityTests
             [], false, invalidOrdinal, "test-policy", null);
 
         Assert.True(result.Blocked);
+        Assert.False(string.IsNullOrWhiteSpace(result.Reason));
         Assert.Contains("invalid", result.Reason, StringComparison.OrdinalIgnoreCase);
     }
 

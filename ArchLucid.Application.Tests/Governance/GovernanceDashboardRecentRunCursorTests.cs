@@ -13,6 +13,7 @@ public sealed class GovernanceDashboardRecentRunCursorTests
         Assert.True(GovernanceDashboardRecentRunTokenAggregator.ShouldAdvanceCursor(true, "page-1", seen));
         Assert.True(GovernanceDashboardRecentRunTokenAggregator.ShouldAdvanceCursor(true, "page-2", seen));
         Assert.False(GovernanceDashboardRecentRunTokenAggregator.ShouldAdvanceCursor(true, "page-1", seen));
+        Assert.Equal(2, seen.Count);
     }
 
     [Theory]
