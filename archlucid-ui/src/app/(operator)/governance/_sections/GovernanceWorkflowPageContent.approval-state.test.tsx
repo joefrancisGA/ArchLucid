@@ -259,5 +259,6 @@ describe("GovernanceWorkflowPageContent approval state", () => {
     expect(screen.queryByTestId("governance-workflow-outcome-banner")).not.toBeInTheDocument();
     expect(screen.getByText(/Taylor Morgan/i)).toBeInTheDocument();
     expect(screen.getByText(/Jordan Lee/i)).toBeInTheDocument();
+    expect(screen.getByText(/claims-intake-approval-001/i)).toBeInTheDocument();
   });
 });

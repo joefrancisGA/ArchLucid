@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const pushMock = vi.fn();
 
@@ -58,6 +58,10 @@ const VALID_SNAPSHOT = "22222222-2222-2222-2222-222222222222";
 const VALID_CONTROL = "33333333-3333-3333-3333-333333333333";
 
 describe("AuditEvidenceLookupClient buyer-polished chrome", () => {
+  beforeEach(() => {
+    pushMock.mockClear();
+  });
+
   it("renders skip link, scope banner, disabled primary until ids are valid, and sources strip", () => {
     render(<AuditEvidenceLookupClient />);
 
@@ -82,6 +86,19 @@ describe("AuditEvidenceLookupClient buyer-polished chrome", () => {
     fireEvent.change(screen.getByTestId("audit-evidence-control-id"), { target: { value: VALID_CONTROL } });
 
     expect(submit).toBeEnabled();
+  });
+
+  it("navigates to the control lineage route when identifiers are valid", () => {
+    render(<AuditEvidenceLookupClient />);
+
+    fireEvent.change(screen.getByTestId("audit-evidence-assessment-id"), { target: { value: VALID_ASSESSMENT } });
+    fireEvent.change(screen.getByTestId("audit-evidence-snapshot-id"), { target: { value: VALID_SNAPSHOT } });
+    fireEvent.change(screen.getByTestId("audit-evidence-control-id"), { target: { value: VALID_CONTROL } });
+    fireEvent.click(screen.getByRole("button", { name: AUDIT_EVIDENCE_OPEN_LINEAGE_ACTION }));
+
+    expect(pushMock).toHaveBeenCalledWith(
+      `/governance/audit-evidence/${VALID_ASSESSMENT}/snapshots/${VALID_SNAPSHOT}/controls/${VALID_CONTROL}`,
+    );
   });
 
   it("parses a pasted lineage URL when Apply link is clicked", () => {

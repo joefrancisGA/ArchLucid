@@ -154,6 +154,7 @@ describe("GovernanceOverviewPanel (GOP P0)", () => {
 
     expect(screen.getByTestId("governance-overview-summary-authority")).toHaveTextContent(/segregation of duties/i);
     expect(screen.getByTestId("governance-overview-summary-refresh")).toBeInTheDocument();
+    expect(screen.getByLabelText("Review")).toHaveValue("review-001");
   });
 
   it("distinguishes linked metric cards from read-only approved reviews card (P0-6)", async () => {

@@ -31,6 +31,7 @@ describe("GovernanceDashboardPage", () => {
       }),
     ).rejects.toThrow("redirect:/insights/workspace-health");
 
+    expect(redirect).toHaveBeenCalledTimes(1);
     expect(redirect).toHaveBeenCalledWith("/insights/workspace-health");
     expect(permanentRedirect).not.toHaveBeenCalled();
   });
