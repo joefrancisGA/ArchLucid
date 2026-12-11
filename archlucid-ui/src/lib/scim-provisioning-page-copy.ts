@@ -43,7 +43,7 @@ export function scimProvisioningPageSubtitle(buyerPolishedShell: boolean): strin
 }
 
 export const SCIM_PROVISIONING_PAGE_REASSURANCE =
-  "Create a token, add the ArchLucid SCIM details to your identity provider, and verify the connection before relying on automated provisioning.";
+  "Create a token, add the ArchLucid SCIM details to your identity provider, and verify the SCIM connection before relying on automated provisioning.";
 
 export const SCIM_CONFIGURE_SECTION_TITLE = "1. Create a SCIM token";
 
@@ -87,7 +87,7 @@ export const SCIM_VERIFY_SECTION_DESCRIPTION =
   "Confirm that your identity provider can connect to ArchLucid using the SCIM configuration above.";
 
 export const SCIM_VERIFY_USING_SESSION_TOKEN =
-  "We'll verify the connection using the SCIM token you just created.";
+  "We'll verify the SCIM connection using the SCIM token you just created.";
 
 export const SCIM_VERIFY_MANUAL_TOKEN_LABEL = "SCIM token";
 
@@ -99,7 +99,7 @@ export const SCIM_VERIFY_MANUAL_TOKEN_HELPER_SUFFIX = "in step 1.";
 export const SCIM_VERIFY_CREATE_TOKEN_LINK = "create a new token";
 
 export const SCIM_VERIFY_DISABLED_MISSING_TOKEN =
-  "Enter a SCIM token before verifying the connection.";
+  "Enter a SCIM token before verifying the SCIM connection.";
 
 export const SCIM_VERIFY_ACTION = "Verify provisioning connection";
 
@@ -109,7 +109,7 @@ export const SCIM_VERIFY_STATUS_NOT_VERIFIED = "Not verified";
 
 export const SCIM_VERIFY_STATUS_FAILED = "Verification failed";
 
-export const SCIM_VERIFY_STATUS_VERIFIED = "Connection verified";
+export const SCIM_VERIFY_STATUS_VERIFIED = "SCIM connection verified";
 
 export const SCIM_VERIFY_SUCCESS_DETAIL =
   "ArchLucid accepted the SCIM token and is ready for provisioning requests from your identity provider.";
@@ -165,7 +165,7 @@ export const SCIM_SSO_CONTEXT_NOTE_SUFFIX = "in Identity providers.";
 
 export const SCIM_IDENTITY_PROVIDERS_HREF = "/administration/identity-providers";
 
-export const SCIM_TOKEN_CREATED_SUCCESS = "SCIM token created. Copy it now, then verify the connection.";
+export const SCIM_TOKEN_CREATED_SUCCESS = "SCIM token created. Copy it now, then verify the SCIM connection.";
 
 export const SCIM_TOKEN_REVOKED_SUCCESS = "SCIM token revoked.";
 

@@ -304,7 +304,7 @@ const ROUTE_VIEW_EXPLANATIONS: readonly RouteViewExplanationRow[] = [
       title: "AWS cloud connection",
       summary: "Configure a read-only federated IAM role for Resource Explorer inventory collection.",
       nextAction:
-        "Complete security preflight, enter the role ARN, save the connection, then re-poll to validate access.",
+        "Complete security preflight, enter the role ARN, save the AWS cloud connection, then re-poll to validate access.",
     },
   },
   {
@@ -314,7 +314,7 @@ const ROUTE_VIEW_EXPLANATIONS: readonly RouteViewExplanationRow[] = [
       title: "GCP cloud connection",
       summary: "Configure read-only Cloud Asset Inventory through Workload Identity Federation.",
       nextAction:
-        "Complete security preflight, record the pool provider and service-account email, save the connection, then re-poll to validate access.",
+        "Complete security preflight, record the pool provider and service-account email, save the GCP cloud connection, then re-poll to validate access.",
     },
   },
   {

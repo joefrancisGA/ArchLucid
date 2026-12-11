@@ -180,7 +180,7 @@ export const AZURE_CLOUD_CONNECTION_TROUBLESHOOTING_ITEMS: readonly string[] = [
   "Role assignment has not propagated yet — wait and retry verification.",
   "The role was assigned to the wrong identity — confirm the service principal object ID.",
   "The role was assigned at the wrong scope — use subscription scope for hosted connections.",
-  "The selected subscription is outside the tenant configured on the connection.",
+  "The selected subscription is outside the tenant configured on the Azure cloud connection.",
   "Cost Management Reader was assigned at billing-account scope — ArchLucid onboarding uses subscription scope.",
   "A conditional access or tenant policy blocks federated token exchange for the application.",
 ];
