@@ -58,6 +58,8 @@ describe("HelpAdvisoryScansGuideView buyer-polished shell (HAD)", () => {
     expect(screen.getByTestId("help-advisory-scans-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ADVISORY_SCANS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ADVISORY_SCANS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ADVISORY_SCANS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-advisory-scans-action-panel");
     const orientationBottom = screen.getByTestId("help-advisory-scans-orientation-bottom");
