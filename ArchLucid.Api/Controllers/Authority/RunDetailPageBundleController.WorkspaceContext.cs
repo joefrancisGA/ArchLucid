@@ -110,26 +110,14 @@ public sealed partial class RunDetailPageBundleController
 
             if (priorCommittedRun is not null)
             {
-                ScopedRunPairLoadResult loadResult = await _compareRunsFacade
-                    .LoadScopedRunPairAsync(
-                        priorCommittedRun.RunId.ToString("N"),
-                        runId.ToString("N"),
-                        cancellationToken)
+                RunDetailWorkspacePriorCompareReadModel priorCompare = await _workspacePriorCompareReadService
+                    .LoadAsync(scope, priorCommittedRun.RunId, runId, cancellationToken)
                     .ConfigureAwait(false);
 
-                priorComparisonBlockedReason = MapPriorCompareBlockedReason(loadResult);
+                priorComparisonBlockedReason = priorCompare.BlockedReason;
 
-                if (priorComparisonBlockedReason is null && loadResult.Outcome == ScopedRunPairLoadOutcome.Success)
-                {
-                    RunComparisonResult? comparison = await _compareService
-                        .CompareRunsAsync(scope, priorCommittedRun.RunId, runId, cancellationToken)
-                        .ConfigureAwait(false);
-
-                    if (comparison is not null)
-                    {
-                        priorComparison = MapRunComparison(comparison);
-                    }
-                }
+                if (priorCompare.Comparison is not null)
+                    priorComparison = MapRunComparison(priorCompare.Comparison);
             }
 
             RunDetailWorkspaceContextBundleResponse body = new()
@@ -148,37 +136,6 @@ public sealed partial class RunDetailPageBundleController
             return MapRunDetailPageBundleSealedManifestConflict(ex);
         }
     }
-
-    private static string? MapPriorCompareBlockedReason(ScopedRunPairLoadResult loadResult) =>
-        loadResult.Outcome switch
-        {
-            ScopedRunPairLoadOutcome.Success => null,
-            ScopedRunPairLoadOutcome.LeftRunNotFound => null,
-            ScopedRunPairLoadOutcome.RightRunNotFound => null,
-            ScopedRunPairLoadOutcome.LeftManifestNotFound => null,
-            ScopedRunPairLoadOutcome.RightManifestNotFound => null,
-            ScopedRunPairLoadOutcome.PinFingerprintMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: create-time pin fingerprints differ between the selected runs.")),
-            ScopedRunPairLoadOutcome.CommittedArtifactInventoryMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: committed artifact inventory fingerprints differ between the selected runs.")),
-            ScopedRunPairLoadOutcome.SealedManifestHashMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: sealed manifest hash verification failed for one or both selected runs.")),
-            ScopedRunPairLoadOutcome.LeftLifecycleIncomplete =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        $"Run '{loadResult.RunId}' authority lifecycle must be Complete before compare.")),
-            ScopedRunPairLoadOutcome.RightLifecycleIncomplete =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        $"Run '{loadResult.RunId}' authority lifecycle must be Complete before compare.")),
-            _ => throw new InvalidOperationException($"Unexpected run-pair load outcome: {loadResult.Outcome}."),
-        };
 
     private static RunComparisonResponse MapRunComparison(RunComparisonResult result)
     {

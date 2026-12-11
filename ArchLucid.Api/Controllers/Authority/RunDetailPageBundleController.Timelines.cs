@@ -5,11 +5,7 @@ using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.Audit;
 using ArchLucid.Application.Runs;
-using ArchLucid.Contracts.Runs;
-using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Interfaces;
-using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Queries;
 
 using Microsoft.AspNetCore.Mvc;
@@ -47,22 +43,16 @@ public sealed partial class RunDetailPageBundleController
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
 
-            Task<IReadOnlyList<RunPipelineTimelineItemDto>?> pipelineTask =
-                _pipelineAuditTimeline.GetTimelineAsync(scope, runId, cancellationToken);
+            RunDetailTimelinesBundleReadModel? bundle = await _timelinesBundleReadService
+                .TryBuildAsync(scope, runId, cancellationToken)
+                .ConfigureAwait(false);
 
-            Task<IReadOnlyList<StageTimelineSummary>> stageTask =
-                LoadStageTimelineAsync(scope, runId, cancellationToken);
-
-            await Task.WhenAll(pipelineTask, stageTask).ConfigureAwait(false);
-
-            IReadOnlyList<RunPipelineTimelineItemDto>? pipelineItems = await pipelineTask.ConfigureAwait(false);
-
-            if (pipelineItems is null)
+            if (bundle is null)
             {
                 return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
             }
 
-            IReadOnlyList<RunPipelineTimelineItemResponse> pipeline = pipelineItems
+            IReadOnlyList<RunPipelineTimelineItemResponse> pipeline = bundle.PipelineTimeline
                 .Select(static i => new RunPipelineTimelineItemResponse
                 {
                     EventId = i.EventId,
@@ -76,7 +66,7 @@ public sealed partial class RunDetailPageBundleController
             RunDetailTimelinesBundleResponse body = new()
             {
                 PipelineTimeline = pipeline,
-                StageTimeline = await stageTask.ConfigureAwait(false),
+                StageTimeline = bundle.StageTimeline,
             };
 
             return Ok(body);
@@ -85,21 +75,5 @@ public sealed partial class RunDetailPageBundleController
         {
             return MapRunDetailPageBundleSealedManifestConflict(ex);
         }
-    }
-
-    private async Task<IReadOnlyList<StageTimelineSummary>> LoadStageTimelineAsync(
-        ScopeContext scope,
-        Guid runId,
-        CancellationToken cancellationToken)
-    {
-        RunRecord? run =
-            await _runRepository.GetByIdAsync(scope, runId, cancellationToken).ConfigureAwait(false);
-
-        if (run is null)
-        {
-            return [];
-        }
-
-        return await _runStageOutcomesRepository.ListByRunIdAsync(runId, cancellationToken).ConfigureAwait(false);
     }
 }

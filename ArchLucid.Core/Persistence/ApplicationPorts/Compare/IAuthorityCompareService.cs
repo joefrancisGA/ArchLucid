@@ -1,7 +1,5 @@
 using ArchLucid.Core.Scoping;
 
-using JetBrains.Annotations;
-
 namespace ArchLucid.Persistence.Coordination.Compare;
 
 /// <summary>
@@ -23,7 +21,6 @@ public interface IAuthorityCompareService
     /// <param name="key">Field name within the section.</param>
     /// <param name="beforeValue">Left-hand value; may be <see langword="null" />.</param>
     /// <param name="afterValue">Right-hand value; may be <see langword="null" />.</param>
-    [UsedImplicitly]
     void AddRunDiff(IList<DiffItem> diffs, string section, string key, string? beforeValue, string? afterValue);
 
     /// <summary>

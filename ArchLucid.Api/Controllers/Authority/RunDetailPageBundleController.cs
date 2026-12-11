@@ -1,17 +1,13 @@
 using ArchLucid.Api.Support;
 using ArchLucid.Application.Analysis;
-using ArchLucid.Application.Audit;
 using ArchLucid.Application.Findings.FindingVerification;
 
 using ArchLucid.Application.Runs;
 using ArchLucid.Application.Runs.Finalization;
 using ArchLucid.Core.Authorization;
 using ArchLucid.Core.DevTesting;
-using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Decisioning.Interfaces;
-using ArchLucid.Persistence.Coordination.Compare;
-using ArchLucid.Persistence.Interfaces;
 using ArchLucid.Persistence.Queries;
 
 using Asp.Versioning;
@@ -31,13 +27,10 @@ namespace ArchLucid.Api.Controllers.Authority;
 public sealed partial class RunDetailPageBundleController(
     IAuthorityQueryService queryService,
     IRunDetailCriticalPageBundleReadService criticalPageBundleReadService,
+    IRunDetailTimelinesBundleReadService timelinesBundleReadService,
+    IRunDetailWorkspacePriorCompareReadService workspacePriorCompareReadService,
     IArtifactQueryService artifactQueryService,
     IFindingVerificationReportQueryService findingVerificationReportQueryService,
-    IRunPipelineAuditTimelineService pipelineAuditTimeline,
-    IRunRepository runRepository,
-    IRunStageOutcomesRepository runStageOutcomesRepository,
-    IAuthorityCompareService compareService,
-    ICompareRunsApplicationFacade compareRunsFacade,
     IScopeContextProvider scopeProvider,
     IManifestHashService manifestHashService,
     IConfiguration configuration,
@@ -58,20 +51,12 @@ public sealed partial class RunDetailPageBundleController(
         findingVerificationReportQueryService
         ?? throw new ArgumentNullException(nameof(findingVerificationReportQueryService));
 
-    private readonly IRunPipelineAuditTimelineService _pipelineAuditTimeline =
-        pipelineAuditTimeline ?? throw new ArgumentNullException(nameof(pipelineAuditTimeline));
+    private readonly IRunDetailTimelinesBundleReadService _timelinesBundleReadService =
+        timelinesBundleReadService ?? throw new ArgumentNullException(nameof(timelinesBundleReadService));
 
-    private readonly IRunRepository _runRepository =
-        runRepository ?? throw new ArgumentNullException(nameof(runRepository));
-
-    private readonly IRunStageOutcomesRepository _runStageOutcomesRepository =
-        runStageOutcomesRepository ?? throw new ArgumentNullException(nameof(runStageOutcomesRepository));
-
-    private readonly IAuthorityCompareService _compareService =
-        compareService ?? throw new ArgumentNullException(nameof(compareService));
-
-    private readonly ICompareRunsApplicationFacade _compareRunsFacade =
-        compareRunsFacade ?? throw new ArgumentNullException(nameof(compareRunsFacade));
+    private readonly IRunDetailWorkspacePriorCompareReadService _workspacePriorCompareReadService =
+        workspacePriorCompareReadService
+        ?? throw new ArgumentNullException(nameof(workspacePriorCompareReadService));
 
     private readonly IScopeContextProvider _scopeProvider =
         scopeProvider ?? throw new ArgumentNullException(nameof(scopeProvider));
