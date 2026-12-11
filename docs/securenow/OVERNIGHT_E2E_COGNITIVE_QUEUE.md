@@ -53,6 +53,13 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 135 | Aspects-evidence-hub-response | #10704 | `cursor/test-aspects-evidence-hub-response-deser-577a` |
+| 134 | Aspects-cloud-config-section | #10703 | `cursor/test-aspects-cloud-config-section-deser-577a` |
+| 133 | Aspects-ask-response | #10702 | `cursor/test-aspects-ask-response-deser-577a` |
+| 132 | Aspects-mermaid-completeness-summary | #10699 | `cursor/test-aspects-mermaid-completeness-summary-deser-577a` |
+| 131 | Aspects-mermaid-render-response | #10698 | `cursor/test-aspects-mermaid-render-response-deser-577a` |
+| 130 | Aspects-mermaid-preview-response | #10696 | `cursor/test-aspects-mermaid-preview-response-deser-577a` |
+| 129 | Aspects-question-response | #10695 | `cursor/test-aspects-question-response-deser-577a` |
 | 128 | Aspects-question-disposition | #10682 | `cursor/test-aspects-question-disposition-deser-577a` |
 | 127 | Aspects-branding-presentation | #10671 | `cursor/test-aspects-branding-presentation-deser-577a` |
 | 126 | Aspects-path-detail | #10669 | `cursor/test-aspects-path-detail-deser-577a` |
