@@ -22,4 +22,5 @@
 
 ## Follow-up
 
-Authorized adapters may project FND-011 snapshots and FND-117 operational dependency graphs into this exchange shape. Enum enforcement in production writers belongs in later rows.
+- **Delivered (reference):** `scripts/integration/fnd011_topology_ontology_projection.py` projects a validated FND-011 read-only envelope into this exchange shape; `scripts/tests/test_fnd011_topology_ontology_projection.py` validates against the ontology schema. Not wired to HTTP or persistence.
+- **GTM / owner:** FND-117 operational dependency graph → ontology reference projection (**G-OPS-32**). Production writers, enum retrofit at persist time, and buyer-facing export (**G-OPS-33**).
