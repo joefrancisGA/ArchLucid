@@ -290,6 +290,34 @@
       "directory": "customer-roi-operational-savings-metrics",
       "schemaFile": "1.0.0.schema.json",
       "description": "Verified hours saved, avoided exposure, and economic outcome metrics."
+    },
+    {
+      "kind": "architecture.open-core-licensing-decision",
+      "schemaVersion": "1.0.0",
+      "directory": "open-core-licensing-decision",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Open-core versus proprietary licensing aspects and decision posture."
+    },
+    {
+      "kind": "architecture.supply-chain-signed-artifacts",
+      "schemaVersion": "1.0.0",
+      "directory": "supply-chain-signed-artifacts",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "SBOM, provenance, and release signing supply-chain posture."
+    },
+    {
+      "kind": "architecture.independent-benchmark-reproducibility-kit",
+      "schemaVersion": "1.0.0",
+      "directory": "independent-benchmark-reproducibility-kit",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Representative datasets, scoring harnesses, and third-party review packs."
+    },
+    {
+      "kind": "architecture.architectural-decision-records-succession",
+      "schemaVersion": "1.0.0",
+      "directory": "architectural-decision-records-succession",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "ADR ownership, knowledge transfer, and maintainability succession posture."
     }
   ]
 }

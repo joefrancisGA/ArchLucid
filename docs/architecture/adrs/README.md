@@ -157,6 +157,10 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0159](0159-fnd-054-free-tier-assessment-isolation-quotas.md) | FND-054 free-tier assessment isolation and quotas exchange (**Status: Accepted** 2026-12-11) |
 | [0160](0160-fnd-055-subscription-entitlements-packaging.md) | FND-055 subscription entitlements and packaging exchange (**Status: Accepted** 2026-12-11) |
 | [0161](0161-fnd-056-customer-roi-operational-savings-metrics.md) | FND-056 customer ROI and operational savings metrics exchange (**Status: Accepted** 2026-12-11) |
+| [0162](0162-fnd-057-open-core-licensing-decision.md) | FND-057 open-core versus proprietary licensing decision exchange (**Status: Accepted** 2026-12-11) |
+| [0163](0163-fnd-058-supply-chain-signed-artifacts.md) | FND-058 supply-chain security and signed artifacts exchange (**Status: Accepted** 2026-12-11) |
+| [0164](0164-fnd-059-independent-benchmark-reproducibility-kit.md) | FND-059 independent benchmark and reproducibility kit exchange (**Status: Accepted** 2026-12-11) |
+| [0165](0165-fnd-060-architectural-decision-records-succession.md) | FND-060 architectural decision records and succession exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

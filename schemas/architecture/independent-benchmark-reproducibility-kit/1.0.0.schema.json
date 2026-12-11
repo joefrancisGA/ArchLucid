@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/independent-benchmark-reproducibility-kit/1.0.0.json",
+  "title": "FND-059 Independent Benchmark Reproducibility Kit Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "independentBenchmarkReproducibilityKitDocumentId",
+    "evaluatedAt",
+    "benchmarkKitArtifacts",
+    "benchmarkKitVerdict",
+    "summary",
+    "independentBenchmarkReproducibilityKitPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "workspaceId": { "type": "string", "format": "uuid" },
+    "projectId": { "type": "string", "format": "uuid" },
+    "independentBenchmarkReproducibilityKitDocumentId": { "type": "string", "format": "uuid" },
+    "supplyChainSignedArtifactsDocumentId": { "type": "string", "format": "uuid" },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "benchmarkKitArtifacts": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/benchmarkKitArtifact" }
+    },
+    "benchmarkKitVerdict": { "$ref": "#/$defs/benchmarkKitVerdict" },
+    "summary": { "$ref": "#/$defs/benchmarkKitSummary" },
+    "independentBenchmarkReproducibilityKitPlanningOnly": { "const": true },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "benchmarkKitArtifact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactId", "artifactKind", "reproducibilityLevel"],
+      "properties": {
+        "artifactId": { "type": "string" },
+        "artifactKind": {
+          "enum": ["representative_dataset", "scoring_harness", "third_party_review_pack"]
+        },
+        "reproducibilityLevel": {
+          "enum": ["fixture_only", "repeatable_scoring", "external_review_ready"]
+        }
+      }
+    },
+    "benchmarkKitVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "rationale"],
+      "properties": {
+        "verdict": {
+          "enum": ["benchmark_kit_ready", "benchmark_gap", "blocked"]
+        },
+        "rationale": { "type": "string" }
+      }
+    },
+    "benchmarkKitSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["artifactCount", "datasetCount", "reviewPackCount"],
+      "properties": {
+        "artifactCount": { "type": "integer", "minimum": 1 },
+        "datasetCount": { "type": "integer", "minimum": 0 },
+        "reviewPackCount": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}
