@@ -5,7 +5,7 @@
 export const OPERATOR_OFFLINE_RECONNECT_TITLE = "Connection lost";
 
 export const OPERATOR_OFFLINE_RECONNECT_BODY =
-  "You appear to be offline. Architecture package data may be stale until the connection returns.";
+  "You appear to be offline. Architecture package data may be stale until network connectivity returns.";
 
 export const OPERATOR_OFFLINE_RECONNECT_RETRY_LABEL = "Retry";
 

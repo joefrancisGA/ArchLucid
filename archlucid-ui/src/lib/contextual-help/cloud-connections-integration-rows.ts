@@ -35,13 +35,13 @@ const AWS_CLOUD_CONNECTION_CONTEXTUAL_HELP = {
   whatIsThisPage:
     "AWS cloud connection — configure a read-only federated IAM role for Resource Explorer inventory collection.",
   whatToDoNext:
-    "Complete security preflight, enter the role ARN, save the connection, then re-poll to validate access.",
+    "Complete security preflight, enter the role ARN, save the AWS cloud connection, then re-poll to validate access.",
   whyEmpty: "Saved connections and last poll timestamps appear after you save a federated role.",
   whereToConfigurePrerequisite:
-    "Creating the IAM trust role usually needs cloud-admin authority; saving the connection in ArchLucid needs Operate authority.",
+    "Creating the IAM trust role usually needs cloud-admin authority; saving the AWS cloud connection in ArchLucid needs Operate authority.",
   taskSteps: [
     "Complete security preflight for the target account.",
-    "Enter the federated IAM role ARN and save the connection.",
+    "Enter the federated IAM role ARN and save the AWS cloud connection.",
     "Re-poll to validate read-only access.",
   ],
 } as const;
@@ -53,11 +53,11 @@ const AZURE_CLOUD_CONNECTION_CONTEXTUAL_HELP = {
     "Complete security preflight, run the Tier 2 wizard, save and validate, then return to Cloud connections for workspace status.",
   whyEmpty: "Saved connections and recent collection runs appear after you validate federated credentials.",
   whereToConfigurePrerequisite:
-    "Provisioning the service principal usually needs cloud-admin authority; saving the connection in ArchLucid needs Operate authority.",
+    "Provisioning the service principal usually needs cloud-admin authority; saving the Azure cloud connection in ArchLucid needs Operate authority.",
   taskSteps: [
     "Complete security preflight for the target subscription.",
     "Run the Tier 2 wizard and assign the documented read-only Azure roles.",
-    "Save, validate the connection, then return to Cloud connections for workspace status.",
+    "Save, validate the Azure cloud connection, then return to Cloud connections for workspace status.",
   ],
 } as const;
 
@@ -65,10 +65,10 @@ const GCP_CLOUD_CONNECTION_CONTEXTUAL_HELP = {
   whatIsThisPage:
     "GCP cloud connection — configure read-only Cloud Asset Inventory through Workload Identity Federation.",
   whatToDoNext:
-    "Complete security preflight, record the pool provider and service-account email, save the connection, then re-poll to validate access.",
+    "Complete security preflight, record the pool provider and service-account email, save the GCP cloud connection, then re-poll to validate access.",
   whyEmpty: "Saved connections and last poll timestamps appear after you save a project.",
   whereToConfigurePrerequisite:
-    "Provisioning Workload Identity Federation usually needs cloud-admin authority; saving the connection in ArchLucid needs Operate authority.",
+    "Provisioning Workload Identity Federation usually needs cloud-admin authority; saving the GCP cloud connection in ArchLucid needs Operate authority.",
   taskSteps: [
     "Complete security preflight for the target project.",
     "Record the pool provider and service-account email, then save.",

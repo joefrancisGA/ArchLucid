@@ -79,7 +79,7 @@ export function formatAzureConnectionValidationSuccessMessage(
 }
 
 export const AZURE_CONNECTION_SAVE_VALIDATE_LEAD =
-  "Persist the connection for scheduled read-only inventory collection, then optionally validate access against the first subscription ID.";
+  "Persist the Azure cloud connection for scheduled read-only inventory collection, then optionally validate access against the first subscription ID.";
 
 export const AZURE_CONNECTION_POST_SAVE_VALIDATE_LEAD =
   "Validate connection to confirm ArchLucid can sign in with federation and list resources with Reader.";

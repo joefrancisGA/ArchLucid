@@ -109,7 +109,7 @@ export function buildCloudFirstInventoryCoach(
     case "post-connect":
       return buildView(
         phase,
-        "Your cloud connection is saved. After the first successful pull, attach the inventory package to a review and start the review - do not stop at an idle collection list.",
+        "Your cloud provider connection is saved. After the first successful pull, attach the inventory package to a review and start the review - do not stop at an idle collection list.",
       );
     case "empty": {
       const recommendedProviderId = input.recommendedProviderId;

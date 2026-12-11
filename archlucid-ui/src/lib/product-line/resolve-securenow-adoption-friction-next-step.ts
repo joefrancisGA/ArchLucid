@@ -56,7 +56,7 @@ export function resolveSecureNowAdoptionFrictionNextStep(input: {
     ctaLabel:
       blocker !== null
         ? resolveSecureNowCollectionRecoveryLinkLabel(blocker.stepId)
-        : "Cloud connections",
+        : "Azure connections",
     href: blocker?.recoveryHref ?? CLOUD_CONNECTIONS_PATH,
     blockerKindLine,
   };
