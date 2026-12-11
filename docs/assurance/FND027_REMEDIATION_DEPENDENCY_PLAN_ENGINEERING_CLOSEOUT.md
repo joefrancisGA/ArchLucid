@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Remediation templates and policy packs (FND-028) is the next Low foundations table row after FND-027.
+Sandboxed remediation executor (FND-029) is the next Low foundations table row after FND-028.
