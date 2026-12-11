@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Multi-model routing and model fallbacks (FND-040) is the next Low foundations table row after FND-039.
+Agent memory and learning safeguards (FND-041) is the next Low foundations table row after FND-040.
