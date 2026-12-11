@@ -83,7 +83,6 @@
 **Rank 40 (NIST SP 800-82 Rev. 4 OT draft):** [`NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_82_REV4_OT_DRAFT_RESPONSE_PLAN.md) · OT draft pin [`nist-sp-800-82-rev4-ot-draft-pin.json`](nist-sp-800-82-rev4-ot-draft-pin.json) · SecureNow crosswalk [`NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md`](NIST_SP_800_82_REV4_OT_SECURENOW_CROSSWALK.md).
 
 **Rank 41 (NCSC familiar weaknesses, exploited faster):** [`NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md) · blog pin [`ncsc-familiar-weaknesses-faster-pin.json`](ncsc-familiar-weaknesses-faster-pin.json) · SecureNow crosswalk [`NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md).
-
 **Interactive copy:** the same hundred rows, with surface and score filters, are in the canvas [Security and AI publications, last 6 months](https://cursor.com/canvas/store-af2be6d2-9479-4d44-b8f0-185465c5edc9/b98c1e2f-e922-44d3-ba25-fd214fa59655). This file is the repository record.
 
 ## How a score is built
