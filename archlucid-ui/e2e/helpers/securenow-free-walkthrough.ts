@@ -18,6 +18,19 @@ export function createSecureNowFreeWalkthrough(page: Page, testInfo: TestInfo) {
   });
 }
 
+export function createSecureNowFreeRetryWalkthrough(page: Page, testInfo: TestInfo) {
+  return createWalkthrough<"load-failed" | "recovered">(page, testInfo, {
+    enabled: process.env.SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE === "1",
+    journey: "CW-001 load failure and retry",
+    goal: "Recover a public IP assessment when the first load fails, without mistaking the failure for an empty inventory.",
+    entry: "A direct assessment link with a preloaded synthetic snapshot that initially fails to load.",
+    stepsAsserted: [
+      "Open the preloaded assessment and verify a safe failure message with retry; no assessment results or bogus empty inventory.",
+      "Retry and verify the same snapshot loads with summary, table, and no raw upstream diagnostic.",
+    ],
+  });
+}
+
 export function createSecureNowFreeEntryWalkthrough(
   page: Page, testInfo: TestInfo, scenario: "with-snapshot" | "without-snapshot",
 ) {
