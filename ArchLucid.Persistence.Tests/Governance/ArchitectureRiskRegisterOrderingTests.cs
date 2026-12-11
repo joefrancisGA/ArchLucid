@@ -19,6 +19,8 @@ public sealed class ArchitectureRiskRegisterOrderingTests
 
         string? sql = (string?)builder!.Invoke(null, [null, null]);
 
+        sql.Should().NotBeNullOrWhiteSpace();
         sql.Should().Contain("ORDER BY OccurredAtUtc DESC, EventId DESC");
+        sql.Should().Contain("EventId DESC");
     }
 }

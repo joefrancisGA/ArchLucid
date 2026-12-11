@@ -20,6 +20,14 @@ public sealed class RecurrenceScheduleValidationTests
     }
 
     [Fact]
+    public void ValidateNameOrThrow_rejects_whitespace_only_name()
+    {
+        Action act = () => RecurrenceScheduleValidation.ValidateNameOrThrow("   ");
+
+        act.Should().Throw<ArgumentException>().WithParameterName("name");
+    }
+
+    [Fact]
     public void ValidateNameOrThrow_rejects_name_longer_than_sql_column()
     {
         string name = new('n', RecurrenceScheduleValidation.NameMaxLength + 1);

@@ -11,6 +11,16 @@ public sealed class GovernanceWaiverExpiryWindowTests
     private static readonly DateTimeOffset Now = new(2026, 5, 31, 12, 0, 0, TimeSpan.Zero);
 
     [Fact]
+    public void CountExpiringWithinDays_includes_expiry_on_reference_instant()
+    {
+        IReadOnlyList<RiskExceptionRecord> waivers = [Waiver(expiresAt: Now)];
+
+        int count = GovernanceWaiverExpiryWindow.CountExpiringWithinDays(waivers, Now, days: 14);
+
+        count.Should().Be(1);
+    }
+
+    [Fact]
     public void CountExpiringWithinDays_excludes_already_expired()
     {
         IReadOnlyList<RiskExceptionRecord> waivers =
