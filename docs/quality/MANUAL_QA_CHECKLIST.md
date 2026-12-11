@@ -291,7 +291,7 @@ Use when capturing **API-not-running** or **empty DB** evidence. Pick **one** sc
 
 **Coverage definition:** At least one shot each for home, reviews, detail+finding+inspect+provenance, manifest, graph, ask, governance (workflow+findings+one deep link), audit, alerts.
 
-**Related:** [`archlucid-ui/docs/OPERATOR_DEMO_RUNS_FALLBACK.md`](../../archlucid-ui/docs/OPERATOR_DEMO_RUNS_FALLBACK.md).
+**Related:** [`archlucid-ui/docs/OPERATOR_DEMO_RUNS_FALLBACK.md`](../../archlucid-ui/docs/OPERATOR_DEMO_RUNS_FALLBACK.md). Demo-video chapters and which screens a change can stale: [`DEMO_VIDEO_COVERAGE.md`](./DEMO_VIDEO_COVERAGE.md). Findings from the first gesture clips: [`DEMO_VIDEO_QA_FINDINGS.md`](./DEMO_VIDEO_QA_FINDINGS.md).
 
 ---
 
