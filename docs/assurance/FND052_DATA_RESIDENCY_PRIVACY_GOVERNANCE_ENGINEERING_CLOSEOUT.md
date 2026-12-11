@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Customer onboarding and connector permissions (FND-053) is the next Low foundations table row after FND-052.
+Free-tier assessment isolation and quotas (FND-054) is the next Low foundations table row after FND-053 onboarding closeout.
