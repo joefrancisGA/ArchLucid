@@ -85,5 +85,6 @@ describe("InfrastructureAskClient buyer-polished chrome", () => {
       "href",
       GOVERNANCE_INFRASTRUCTURE_RESOURCES_PATH,
     );
+    expect(screen.getByTestId("infra-ask-primary-content")).toBeInTheDocument();
   });
 });
