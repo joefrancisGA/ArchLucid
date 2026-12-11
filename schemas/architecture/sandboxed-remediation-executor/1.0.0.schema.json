@@ -1,0 +1,331 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/sandboxed-remediation-executor/1.0.0.json",
+  "title": "FND-029 Sandboxed Remediation Executor Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "executorDocumentId",
+    "evaluatedAt",
+    "sandboxProfiles",
+    "approvalPolicies",
+    "executionIntents",
+    "approvalRecords",
+    "summary",
+    "sandboxOnly",
+    "liveExecution"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "executorDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "templatePackDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remediationPlanDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "requesterPrincipalId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sandboxProfiles": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/sandboxProfile"
+      }
+    },
+    "approvalPolicies": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/approvalPolicy"
+      }
+    },
+    "executionIntents": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/executionIntent"
+      }
+    },
+    "approvalRecords": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/approvalRecord"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/executorSummary"
+    },
+    "sandboxOnly": {
+      "const": true
+    },
+    "liveExecution": {
+      "const": false
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "networkRestrictions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "denyPublicIngress",
+        "denyInternetEgress"
+      ],
+      "properties": {
+        "denyPublicIngress": {
+          "type": "boolean"
+        },
+        "denyInternetEgress": {
+          "type": "boolean"
+        },
+        "allowedEgressCidrs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "sandboxProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profileId",
+        "title",
+        "isolationLevel",
+        "networkRestrictions",
+        "maxDurationMinutes"
+      ],
+      "properties": {
+        "profileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "isolationLevel": {
+          "enum": [
+            "staging_subnet",
+            "dedicated_subscription",
+            "ephemeral_container"
+          ]
+        },
+        "networkRestrictions": {
+          "$ref": "#/$defs/networkRestrictions"
+        },
+        "maxDurationMinutes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        }
+      }
+    },
+    "approvalPolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "policyId",
+        "title",
+        "requiredApproverRoles",
+        "minApprovals",
+        "separationOfDutyGroup"
+      ],
+      "properties": {
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requiredApproverRoles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "minApprovals": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "separationOfDutyGroup": {
+          "type": "string",
+          "minLength": 1
+        },
+        "forbiddenRequesterRoles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "executionIntent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "intentId",
+        "templateBindingId",
+        "sandboxProfileId",
+        "approvalPolicyIds",
+        "gateStatus"
+      ],
+      "properties": {
+        "intentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "templateBindingId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedPlanStepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sandboxProfileId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approvalPolicyIds": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "gateStatus": {
+          "enum": [
+            "ready_for_sandbox",
+            "blocked_missing_approval",
+            "blocked_network_policy",
+            "blocked_invalid_binding",
+            "denied"
+          ]
+        },
+        "gateReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approvalRecord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recordId",
+        "policyId",
+        "approverPrincipalId",
+        "approverRole",
+        "decision",
+        "decidedAt"
+      ],
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approverPrincipalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approverRole": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "denied"
+          ]
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "executorSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "profileCount",
+        "intentCount",
+        "readyIntentCount",
+        "blockedIntentCount",
+        "deniedIntentCount"
+      ],
+      "properties": {
+        "profileCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "intentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "readyIntentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockedIntentCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deniedIntentCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
