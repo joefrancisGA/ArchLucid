@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/observability-slo-framework/1.0.0.json",
+  "title": "FND-050 Observability and SLO Framework Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "observabilitySloFrameworkDocumentId",
+    "evaluatedAt",
+    "sloTargets",
+    "observabilityVerdict",
+    "summary",
+    "observabilitySloFrameworkPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "observabilitySloFrameworkDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventBusWorkflowDurabilityDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "sloTargets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/sloTarget"
+      }
+    },
+    "observabilityVerdict": {
+      "$ref": "#/$defs/observabilityVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/observabilitySloSummary"
+    },
+    "observabilitySloFrameworkPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "sloTarget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sloId",
+        "metricKind",
+        "objective",
+        "measurementWindow"
+      ],
+      "properties": {
+        "sloId": {
+          "type": "string"
+        },
+        "metricKind": {
+          "enum": [
+            "api_latency_p95",
+            "remediation_throughput",
+            "error_rate",
+            "queue_depth",
+            "safety_incidents"
+          ]
+        },
+        "objective": {
+          "type": "string"
+        },
+        "measurementWindow": {
+          "enum": [
+            "rolling_28d",
+            "rolling_7d",
+            "calendar_month"
+          ]
+        }
+      }
+    },
+    "observabilityVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "slo_framework_ready",
+            "observability_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "observabilitySloSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sloCount",
+        "latencySloCount",
+        "safetySloCount"
+      ],
+      "properties": {
+        "sloCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "latencySloCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "safetySloCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
