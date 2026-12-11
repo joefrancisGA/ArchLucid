@@ -15,7 +15,7 @@
 ## Not claimed
 
 - Always-on or production reconciliation against live captures.
-- FND-017 ingestion adapters or FND-019 temporal history.
+- FND-017 ingestion adapters. FND-019 temporal history closes separately ([FND019 closeout](FND019_TOPOLOGY_TEMPORAL_HISTORY_ENGINEERING_CLOSEOUT.md)).
 - Retrofit of persisted graph stores to emit reports automatically.
 - Changes to resilience reference modules (`fnd018_failure_containment.py`, handler failure-budget observer).
 
