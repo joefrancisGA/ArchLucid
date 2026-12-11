@@ -1,7 +1,8 @@
 import type { Page, TestInfo } from "@playwright/test";
 
-import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
 import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
+import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
+import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
 
 import { createCognitiveWalkthroughCapture } from "./cognitive-walkthrough-capture";
 
@@ -14,18 +15,28 @@ const HOME_JOURNEY_EXCLUDED = [
 const HOME_JOURNEY_PARTICIPANT =
   "A signed-in SecureNow operator using the synthetic mock shell (ReadAuthority fixture).";
 
-export type SecureNowHomeJourneyWalkthroughScenario = "collect-azure" | "remediate-factory";
+export type SecureNowHomeJourneyWalkthroughScenario =
+  | "collect-azure"
+  | "collect-resources"
+  | "collect-workspace-cta"
+  | "remediate-factory";
 
-type HomeJourneyWalkthroughStep = "home-section" | "destination";
+type HomeJourneyWalkthroughStep = "workspace-status" | "home-section" | "destination";
 
 const JOURNEY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure": "CW-006 pilot — J-collect from Home data sources",
+  "collect-resources": "CW-006 pilot — J-collect from Home Environment table",
+  "collect-workspace-cta": "CW-006 pilot — J-collect from Home workspace status primary CTA",
   "remediate-factory": "CW-006 pilot — J-remediate from Home remediation table",
 };
 
 const GOAL_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure":
     "From SecureNow Home, follow the recommended Azure connections row into cloud connections setup.",
+  "collect-resources":
+    "From SecureNow Home, follow the recommended Resources row into the resource explorer.",
+  "collect-workspace-cta":
+    "From SecureNow Home workspace status, use the primary CTA to continue collection setup.",
   "remediate-factory":
     "From SecureNow Home, follow the recommended Priorities & waves row into the remediation factory.",
 };
@@ -36,6 +47,16 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
     `Use the visible link to ${CLOUD_CONNECTIONS_PATH}.`,
     "Land on cloud connections with Connection options visible.",
   ],
+  "collect-resources": [
+    "On Home, open the Environment section with Resources recommended first.",
+    `Use the visible link to ${SECURENOW_INFRASTRUCTURE_RESOURCES_PATH}.`,
+    "Land on the infrastructure resource explorer workbench.",
+  ],
+  "collect-workspace-cta": [
+    "On Home, read workspace status and the primary next-step CTA.",
+    "Use the workspace status primary button.",
+    `Land on ${CLOUD_CONNECTIONS_PATH} or a collection-setup anchor on that page.`,
+  ],
   "remediate-factory": [
     "On Home, open the Remediation section with Priorities & waves recommended first.",
     `Use the visible link to ${SECURENOW_REMEDIATION_FACTORY_PATH}.`,
@@ -45,6 +66,8 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
 
 const ENTRY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure": "SecureNow Home (`/`) grouped sections — Data sources table.",
+  "collect-resources": "SecureNow Home (`/`) grouped sections — Environment table.",
+  "collect-workspace-cta": "SecureNow Home (`/`) workspace status block (first screen).",
   "remediate-factory": "SecureNow Home (`/`) grouped sections — Remediation table.",
 };
 

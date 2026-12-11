@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { CLOUD_CONNECTIONS_PAGE_TITLE } from "@/lib/cloud-connections-copy";
 import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
 import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
+import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
 
 import {
   prepareSecureNowMockOperatorPage,
@@ -71,6 +72,61 @@ test("Home remediation row reaches Priorities & waves @cw-remediate-home", async
     new RegExp(`${SECURENOW_REMEDIATION_FACTORY_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
   );
   await expect(page.getByTestId("remediation-factory-page")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home workspace status primary CTA reaches collection setup @cw-collect-workspace", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-workspace-cta");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const workspaceStatus = page.getByTestId("securenow-home-workspace-status");
+  await workspaceStatus.scrollIntoViewIfNeeded();
+  await expect(workspaceStatus).toBeVisible({ timeout: 90_000 });
+
+  const primaryCta = page.getByTestId("securenow-home-workspace-status-primary");
+  await expect(primaryCta).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("workspace-status");
+
+  await primaryCta.click();
+  await expect(page).toHaveURL(new RegExp(`${CLOUD_CONNECTIONS_PATH.replaceAll("/", "\\/")}(?:[?#]|$)`));
+  await expect(page.getByRole("heading", { name: CLOUD_CONNECTIONS_PAGE_TITLE, level: 1 })).toBeVisible({
+    timeout: 90_000,
+  });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Environment row reaches Resources explorer @cw-collect-resources", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-resources");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const environmentSection = page.getByTestId("securenow-infrastructure-home-section");
+  await environmentSection.scrollIntoViewIfNeeded();
+  await expect(environmentSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const resourcesLink = page.getByTestId(
+    `securenow-infrastructure-home-link-${SECURENOW_INFRASTRUCTURE_RESOURCES_PATH}`,
+  );
+  await expect(resourcesLink).toBeVisible();
+  await resourcesLink.click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`${SECURENOW_INFRASTRUCTURE_RESOURCES_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
+  );
+  await expect(page.getByTestId("infra-resource-explorer-workbench")).toBeVisible({ timeout: 90_000 });
   await walkthrough?.capture("destination");
 
   await walkthrough?.finish();

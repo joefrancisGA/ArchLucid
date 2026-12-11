@@ -41,10 +41,10 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 
 | Route | Nav group | Journeys | Coverage |
 | --- | --- | --- | --- |
-| `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-collect`, `@cw-remediate-home`, `@cw-stuck` via Pilot & evidence); **Human** (M-315) |
+| `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-collect`, `@cw-collect-workspace`, `@cw-collect-resources`, `@cw-remediate-home`, `@cw-stuck` via Pilot & evidence); **Human** (M-315) |
 | `/security/assigned-to-me` | Findings | J-remediate | UI-rate |
 | `/compliance/findings` | Findings | J-remediate | UI-rate |
-| `/infrastructure/resources` | Environment | J-collect | UI-rate |
+| `/infrastructure/resources` | Environment | J-collect | **CW-syn** (`@cw-collect-resources` from Home); UI-rate |
 | `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | UI-rate; **Human** (diagram download in G-QA-08) |
 | `/infrastructure/diagram-reconcile` | Environment | — | UI-rate |
 | `/infrastructure/snapshots-drift` | Environment | J-collect | UI-rate |
