@@ -32,6 +32,16 @@ public sealed class TenantItsmConnectorConnectionRepositoryCoreTests
         };
 
         TenantItsmConnectorConnectionRepositoryCore.ResolveIsEnabled(missingSecret, missingSecret.AuthMode).Should().BeFalse();
+
+        TenantItsmConnectorConnectionUpsertCommand whitespaceSecret = new()
+        {
+            InstanceBaseUrl = "https://example.service-now.com",
+            AuthMode = ItsmConnectorAuthMode.BasicApiToken,
+            CredentialKeyVaultSecretName = "   ",
+            IsEnabled = true,
+        };
+
+        TenantItsmConnectorConnectionRepositoryCore.ResolveIsEnabled(whitespaceSecret, whitespaceSecret.AuthMode).Should().BeFalse();
     }
 
     [Fact]
@@ -66,6 +76,8 @@ public sealed class TenantItsmConnectorConnectionRepositoryCoreTests
         record.TenantId.Should().Be(tenantId);
         record.IsEnabled.Should().BeTrue();
         record.Provider.Should().Be(TenantItsmConnectorProvider.Jira);
+        record.InstanceBaseUrl.Should().Be("https://example.atlassian.net");
+        record.CredentialKeyVaultSecretName.Should().Be("secret");
     }
 
     [Fact]

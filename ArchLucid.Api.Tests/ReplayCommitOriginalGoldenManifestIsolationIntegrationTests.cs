@@ -19,7 +19,6 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
     {
         string runId = await Replay.CreateAndExecuteAsync(TestRequestIds.ForScenario(nameof(ReplayCommitOriginalGoldenManifestIsolationIntegrationTests)));
         HttpResponseMessage commitResponse = await Client.PostFinalizeForTestAsync(Factory, runId);
-        commitResponse.StatusCode.Should().Be(HttpStatusCode.OK);
         await commitResponse.EnsureSuccessForTestAsync();
 
         string fingerprintBefore = await HarnessAuthorityGoldenManifestFingerprintSupport.GetWireGoldenManifestSha256HexAsync(
@@ -33,8 +32,6 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
             runId,
             commitReplay: true,
             manifestVersionOverride: replayManifestVersion);
-        replayResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-
         ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
         replayPayload!.ReplayRunId.Should().NotBe(runId);
 

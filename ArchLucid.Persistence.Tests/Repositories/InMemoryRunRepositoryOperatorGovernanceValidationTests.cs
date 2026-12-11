@@ -3,6 +3,7 @@ using ArchLucid.Persistence.Models;
 using ArchLucid.Persistence.Repositories;
 
 using FluentAssertions;
+using FluentAssertions.Specialized;
 
 namespace ArchLucid.Persistence.Tests.Repositories;
 
@@ -25,7 +26,19 @@ public sealed class InMemoryRunRepositoryOperatorGovernanceValidationTests
         Func<Task> update = () => repository.TrySetOperatorGovernanceDispositionAsync(
             scope, record.RunId, decision, "reason", actorUserId, DateTime.UtcNow, CancellationToken.None);
 
-        await update.Should().ThrowAsync<ArgumentException>();
+        ExceptionAssertions<ArgumentException> thrown = await update.Should().ThrowAsync<ArgumentException>();
+
+        if (string.IsNullOrWhiteSpace(decision))
+        {
+            thrown.Which.ParamName.Should().Be("decision");
+            thrown.Which.Message.Should().Contain("Decision is required.");
+        }
+        else
+        {
+            thrown.Which.ParamName.Should().Be("actorUserId");
+            thrown.Which.Message.Should().Contain("Actor user id is required.");
+        }
+
         RunRecord stored = (await repository.GetByIdAsync(scope, record.RunId, CancellationToken.None))!;
         stored.OperatorGovernanceDecision.Should().BeNull();
         stored.OperatorGovernanceDecisionByUserId.Should().BeNull();
@@ -40,7 +53,9 @@ public sealed class InMemoryRunRepositoryOperatorGovernanceValidationTests
 
         Func<Task> update = () => repository.TrySetOperatorGovernanceDispositionAsync(
             scope, Guid.Empty, "Approved", "reason", "reviewer", DateTime.UtcNow, CancellationToken.None);
-        await update.Should().ThrowAsync<ArgumentException>();
+        ExceptionAssertions<ArgumentException> thrown = await update.Should().ThrowAsync<ArgumentException>();
+        thrown.Which.ParamName.Should().Be("runId");
+        thrown.Which.Message.Should().Contain("Run id is required.");
     }
 
     [Fact]

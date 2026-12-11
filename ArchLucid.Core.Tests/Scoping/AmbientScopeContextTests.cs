@@ -27,6 +27,7 @@ public sealed class AmbientScopeContextTests
 
         ScopeContext? current = AmbientScopeContext.CurrentOverride;
         current.Should().NotBeNull();
+        current.Should().BeSameAs(pushed);
         current.TenantId.Should().Be(tenantId);
         current.WorkspaceId.Should().Be(workspaceId);
         current.ProjectId.Should().Be(projectId);
@@ -62,6 +63,7 @@ public sealed class AmbientScopeContextTests
         ScopeContext afterInner = AmbientScopeContext.CurrentOverride;
         afterInner.Should().NotBeNull();
         afterInner.Should().BeSameAs(outerScope);
+        afterInner.TenantId.Should().Be(outerScope.TenantId);
         afterInner.WorkspaceId.Should().Be(outerScope.WorkspaceId);
         afterInner.ProjectId.Should().Be(outerScope.ProjectId);
 
