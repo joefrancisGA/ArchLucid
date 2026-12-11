@@ -1,0 +1,174 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/architecture-alternatives-optimizer/1.0.0.json",
+  "title": "FND-046 Architecture Alternatives Optimizer Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "architectureAlternativesDocumentId",
+    "evaluatedAt",
+    "architectureAlternatives",
+    "paretoFrontierAlternativeIds",
+    "optimizerVerdict",
+    "summary",
+    "paretoTradeoffPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "architectureAlternativesDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "resilienceContingencyDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "architectureAlternatives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/architectureAlternative"
+      }
+    },
+    "paretoFrontierAlternativeIds": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "optimizerVerdict": {
+      "$ref": "#/$defs/optimizerVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/alternativesOptimizerSummary"
+    },
+    "paretoTradeoffPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "objectiveScores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "riskScore",
+        "costScore",
+        "performanceScore",
+        "complianceScore"
+      ],
+      "properties": {
+        "riskScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "costScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "performanceScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "complianceScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "architectureAlternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alternativeId",
+        "label",
+        "objectiveScores"
+      ],
+      "properties": {
+        "alternativeId": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "objectiveScores": {
+          "$ref": "#/$defs/objectiveScores"
+        }
+      }
+    },
+    "optimizerVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "frontier_ready",
+            "frontier_incomplete",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "alternativesOptimizerSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alternativeCount",
+        "frontierCount",
+        "dominatedAlternativeCount"
+      ],
+      "properties": {
+        "alternativeCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "frontierCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dominatedAlternativeCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
