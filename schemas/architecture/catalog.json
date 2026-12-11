@@ -283,6 +283,13 @@
       "directory": "subscription-entitlements-packaging",
       "schemaFile": "1.0.0.schema.json",
       "description": "Feature gates, metering boundaries, billing tiers, and upgrade paths."
+    },
+    {
+      "kind": "architecture.customer-roi-operational-savings-metrics",
+      "schemaVersion": "1.0.0",
+      "directory": "customer-roi-operational-savings-metrics",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Verified hours saved, avoided exposure, and economic outcome metrics."
     }
   ]
 }

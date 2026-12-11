@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Disaster recovery and kill switch (FND-051) is the next Low foundations table row after FND-050 observability closeout.
+Data residency and privacy governance (FND-052) is the next Low foundations table row after FND-051 disaster recovery closeout.

@@ -156,6 +156,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0158](0158-fnd-053-customer-onboarding-connector-permissions.md) | FND-053 customer onboarding and connector permissions exchange (**Status: Accepted** 2026-12-11) |
 | [0159](0159-fnd-054-free-tier-assessment-isolation-quotas.md) | FND-054 free-tier assessment isolation and quotas exchange (**Status: Accepted** 2026-12-11) |
 | [0160](0160-fnd-055-subscription-entitlements-packaging.md) | FND-055 subscription entitlements and packaging exchange (**Status: Accepted** 2026-12-11) |
+| [0161](0161-fnd-056-customer-roi-operational-savings-metrics.md) | FND-056 customer ROI and operational savings metrics exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
