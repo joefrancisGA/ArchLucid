@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 143 | Aspects-learning-operational-status | #10713 | `cursor/test-aspects-learning-operational-status-deser-577a` |
 | 142 | Aspects-improvement-recommendation | #10712 | `cursor/test-aspects-improvement-recommendation-deser-577a` |
 | 141 | Aspects-advisory-contract | #10711 | `cursor/test-aspects-advisory-contract-deser-577a` |
 | 140 | Aspects-token-claims-diagnostic | #10710 | `cursor/test-aspects-token-claims-diagnostic-deser-577a` |
