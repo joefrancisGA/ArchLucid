@@ -30,7 +30,7 @@ class Fnd035AdversarialEvaluationHarnessCloseoutSmokeTests(unittest.TestCase):
         self.assertIn("Closed FND-035 for delivered", active)
         table_ids = set(_ROW.findall(active))
         self.assertNotIn("FND-035", table_ids)
-        self.assertIn("FND-045", table_ids)
+        self.assertIn("FND-046", table_ids)
 
 
 if __name__ == "__main__":
