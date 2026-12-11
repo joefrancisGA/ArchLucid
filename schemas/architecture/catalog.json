@@ -150,6 +150,13 @@
       "directory": "defensive-advantage-measurement",
       "schemaFile": "1.0.0.schema.json",
       "description": "Time-to-exploitation versus remediation observations with censored outcomes and advantage metrics."
+    },
+    {
+      "kind": "architecture.risk-reduction-impact-estimator",
+      "schemaVersion": "1.0.0",
+      "directory": "risk-reduction-impact-estimator",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "People-protected estimates per segment with uncertainty bounds and causal evidence grades."
     }
   ]
 }
