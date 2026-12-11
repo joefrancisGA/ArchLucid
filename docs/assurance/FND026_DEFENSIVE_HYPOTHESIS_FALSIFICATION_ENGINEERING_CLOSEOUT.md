@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Remediation planner and dependency DAG (FND-027) is the next Low foundations table row after FND-026.
+Remediation templates and policy packs (FND-028) is the next Low foundations table row after FND-027.
