@@ -157,6 +157,13 @@
       "directory": "risk-reduction-impact-estimator",
       "schemaFile": "1.0.0.schema.json",
       "description": "People-protected estimates per segment with uncertainty bounds and causal evidence grades."
+    },
+    {
+      "kind": "architecture.false-positive-negative-evaluation",
+      "schemaVersion": "1.0.0",
+      "directory": "false-positive-negative-evaluation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FP/FN calibration metrics, conformal routing pilot stats, and coverage findings for advisory review."
     }
   ]
 }

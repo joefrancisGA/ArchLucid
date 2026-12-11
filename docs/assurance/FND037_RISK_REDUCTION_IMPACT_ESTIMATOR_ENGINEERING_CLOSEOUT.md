@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-False-positive and false-negative evaluation (FND-038) is the next Low foundations table row after FND-037.
+Model governance and prompt-injection defenses (FND-039) is the next Low foundations table row after FND-038.
