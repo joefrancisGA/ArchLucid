@@ -21,6 +21,7 @@ import { infraEvidenceSnapshotCaptureStatusTagProps } from "@/lib/infra-evidence
 
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 import { publicIpAssessmentJustification } from "./public-ip-assessment-justification";
+import { buildPublicIpAssessmentSummaryLead } from "./public-ip-assessment-summary-lead";
 
 const PUBLIC_NETWORK_ACCESS = "Recorded public network access disabled";
 const INBOUND_DENY = "Recorded inbound deny rule";
@@ -142,7 +143,8 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
   readonly assessment: PublicIpAssessment;
   readonly diagramControls?: ReactNode;
 }) {
-  const { capturedUtc, captureStatus, hasCaptureGaps, items, totalCount } = assessment;
+  const { capturedUtc, captureStatus, hasCaptureGaps, items, page, totalCount } = assessment;
+  const summaryLead = page === 1 ? buildPublicIpAssessmentSummaryLead(items[0]) : null;
   const recordedCount = totalCount === 0
     ? "No public IPs recorded in this capture"
     : `${totalCount} public IP${totalCount === 1 ? "" : "s"} recorded`;
@@ -151,6 +153,7 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
     <section className="space-y-4" aria-label="Assessment results">
       <section aria-label="Assessment summary" className="space-y-2 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
         <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>{recordedCount}</h3>
+        {summaryLead !== null ? <p className={OPERATOR_TYPOGRAPHY.body}>{summaryLead}</p> : null}
         <p className={OPERATOR_TYPOGRAPHY.body}>
           {hasCaptureGaps
             ? "Configuration assessed from an incomplete inventory."
