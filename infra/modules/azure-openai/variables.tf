@@ -16,25 +16,25 @@ variable "account_name" {
 
 variable "deployment_name" {
   type        = string
-  description = "Default (Standard / Terra) chat deployment name wired to AzureOpenAI:DeploymentName."
-  default     = "gpt-5.6-terra"
+  description = "Default (Standard / GPT-6.1 Terra) chat deployment name wired to AzureOpenAI:DeploymentName. Keep aligned with Gpt61AzureOpenAiModels.TerraDeploymentName."
+  default     = "gpt-6.1-terra"
 }
 
 variable "model_name" {
   type        = string
   description = "Foundry model name for the default chat deployment."
-  default     = "gpt-5.6-terra"
+  default     = "gpt-6.1-terra"
 }
 
 variable "model_version" {
   type        = string
-  description = "Foundry model version for the default chat deployment."
-  default     = "2026-07-09"
+  description = "Foundry model version for the default chat deployment (GPT-6.1 Terra GA)."
+  default     = "2026-10-26"
 }
 
 variable "sku_name" {
   type        = string
-  description = "Cognitive deployment SKU (GlobalStandard for GPT-5.6 Global Standard PAYG)."
+  description = "Cognitive deployment SKU (GlobalStandard for pay-as-you-go)."
   default     = "GlobalStandard"
 }
 

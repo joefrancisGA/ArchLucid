@@ -1,5 +1,7 @@
 using System.Text.Json;
 
+using ArchLucid.Core.Llm;
+
 namespace ArchLucid.Cli.Stack;
 
 internal static partial class ArchlucidStackArtifactGenerator
@@ -27,9 +29,9 @@ internal static partial class ArchlucidStackArtifactGenerator
                 {
                     DefaultTier = "Standard",
                     NonAgentDefaultTier = "Standard",
-                    EconomyDeploymentName = document.OpenAi?.EconomyDeploymentName ?? "gpt-5.6-luna",
-                    StandardDeploymentName = document.OpenAi?.ChatDeploymentName ?? "gpt-5.6-terra",
-                    PremiumDeploymentName = document.OpenAi?.PremiumDeploymentName ?? "gpt-5.6-sol",
+                    EconomyDeploymentName = document.OpenAi?.EconomyDeploymentName ?? Gpt56AzureOpenAiModels.LunaDeploymentName,
+                    StandardDeploymentName = document.OpenAi?.ChatDeploymentName ?? Gpt61AzureOpenAiModels.TerraDeploymentName,
+                    PremiumDeploymentName = document.OpenAi?.PremiumDeploymentName ?? Gpt56AzureOpenAiModels.SolDeploymentName,
                 },
             },
             ConnectionStrings = new
@@ -41,7 +43,7 @@ internal static partial class ArchlucidStackArtifactGenerator
                 AuthenticationMode = "ManagedIdentity",
                 ApiKey = KvRef("archlucid-azure-openai-api-key"),
                 Endpoint = document.OpenAi?.ExistingEndpoint?.TrimEnd('/') ?? "https://REPLACE.openai.azure.com/",
-                DeploymentName = document.OpenAi?.ChatDeploymentName ?? "gpt-5.6-terra",
+                DeploymentName = document.OpenAi?.ChatDeploymentName ?? Gpt61AzureOpenAiModels.TerraDeploymentName,
                 EmbeddingDeploymentName = document.OpenAi?.EmbeddingDeploymentName ?? "text-embedding-3-small",
             },
             ArchLucidAuth = new
