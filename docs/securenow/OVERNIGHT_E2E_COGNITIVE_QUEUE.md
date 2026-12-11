@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 134 | Aspects-cloud-config-section | #10703 | `cursor/test-aspects-cloud-config-section-deser-577a` |
 | 133 | Aspects-ask-response | #10702 | `cursor/test-aspects-ask-response-deser-577a` |
 | 132 | Aspects-mermaid-completeness-summary | #10699 | `cursor/test-aspects-mermaid-completeness-summary-deser-577a` |
 | 131 | Aspects-mermaid-render-response | #10698 | `cursor/test-aspects-mermaid-render-response-deser-577a` |
