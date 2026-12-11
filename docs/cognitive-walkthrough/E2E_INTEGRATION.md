@@ -59,6 +59,20 @@ SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1 npx playwright test \
 
 Uses the Security standalone mock shell (`playwright.securenow-mock.config.ts`). Prepares **M-315**; does not replace the owner walk.
 
+## CW-006 home journeys (J-collect / J-remediate)
+
+From `archlucid-ui`, opt-in capture on Home grouped-section hops (no Pilot & evidence disclosure):
+
+```bash
+SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate-home'
+```
+
+- **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
+- **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
+
+Does not prove live collection, ranked paths, or preview grants. Combine with stuck and Free captures when replaying the expanded synthetic packet set.
+
 ## What to capture
 
 Capture selected checkpoints even on green runs. Start with one happy path and one representative blocker or recovery; add more states only where useful. A pilot evidence packet needs:
