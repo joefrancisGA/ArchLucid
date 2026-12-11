@@ -30,7 +30,7 @@
 | Context | Nav / routes | Evidence today |
 | --- | --- | --- |
 | **Mock Reader** (Free assessment harness) | `/security/public-ip-assessment` only; minimal shell | **CW-syn** (four packet types when all capture flags set) |
-| **Mock signed-in operator** (cognitive mock host) | Full Security sidebar per [`securenow-nav-reshape.ts`](../../../archlucid-ui/src/lib/product-line/securenow-nav-reshape.ts) | **E2E-mock** spot checks; **UI-rate** breadth |
+| **Mock signed-in operator** (cognitive mock host) | Full Security sidebar per [`securenow-nav-reshape.ts`](../../../archlucid-ui/src/lib/product-line/securenow-nav-reshape.ts) | **CW-syn** (`@cw-stuck`, four rows); **E2E-mock** spot checks; **UI-rate** breadth |
 | **Free edition + snapshot grant** | Same routes; API grants gate diagram + assessment reads | **Human** (**G-QA-08**) |
 | **Free edition, no grant** | Same URLs; API denies deliverables | **Human** (**G-QA-08**) |
 | **Edition `generic` vs `uhg`** | UHG may lock product line and add edition nav overlay | **—** (deployment config; not in Free fixture) |
@@ -41,7 +41,7 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 
 | Route | Nav group | Journeys | Coverage |
 | --- | --- | --- | --- |
-| `/` | Home | J-collect, J-stuck, J-remediate | UI-rate; **Human** (M-315 starts here) |
+| `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-stuck` via Pilot & evidence); **Human** (M-315) |
 | `/security/assigned-to-me` | Findings | J-remediate | UI-rate |
 | `/compliance/findings` | Findings | J-remediate | UI-rate |
 | `/infrastructure/resources` | Environment | J-collect | UI-rate |
