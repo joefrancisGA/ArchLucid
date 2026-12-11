@@ -138,6 +138,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0140](0140-fnd-035-adversarial-evaluation-harness.md) | FND-035 adversarial evaluation harness exchange (**Status: Accepted** 2026-12-11) |
 | [0141](0141-fnd-036-defensive-advantage-measurement.md) | FND-036 defensive advantage measurement exchange (**Status: Accepted** 2026-12-11) |
 | [0142](0142-fnd-037-risk-reduction-impact-estimator.md) | FND-037 risk reduction impact estimator exchange (**Status: Accepted** 2026-12-11) |
+| [0143](0143-fnd-038-false-positive-negative-evaluation.md) | FND-038 false-positive negative evaluation exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |
