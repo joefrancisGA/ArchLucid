@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/verification-harness-security-corrections/1.0.0.json",
+  "title": "FND-034 Verification Harness Security Corrections Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "harnessDocumentId",
+    "evaluatedAt",
+    "verificationSuites",
+    "releaseGateVerdict",
+    "summary",
+    "offlineHarnessOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "harnessDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "managerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "controllerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "verificationSuites": {
+      "type": "array",
+      "minItems": 5,
+      "items": {
+        "$ref": "#/$defs/verificationSuite"
+      }
+    },
+    "releaseGateVerdict": {
+      "$ref": "#/$defs/releaseGateVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/harnessSummary"
+    },
+    "offlineHarnessOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "verificationSuite": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suiteId",
+        "suiteKind",
+        "title",
+        "status",
+        "findingCount"
+      ],
+      "properties": {
+        "suiteId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "suiteKind": {
+          "enum": [
+            "static_analysis",
+            "dynamic_test",
+            "regression_test",
+            "exploitability_check",
+            "rollback_test"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "passed",
+            "failed",
+            "skipped",
+            "blocked"
+          ]
+        },
+        "findingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidenceRef": {
+          "type": "string"
+        },
+        "blockedReasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "releaseGateVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "blockingSuiteIds",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "ready",
+            "needs_review",
+            "blocked"
+          ]
+        },
+        "blockingSuiteIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "harnessSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "suiteCount",
+        "passedCount",
+        "failedCount",
+        "blockedCount",
+        "skippedCount"
+      ],
+      "properties": {
+        "suiteCount": {
+          "type": "integer",
+          "minimum": 5
+        },
+        "passedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "blockedCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skippedCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

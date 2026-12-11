@@ -34,6 +34,7 @@ describe("useGovernanceFindingsQueueBulkActions", () => {
     );
 
     expect(result.current.selectedFindingIds).toEqual(new Set());
+    expect(routerReplaceMock).not.toHaveBeenCalled();
   });
 
   it("hydrates bulkFindings when available ids are trimmed from padded register rows", () => {

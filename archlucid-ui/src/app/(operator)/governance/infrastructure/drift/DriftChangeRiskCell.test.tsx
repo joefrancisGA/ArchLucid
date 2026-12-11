@@ -30,6 +30,7 @@ describe("DriftChangeRiskCell", () => {
 
     expect(screen.getByTestId("infra-drift-risk-label")).toHaveTextContent("Drift risk was not stored.");
     expect(screen.getByTestId("infra-drift-risk-label").tagName).toBe("SPAN");
+    expect(screen.queryByRole("button", { name: /risk details/i })).not.toBeInTheDocument();
 
     rerender(<DriftChangeRiskCell change={buildChange({ riskClassification: "unknown" })} />);
 
