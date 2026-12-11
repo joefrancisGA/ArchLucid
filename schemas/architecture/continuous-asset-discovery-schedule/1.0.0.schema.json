@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/continuous-asset-discovery-schedule/1.0.0.json",
+  "title": "FND-024 Continuous Asset Discovery Schedule Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "scheduleDocumentId",
+    "evaluatedAt",
+    "freshnessSlas",
+    "triggers",
+    "backpressurePolicy",
+    "costCaps",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "scheduleDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "freshnessSlas": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/freshnessSla"
+      }
+    },
+    "triggers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/discoveryTrigger"
+      }
+    },
+    "backpressurePolicy": {
+      "$ref": "#/$defs/backpressurePolicy"
+    },
+    "costCaps": {
+      "$ref": "#/$defs/costCaps"
+    },
+    "discoveryLanes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/discoveryLane"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/scheduleSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "freshnessSla": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slaId",
+        "targetKind",
+        "maxAgeSeconds",
+        "priority"
+      ],
+      "properties": {
+        "slaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetKind": {
+          "enum": [
+            "topology_graph",
+            "inventory_snapshot",
+            "identity_graph",
+            "control_graph",
+            "unknown"
+          ]
+        },
+        "maxAgeSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        }
+      }
+    },
+    "discoveryTrigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "triggerId",
+        "triggerKind",
+        "enabled"
+      ],
+      "properties": {
+        "triggerId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "triggerKind": {
+          "enum": [
+            "cron",
+            "event",
+            "manual"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "cronExpression": {
+          "type": "string",
+          "minLength": 1
+        },
+        "eventType": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "triggerKind": {
+                "const": "cron"
+              }
+            },
+            "required": [
+              "triggerKind"
+            ]
+          },
+          "then": {
+            "required": [
+              "cronExpression"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "triggerKind": {
+                "const": "event"
+              }
+            },
+            "required": [
+              "triggerKind"
+            ]
+          },
+          "then": {
+            "required": [
+              "eventType"
+            ]
+          }
+        }
+      ]
+    },
+    "backpressurePolicy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxConcurrentRuns",
+        "queueDepthCap",
+        "deferralStrategy"
+      ],
+      "properties": {
+        "maxConcurrentRuns": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "queueDepthCap": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "deferralStrategy": {
+          "enum": [
+            "drop_lowest_priority",
+            "defer_to_next_window",
+            "fail_fast"
+          ]
+        }
+      }
+    },
+    "costCaps": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "maxApiCallsPerHour",
+        "maxResourceHoursPerDay"
+      ],
+      "properties": {
+        "maxApiCallsPerHour": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "maxResourceHoursPerDay": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "discoveryLane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "laneId",
+        "provider",
+        "scopeRef",
+        "enabled"
+      ],
+      "properties": {
+        "laneId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider": {
+          "enum": [
+            "azure",
+            "aws",
+            "gcp",
+            "offline_fixture",
+            "unknown"
+          ]
+        },
+        "scopeRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      }
+    },
+    "scheduleSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slaCount",
+        "triggerCount",
+        "enabledTriggerCount",
+        "discoveryLaneCount",
+        "enabledDiscoveryLaneCount"
+      ],
+      "properties": {
+        "slaCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "triggerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabledTriggerCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "discoveryLaneCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "enabledDiscoveryLaneCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

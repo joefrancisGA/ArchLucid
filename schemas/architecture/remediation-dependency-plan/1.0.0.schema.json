@@ -1,0 +1,272 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/remediation-dependency-plan/1.0.0.json",
+  "title": "FND-027 Remediation Dependency Plan Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "remediationPlanDocumentId",
+    "evaluatedAt",
+    "remediationSteps",
+    "dependencies",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remediationPlanDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "graphDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "remediationSteps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/remediationStep"
+      }
+    },
+    "dependencies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stepDependency"
+      }
+    },
+    "conflicts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stepConflict"
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/planConstraint"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/planSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "remediationStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stepId",
+        "title",
+        "actionKind",
+        "targetRef",
+        "priority"
+      ],
+      "properties": {
+        "stepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "actionKind": {
+          "enum": [
+            "configuration_change",
+            "identity_hardening",
+            "network_restriction",
+            "patch_deployment",
+            "policy_binding",
+            "rollback",
+            "unknown"
+          ]
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "critical"
+          ]
+        },
+        "estimatedEffortMinutes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "stepDependency": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "dependencyId",
+        "fromStepId",
+        "toStepId",
+        "dependencyKind"
+      ],
+      "properties": {
+        "dependencyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "fromStepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "toStepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "dependencyKind": {
+          "enum": [
+            "prerequisite",
+            "ordering",
+            "mutex"
+          ]
+        }
+      }
+    },
+    "stepConflict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "conflictId",
+        "stepIds",
+        "conflictKind",
+        "resolutionHint"
+      ],
+      "properties": {
+        "conflictId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "stepIds": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "conflictKind": {
+          "enum": [
+            "mutex_dependency",
+            "constraint_violation",
+            "resource_contention",
+            "unknown"
+          ]
+        },
+        "resolutionHint": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "planConstraint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "constraintId",
+        "constraintKind",
+        "description"
+      ],
+      "properties": {
+        "constraintId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "constraintKind": {
+          "enum": [
+            "maintenance_window",
+            "approval_required",
+            "blast_radius_cap",
+            "change_freeze",
+            "unknown"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "planSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "stepCount",
+        "dependencyCount",
+        "conflictCount",
+        "constraintCount",
+        "orderedStepIds",
+        "criticalPathStepIds"
+      ],
+      "properties": {
+        "stepCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "dependencyCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "conflictCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "constraintCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "orderedStepIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "criticalPathStepIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
