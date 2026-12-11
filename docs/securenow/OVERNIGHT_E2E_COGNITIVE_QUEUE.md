@@ -21,6 +21,7 @@
 
 | # | ID | PR / note |
 | --- | --- | --- |
+| 152 | Aspects-alert-routing-signal | #10788 |
 | 151 | Aspects-alert-routing-criteria | #10780 |
 | 150 | Aspects-composite-alert-rule | #10774 |
 | 149 | Aspects-re-review-scope | #10771 |
@@ -141,6 +142,8 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 155 | Aspects-threshold-recommendation-result | #10802 | `cursor/test-aspects-threshold-recommendation-result-deser-577a` |
+| 154 | Aspects-threshold-recommendation-request | #10799 | `cursor/test-aspects-threshold-recommendation-request-deser-577a` |
 | 153 | Aspects-rule-simulation-result | #10797 | `cursor/test-aspects-rule-simulation-result-deser-577a` |
 | 152 | Aspects-alert-routing-signal | #10788 | `cursor/test-aspects-alert-routing-signal-deser-577a` |
 

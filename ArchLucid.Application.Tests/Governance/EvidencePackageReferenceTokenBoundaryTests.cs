@@ -38,7 +38,13 @@ public sealed class EvidencePackageReferenceTokenBoundaryTests
             Severity = FindingSeverity.Error
         };
 
-        bool valid = FindingEvidenceReferentialIntegrityValidator.GetBlockingReasons(header, [finding]).Count == 0;
+        IReadOnlyList<string> reasons = FindingEvidenceReferentialIntegrityValidator.GetBlockingReasons(header, [finding]);
+        bool valid = reasons.Count == 0;
         Assert.Equal(expectedValid, valid);
+
+        if (!expectedValid)
+        {
+            Assert.NotEmpty(reasons);
+        }
     }
 }

@@ -23,6 +23,7 @@ public sealed class GovernanceManifestComparerTests
         Assert.Equal(GovernanceDiffChangeType.Changed, difference.ChangeType);
         Assert.Equal("""["alpha, beta"]""", difference.CurrentValue);
         Assert.Equal("""["alpha","beta"]""", difference.PreviewValue);
+        Assert.NotEqual(difference.CurrentValue, difference.PreviewValue);
     }
 
     [Fact]

@@ -41,25 +41,25 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 
 | Route | Nav group | Journeys | Coverage |
 | --- | --- | --- | --- |
-| `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-stuck` via Pilot & evidence); **Human** (M-315) |
+| `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-collect*`, `@cw-remediate*`, `@cw-stuck` via Pilot & evidence); **Human** (M-315) |
 | `/security/assigned-to-me` | Findings | J-remediate | UI-rate |
-| `/compliance/findings` | Findings | J-remediate | UI-rate |
-| `/infrastructure/resources` | Environment | J-collect | UI-rate |
-| `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | UI-rate; **Human** (diagram download in G-QA-08) |
+| `/compliance/findings` | Findings | J-remediate | **CW-syn** (`@cw-remediate-findings` from Home); UI-rate |
+| `/infrastructure/resources` | Environment | J-collect | **CW-syn** (`@cw-collect-resources` from Home); UI-rate |
+| `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | **CW-syn** (`@cw-collect-diagrams` from Home); UI-rate; **Human** (G-QA-08 download/grant) |
 | `/infrastructure/diagram-reconcile` | Environment | — | UI-rate |
 | `/infrastructure/snapshots-drift` | Environment | J-collect | UI-rate |
 | `/infrastructure/ask` | Environment | — | UI-rate |
 | `/infrastructure/terraform` | Environment | — | UI-rate |
-| `/security/remediation-factory` | Remediation | J-remediate, J-stuck | UI-rate; E2E-mock (empty waves) |
+| `/security/remediation-factory` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-home`, `@cw-stuck`); UI-rate; E2E-mock (empty waves) |
 | `/security/remediation-patterns` | Remediation | J-remediate | UI-rate |
-| `/security/remediation-instances` | Remediation | J-remediate, J-stuck | UI-rate |
+| `/security/remediation-instances` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-instances` from Home); UI-rate |
 | `/compliance/policy-packs` | Compliance | — | UI-rate |
 | `/compliance/standards-and-rules` | Compliance | — | UI-rate |
 | `/compliance/audit-evidence` | Compliance | — | UI-rate |
-| `/integrations/cloud-connections` | Data sources | J-collect, J-stuck | UI-rate; **Human** |
+| `/integrations/cloud-connections` | Data sources | J-collect, J-stuck | **CW-syn** (`@cw-collect` from Home); UI-rate; **Human** (live connector) |
 | `/infrastructure/collection-agent` | Data sources | J-collect | — (nav label; not in ui-rate registry slug list) |
 | `/infrastructure/declared-connections` | Data sources | J-collect | UI-rate |
-| `/administration/connection-status` | Data sources | J-stuck | UI-rate; **Human** |
+| `/administration/connection-status` | Data sources | J-stuck | **CW-syn** (`@cw-collect-connection-status` from Home); UI-rate; **Human** (live connector) |
 | `/infrastructure/manual-upload` | Data sources (label) | J-collect | UI-rate |
 | `/infrastructure/extract-upload` | Via catalog / home rows | J-collect | — |
 | `/integrations/jira` | Integrations | — | UI-rate |
