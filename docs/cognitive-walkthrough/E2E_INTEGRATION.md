@@ -65,13 +65,15 @@ From `archlucid-ui`, opt-in capture on Home grouped-section hops (no Pilot & evi
 
 ```bash
 SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
-  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate-home|@cw-collect-workspace|@cw-collect-resources'
+  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate'
 ```
 
 - **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
 - **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
 - **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
+- **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
 - **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
+- **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
 
 Does not prove live collection, ranked paths, or preview grants. Combine with stuck and Free captures when replaying the expanded synthetic packet set.
 

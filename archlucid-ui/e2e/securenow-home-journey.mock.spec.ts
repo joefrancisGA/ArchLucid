@@ -2,8 +2,11 @@ import { expect, type Page, test } from "@playwright/test";
 
 import { CLOUD_CONNECTIONS_PAGE_TITLE } from "@/lib/cloud-connections-copy";
 import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
-import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
-import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
+import { SECURENOW_FINDINGS_PATH, SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
+import {
+  SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
+  SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+} from "@/lib/governance/governance-infrastructure-route-paths";
 
 import {
   prepareSecureNowMockOperatorPage,
@@ -127,6 +130,56 @@ test("Home Environment row reaches Resources explorer @cw-collect-resources", as
     new RegExp(`${SECURENOW_INFRASTRUCTURE_RESOURCES_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
   );
   await expect(page.getByTestId("infra-resource-explorer-workbench")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Environment row reaches Diagrams workbench @cw-collect-diagrams", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-diagrams");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const environmentSection = page.getByTestId("securenow-infrastructure-home-section");
+  await environmentSection.scrollIntoViewIfNeeded();
+  await expect(environmentSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const diagramsLink = page.getByTestId(
+    `securenow-infrastructure-home-link-${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH}`,
+  );
+  await expect(diagramsLink).toBeVisible();
+  await diagramsLink.click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
+  );
+  await expect(page.getByTestId("infra-diagrams-workbench")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Findings row reaches All findings queue @cw-remediate-findings", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "remediate-findings");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const findingsSection = page.getByTestId("securenow-findings-home-section");
+  await findingsSection.scrollIntoViewIfNeeded();
+  await expect(findingsSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const findingsLink = page.getByTestId(`securenow-findings-home-link-${SECURENOW_FINDINGS_PATH}`);
+  await expect(findingsLink).toBeVisible();
+  await findingsLink.click();
+
+  await expect(page).toHaveURL(new RegExp(`${SECURENOW_FINDINGS_PATH.replaceAll("/", "\\/")}(?:\\?|$)`));
+  await expect(page.getByTestId("governance-findings-queue-body")).toBeVisible({ timeout: 90_000 });
   await walkthrough?.capture("destination");
 
   await walkthrough?.finish();

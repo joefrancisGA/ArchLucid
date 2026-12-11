@@ -1,7 +1,11 @@
 import type { Page, TestInfo } from "@playwright/test";
 
 import { SECURENOW_REMEDIATION_FACTORY_PATH } from "@/lib/governance/governance-route-paths";
-import { SECURENOW_INFRASTRUCTURE_RESOURCES_PATH } from "@/lib/governance/governance-infrastructure-route-paths";
+import {
+  SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
+  SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+} from "@/lib/governance/governance-infrastructure-route-paths";
+import { SECURENOW_FINDINGS_PATH } from "@/lib/governance/governance-route-paths";
 import { CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
 
 import { createCognitiveWalkthroughCapture } from "./cognitive-walkthrough-capture";
@@ -17,17 +21,21 @@ const HOME_JOURNEY_PARTICIPANT =
 
 export type SecureNowHomeJourneyWalkthroughScenario =
   | "collect-azure"
+  | "collect-diagrams"
   | "collect-resources"
   | "collect-workspace-cta"
-  | "remediate-factory";
+  | "remediate-factory"
+  | "remediate-findings";
 
 type HomeJourneyWalkthroughStep = "workspace-status" | "home-section" | "destination";
 
 const JOURNEY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure": "CW-006 pilot — J-collect from Home data sources",
+  "collect-diagrams": "CW-006 pilot — J-collect/J-free-preview prep from Home Environment diagrams",
   "collect-resources": "CW-006 pilot — J-collect from Home Environment table",
   "collect-workspace-cta": "CW-006 pilot — J-collect from Home workspace status primary CTA",
   "remediate-factory": "CW-006 pilot — J-remediate from Home remediation table",
+  "remediate-findings": "CW-006 pilot — J-remediate from Home findings table",
 };
 
 const GOAL_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
@@ -35,10 +43,14 @@ const GOAL_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> 
     "From SecureNow Home, follow the recommended Azure connections row into cloud connections setup.",
   "collect-resources":
     "From SecureNow Home, follow the recommended Resources row into the resource explorer.",
+  "collect-diagrams":
+    "From SecureNow Home, follow the Diagrams row into the diagrams workbench.",
   "collect-workspace-cta":
     "From SecureNow Home workspace status, use the primary CTA to continue collection setup.",
   "remediate-factory":
     "From SecureNow Home, follow the recommended Priorities & waves row into the remediation factory.",
+  "remediate-findings":
+    "From SecureNow Home, follow the All findings row into the findings queue.",
 };
 
 const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly string[]> = {
@@ -52,6 +64,11 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
     `Use the visible link to ${SECURENOW_INFRASTRUCTURE_RESOURCES_PATH}.`,
     "Land on the infrastructure resource explorer workbench.",
   ],
+  "collect-diagrams": [
+    "On Home, open the Environment section and choose Diagrams.",
+    `Use the visible link to ${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH}.`,
+    "Land on the infrastructure diagrams workbench shell.",
+  ],
   "collect-workspace-cta": [
     "On Home, read workspace status and the primary next-step CTA.",
     "Use the workspace status primary button.",
@@ -62,13 +79,20 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
     `Use the visible link to ${SECURENOW_REMEDIATION_FACTORY_PATH}.`,
     "Land on remediation factory page shell.",
   ],
+  "remediate-findings": [
+    "On Home, open the Findings section.",
+    `Use the visible link to ${SECURENOW_FINDINGS_PATH}.`,
+    "Land on the governance findings queue body.",
+  ],
 };
 
 const ENTRY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure": "SecureNow Home (`/`) grouped sections — Data sources table.",
   "collect-resources": "SecureNow Home (`/`) grouped sections — Environment table.",
+  "collect-diagrams": "SecureNow Home (`/`) grouped sections — Environment table (Diagrams row).",
   "collect-workspace-cta": "SecureNow Home (`/`) workspace status block (first screen).",
   "remediate-factory": "SecureNow Home (`/`) grouped sections — Remediation table.",
+  "remediate-findings": "SecureNow Home (`/`) grouped sections — Findings table.",
 };
 
 /** J-collect / J-remediate home hops — signed-in mock shell. */
