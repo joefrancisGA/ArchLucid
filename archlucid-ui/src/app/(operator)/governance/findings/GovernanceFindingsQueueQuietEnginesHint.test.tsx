@@ -42,6 +42,16 @@ describe("GovernanceFindingsQueueQuietEnginesHint", () => {
     expect(screen.getByTestId("run-detail-actor-count-not-stored-hint")).toBeInTheDocument();
   });
 
+  it("hides quiet-engine hint while analysis is still in progress", () => {
+    vi.mocked(useQuery).mockReturnValue({
+      data: { analysisComplete: false, actorCount: 0 },
+    } as ReturnType<typeof useQuery>);
+
+    const { container } = render(<GovernanceFindingsQueueQuietEnginesHint scopedRunId="run-1" />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("hides hint when actor nodes exist", () => {
     vi.mocked(useQuery).mockReturnValue({
       data: { analysisComplete: true, actorCount: 2 },
