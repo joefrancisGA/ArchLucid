@@ -125,6 +125,7 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0127](0127-fnd-022-data-sensitivity-blast-radius.md) | FND-022 data sensitivity and blast-radius exchange (**Status: Accepted** 2026-12-11) |
 | [0128](0128-fnd-023-identity-privilege-trust-graph.md) | FND-023 identity privilege and trust graph exchange (**Status: Accepted** 2026-12-11) |
 | [0129](0129-fnd-024-continuous-asset-discovery-schedule.md) | FND-024 continuous asset discovery schedule exchange (**Status: Accepted** 2026-12-11) |
+| [0130](0130-fnd-025-threat-intelligence-adapter-contract.md) | FND-025 threat intelligence adapter contract exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

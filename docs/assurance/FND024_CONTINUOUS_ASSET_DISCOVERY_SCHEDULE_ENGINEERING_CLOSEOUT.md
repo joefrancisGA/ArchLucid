@@ -19,4 +19,4 @@
 
 ## Follow-up
 
-Threat intelligence adapter contracts (FND-025) remains the next open foundations row after FND-024. Identity privilege and trust graph (FND-023) may still be open in parallel until its engineering closeout lands on master.
+Defensive hypothesis and falsification engine (FND-026) is the next open foundations table row after FND-025. Identity privilege and trust graph (FND-023) may still be open in parallel until its engineering closeout lands on master.

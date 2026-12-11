@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "workspaceId": "a1000000-0000-4000-8000-000000000002",
+  "projectId": "a1000000-0000-4000-8000-000000000003",
+  "adapterContractDocumentId": "a1000000-0000-4000-8000-000000000025",
+  "evaluatedAt": "2026-12-11T05:00:00Z",
+  "feedAdapters": [],
+  "indicators": [],
+  "summary": {
+    "feedAdapterCount": 0,
+    "enabledFeedAdapterCount": 0,
+    "indicatorCount": 0,
+    "validIndicatorCount": 0,
+    "rejectedIndicatorCount": 0,
+    "staleIndicatorCount": 0
+  },
+  "readOnly": true
+}
