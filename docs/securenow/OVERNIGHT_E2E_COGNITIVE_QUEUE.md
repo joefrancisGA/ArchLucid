@@ -53,6 +53,7 @@
 
 | # | ID | PR | Branch |
 | --- | --- | --- | --- |
+| 129 | Aspects-question-response | #10695 | `cursor/test-aspects-question-response-deser-577a` |
 | 128 | Aspects-question-disposition | #10682 | `cursor/test-aspects-question-disposition-deser-577a` |
 | 127 | Aspects-branding-presentation | #10671 | `cursor/test-aspects-branding-presentation-deser-577a` |
 | 126 | Aspects-path-detail | #10669 | `cursor/test-aspects-path-detail-deser-577a` |
