@@ -111,7 +111,7 @@ describe("DiagramReconcileWorkbenchClient buyer-polished chrome", () => {
     expect(screen.getByTestId("governance-infrastructure-diagram-reconcile-sources")).toBeInTheDocument();
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();
-    expect(screen.getByTestId("infra-diagram-reconcile-run-id")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-diagram-reconcile-run-id")).toHaveValue("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee");
   });
 
   it("hides inline resource id behind disclosure when scoped", () => {
