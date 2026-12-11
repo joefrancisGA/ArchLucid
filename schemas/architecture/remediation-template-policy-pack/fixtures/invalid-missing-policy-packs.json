@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "workspaceId": "a1000000-0000-4000-8000-000000000002",
+  "projectId": "a1000000-0000-4000-8000-000000000003",
+  "templatePackDocumentId": "a1000000-0000-4000-8000-000000000028",
+  "evaluatedAt": "2026-12-11T08:00:00Z",
+  "templates": [
+    {
+      "templateId": "tmpl:only",
+      "title": "Only template",
+      "templateKind": "configuration",
+      "parameters": []
+    }
+  ],
+  "policyPacks": [],
+  "templateBindings": [],
+  "summary": {
+    "templateCount": 1,
+    "policyPackCount": 0,
+    "bindingCount": 0,
+    "validBindingCount": 0,
+    "invalidBindingCount": 0
+  },
+  "readOnly": true
+}

@@ -1,0 +1,19 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "workspaceId": "a1000000-0000-4000-8000-000000000002",
+  "projectId": "a1000000-0000-4000-8000-000000000003",
+  "remediationPlanDocumentId": "a1000000-0000-4000-8000-000000000027",
+  "evaluatedAt": "2026-12-11T07:00:00Z",
+  "remediationSteps": [],
+  "dependencies": [],
+  "summary": {
+    "stepCount": 0,
+    "dependencyCount": 0,
+    "conflictCount": 0,
+    "constraintCount": 0,
+    "orderedStepIds": [],
+    "criticalPathStepIds": []
+  },
+  "readOnly": true
+}

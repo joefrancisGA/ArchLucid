@@ -1,0 +1,36 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "workspaceId": "a1000000-0000-4000-8000-000000000002",
+  "projectId": "a1000000-0000-4000-8000-000000000003",
+  "scheduleDocumentId": "a1000000-0000-4000-8000-000000000024",
+  "evaluatedAt": "2026-12-11T04:00:00Z",
+  "freshnessSlas": [
+    {
+      "slaId": "sla:test",
+      "targetKind": "topology_graph",
+      "maxAgeSeconds": 3600,
+      "priority": "medium"
+    }
+  ],
+  "triggers": [
+    {
+      "triggerId": "trigger:manual",
+      "triggerKind": "manual",
+      "enabled": true
+    }
+  ],
+  "backpressurePolicy": {
+    "maxConcurrentRuns": 1,
+    "queueDepthCap": 0,
+    "deferralStrategy": "fail_fast"
+  },
+  "summary": {
+    "slaCount": 1,
+    "triggerCount": 1,
+    "enabledTriggerCount": 1,
+    "discoveryLaneCount": 0,
+    "enabledDiscoveryLaneCount": 0
+  },
+  "readOnly": true
+}

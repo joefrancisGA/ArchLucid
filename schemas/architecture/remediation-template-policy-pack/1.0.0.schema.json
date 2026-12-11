@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/remediation-template-policy-pack/1.0.0.json",
+  "title": "FND-028 Remediation Template Policy Pack Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "templatePackDocumentId",
+    "evaluatedAt",
+    "templates",
+    "policyPacks",
+    "templateBindings",
+    "summary",
+    "readOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "templatePackDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "remediationPlanDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "templates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/remediationTemplate"
+      }
+    },
+    "policyPacks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/policyPack"
+      }
+    },
+    "templateBindings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/templateBinding"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/templatePackSummary"
+    },
+    "readOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "templateParameter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "parameterName",
+        "parameterKind",
+        "required"
+      ],
+      "properties": {
+        "parameterName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameterKind": {
+          "enum": [
+            "string",
+            "boolean",
+            "integer",
+            "resource_id",
+            "unknown"
+          ]
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "defaultValue": {
+          "type": "string"
+        }
+      }
+    },
+    "remediationTemplate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateId",
+        "title",
+        "templateKind",
+        "parameters"
+      ],
+      "properties": {
+        "templateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "templateKind": {
+          "enum": [
+            "infrastructure",
+            "application",
+            "configuration",
+            "unknown"
+          ]
+        },
+        "parameters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/templateParameter"
+          }
+        },
+        "linkedPlanStepId": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "policyPack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "packId",
+        "title",
+        "policyRefs",
+        "requiredControls"
+      ],
+      "properties": {
+        "packId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "requiredControls": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "templateBinding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bindingId",
+        "templateId",
+        "targetRef",
+        "parameterValues"
+      ],
+      "properties": {
+        "bindingId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "templateId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "packId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parameterValues": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        },
+        "validationStatus": {
+          "enum": [
+            "valid",
+            "missing_required_parameter",
+            "unknown_template",
+            "unknown"
+          ]
+        }
+      }
+    },
+    "templatePackSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "templateCount",
+        "policyPackCount",
+        "bindingCount",
+        "validBindingCount",
+        "invalidBindingCount"
+      ],
+      "properties": {
+        "templateCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "policyPackCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "bindingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "validBindingCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "invalidBindingCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

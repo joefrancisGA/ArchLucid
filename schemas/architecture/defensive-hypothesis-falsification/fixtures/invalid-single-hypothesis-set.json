@@ -1,0 +1,37 @@
+{
+  "schemaVersion": "1.0.0",
+  "tenantId": "a1000000-0000-4000-8000-000000000001",
+  "workspaceId": "a1000000-0000-4000-8000-000000000002",
+  "projectId": "a1000000-0000-4000-8000-000000000003",
+  "hypothesisFalsificationDocumentId": "a1000000-0000-4000-8000-000000000026",
+  "evaluatedAt": "2026-12-11T06:00:00Z",
+  "competingHypothesisSets": [
+    {
+      "setId": "set:invalid",
+      "title": "Needs two hypotheses",
+      "hypothesisIds": [
+        "hyp:only-one"
+      ]
+    }
+  ],
+  "hypotheses": [
+    {
+      "hypothesisId": "hyp:only-one",
+      "setId": "set:invalid",
+      "statement": "Only hypothesis",
+      "vulnerabilityClass": "unknown",
+      "status": "open",
+      "confidence": "low"
+    }
+  ],
+  "falsificationChecks": [],
+  "summary": {
+    "competingSetCount": 1,
+    "hypothesisCount": 1,
+    "openHypothesisCount": 1,
+    "falsifiedHypothesisCount": 0,
+    "supportedHypothesisCount": 0,
+    "inconclusiveHypothesisCount": 0
+  },
+  "readOnly": true
+}
