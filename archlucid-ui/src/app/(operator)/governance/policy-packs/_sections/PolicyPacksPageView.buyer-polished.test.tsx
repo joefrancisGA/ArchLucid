@@ -188,7 +188,10 @@ describe("PolicyPacksPageView buyer-polished shell (GPP)", () => {
     );
     expect(screen.getByTestId("policy-packs-claim-discipline")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: POLICY_PACKS_HUB_FOLLOW_UPS_TITLE })).toBeInTheDocument();
-    expect(screen.getByTestId("governance-policy-packs-primary-content")).toBeInTheDocument();
+    expect(screen.getByTestId("governance-policy-packs-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_POLICY_PACKS_PRIMARY_CONTENT_ID,
+    );
     expect(screen.getByTestId("governance-policy-packs-first-viewport")).toBeInTheDocument();
     expect(screen.getByTestId("governance-policy-packs-intro")).toHaveTextContent(GOVERNANCE_POLICY_PACKS_PAGE_LEAD);
     expect(screen.getByTestId("governance-policy-packs-buyer-start-here-helper")).toHaveTextContent(
