@@ -220,6 +220,13 @@
       "directory": "architecture-alternatives-optimizer",
       "schemaFile": "1.0.0.schema.json",
       "description": "Pareto architecture alternatives with risk, cost, performance, and compliance objective scores."
+    },
+    {
+      "kind": "architecture.multi-tenant-isolation-verification",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-tenant-isolation-verification",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Cross-tenant isolation test cases, boundary assertions, and verification verdicts."
     }
   ]
 }

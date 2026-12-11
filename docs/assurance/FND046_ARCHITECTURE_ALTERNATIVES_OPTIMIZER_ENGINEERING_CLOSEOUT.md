@@ -18,4 +18,4 @@
 
 ## Follow-up
 
-Multi-tenant isolation verification (FND-047) is the next Low foundations table row after FND-046.
+Secure secrets and connector credentials (FND-048) is the next Low foundations table row after FND-047 engineering closeout.
