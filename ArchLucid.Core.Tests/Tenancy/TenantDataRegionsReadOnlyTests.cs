@@ -14,6 +14,7 @@ public sealed class TenantDataRegionsReadOnlyTests
         IReadOnlyList<string> regions = TenantDataRegions.PlatformDefaultSupportedRegions;
 
         regions.Should().Contain(TenantDataRegions.Default);
+        regions.Should().NotBeEmpty();
         regions.Should().NotBeOfType<string[]>();
         var list = regions.Should().BeAssignableTo<IList<string>>().Subject;
         Action overwrite = () => list[0] = "unsupported-region";
