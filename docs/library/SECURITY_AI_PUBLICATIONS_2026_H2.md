@@ -90,6 +90,8 @@
 
 **Rank 41 (NCSC familiar weaknesses, exploited faster):** [`NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md) · pin [`ncsc-familiar-weaknesses-faster-pin.json`](ncsc-familiar-weaknesses-faster-pin.json) · crosswalk [`NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_SECURENOW_CROSSWALK.md).
 
+**Rank 42 (NIST SP 800-239 AI data center draft):** [`NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md) · datacenter pin [`nist-sp-800-239-ai-datacenter-draft-pin.json`](nist-sp-800-239-ai-datacenter-draft-pin.json) · architecture crosswalk [`NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md`](NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md).
+
 **Rank 42 (NIST SP 800-239 AI data center draft):** [`NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md`](NIST_SP_800_239_AI_DATACENTER_DRAFT_RESPONSE_PLAN.md) · pin [`nist-sp-800-239-ai-datacenter-draft-pin.json`](nist-sp-800-239-ai-datacenter-draft-pin.json) · crosswalk [`NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md`](NIST_SP_800_239_AI_DATACENTER_ARCHITECTURE_CROSSWALK.md).
 
 **Rank 43 (NCSC cryptographic agility and PQC migration):** [`NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md`](NCSC_CRYPTO_AGILITY_PQC_RESPONSE_PLAN.md) · pin [`ncsc-crypto-agility-pqc-pin.json`](ncsc-crypto-agility-pqc-pin.json) · crosswalk [`NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md`](NCSC_CRYPTO_AGILITY_PQC_ARCHITECTURE_CROSSWALK.md).
