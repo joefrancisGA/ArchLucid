@@ -145,6 +145,7 @@ describe("IdentityProvidersSettingsPageView buyer-polished shell (AID)", () => {
     expect(screen.getByTestId("identity-providers-refresh-button")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(IDENTITY_PROVIDERS_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", IDENTITY_PROVIDERS_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(IDENTITY_PROVIDERS_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("identity-providers-action-panel");
     const orientationBottom = screen.getByTestId("identity-providers-orientation-bottom");

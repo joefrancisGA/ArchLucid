@@ -83,6 +83,7 @@ describe("DeveloperSettingsPageClient buyer-polished shell (SDX)", () => {
     expect(screen.getByRole("heading", { name: INTERNAL_DEVELOPER_TOOLS_PAGE_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(DEVELOPER_SETTINGS_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", DEVELOPER_SETTINGS_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(DEVELOPER_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("developer-settings-orientation-bottom");
     const sourcesSection = screen.getByTestId("developer-settings-sources");
