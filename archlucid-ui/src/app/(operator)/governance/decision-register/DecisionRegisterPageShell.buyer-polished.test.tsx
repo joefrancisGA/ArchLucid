@@ -127,13 +127,15 @@ describe("DecisionRegisterPageShell buyer-polished shell (GDO)", () => {
   it("renders skip link, first-viewport intro, and orientation after the register body", () => {
     render(<DecisionRegisterPageShell {...buildProps()} />);
 
-    expect(screen.getByRole("link", { name: GOVERNANCE_DECISION_REGISTER_SKIP_LINK_LABEL })).toHaveAttribute(
-      "href",
-      `#${GOVERNANCE_DECISION_REGISTER_PRIMARY_CONTENT_ID}`,
-    );
+    const skipLink = screen.getByRole("link", { name: GOVERNANCE_DECISION_REGISTER_SKIP_LINK_LABEL });
+    expect(skipLink).toBeVisible();
+    expect(skipLink).toHaveAttribute("href", `#${GOVERNANCE_DECISION_REGISTER_PRIMARY_CONTENT_ID}`);
     expect(screen.getByTestId("decision-register-claim-discipline")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: DECISION_REGISTER_FOLLOW_UPS_TITLE })).toBeInTheDocument();
-    expect(screen.getByTestId("governance-decision-register-primary-content")).toBeInTheDocument();
+    expect(screen.getByTestId("governance-decision-register-primary-content")).toHaveAttribute(
+      "id",
+      GOVERNANCE_DECISION_REGISTER_PRIMARY_CONTENT_ID,
+    );
     expect(screen.getByTestId("governance-decision-register-first-viewport")).toBeInTheDocument();
     expect(screen.getByTestId("governance-decision-register-intro")).toHaveTextContent(
       GOVERNANCE_DECISION_REGISTER_PAGE_LEAD,
@@ -141,6 +143,7 @@ describe("DecisionRegisterPageShell buyer-polished shell (GDO)", () => {
     expect(screen.getByTestId("governance-decision-register-buyer-start-here-helper")).toHaveTextContent(
       GOVERNANCE_DECISION_REGISTER_BUYER_START_HERE_HELPER,
     );
+    expect(screen.getByTestId("governance-job-router-strip")).toBeInTheDocument();
     expect(screen.queryByTestId("decision-register-findings-vocabulary")).not.toBeInTheDocument();
 
     const primary = screen.getByTestId("governance-decision-register-primary-content");

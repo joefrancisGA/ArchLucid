@@ -28,7 +28,10 @@ public sealed class DependencyReachabilityRankerTests
     public void Unknown_when_no_capabilities()
     {
         DependencyIdentityExposure exposure = new(Request, "identity", "artifact", "bind", [], []);
-        (string evidenceClass, _, _) = DependencyReachabilityRanker.Rank(exposure);
+        (string evidenceClass, IReadOnlyList<string> resources, IReadOnlyList<string> containment) =
+            DependencyReachabilityRanker.Rank(exposure);
         Assert.Equal(DependencyReachabilityEvidenceClass.UnknownEvidence, evidenceClass);
+        Assert.Empty(resources);
+        Assert.Contains(containment, hint => hint.Contains("identity", StringComparison.OrdinalIgnoreCase));
     }
 }

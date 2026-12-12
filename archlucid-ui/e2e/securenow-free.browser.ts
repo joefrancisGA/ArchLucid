@@ -8,6 +8,7 @@ import { PRODUCT_LINE_COOKIE } from "@/lib/product-line/product-line-storage";
 import { registerScreenshotSuiteProxyRoutes } from "./helpers/register-operator-api-routes";
 import {
   createSecureNowFreeEntryWalkthrough,
+  createSecureNowFreeRetryWalkthrough,
   createSecureNowFreeWalkthrough,
 } from "./helpers/securenow-free-walkthrough";
 
@@ -57,10 +58,13 @@ test("shows cited IP limitations, renders the full diagram and downloads the sam
     await route.fulfill({ contentType: "text/x-mermaid", body: mermaid, headers: { "Cache-Control": "no-store" } });
   });
   await page.goto(`/security/public-ip-assessment?snapshotId=${snapshotId}`);
+  await expect(page.getByRole("button", { name: "Change snapshot", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Load assessment", exact: true })).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Public IPs recorded in the inventory" })).toBeVisible();
   await expect(page.getByText("192.0.2.1", { exact: true })).toBeVisible();
   const summary = page.getByRole("region", { name: "Assessment summary" });
   await expect(summary.getByRole("heading", { name: "1 public IP recorded" })).toBeInViewport();
+  await expect(summary.getByText(/Address 192\.0\.2\.1 has a recorded inbound deny rule/)).toBeInViewport();
   await expect(summary.getByText("Configuration assessed from an incomplete inventory.")).toBeInViewport();
   await expect(summary.getByText("Live reachability was not tested.", { exact: true })).toBeInViewport();
   await walkthrough?.capture("first-view");
@@ -191,7 +195,8 @@ test("explains the prerequisite when no snapshot ID is available on first use", 
   await walkthrough?.finish();
 });
 
-test("keeps assessment results hidden after a failed load and recovers the same snapshot on retry", async ({ page }) => {
+test("keeps assessment results hidden after a failed load and recovers the same snapshot on retry", async ({ page }, testInfo) => {
+  const walkthrough = await createSecureNowFreeRetryWalkthrough(page, testInfo);
   const requests: string[] = [];
   await page.route("**/api/proxy/v1/securenow/free/public-ip-assessment/**", async (route) => {
     expect(route.request().method()).toBe("GET");
@@ -222,17 +227,23 @@ test("keeps assessment results hidden after a failed load and recovers the same 
   await expect(assessmentPage.getByRole("button", { name: "View recorded architecture", exact: true })).toHaveCount(0);
   await expect(assessmentPage.getByText("fixture upstream diagnostic")).toHaveCount(0);
   expect(requests).toHaveLength(1);
+  await walkthrough?.capture("load-failed");
 
   await retry.click();
   await expect(error).toHaveCount(0);
   await expect(retry).toHaveCount(0);
-  await expect(assessmentPage.getByRole("textbox", { name: "Snapshot ID" })).toHaveValue(snapshotId);
+  await expect(assessmentPage.getByRole("button", { name: "Change snapshot", exact: true })).toBeVisible();
   await expect(results.getByRole("heading", { name: "1 public IP recorded" })).toBeVisible();
   const table = results.getByRole("table", { name: "Public IPs recorded in the inventory" });
   await expect(table.getByText(assessment.items[0]!.ipAddress, { exact: true })).toBeVisible();
   await table.getByText("Evidence references (1)", { exact: true }).click();
   await expect(table.getByText(assessment.items[0]!.evidence[0]!.resourceRowId, { exact: true })).toBeVisible();
   expect(requests).toEqual([requests[0], requests[0]]);
+  if (walkthrough) {
+    await results.getByRole("heading", { name: "1 public IP recorded" }).scrollIntoViewIfNeeded();
+    await walkthrough.capture("recovered");
+  }
+  await walkthrough?.finish();
 });
 
 test("removes a rendered diagram when reopening receives a revoked-grant response", async ({ page }) => {

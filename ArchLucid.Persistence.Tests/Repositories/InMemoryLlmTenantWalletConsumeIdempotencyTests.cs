@@ -27,6 +27,7 @@ public sealed class InMemoryLlmTenantWalletConsumeIdempotencyTests
         state = await repository.GetOrCreateAsync(tenantId);
 
         LlmTenantWalletConsumeResult second = await repository.TryConsumeAsync(tenantId, 3m, correlationId, state.RowVersion);
+        second.Succeeded.Should().BeFalse();
         second.DuplicateCorrelation.Should().BeTrue();
         second.BalanceAfterUsd.Should().Be(7m);
 

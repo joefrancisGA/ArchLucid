@@ -212,15 +212,15 @@ describe("GovernanceFindingsQueueClient buyer-polished shell (GOF)", () => {
   it("renders skip link, primary landmark, orientation strip, and buyer subtitle", async () => {
     renderAssignedToMeQueue();
 
-    expect(screen.getByRole("link", { name: GOVERNANCE_ASSIGNED_TO_ME_SKIP_LINK_LABEL })).toHaveAttribute(
-      "href",
-      `#${GOVERNANCE_ASSIGNED_TO_ME_PRIMARY_CONTENT_ID}`,
-    );
+    const skipLink = screen.getByRole("link", { name: GOVERNANCE_ASSIGNED_TO_ME_SKIP_LINK_LABEL });
+    expect(skipLink).toBeVisible();
+    expect(skipLink).toHaveAttribute("href", `#${GOVERNANCE_ASSIGNED_TO_ME_PRIMARY_CONTENT_ID}`);
     expect(screen.getByTestId("governance-findings-queue-body")).toHaveAttribute(
       "id",
       GOVERNANCE_ASSIGNED_TO_ME_PRIMARY_CONTENT_ID,
     );
     expect(screen.getByText(BUYER_GOVERNANCE_ASSIGNED_TO_ME_PAGE_LEAD)).toBeInTheDocument();
+    expect(screen.getByText(BUYER_SCOPE_SAMPLE_WORKSPACE_COMPACT_LABEL)).toBeInTheDocument();
     expect(screen.getByTestId("governance-assigned-to-me-claim-discipline").textContent).toContain(
       GOVERNANCE_ASSIGNED_TO_ME_CLAIM_DISCIPLINE.slice(0, 40),
     );
@@ -233,6 +233,7 @@ describe("GovernanceFindingsQueueClient buyer-polished shell (GOF)", () => {
     expect(body).toContainElement(orientationBottom);
     expect(body.compareDocumentPosition(orientationBottom) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByTestId("governance-assigned-to-me-settings-sources")).toBeInTheDocument();
-    expect(await screen.findByTestId("governance-assigned-to-me-queue-status")).toBeInTheDocument();
+    const queueStatus = await screen.findByTestId("governance-assigned-to-me-queue-status");
+    expect(queueStatus).toBeVisible();
   });
 });

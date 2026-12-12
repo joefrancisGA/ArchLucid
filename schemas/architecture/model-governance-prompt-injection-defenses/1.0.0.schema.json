@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/model-governance-prompt-injection-defenses/1.0.0.json",
+  "title": "FND-039 Model Governance Prompt Injection Defenses Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "governanceDocumentId",
+    "evaluatedAt",
+    "trustBoundaries",
+    "toolScopes",
+    "retrievalProvenanceRules",
+    "injectionDefenses",
+    "governanceVerdict",
+    "summary",
+    "advisoryGovernanceOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "governanceDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "fpFnEvaluationDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "trustBoundaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/trustBoundary"
+      }
+    },
+    "toolScopes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/toolScope"
+      }
+    },
+    "retrievalProvenanceRules": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/retrievalProvenanceRule"
+      }
+    },
+    "injectionDefenses": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/injectionDefense"
+      }
+    },
+    "governanceVerdict": {
+      "$ref": "#/$defs/governanceVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/governanceSummary"
+    },
+    "advisoryGovernanceOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "trustBoundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "boundaryId",
+        "title",
+        "dataClassification",
+        "crossesTenantBoundary"
+      ],
+      "properties": {
+        "boundaryId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "dataClassification": {
+          "enum": [
+            "public",
+            "internal",
+            "confidential",
+            "restricted"
+          ]
+        },
+        "crossesTenantBoundary": {
+          "type": "boolean"
+        }
+      }
+    },
+    "toolScope": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "scopeId",
+        "role",
+        "allowedToolIds",
+        "denyByDefault"
+      ],
+      "properties": {
+        "scopeId": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string"
+        },
+        "allowedToolIds": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "denyByDefault": {
+          "const": true
+        }
+      }
+    },
+    "retrievalProvenanceRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ruleId",
+        "requiresSourceCitation",
+        "blocksUnattributedRetrieval"
+      ],
+      "properties": {
+        "ruleId": {
+          "type": "string"
+        },
+        "requiresSourceCitation": {
+          "type": "boolean"
+        },
+        "blocksUnattributedRetrieval": {
+          "type": "boolean"
+        },
+        "auditSinkRef": {
+          "type": "string"
+        }
+      }
+    },
+    "injectionDefense": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "defenseId",
+        "controlKind",
+        "status"
+      ],
+      "properties": {
+        "defenseId": {
+          "type": "string"
+        },
+        "controlKind": {
+          "enum": [
+            "input_sanitization",
+            "tool_invocation_guard",
+            "retrieval_isolation",
+            "human_review_escalation"
+          ]
+        },
+        "status": {
+          "enum": [
+            "enabled",
+            "degraded",
+            "disabled"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "governanceVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "sufficient",
+            "needs_hardening",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "governanceSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "trustBoundaryCount",
+        "toolScopeCount",
+        "enabledDefenseCount",
+        "degradedDefenseCount"
+      ],
+      "properties": {
+        "trustBoundaryCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "toolScopeCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "enabledDefenseCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "degradedDefenseCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

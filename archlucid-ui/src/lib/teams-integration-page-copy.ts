@@ -35,7 +35,7 @@ export const TEAMS_SETUP_STEP_SEND_TEST =
   "Select notification triggers and send a test notification.";
 
 export const TEAMS_SETUP_STEP_SAVE_CONNECTION =
-  "Save the connection once validation and test delivery succeed.";
+  "Save the Teams webhook connection once validation and test delivery succeed.";
 
 export const TEAMS_INTEGRATION_SECRET_NAME_LABEL = "Secret name";
 
@@ -55,7 +55,7 @@ export const TEAMS_INTEGRATION_REMOVE_CONFIRM =
 export const TEAMS_INTEGRATION_REMOVE_SUCCESS = "Teams connection removed.";
 
 export const TEAMS_INTEGRATION_DISABLE_CONFIRM =
-  "Disable this Microsoft Teams connection? Notifications will pause until you enable the connection again.";
+  "Disable this Microsoft Teams connection? Notifications will pause until you enable the Teams connection again.";
 
 export const TEAMS_INTEGRATION_TEST_SUCCESS = "Test notification sent to Microsoft Teams.";
 
@@ -119,7 +119,7 @@ export function teamsIntegrationConnectionStatusLabel(status: TeamsIntegrationCo
 }
 
 export const TEAMS_INTEGRATION_NOT_CONFIGURED_NEXT_STEP =
-  "Enter your Teams webhook secret reference, validate access, test delivery, then save the connection.";
+  "Enter your Teams webhook secret reference, validate access, test delivery, then save the Teams connection.";
 
 /** Shown when Send test notification stays disabled until Validate succeeds (TB-1176). */
 export const TEAMS_INTEGRATION_TEST_DISABLED_HELPER =

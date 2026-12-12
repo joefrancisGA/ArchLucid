@@ -58,6 +58,8 @@ describe("HelpNotificationsGuideView buyer-polished shell (HEN)", () => {
     expect(screen.getByTestId("help-notifications-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(NOTIFICATIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", NOTIFICATIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(NOTIFICATIONS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-notifications-action-panel");
     const orientationBottom = screen.getByTestId("help-notifications-orientation-bottom");

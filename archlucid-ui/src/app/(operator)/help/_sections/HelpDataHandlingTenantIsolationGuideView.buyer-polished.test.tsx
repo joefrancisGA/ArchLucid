@@ -87,6 +87,8 @@ describe("HelpDataHandlingTenantIsolationGuideView buyer-polished shell", () => 
     const primaryContent = document.getElementById(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID);
 
     expect(primaryContent).not.toBeNull();
+    expect(primaryContent).toHaveAttribute("id", DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
 
     const orderedLandmarks = within(primaryContent as HTMLElement)
       .getAllByTestId(/^help-data-handling-tenant-isolation-(orientation-top|overview)$/)

@@ -21,7 +21,6 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN")));
-
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
             string runId = created.Run.RunId;
@@ -49,7 +48,6 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN-PLURAL")));
-
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
             string runId = created.Run.RunId;
@@ -58,8 +56,13 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
                 await client.GetAsync(
                     $"/v1/architecture/reviews/{Uri.EscapeDataString(runId)}/provenance/node-b/explanation");
 
-            plural.StatusCode.Should().Be(HttpStatusCode.NotImplemented);
-            plural.Content.Headers.ContentType?.MediaType.Should().Be("application/problem+json");
+            JsonElement pluralBody = await plural.AssertProblemElementForTestAsync(
+                HttpStatusCode.NotImplemented,
+                ProblemTypes.ProvenanceNodeExplanationNotSupported,
+                ProblemErrorCodes.ProvenanceNodeExplanationNotSupported);
+
+            pluralBody.GetProperty("aggregateExplanationPathTemplate").GetString().Should()
+                .Be("/v1/explain/runs/{runId}/aggregate");
         });
     }
 

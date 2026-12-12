@@ -7,7 +7,7 @@ import { inAppHelpHref } from "@/lib/product-documentation-registry";
 export const CONNECT_AWS_SECURELY_PAGE_TITLE = "Connect AWS securely";
 
 export const CONNECT_AWS_SECURELY_PAGE_LEAD =
-  "Connecting AWS adds current Resource Explorer inventory to architecture reviews. The connection is optional — ArchLucid can still review uploaded documents, briefs, and diagrams without cloud access.";
+  "Connecting AWS adds current Resource Explorer inventory to architecture reviews. The AWS cloud connection is optional — ArchLucid can still review uploaded documents, briefs, and diagrams without cloud access.";
 
 /** @deprecated Prefer {@link CONNECT_AWS_SECURELY_PAGE_LEAD} in new surfaces. */
 export const CONNECT_AWS_SECURELY_PAGE_INTRO =
@@ -78,7 +78,7 @@ export const CONNECT_AWS_SECURELY_SETUP_STEPS = [
   },
   {
     id: "verify",
-    text: "Save the connection, then run Re-poll now to confirm federated assume-role and inventory access.",
+    text: "Save the AWS cloud connection, then run Re-poll now to confirm federated assume-role and inventory access.",
   },
 ] as const;
 

@@ -1,3 +1,5 @@
+> **Scope:** SecureNow cognitive walkthrough Playwright integration, capture env vars, and engineering replay commands. Not a release gate and not proof of human participant comprehension.
+
 # End-to-end testing integration
 
 **Design recommendation:** One instrumented browser run, two outputs. Leave Playwright responsible for deterministic correctness. Use a separate advisory pass to assess discoverability, simplicity, confidence, consistency and help. No AI finding changes a test result, a required check, or a release decision.
@@ -5,7 +7,7 @@
 ## Reuse existing coverage
 
 - Start with [SecureNow Free browser fixtures](../../archlucid-ui/e2e/securenow-free.browser.ts) and their [mock configuration](../../archlucid-ui/playwright.securenow-free.mock.config.ts). They provide a repeatable view of the diagram and public-IP assessment. Confirm which entry and transition steps the fixture covers before describing the pilot as a first-run journey.
-- Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) as one input for page inventory. Reconcile it against actual SecureNow route and navigation exposure by role and edition. A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
+- Use the [screenshot route list](../../archlucid-ui/e2e/capture-all-screenshots.spec.ts) and [`securenow-ui-rate-route-registry.ts`](../../archlucid-ui/e2e/securenow-ui-rate-route-registry.ts) as inputs for page inventory. Reconcile them against actual SecureNow route and navigation exposure by role and edition in the [CW-003 matrix](inventories/CW-003-securenow-route-matrix-2026-12-11.md). A route appearing in a screenshot sweep does not prove it is reachable, usable, or correct for a particular user.
 - Keep the existing [Playwright testing guide](../../archlucid-ui/docs/TESTING_AND_TROUBLESHOOTING.md#8-e2e-tests-playwright), [live E2E reference](../library/LIVE_E2E_HAPPY_PATH.md), and [SecureNow preview instructions](../securenow/FREE_PUBLIC_IP_ASSESSMENT.md#customer-facing-preview) authoritative for how each run works and what it proves.
 
 ## CW-001 SecureNow Free pilot
@@ -36,6 +38,86 @@ SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 ```
 
 Each case writes its own packet under the configured Playwright output directory. The supplied-snapshot case captures entry and result. The missing-ID case captures the entry blocker. Each has a neutral screenshot and visible-text checkpoint with a separate test witness. Give the reviewer one checkpoint at a time and start with “What would you do next from this screen?” This does not establish homepage discovery, live sign-in, scope grants, snapshot creation, or whether a first-time user can obtain a snapshot without help.
+
+## CW-001 recovery (503 retry)
+
+From `archlucid-ui`, opt-in capture on the preloaded-snapshot retry scenario:
+
+```bash
+SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-free.mock.config.ts --grep 'recovers the same snapshot on retry'
+```
+
+Writes `load-failed` and `recovered` checkpoints (failure alert + retry, then collapsed preload with results). Combine with the CW-001 and `@cw-entry` captures in one run by setting all three `SECURENOW_FREE_*_WALKTHROUGH_CAPTURE=1` flags when replaying the full pilot packet set.
+
+## CW-004 stuck-state (signed-in mock)
+
+From `archlucid-ui`, opt-in capture on all four stuck-state rows (collection, connector, ranking, email) — each `@cw-stuck` test writes its own packet:
+
+```bash
+SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep @cw-stuck
+```
+
+Uses the Security standalone mock shell (`playwright.securenow-mock.config.ts`). Prepares **M-315**; does not replace the owner walk.
+
+## CW-006 home journeys (J-collect / J-remediate)
+
+From `archlucid-ui`, opt-in capture on Home grouped-section hops (no Pilot & evidence disclosure):
+
+```bash
+SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate|@cw-compliance'
+
+SECURENOW_SIDEBAR_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
+  -c playwright.securenow-mock.config.ts --grep '@cw-sidebar'
+```
+
+- **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
+- **@cw-collect-agent** — Data sources → **Collection agent** (`/infrastructure/collection-agent`).
+- **@cw-collect-connection-status** — Data sources → **Connection status** (`/administration/connection-status`).
+- **@cw-collect-declared** — Data sources → **Declared connections** (`/infrastructure/declared-connections`).
+- **@cw-collect-manual-upload** — Data sources → **Manual upload** (`/infrastructure/manual-upload`).
+- **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
+- **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
+- **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
+- **@cw-collect-reconcile** — Environment → **Diagram reconciliation** (`/infrastructure/diagram-reconcile`).
+- **@cw-collect-ask** — Environment → **Ask about your environment** (`/infrastructure/ask`).
+- **@cw-collect-terraform** — Environment → **Terraform mapping** (`/infrastructure/terraform`).
+- **@cw-collect-drift** — Your work → **Snapshots & drift** (`/infrastructure/snapshots-drift`).
+- **@cw-compliance-policy** — Compliance → **Policy packs** (`/compliance/policy-packs`).
+- **@cw-compliance-standards** — Compliance → **Standards and rules** (`/compliance/standards-and-rules`).
+- **@cw-compliance-audit** — Compliance → **Audit evidence** (`/compliance/audit-evidence`).
+- **@cw-remediate-assigned** — Your work → **Assigned to me** (`/security/assigned-to-me`).
+- **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
+- **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
+- **@cw-remediate-patterns** — Remediation → **Remediation patterns** (`/security/remediation-patterns`).
+- **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
+- **@cw-sidebar-environment-resources** / **@cw-sidebar-environment-diagrams** — Sidebar **Environment** → resource explorer / diagrams workbench.
+- **@cw-sidebar-data-cloud** — Sidebar **Data sources** → **Azure connections** (admin principal in mock).
+- **@cw-sidebar-jira** / **@cw-sidebar-servicenow** / **@cw-sidebar-teams** — Sidebar **Integrations** → outbound ITSM hubs.
+
+Does not prove live collection, ranked paths, or preview grants.
+
+### Full signed-in mock packet set (engineering replay)
+
+From `archlucid-ui` at a pinned commit, run in order (allow ~3s between configs if port reuse fails):
+
+```bash
+export MOCK_E2E_SKIP_NEXT_BUILD=1
+export SECURENOW_FREE_WALKTHROUGH_CAPTURE=1
+export SECURENOW_FREE_ENTRY_WALKTHROUGH_CAPTURE=1
+export SECURENOW_FREE_RETRY_WALKTHROUGH_CAPTURE=1
+npx playwright test -c playwright.securenow-free.mock.config.ts \
+  --grep 'shows cited IP limitations|@cw-entry|recovers the same snapshot on retry'
+
+export SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1
+export SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1
+npx playwright test -c playwright.securenow-mock.config.ts --project chromium-securenow-cognitive-mock \
+  --grep '@cw-stuck|@cw-collect|@cw-remediate|@cw-compliance|@cw-sidebar'
+```
+
+Packets land under each test's Playwright `test-results/**/cognitive-walkthrough/` directory. This does not close GTM human validations.
 
 ## What to capture
 

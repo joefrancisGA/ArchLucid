@@ -96,6 +96,20 @@ python3 scripts/tests/test_fnd198_engineering_closeout_smoke.py
 PYTHONPATH=scripts/ci python3 -m unittest scripts.ci.tests.test_stryker_scheduled_matrix -q
 python3 scripts/tests/test_fnd138_139_closeout_doc_smoke.py
 python3 scripts/tests/test_fnd102_closeout_smoke.py
+python3 scripts/ci/check_forty_seven_quality_score_unblock.py
+python3 scripts/tests/test_forty_seven_quality_score_unblock.py
+
+log_section "FND-221–226 operator decision follow-ups"
+python3 scripts/ci/check_fnd221_223_operator_decision_followups.py
+python3 scripts/tests/test_fnd221_223_engineering_closeout_smoke.py
+python3 scripts/ci/check_fnd224_226_decision_workflows.py
+python3 scripts/tests/test_fnd224_226_engineering_closeout_smoke.py
+dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~OperatorDecisionFollowUpTests'
+dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --no-restore \
+  --filter 'FullyQualifiedName~SecureNowOperatorDecisionFollowUpComposerTests'
+python3 scripts/tests/test_fnd208_211_engineering_closeout_smoke.py
+python3 scripts/tests/test_fnd208_210_score_unblock_backlog_smoke.py
 python3 scripts/tests/test_fnd185_inventory_floor_closeout_smoke.py
 python3 scripts/tests/test_fnd188_inventory_auto_flatten_closeout_smoke.py
 python3 scripts/tests/test_fnd189_inventory_storage_manifest_smoke.py

@@ -4,7 +4,7 @@
 
 **Index:** [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](SECURITY_AI_PUBLICATIONS_2026_H2.md) · **Pin:** [`ncsc-ai-cyber-intrusion-pin.json`](ncsc-ai-cyber-intrusion-pin.json) · **Crosswalk:** [`NCSC_AI_CYBER_INTRUSION_SECURENOW_CROSSWALK.md`](NCSC_AI_CYBER_INTRUSION_SECURENOW_CROSSWALK.md)
 
-**Related:** rank **#35** NCSC offensive AI step-change statement (December 2026 — complementary board messaging) · rank **#41** *Familiar weaknesses, exploited faster* (agentic speed on known weaknesses) · rank **#17** NCSC agentic risk (August interim guidance) · path rank [`SECURENOW_PATH_RANKING.md`](SECURENOW_PATH_RANKING.md).
+**Related:** rank **#35** NCSC offensive AI step-change statement (December 2026 — complementary board messaging) · rank **#41** *Familiar weaknesses, exploited faster* — [`NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md`](NCSC_FAMILIAR_WEAKNESSES_FASTER_RESPONSE_PLAN.md) · rank **#17** NCSC agentic risk (August interim guidance) · path rank [`SECURENOW_PATH_RANKING.md`](SECURENOW_PATH_RANKING.md).
 
 ## Decision
 

@@ -74,6 +74,7 @@ public sealed class TenantScopedSqlExpressionResolverCycleTests
 
         Assert.False(result.IsStaticallyResolved);
         Assert.Empty(result.GetSqlTextsToAnalyze());
+        Assert.Null(result.SqlText);
     }
 
     private static TenantScopedSqlExpressionResolver.ResolutionResult ResolveReadExpression(string source)

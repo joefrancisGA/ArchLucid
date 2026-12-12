@@ -73,6 +73,8 @@ describe("HelpServiceNowIntegrationGuideView buyer-polished shell (ESX)", () => 
     expect(screen.getByTestId("help-servicenow-integration-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(SERVICENOW_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SERVICENOW_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SERVICENOW_INTEGRATION_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-servicenow-integration-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-servicenow-integration-sources");

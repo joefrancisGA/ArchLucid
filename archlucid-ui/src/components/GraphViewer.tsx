@@ -33,7 +33,8 @@ import {
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
   filterGraphViewModelToNodeIds,
-  resolveBuyerTrailPathBreadcrumb,
+  formatBuyerTrailPathBreadcrumbLine,
+  resolveBuyerTrailPathBreadcrumbSegments,
   resolveBuyerTrailPathNodeIds,
 } from "@/lib/graph-buyer-path-filter";
 import { applyGraphSelectionFocus } from "@/lib/graph-selection-highlight";
@@ -207,10 +208,12 @@ export function GraphViewer({
     router.replace(graphPathOnlyHrefFromSearch(currentSearch, false), { scroll: false });
   };
 
-  const selectionBreadcrumb =
+  const selectionBreadcrumbLine =
     buyerTrailPanel && selectedNode !== null
-      ? resolveBuyerTrailPathBreadcrumb(filtered, selectedNode.id)
-      : [];
+      ? formatBuyerTrailPathBreadcrumbLine(
+          resolveBuyerTrailPathBreadcrumbSegments(filtered, selectedNode.id),
+        )
+      : "";
 
   useEffect(() => {
     setInteractiveSurfaceReady(false);
@@ -379,7 +382,7 @@ export function GraphViewer({
         onEdgeInferenceThresholdChange={setEdgeInferenceThreshold}
         selectedEdge={selectedEdge}
         selectedNode={selectedNode}
-        selectionBreadcrumb={selectionBreadcrumb}
+        selectionBreadcrumbLine={selectionBreadcrumbLine}
         runId={runId}
         explainStatusLine={explainStatusLine}
         onExplainStatusLineChange={setExplainStatusLine}

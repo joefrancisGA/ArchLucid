@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.assessments.ownerProofReceiptSlots.v1",
+  "fnd": "FND-210",
+  "anchorDesk": "docs/assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md",
+  "slots": {
+    "secureNowNonFixtureReaderCapture": {
+      "status": "empty",
+      "receipt": null,
+      "rejects": [
+        "labeled_fixture_walk",
+        "synthetic_fixture_only"
+      ]
+    },
+    "archLucidSealedTenantReview": {
+      "status": "empty",
+      "receipt": null,
+      "rejects": [
+        "sample_spine_only",
+        "demo_manifest_without_finalize"
+      ]
+    }
+  },
+  "ledgerQualitiesBoundToSlots": [
+    "Time-to-Value",
+    "Adoption Friction"
+  ],
+  "proofOfRoiRemainsOwnerProofWithoutThirdSlot": true
+}

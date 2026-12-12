@@ -16,6 +16,7 @@ public sealed class ContextualPolicyPackRecommenderTests
             new CoveragePreviewInput { DescriptionText = description });
 
         Assert.Empty(result);
+        Assert.DoesNotContain(result, row => row.Confidence == RecommendationConfidence.High);
     }
 
     [Theory]
@@ -29,6 +30,9 @@ public sealed class ContextualPolicyPackRecommenderTests
         IReadOnlyList<ContextualPolicyPackRecommendation> result = ContextualPolicyPackRecommender.Recommend(
             new CoveragePreviewInput { DescriptionText = description });
 
-        Assert.Contains(result, row => row.TriggerKey == trigger && row.Confidence == RecommendationConfidence.High);
+        ContextualPolicyPackRecommendation match = Assert.Single(
+            result,
+            row => row.TriggerKey == trigger && row.Confidence == RecommendationConfidence.High);
+        Assert.False(string.IsNullOrWhiteSpace(match.Rationale));
     }
 }

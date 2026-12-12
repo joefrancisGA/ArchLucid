@@ -1,0 +1,621 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.assessments.fortySevenQualityCapLedger.v1",
+  "fnd": "FND-208",
+  "anchorDesk": "docs/assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md",
+  "anchorScoredUtc": "2026-11-15T16:20:00Z",
+  "totalWeight": 120,
+  "qualities": [
+    {
+      "qualityName": "Accessibility",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 77,
+        "evidenceSentence": "Compliance axe coverage; not WCAG certification or AT user study."
+      },
+      "archLucid": {
+        "anchorScore": 73,
+        "evidenceSentence": "Axe coverage; AT studies out of `(A)`."
+      }
+    },
+    {
+      "qualityName": "Adoption Friction",
+      "weight": 6,
+      "capClass": "owner-proof",
+      "secureNow": {
+        "anchorScore": 75,
+        "evidenceSentence": "Reader role and subscription scope remain the blocker; workbenches repeat Reader-scope hints."
+      },
+      "archLucid": {
+        "anchorScore": 79,
+        "evidenceSentence": "Prerequisites and seal discipline clearer; SSO optional; platform health blocker separate."
+      }
+    },
+    {
+      "qualityName": "AI/Agent Readiness",
+      "weight": 8,
+      "capClass": "substrate",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Unknown hop refs and cut points still rejected before citation. No separate SecureNow model route."
+      },
+      "archLucid": {
+        "anchorScore": 85,
+        "evidenceSentence": "PilotStrict on topology, compliance, critic, cost starter pack."
+      }
+    },
+    {
+      "qualityName": "Architectural Integrity",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 86,
+        "evidenceSentence": "Product line on shared API, not forked ranker."
+      },
+      "archLucid": {
+        "anchorScore": 88,
+        "evidenceSentence": "Application orchestration; database-per-tenant."
+      }
+    },
+    {
+      "qualityName": "Auditability",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 82,
+        "evidenceSentence": "Pilot disposition tenant audit; cache labeled."
+      },
+      "archLucid": {
+        "anchorScore": 86,
+        "evidenceSentence": "Typed audit catalog."
+      }
+    },
+    {
+      "qualityName": "Availability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Shared host health."
+      },
+      "archLucid": {
+        "anchorScore": 76,
+        "evidenceSentence": "Host health endpoints."
+      }
+    },
+    {
+      "qualityName": "Azure Compatibility and SaaS Deployment Readiness",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 70,
+        "evidenceSentence": "Same host; daily value depends on connector or extract upload."
+      },
+      "archLucid": {
+        "anchorScore": 78,
+        "evidenceSentence": "Hosted Terraform; owner tfvars for daily use."
+      }
+    },
+    {
+      "qualityName": "Azure Ecosystem Fit",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 80,
+        "evidenceSentence": "Reader inventory and official architecture icons policy."
+      },
+      "archLucid": {
+        "anchorScore": 88,
+        "evidenceSentence": "Hosted Azure OpenAI, Search, Key Vault, storage."
+      }
+    },
+    {
+      "qualityName": "Change Impact Clarity",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 71,
+        "evidenceSentence": "Remediation workflow and Execute advisory lines (49\u201350)."
+      },
+      "archLucid": {
+        "anchorScore": 77,
+        "evidenceSentence": "Shared remediation Execute advisory honesty on governance infrastructure."
+      }
+    },
+    {
+      "qualityName": "Cognitive Load",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 70,
+        "evidenceSentence": "Open-gate ordering on findings header unchanged."
+      },
+      "archLucid": {
+        "anchorScore": 68,
+        "evidenceSentence": "Tab strip intact; one open gate on review header."
+      }
+    },
+    {
+      "qualityName": "Commercial Packaging Readiness",
+      "weight": 2,
+      "capClass": "commercial-b",
+      "secureNow": {
+        "anchorScore": 64,
+        "evidenceSentence": "Public SKU card without fee. Live Stripe is `(B)`."
+      },
+      "archLucid": {
+        "anchorScore": 72,
+        "evidenceSentence": "Sales-led order form."
+      }
+    },
+    {
+      "qualityName": "Compliance Readiness",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Framework themes are labels, not certifications."
+      },
+      "archLucid": {
+        "anchorScore": 74,
+        "evidenceSentence": "Bundled packs and declaration gating."
+      }
+    },
+    {
+      "qualityName": "Correctness",
+      "weight": 8,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 81,
+        "evidenceSentence": "Citable refs aligned across path reports and validator. **Relationship was not stored** on missing buyer trail."
+      },
+      "archLucid": {
+        "anchorScore": 85,
+        "evidenceSentence": "Evidence anchors enforced on named agent tasks."
+      }
+    },
+    {
+      "qualityName": "Cost-Effectiveness",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Stored fallback on explanations."
+      },
+      "archLucid": {
+        "anchorScore": 78,
+        "evidenceSentence": "OpenAI budget gates."
+      }
+    },
+    {
+      "qualityName": "Customer Self-Sufficiency",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 70,
+        "evidenceSentence": "Collection blocker lines; Reader-scope strips; extract upload next-action honesty."
+      },
+      "archLucid": {
+        "anchorScore": 76,
+        "evidenceSentence": "Hosted OpenAI without pasted keys on standard path."
+      }
+    },
+    {
+      "qualityName": "Cutting-Edge AI Technology",
+      "weight": 8,
+      "capClass": "substrate",
+      "secureNow": {
+        "anchorScore": 77,
+        "evidenceSentence": "Rank and explanation use stored paths plus Azure OpenAI or the simulator. Weights unchanged."
+      },
+      "archLucid": {
+        "anchorScore": 80,
+        "evidenceSentence": "Platform OpenAI, retrieval, PilotStrict \u2014 unchanged substrate."
+      }
+    },
+    {
+      "qualityName": "Data Consistency",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 83,
+        "evidenceSentence": "Ranked paths and attack-path report share stored ids; overflow names unlisted paths (50)."
+      },
+      "archLucid": {
+        "anchorScore": 87,
+        "evidenceSentence": "Golden manifest run of record; compare deltas framed as sealed-review outcomes."
+      }
+    },
+    {
+      "qualityName": "Decision Velocity",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 80,
+        "evidenceSentence": "Dispositions still tenant-audit-first."
+      },
+      "archLucid": {
+        "anchorScore": 70,
+        "evidenceSentence": "One open gate; multi-tab review path."
+      }
+    },
+    {
+      "qualityName": "Deployability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 76,
+        "evidenceSentence": "Shared release train."
+      },
+      "archLucid": {
+        "anchorScore": 80,
+        "evidenceSentence": "Terraform root and CI corset."
+      }
+    },
+    {
+      "qualityName": "Differentiability",
+      "weight": 4,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Stored rank, cited hops, cut points, Azure write refusal on path inspect."
+      },
+      "archLucid": {
+        "anchorScore": 82,
+        "evidenceSentence": "Evidence-to-manifest sealed package vs chat-only tools."
+      }
+    },
+    {
+      "qualityName": "Documentation",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 80,
+        "evidenceSentence": "Changelog rounds 41\u201351; `docs/securenow/` **NO_GO** posture."
+      },
+      "archLucid": {
+        "anchorScore": 84,
+        "evidenceSentence": "Scope, deferred list, changelog through round 51."
+      }
+    },
+    {
+      "qualityName": "Evolvability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 76,
+        "evidenceSentence": "Azure-only explicit."
+      },
+      "archLucid": {
+        "anchorScore": 80,
+        "evidenceSentence": "ADR seams documented."
+      }
+    },
+    {
+      "qualityName": "Explainability",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 83,
+        "evidenceSentence": "Path inspect citation discipline; attack-path overflow; Ask insufficient evidence (49\u201350)."
+      },
+      "archLucid": {
+        "anchorScore": 81,
+        "evidenceSentence": "Compare second-seal on workspace, empty, and delta panels (50\u201351)."
+      }
+    },
+    {
+      "qualityName": "Extensibility",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "No public plugin SDK \u2014 not an `(A)` defect."
+      },
+      "archLucid": {
+        "anchorScore": 76,
+        "evidenceSentence": "No public plugin SDK \u2014 not V1 miss."
+      }
+    },
+    {
+      "qualityName": "Interoperability",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Azure-only collection and diagram leads explicit."
+      },
+      "archLucid": {
+        "anchorScore": 82,
+        "evidenceSentence": "Multi-cloud inventory; SecureNow Azure-only does not reduce Arch score."
+      }
+    },
+    {
+      "qualityName": "Maintainability",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Product-line copy modules per score-lift batch."
+      },
+      "archLucid": {
+        "anchorScore": 80,
+        "evidenceSentence": "Product-line and honesty module splits."
+      }
+    },
+    {
+      "qualityName": "Manageability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 72,
+        "evidenceSentence": "Shared admin shell."
+      },
+      "archLucid": {
+        "anchorScore": 76,
+        "evidenceSentence": "Admin configuration pages."
+      }
+    },
+    {
+      "qualityName": "Marketability",
+      "weight": 8,
+      "capClass": "commercial-b",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Fixture sample links remain. Beta **NO_GO**. No public fee."
+      },
+      "archLucid": {
+        "anchorScore": 78,
+        "evidenceSentence": "Sealed review path; sales-led motion; live checkout out of V1."
+      }
+    },
+    {
+      "qualityName": "Modularity",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 82,
+        "evidenceSentence": "Isolated hop and disposition modules."
+      },
+      "archLucid": {
+        "anchorScore": 86,
+        "evidenceSentence": "Shared API without second orchestrator."
+      }
+    },
+    {
+      "qualityName": "Observability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Shared API logs and audit."
+      },
+      "archLucid": {
+        "anchorScore": 78,
+        "evidenceSentence": "Platform diagnostics and agent quality metrics."
+      }
+    },
+    {
+      "qualityName": "Performance",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 72,
+        "evidenceSentence": "Home loads snapshots when captures exist."
+      },
+      "archLucid": {
+        "anchorScore": 74,
+        "evidenceSentence": "No new field p75 this pass."
+      }
+    },
+    {
+      "qualityName": "Policy and Governance Alignment",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 70,
+        "evidenceSentence": "WK-21 queue line; policy-pack rank discipline (round 44)."
+      },
+      "archLucid": {
+        "anchorScore": 82,
+        "evidenceSentence": "Pre-commit and effective governance resolution."
+      }
+    },
+    {
+      "qualityName": "Procurement Readiness",
+      "weight": 2,
+      "capClass": "commercial-b",
+      "secureNow": {
+        "anchorScore": 66,
+        "evidenceSentence": "Trust-center honesty. CPA attestation is `(B)` only."
+      },
+      "archLucid": {
+        "anchorScore": 70,
+        "evidenceSentence": "Trust center; CPA SOC 2 is `(B)`."
+      }
+    },
+    {
+      "qualityName": "Proof-of-ROI Readiness",
+      "weight": 5,
+      "capClass": "owner-proof",
+      "secureNow": {
+        "anchorScore": 71,
+        "evidenceSentence": "Investigation effort labels operator ROI as not customer-verified until inputs pass (round 49)."
+      },
+      "archLucid": {
+        "anchorScore": 74,
+        "evidenceSentence": "Sponsor ROI labeled; not customer-verified savings study."
+      }
+    },
+    {
+      "qualityName": "Reliability",
+      "weight": 2,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Capture status distinctions; empty-vs-failure copy on hub, catalog, factory retry (51)."
+      },
+      "archLucid": {
+        "anchorScore": 78,
+        "evidenceSentence": "Outbox and health endpoints."
+      }
+    },
+    {
+      "qualityName": "Scalability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Paged path queries."
+      },
+      "archLucid": {
+        "anchorScore": 76,
+        "evidenceSentence": "Paging and tenant databases."
+      }
+    },
+    {
+      "qualityName": "Security",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 80,
+        "evidenceSentence": "Database-per-tenant; read-only collection posture."
+      },
+      "archLucid": {
+        "anchorScore": 82,
+        "evidenceSentence": "Auth, tenant scope, redaction on shipping host."
+      }
+    },
+    {
+      "qualityName": "Sponsor Value Visibility",
+      "weight": 4,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 84,
+        "evidenceSentence": "Dispositions save to tenant audit; audit timestamps on load; does not clear beta **NO_GO**."
+      },
+      "archLucid": {
+        "anchorScore": 77,
+        "evidenceSentence": "Non-summing ROI lines; board-pack discipline."
+      }
+    },
+    {
+      "qualityName": "Stickiness",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 64,
+        "evidenceSentence": "Second-capture and stored-path delta honesty; not a usage claim."
+      },
+      "archLucid": {
+        "anchorScore": 72,
+        "evidenceSentence": "Compare second-sealed discipline in multiple compare surfaces (50\u201351)."
+      }
+    },
+    {
+      "qualityName": "Supportability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 72,
+        "evidenceSentence": "Report Problem on additional hard failures; factory core-read surface (43\u201351)."
+      },
+      "archLucid": {
+        "anchorScore": 74,
+        "evidenceSentence": "Runbooks and admin diagnostics."
+      }
+    },
+    {
+      "qualityName": "Template and Accelerator Richness",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 58,
+        "evidenceSentence": "Accelerator rows labeled fixture walks."
+      },
+      "archLucid": {
+        "anchorScore": 70,
+        "evidenceSentence": "Guided intake and demo manifests."
+      }
+    },
+    {
+      "qualityName": "Testability",
+      "weight": 1,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 87,
+        "evidenceSentence": "Route contracts; score-lift honesty tests and drift guards through round 51."
+      },
+      "archLucid": {
+        "anchorScore": 89,
+        "evidenceSentence": "PilotStrict suites plus compare/deliverables honesty tests through round 51."
+      }
+    },
+    {
+      "qualityName": "Time-to-Value",
+      "weight": 7,
+      "capClass": "owner-proof",
+      "secureNow": {
+        "anchorScore": 74,
+        "evidenceSentence": "Home names next steps from capture state. Value before a Reader capture remains the labeled fixture. Second capture still required for path-id deltas."
+      },
+      "archLucid": {
+        "anchorScore": 79,
+        "evidenceSentence": "First-review seal visible during walkthrough (50); sample\u2192pack\u2192seal path unchanged."
+      }
+    },
+    {
+      "qualityName": "Traceability",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 82,
+        "evidenceSentence": "Hop evidence refs; explanation citation bounds."
+      },
+      "archLucid": {
+        "anchorScore": 88,
+        "evidenceSentence": "Authority chain through manifest and artifacts."
+      }
+    },
+    {
+      "qualityName": "Trustworthiness",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 77,
+        "evidenceSentence": "Collection primary blocker on empty queue; configured-vs-captured honesty; synthetic fixture labels persist."
+      },
+      "archLucid": {
+        "anchorScore": 82,
+        "evidenceSentence": "Sample vs tenant distinguished; finalize-before-export on deliverables (45, 51)."
+      }
+    },
+    {
+      "qualityName": "Usability",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 76,
+        "evidenceSentence": "Compliance hubs dense but findings empty names collection blocker; infrastructure honesty strips reduce false \u201clive cloud\u201d reads."
+      },
+      "archLucid": {
+        "anchorScore": 74,
+        "evidenceSentence": "Review workspace dense; tabs remain visible per product rule."
+      }
+    },
+    {
+      "qualityName": "Workflow Embeddedness",
+      "weight": 3,
+      "capClass": "honesty-copy-exhausted",
+      "secureNow": {
+        "anchorScore": 78,
+        "evidenceSentence": "Stop handoff draft-first; ITSM create confirm-before-send (round 50)."
+      },
+      "archLucid": {
+        "anchorScore": 81,
+        "evidenceSentence": "ITSM confirm-before-send on create dialog (50)."
+      }
+    }
+  ]
+}

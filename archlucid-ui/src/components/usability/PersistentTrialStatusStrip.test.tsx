@@ -45,6 +45,13 @@ describe("PersistentTrialStatusStrip", () => {
     expect(screen.queryByTestId("persistent-trial-status-strip")).not.toBeInTheDocument();
   });
 
+  it("hides on SecureNow Free public IP assessment so only the urgent trial banner remains", () => {
+    pathnameState.value = "/security/public-ip-assessment";
+    render(<PersistentTrialStatusStrip />);
+
+    expect(screen.queryByTestId("persistent-trial-status-strip")).not.toBeInTheDocument();
+  });
+
   it("still renders on other operator routes in Working mode", () => {
     pathnameState.value = "/infrastructure/resources";
     render(<PersistentTrialStatusStrip />);

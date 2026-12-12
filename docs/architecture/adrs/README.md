@@ -130,6 +130,37 @@ Short, durable decisions for ArchLucid. Each file is **immutable** once accepted
 | [0132](0132-fnd-027-remediation-dependency-plan.md) | FND-027 remediation dependency plan exchange (**Status: Accepted** 2026-12-11) |
 | [0133](0133-fnd-028-remediation-template-policy-pack.md) | FND-028 remediation template policy pack exchange (**Status: Accepted** 2026-12-11) |
 | [0134](0134-fnd-029-sandboxed-remediation-executor.md) | FND-029 sandboxed remediation executor exchange (**Status: Accepted** 2026-12-11) |
+| [0135](0135-fnd-030-autonomous-controller-state-machine.md) | FND-030 autonomous controller state machine exchange (**Status: Accepted** 2026-12-11) |
+| [0136](0136-fnd-031-human-in-the-loop-approval-console.md) | FND-031 human-in-the-loop approval console exchange (**Status: Accepted** 2026-12-11) |
+| [0137](0137-fnd-032-policy-as-code-autonomy-tiers.md) | FND-032 policy-as-code autonomy tiers exchange (**Status: Accepted** 2026-12-11) |
+| [0138](0138-fnd-033-change-conflict-concurrency-manager.md) | FND-033 change conflict and concurrency manager exchange (**Status: Accepted** 2026-12-11) |
+| [0139](0139-fnd-034-verification-harness-security-corrections.md) | FND-034 verification harness security corrections exchange (**Status: Accepted** 2026-12-11) |
+| [0140](0140-fnd-035-adversarial-evaluation-harness.md) | FND-035 adversarial evaluation harness exchange (**Status: Accepted** 2026-12-11) |
+| [0141](0141-fnd-036-defensive-advantage-measurement.md) | FND-036 defensive advantage measurement exchange (**Status: Accepted** 2026-12-11) |
+| [0142](0142-fnd-037-risk-reduction-impact-estimator.md) | FND-037 risk reduction impact estimator exchange (**Status: Accepted** 2026-12-11) |
+| [0143](0143-fnd-038-false-positive-negative-evaluation.md) | FND-038 false-positive negative evaluation exchange (**Status: Accepted** 2026-12-11) |
+| [0144](0144-fnd-039-model-governance-prompt-injection-defenses.md) | FND-039 model governance prompt-injection defenses exchange (**Status: Accepted** 2026-12-11) |
+| [0145](0145-fnd-040-multi-model-routing-fallbacks.md) | FND-040 multi-model routing fallbacks exchange (**Status: Accepted** 2026-12-11) |
+| [0146](0146-fnd-041-agent-memory-learning-safeguards.md) | FND-041 agent memory learning safeguards exchange (**Status: Accepted** 2026-12-11) |
+| [0147](0147-fnd-042-decision-explanation-evidence-citations.md) | FND-042 decision explanation evidence citations exchange (**Status: Accepted** 2026-12-11) |
+| [0148](0148-fnd-043-cost-aware-adaptive-analysis.md) | FND-043 cost-aware adaptive analysis exchange (**Status: Accepted** 2026-12-11) |
+| [0149](0149-fnd-044-what-if-architecture-simulation.md) | FND-044 what-if architecture simulation exchange (**Status: Accepted** 2026-12-11) |
+| [0150](0150-fnd-045-resilience-contingency-analysis.md) | FND-045 resilience and contingency analysis exchange (**Status: Accepted** 2026-12-11) |
+| [0151](0151-fnd-046-architecture-alternatives-optimizer.md) | FND-046 architecture alternatives optimizer exchange (**Status: Accepted** 2026-12-11) |
+| [0152](0152-fnd-047-multi-tenant-isolation-verification.md) | FND-047 multi-tenant isolation verification exchange (**Status: Accepted** 2026-12-11) |
+| [0153](0153-fnd-048-secure-secrets-connector-credentials.md) | FND-048 secure secrets and connector credentials exchange (**Status: Accepted** 2026-12-11) |
+| [0154](0154-fnd-049-event-bus-workflow-durability.md) | FND-049 event bus and workflow durability exchange (**Status: Accepted** 2026-12-11) |
+| [0155](0155-fnd-050-observability-slo-framework.md) | FND-050 observability and SLO framework exchange (**Status: Accepted** 2026-12-11) |
+| [0156](0156-fnd-051-disaster-recovery-kill-switch.md) | FND-051 disaster recovery and kill switch exchange (**Status: Accepted** 2026-12-11) |
+| [0157](0157-fnd-052-data-residency-privacy-governance.md) | FND-052 data residency and privacy governance exchange (**Status: Accepted** 2026-12-11) |
+| [0158](0158-fnd-053-customer-onboarding-connector-permissions.md) | FND-053 customer onboarding and connector permissions exchange (**Status: Accepted** 2026-12-11) |
+| [0159](0159-fnd-054-free-tier-assessment-isolation-quotas.md) | FND-054 free-tier assessment isolation and quotas exchange (**Status: Accepted** 2026-12-11) |
+| [0160](0160-fnd-055-subscription-entitlements-packaging.md) | FND-055 subscription entitlements and packaging exchange (**Status: Accepted** 2026-12-11) |
+| [0161](0161-fnd-056-customer-roi-operational-savings-metrics.md) | FND-056 customer ROI and operational savings metrics exchange (**Status: Accepted** 2026-12-11) |
+| [0162](0162-fnd-057-open-core-licensing-decision.md) | FND-057 open-core versus proprietary licensing decision exchange (**Status: Accepted** 2026-12-11) |
+| [0163](0163-fnd-058-supply-chain-signed-artifacts.md) | FND-058 supply-chain security and signed artifacts exchange (**Status: Accepted** 2026-12-11) |
+| [0164](0164-fnd-059-independent-benchmark-reproducibility-kit.md) | FND-059 independent benchmark and reproducibility kit exchange (**Status: Accepted** 2026-12-11) |
+| [0165](0165-fnd-060-architectural-decision-records-succession.md) | FND-060 architectural decision records and succession exchange (**Status: Accepted** 2026-12-11) |
 | [0113 TB-2401](0113-tb2401-physical-catalog-split-authorized.md) | TB-2401 phase 2 — physical catalog split owner authorization (**Status: Accepted** 2026-12-10) |
 | [**Template (strict sections)**](template.md) | **MUST** include Trade-offs, Constraints, and Expected |
 | [**Template (full skeleton)**](adr-template-full.md) | Longer skeleton for new numbered ADRs *(not an ADR)* |

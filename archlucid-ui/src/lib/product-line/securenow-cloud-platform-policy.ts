@@ -178,7 +178,7 @@ export function effectiveCloudPlatformScopeForProductLine(
 }
 
 export function secureNowCloudConnectionsSummary(): string {
-  return "Connect Azure for read-only evidence collection and connector health checks in SecureNow.";
+  return "Optionally connect Azure for read-only inventory collection and connector health checks in SecureNow.";
 }
 
 export function secureNowCloudInventoryEvidenceSummary(): string {

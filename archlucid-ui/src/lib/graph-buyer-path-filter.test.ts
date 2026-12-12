@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveBuyerTrailPathBreadcrumb } from "@/lib/graph-buyer-path-filter";
+import {
+  formatBuyerTrailPathBreadcrumbLine,
+  resolveBuyerTrailPathBreadcrumb,
+  resolveBuyerTrailPathBreadcrumbSegments,
+} from "@/lib/graph-buyer-path-filter";
+import { BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL } from "@/lib/graph-buyer-trail-relationship-copy";
 import type { GraphViewModel } from "@/types/graph";
 
 describe("resolveBuyerTrailPathBreadcrumb", () => {
@@ -28,5 +33,38 @@ describe("resolveBuyerTrailPathBreadcrumb", () => {
 
   it("returns a single label when the review node itself is selected", () => {
     expect(resolveBuyerTrailPathBreadcrumb(graph, "gm")).toEqual(["Review"]);
+  });
+
+  it("names Relationship was not stored when the review is not reachable on stored edges", () => {
+    const disconnected: GraphViewModel = {
+      nodes: [
+        { id: "f1", label: "PHI risk", type: "Finding" },
+        { id: "gm", label: "Finalized review record", type: "GoldenManifest" },
+      ],
+      edges: [],
+    };
+
+    const segments = resolveBuyerTrailPathBreadcrumbSegments(disconnected, "f1");
+
+    expect(segments).toEqual([
+      { nodeTypeLabel: "Finding", relationshipFromPrevious: null },
+      {
+        nodeTypeLabel: "Review",
+        relationshipFromPrevious: BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL,
+      },
+    ]);
+    expect(formatBuyerTrailPathBreadcrumbLine(segments)).toBe(
+      `Finding → ${BUYER_TRAIL_RELATIONSHIP_NOT_STORED_LABEL} → Review`,
+    );
+  });
+
+  it("maps stored edges to buyer-trail relationship phrases in the breadcrumb line", () => {
+    const line = formatBuyerTrailPathBreadcrumbLine(
+      resolveBuyerTrailPathBreadcrumbSegments(graph, "f1"),
+    );
+
+    expect(line).toContain("Finding →");
+    expect(line).toContain("Packaged as.");
+    expect(line).toContain("Review");
   });
 });

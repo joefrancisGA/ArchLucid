@@ -143,6 +143,7 @@ describe("OperatorHomePageView buyer-polished shell (HOM)", () => {
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(OPERATOR_HOME_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(OPERATOR_HOME_FIRST_VIEWPORT_TEST_ID);
     const workspace = screen.getByTestId("operator-home-workspace");
 

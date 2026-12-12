@@ -156,7 +156,7 @@ describe("RemediationWorkbenchClient buyer-polished chrome", () => {
       "href",
       `#${GOVERNANCE_INFRASTRUCTURE_REMEDIATION_PRIMARY_CONTENT_ID}`,
     );
-    expect(screen.getByTestId("infra-remediation-claim-discipline")).toBeInTheDocument();
+    expect(screen.getByTestId("infra-remediation-claim-discipline")).toHaveTextContent(/human review and approval/i);
     expect(screen.getByTestId("governance-infrastructure-remediation-sources")).toBeInTheDocument();
     expect(screen.getByTestId("page-contextual-help-button")).toBeInTheDocument();
     expect(screen.queryByText("ADVANCED OPERATIONS")).not.toBeInTheDocument();

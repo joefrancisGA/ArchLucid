@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/subscription-entitlements-packaging/1.0.0.json",
+  "title": "FND-055 Subscription Entitlements Packaging Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "subscriptionEntitlementsPackagingDocumentId",
+    "evaluatedAt",
+    "entitlementGates",
+    "entitlementsVerdict",
+    "summary",
+    "subscriptionEntitlementsPackagingPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "subscriptionEntitlementsPackagingDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "freeTierAssessmentIsolationQuotasDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entitlementGates": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entitlementGate"
+      }
+    },
+    "entitlementsVerdict": {
+      "$ref": "#/$defs/entitlementsVerdict"
+    },
+    "summary": {
+      "$ref": "#/$defs/entitlementsSummary"
+    },
+    "subscriptionEntitlementsPackagingPlanningOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "entitlementGate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gateId",
+        "gateKind",
+        "billingBoundary"
+      ],
+      "properties": {
+        "gateId": {
+          "type": "string"
+        },
+        "gateKind": {
+          "enum": [
+            "feature_gate",
+            "metering_boundary",
+            "billing_tier",
+            "upgrade_path"
+          ]
+        },
+        "billingBoundary": {
+          "enum": [
+            "free_tier",
+            "pilot",
+            "operate",
+            "enterprise"
+          ]
+        }
+      }
+    },
+    "entitlementsVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verdict",
+        "rationale"
+      ],
+      "properties": {
+        "verdict": {
+          "enum": [
+            "entitlements_plan_ready",
+            "entitlements_gap",
+            "blocked"
+          ]
+        },
+        "rationale": {
+          "type": "string"
+        }
+      }
+    },
+    "entitlementsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "gateCount",
+        "featureGateCount",
+        "upgradePathCount"
+      ],
+      "properties": {
+        "gateCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "featureGateCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "upgradePathCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

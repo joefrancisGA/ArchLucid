@@ -1,0 +1,438 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.assessments.lightDesk35CodableFollowUps.v1",
+  "scored": "2026-12-11",
+  "anchorDesk": "docs/assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md",
+  "lightPassNote": "Dec 2026 light desk backlog; engineering closure verified by scripts/ci/assert-light-desk-35-suggestions-audit.py",
+  "items": [
+    {
+      "id": 1,
+      "suggestion": "FND-210 SecureNow owner Reader capture slot remains empty until owner receipt",
+      "product": "SecureNow",
+      "engineeringKind": "owner-slot-validation",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "docs/assessments/owner-proof-receipt-slots.v1.json",
+          "needle": "\"secureNowNonFixtureReaderCapture\""
+        },
+        {
+          "type": "file_contains",
+          "path": "docs/assessments/owner-proof-receipt-slots.v1.json",
+          "needle": "\"status\": \"empty\""
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "suggestion": "FND-210 ArchLucid sealed tenant review slot remains empty until owner receipt",
+      "product": "ArchLucid",
+      "engineeringKind": "owner-slot-validation",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "docs/assessments/owner-proof-receipt-slots.v1.json",
+          "needle": "archLucidSealedTenantReview"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "suggestion": "Export control prerequisite audits through score-lift round 200 guard set",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "scripts/ci/assert-score-lift-round200-batch.py"
+        },
+        {
+          "type": "file_exists",
+          "path": "archlucid-ui/src/lib/score-lift-round200-manifest-json-prerequisite-mounted-contract.test.ts"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "suggestion": "Explorer/hub partial-capture filter combo matrix honesty",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/infra-evidence/ResourcesExplorerCategoryAndNamePrefixCombinedFilterEmptyPartialHonesty.tsx",
+          "needle": "SecureNowInfraPartialCaptureStrip"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "suggestion": "Run-detail decision velocity next strip in workspace chrome",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/architecture/reviews/[reviewId]/_sections/RunDetailWorkspaceChrome.tsx",
+          "needle": "ReviewWorkspaceDecisionVelocityNextStrip"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "suggestion": "FND-211 substrate and FND-209 retrieval profile drift guard",
+      "product": "ArchLucid",
+      "checks": [{ "type": "run_python", "path": "scripts/ci/check_forty_seven_quality_score_unblock.py" }]
+    },
+    {
+      "id": 7,
+      "suggestion": "Home open-gate primary collection blocker parity",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/operator-home/OperatorHomeSecureNowCollectionBlockerStrip.tsx",
+          "needle": "SecureNowCollectionPrimaryBlockerLine"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "suggestion": "Compare picker sealed badges on tertiary pickers",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/compare-two-reviews/_sections/CompareRunPickerSealStatusBadge.tsx",
+          "needle": "COMPARE_RUN_PICKER_SEAL_STATUS_SEALED_BADGE_LINE"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "suggestion": "Investigation ROI missing field labels by name",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/product-line/SecureNowInvestigationEffortMissingFieldLabelsLine.tsx",
+          "needle": "securenow-investigation-effort-missing-field-labels"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "suggestion": "Azure compatibility day-2 checklist and Reader-scope primary CTA on overview",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/product-line/SecureNowAzureCompatibilityDay2ChecklistPanel.tsx",
+          "needle": "securenow-azure-compatibility-day2-checklist"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/_sections/InfrastructureOverviewClient.tsx",
+          "needle": "SecureNowAzureCompatibilityDay2ChecklistPanel"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "suggestion": "Standards cut-point framework theme discipline",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/governance/standards-cut-point-framework-theme-copy.ts",
+          "needle": "not evidence that a control passed"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "suggestion": "Deliverables secondary export prerequisite parity",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/ShareReviewPackageButton.tsx",
+          "needle": "RunDetailDeliverablesBlockedPrerequisiteLine"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "suggestion": "Path inspect overflow honesty aligned with factory overflow",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/security/SecurityEvidencePathInspectPanel.tsx",
+          "needle": "security-evidence-path-inspect-path-id-overflow"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "suggestion": "Diagram reconcile stale snapshot id banner",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/diagram-reconcile/DiagramReconcileWorkbenchClient.tsx",
+          "needle": "infra-diagram-reconcile-stale-snapshot-filter-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "suggestion": "Resource hub findings streams empty vs snapshot scope",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/infra-evidence/ResourceHubFindingsOperationalSecurityStreamEmptyPartialHonesty.tsx",
+          "needle": "infra-resource-hub-findings-operational-security-stream-empty-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "suggestion": "Assigned-to-me empty collection blocker when capture missing",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/findings/_sections/GovernanceFindingsQueueOutcomeSection.tsx",
+          "needle": "testIdPrefix=\"governance-assigned-findings-empty\""
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "suggestion": "Workspace health KPI point-in-time and refresh discipline",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/insights/workspace-health-kpi-tiles-point-in-time-not-load-failure-copy.ts",
+          "needle": "point-in-time"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "suggestion": "Share review blocked helper beside CTA",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/ShareReviewPackageButton.tsx",
+          "needle": "share-review-package-unsealed-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "suggestion": "Terraform workbench plan-does-not-apply advisory",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/terraform/TerraformWorkbenchClient.tsx",
+          "needle": "infra-terraform-plan-not-apply"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "suggestion": "Partial-capture CTA in findings header when snapshot partial",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/findings/RunDetailFindingsHeaderPartialCaptureHonesty.tsx",
+          "needle": "run-detail-findings-header-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "suggestion": "Accessibility axe on blocked export prerequisite panels",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/accessibility/score-lift-round201-blocked-export-axe.test.tsx",
+          "needle": "download-manifest-json-unsealed-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "suggestion": "Connection status partial capture recovery in findings strip",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/findings/_sections/GovernanceFindingsQueueResultsPartialCaptureFootnote.tsx",
+          "needle": "governance-findings-results-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "suggestion": "Compare quality delta zero counts when one review unsealed",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/compare-two-reviews/_sections/CompareQualityDeltaPanel.test.tsx",
+          "needle": "compare-quality-delta-zero-counts-one-unsealed"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "suggestion": "Extract upload success is not evaluation complete",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/extract-upload/extract-upload-accepted-evaluation-honesty-copy.ts",
+          "needle": "EXTRACT_UPLOAD_ACCEPTED_NOT_EVALUATION_COMPLETE_LINE"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "suggestion": "Sponsor path disposition save hard failure Report Problem parity",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/administration/securenow-sponsor-path/SecureNowSponsorPathPageView.tsx",
+          "needle": "FatalPageReportProblemSupportRow"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "suggestion": "Remediation factory concurrent read retry without rank-changed implication",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/remediation-factory/remediation-factory-core-read-honesty-copy.ts",
+          "needle": "does not change stored path rank"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "suggestion": "Golden manifest export error prerequisite vs HTTP verify",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/GoldenManifestExportMenu.tsx",
+          "needle": "golden-manifest-export-error-commit-before-seal"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "suggestion": "Audit export click-time role blocks with distinct copy",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "archlucid-ui/src/lib/score-lift-round192-audit-click-prerequisite-mounted-contract.test.ts"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "suggestion": "Accelerator chooser live collection prerequisites",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/help/_sections/HelpAcceleratorChooserPrerequisitePanel.tsx",
+          "needle": "AcceleratorChooserPrerequisiteStatus"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "suggestion": "Compare export blocked prerequisite on end-to-end variants",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/compare-two-reviews/_sections/CompareResultsPanelDiffStack.tsx",
+          "needle": "compare-export-pdf-blocked-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "suggestion": "Infrastructure Ask RankedPath topic gate without path id",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/ask/InfrastructureAskClient.tsx",
+          "needle": "INFRASTRUCTURE_ASK_RANKED_PATH_TOPIC_REQUIRES_PATH_LINE"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "suggestion": "First-review guide cognitive load — open-gate discipline",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "archlucid-ui/src/lib/score-lift-round50-batch-honesty.test.ts"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "suggestion": "Drift guard umbrella for light-desk 35 closure",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "scripts/ci/assert-score-lift-round201-light-desk-35-batch.py"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "suggestion": "Buyer-trail relationship correctness in UI and path narratives",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/graph-buyer-trail-relationship-copy.ts",
+          "needle": "Relationship was not stored"
+        },
+        {
+          "type": "file_exists",
+          "path": "ArchLucid.Application.Tests/InfraEvidence/SecureNowArchitect/SecurityEvidencePathHopRelationshipLabelTests.cs"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "suggestion": "CE+AR pairing guard on SecureNow admin surfaces",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "scripts/ci/assert_securenow_cutting_edge_agent_readiness_paired.py"
+        }
+      ]
+    }
+  ]
+}

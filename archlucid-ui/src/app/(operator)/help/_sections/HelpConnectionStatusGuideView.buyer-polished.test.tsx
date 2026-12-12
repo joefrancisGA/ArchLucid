@@ -82,6 +82,8 @@ describe("HelpConnectionStatusGuideView buyer-polished shell (HCO)", () => {
     expect(screen.queryByTestId("help-connection-status-action-panel")).toBeNull();
 
     const primaryContent = screen.getByTestId(CONNECTION_STATUS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CONNECTION_STATUS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(CONNECTION_STATUS_HELP_FIRST_VIEWPORT_TEST_ID);
     const workspaceReadiness = screen.getByTestId("help-connection-status-workspace-readiness");
     const orientationBottom = screen.getByTestId("help-connection-status-orientation-bottom");

@@ -24,6 +24,7 @@ public sealed class ReferenceCutPointWorkedOracleTests
         Assert.Equal(1, actual["node:r"]);
         Assert.Equal(1, actual["edge:p|link|q"]);
         Assert.Equal(1, actual["edge:p|link|r"]);
+        Assert.False(actual.ContainsKey("node:missing"));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-029)",
+  "title": "ArchLucid architecture schema catalog (FND-011, FND-016, FND-018–FND-032)",
   "description": "Read-only snapshot and enterprise topology ontology exchange documents. readOnly is a contract flag, not authorization.",
   "catalogVersion": "1.0.0",
   "records": [
@@ -101,6 +101,223 @@
       "directory": "sandboxed-remediation-executor",
       "schemaFile": "1.0.0.schema.json",
       "description": "Sandbox profiles, approval policies, and gated execution intents for staged remediation envelopes."
+    },
+    {
+      "kind": "architecture.autonomous-controller-state-machine",
+      "schemaVersion": "1.0.0",
+      "directory": "autonomous-controller-state-machine",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Idempotent plan-act-verify controller cycles with bounded authority over FND-029 intents."
+    },
+    {
+      "kind": "architecture.human-in-the-loop-approval-console",
+      "schemaVersion": "1.0.0",
+      "directory": "human-in-the-loop-approval-console",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Impact summaries, explainability, approval evidence bundles, and SoD verification for HITL review."
+    },
+    {
+      "kind": "architecture.policy-as-code-autonomy-tiers",
+      "schemaVersion": "1.0.0",
+      "directory": "policy-as-code-autonomy-tiers",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Observe through deploy autonomy tiers with deny-by-default policy rules and effective grants."
+    },
+    {
+      "kind": "architecture.change-conflict-concurrency-manager",
+      "schemaVersion": "1.0.0",
+      "directory": "change-conflict-concurrency-manager",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Stale-baseline and concurrent-edit findings with advisory merge and cancellation recommendations."
+    },
+    {
+      "kind": "architecture.verification-harness-security-corrections",
+      "schemaVersion": "1.0.0",
+      "directory": "verification-harness-security-corrections",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Static, dynamic, regression, exploitability, and rollback suite outcomes with a release gate verdict."
+    },
+    {
+      "kind": "architecture.adversarial-evaluation-harness",
+      "schemaVersion": "1.0.0",
+      "directory": "adversarial-evaluation-harness",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Authorized attack-vs-defense experiment cohorts, runs, and verdicts gated by verification harness posture."
+    },
+    {
+      "kind": "architecture.defensive-advantage-measurement",
+      "schemaVersion": "1.0.0",
+      "directory": "defensive-advantage-measurement",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Time-to-exploitation versus remediation observations with censored outcomes and advantage metrics."
+    },
+    {
+      "kind": "architecture.risk-reduction-impact-estimator",
+      "schemaVersion": "1.0.0",
+      "directory": "risk-reduction-impact-estimator",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "People-protected estimates per segment with uncertainty bounds and causal evidence grades."
+    },
+    {
+      "kind": "architecture.false-positive-negative-evaluation",
+      "schemaVersion": "1.0.0",
+      "directory": "false-positive-negative-evaluation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "FP/FN calibration metrics, conformal routing pilot stats, and coverage findings for advisory review."
+    },
+    {
+      "kind": "architecture.model-governance-prompt-injection-defenses",
+      "schemaVersion": "1.0.0",
+      "directory": "model-governance-prompt-injection-defenses",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Trust boundaries, deny-by-default tool scopes, retrieval provenance, and injection defense statuses."
+    },
+    {
+      "kind": "architecture.multi-model-routing-fallbacks",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-model-routing-fallbacks",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Evaluation-gated provider routes, fallback chains, budget caps, and fail-closed routing decisions."
+    },
+    {
+      "kind": "architecture.agent-memory-learning-safeguards",
+      "schemaVersion": "1.0.0",
+      "directory": "agent-memory-learning-safeguards",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Evidence-gated memory updates, feedback review queues, drift controls, and poisoning quarantine policies."
+    },
+    {
+      "kind": "architecture.decision-explanation-evidence-citations",
+      "schemaVersion": "1.0.0",
+      "directory": "decision-explanation-evidence-citations",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Reproducible rationale blocks, evidence citations, limitation disclosures, and explanation verdicts."
+    },
+    {
+      "kind": "architecture.cost-aware-adaptive-analysis",
+      "schemaVersion": "1.0.0",
+      "directory": "cost-aware-adaptive-analysis",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Compute budget envelopes, staged analysis depth, information-gain floors, and stop rules."
+    },
+    {
+      "kind": "architecture.what-if-architecture-simulation",
+      "schemaVersion": "1.0.0",
+      "directory": "what-if-architecture-simulation",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Dry-run proposed graph mutations, counterfactual blast-radius impacts, and simulation verdicts."
+    },
+    {
+      "kind": "architecture.resilience-contingency-analysis",
+      "schemaVersion": "1.0.0",
+      "directory": "resilience-contingency-analysis",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "N-1/N-2 dependency failure scenarios, continuity tiers, and resilience verdicts linked to what-if simulation."
+    },
+    {
+      "kind": "architecture.architecture-alternatives-optimizer",
+      "schemaVersion": "1.0.0",
+      "directory": "architecture-alternatives-optimizer",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Pareto architecture alternatives with risk, cost, performance, and compliance objective scores."
+    },
+    {
+      "kind": "architecture.multi-tenant-isolation-verification",
+      "schemaVersion": "1.0.0",
+      "directory": "multi-tenant-isolation-verification",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Cross-tenant isolation test cases, boundary assertions, and verification verdicts."
+    },
+    {
+      "kind": "architecture.secure-secrets-connector-credentials",
+      "schemaVersion": "1.0.0",
+      "directory": "secure-secrets-connector-credentials",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Scoped credential TTL policies, connector bindings, and secrets governance verdicts."
+    },
+    {
+      "kind": "architecture.event-bus-workflow-durability",
+      "schemaVersion": "1.0.0",
+      "directory": "event-bus-workflow-durability",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Transactional outbox, retry, ordering, and dead-letter durability policies for workflows."
+    },
+    {
+      "kind": "architecture.observability-slo-framework",
+      "schemaVersion": "1.0.0",
+      "directory": "observability-slo-framework",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Latency, throughput, error, queue-depth, and safety-incident SLO targets for operations."
+    },
+    {
+      "kind": "architecture.disaster-recovery-kill-switch",
+      "schemaVersion": "1.0.0",
+      "directory": "disaster-recovery-kill-switch",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Fail-safe stop, rollback, emergency disable, and operator recovery controls."
+    },
+    {
+      "kind": "architecture.data-residency-privacy-governance",
+      "schemaVersion": "1.0.0",
+      "directory": "data-residency-privacy-governance",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Retention, deletion, minimization, regional routing, and compliance attestation policies."
+    },
+    {
+      "kind": "architecture.customer-onboarding-connector-permissions",
+      "schemaVersion": "1.0.0",
+      "directory": "customer-onboarding-connector-permissions",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Least-privilege read-only bootstrap, consent capture, and scope validation for connectors."
+    },
+    {
+      "kind": "architecture.free-tier-assessment-isolation-quotas",
+      "schemaVersion": "1.0.0",
+      "directory": "free-tier-assessment-isolation-quotas",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Public-IP and architecture assessment isolation, metering caps, and anti-abuse quotas."
+    },
+    {
+      "kind": "architecture.subscription-entitlements-packaging",
+      "schemaVersion": "1.0.0",
+      "directory": "subscription-entitlements-packaging",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Feature gates, metering boundaries, billing tiers, and upgrade paths."
+    },
+    {
+      "kind": "architecture.customer-roi-operational-savings-metrics",
+      "schemaVersion": "1.0.0",
+      "directory": "customer-roi-operational-savings-metrics",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Verified hours saved, avoided exposure, and economic outcome metrics."
+    },
+    {
+      "kind": "architecture.open-core-licensing-decision",
+      "schemaVersion": "1.0.0",
+      "directory": "open-core-licensing-decision",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Open-core versus proprietary licensing aspects and decision posture."
+    },
+    {
+      "kind": "architecture.supply-chain-signed-artifacts",
+      "schemaVersion": "1.0.0",
+      "directory": "supply-chain-signed-artifacts",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "SBOM, provenance, and release signing supply-chain posture."
+    },
+    {
+      "kind": "architecture.independent-benchmark-reproducibility-kit",
+      "schemaVersion": "1.0.0",
+      "directory": "independent-benchmark-reproducibility-kit",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "Representative datasets, scoring harnesses, and third-party review packs."
+    },
+    {
+      "kind": "architecture.architectural-decision-records-succession",
+      "schemaVersion": "1.0.0",
+      "directory": "architectural-decision-records-succession",
+      "schemaFile": "1.0.0.schema.json",
+      "description": "ADR ownership, knowledge transfer, and maintainability succession posture."
     }
   ]
 }

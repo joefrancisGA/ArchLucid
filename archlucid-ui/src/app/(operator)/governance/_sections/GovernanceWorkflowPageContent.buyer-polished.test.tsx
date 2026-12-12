@@ -299,6 +299,8 @@ describe("GovernanceWorkflowPageContent buyer-polished chrome (TB-1434)", () => 
     expect(screen.queryByTestId("governance-overview-submit-action")).not.toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("governance-approval-queue-primary-content");
+    expect(primaryContent).toBeVisible();
+    expect(primaryContent).toHaveAttribute("id", GOVERNANCE_APPROVAL_QUEUE_PRIMARY_CONTENT_ID);
     const firstViewport = screen.getByTestId(GOVERNANCE_APPROVAL_QUEUE_FIRST_VIEWPORT_TEST_ID);
     const overview = screen.getByTestId("governance-approval-queue-overview");
     const workspace = screen.getByTestId(GOVERNANCE_APPROVAL_QUEUE_WORKSPACE_TEST_ID);

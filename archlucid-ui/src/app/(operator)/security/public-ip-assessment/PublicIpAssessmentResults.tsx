@@ -19,8 +19,11 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { formatAzureResourceDisplay } from "@/lib/infra-evidence/format-azure-resource-display";
 import { infraEvidenceSnapshotCaptureStatusTagProps } from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
 
+import { PUBLIC_IP_ASSESSMENT_ZERO_RECORDED_NOT_LOAD_FAILURE_LINE } from "@/lib/product-line/public-ip-assessment-empty-and-load-honesty-copy";
+
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 import { publicIpAssessmentJustification } from "./public-ip-assessment-justification";
+import { buildPublicIpAssessmentSummaryLead } from "./public-ip-assessment-summary-lead";
 
 const PUBLIC_NETWORK_ACCESS = "Recorded public network access disabled";
 const INBOUND_DENY = "Recorded inbound deny rule";
@@ -142,7 +145,8 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
   readonly assessment: PublicIpAssessment;
   readonly diagramControls?: ReactNode;
 }) {
-  const { capturedUtc, captureStatus, hasCaptureGaps, items, totalCount } = assessment;
+  const { capturedUtc, captureStatus, hasCaptureGaps, items, page, totalCount } = assessment;
+  const summaryLead = page === 1 ? buildPublicIpAssessmentSummaryLead(items[0]) : null;
   const recordedCount = totalCount === 0
     ? "No public IPs recorded in this capture"
     : `${totalCount} public IP${totalCount === 1 ? "" : "s"} recorded`;
@@ -151,6 +155,7 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
     <section className="space-y-4" aria-label="Assessment results">
       <section aria-label="Assessment summary" className="space-y-2 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
         <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>{recordedCount}</h3>
+        {summaryLead !== null ? <p className={OPERATOR_TYPOGRAPHY.body}>{summaryLead}</p> : null}
         <p className={OPERATOR_TYPOGRAPHY.body}>
           {hasCaptureGaps
             ? "Configuration assessed from an incomplete inventory."
@@ -179,8 +184,9 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
         <EnterpriseCompactEmptyState
           title={totalCount === 0 ? "No public IP addresses recorded" : "No results on this page"}
           description={totalCount === 0
-            ? "No public IP entries were returned for this capture. This does not establish that the environment has none."
+            ? PUBLIC_IP_ASSESSMENT_ZERO_RECORDED_NOT_LOAD_FAILURE_LINE
             : "Go back to an earlier page to see the captured entries."}
+          testId={totalCount === 0 ? "public-ip-assessment-zero-recorded-not-load-failure" : undefined}
         />
       ) : (
         <EnterpriseTable ariaLabel="Public IPs recorded in the inventory">

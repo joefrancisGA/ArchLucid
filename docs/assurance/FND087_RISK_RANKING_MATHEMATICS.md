@@ -118,6 +118,45 @@ Set `reachabilityDecisive` for a reviewed priority only when the independent rev
 
 Representative authorized capture and adjudication remain in [G-ASSURANCE-08](../go-to-market/GTM_BACKLOG.md). The corresponding mounted ArchLucid retrieval/evaluator comparison is tracked under G-ASSURANCE-33.
 
+### Sample below the baseline cutoff for blinded review
+
+Opt in on a historical profile by setting `reviewCutoff.belowCutoffSampling` with a pre-recorded `seed` and optional `justBelowCount` / `deeperCount` (default **5** each). The CLI draws only from the **baseline** v1 queue at the existing review `capacity`; candidate scores, candidate membership, and any `reviewPriority` labels do not affect selection. Draws are without replacement within each band, deterministic from the seed and pseudonymous finding token, and stable when export rows are reordered.
+
+| Band | Population |
+| --- | --- |
+| `justBelowCutoff` | The first score tier wholly below the baseline cutoff |
+| `deeperQueue` | Remaining tiers below that tier |
+
+If a band has fewer findings than requested, the audit manifest reports a **shortfall** and does not borrow from the other band. If a score tier straddles the baseline cutoff, sampling is **withheld**; the CLI does not invent a live tie-break.
+
+Outputs are split:
+
+- **`reviewerPacket`** — pseudonymous `caseId` and scoped scoring evidence only. No rank, score, band, seed, or candidate membership.
+- **`auditManifest`** — cohort id, seed, band definitions, population counts, and selected ids per band.
+
+After reviewers return labels on the sampled cases, `sampledMissDiagnostics` reuses the existing below-cutoff miss classifier on the selected rows only and reports `selected`, `reviewed`, and `missedPriorities` per band. It does not extrapolate counts to the full queue. If either ranker’s top **K** still has unlabeled findings, `topKCoverageGap` is shown and `sampledMissDiagnostics` is withheld instead of presenting a complete comparison.
+
+This path is offline and opt-in. It does not change live ranking, queue policy, or production export surfaces. Representative cohort work stays under **G-ASSURANCE-08**.
+
+### Compare two windows and two rankers (SecureNow replay)
+
+Opt in on a reviewed-export cohort with top-level `dualWindowReplay`. Supply exactly **two** windows (`before` / `after` yield windows or any pinned queue ids), each with its own `rankedAt` and findings. Hold `capacity`, `baselineWeightOverrides`, `candidateWeightOverrides`, optional `verifiedReachabilitySensitivityBonus`, and independent review labels fixed across windows.
+
+The CLI runs both rankers on each window’s point-in-time projection (same historical admission rules as a single-profile replay). It reports **queue size beside K** (`capacityShareOfQueue`) because a fixed review budget covers different fractions of different queues.
+
+Per window it emits:
+
+- **Four cells** (`cells.baseline`, `cells.candidate`): top-K yield and review coverage when fully adjudicated; otherwise a **gap** object, not a fabricated yield.
+- **Within-window comparison**: paired reviewed-priority difference, gained/displaced priorities, entrants/displacements, and `missDiagnostics` (same side-specific cutoff semantics as the single-window path).
+- **Blinded review set**: deduplicated **union** of both top-K lists plus a **union remainder** sample drawn only below **both** cutoffs (`unionRemainderSampling`, mode `union_remainder_below_both_cutoffs`). This remainder path is separate from profile `belowCutoffSampling` (baseline-only mode).
+- **Reviewer packet** hides rank, score, ranker membership, and band. The audit manifest records union size, band population counts, draw counts, and per-band selection probabilities.
+
+Across windows it estimates each window’s overall priority rate from the fully adjudicated union and weighted remainder bands. It reports **share of estimated genuine priorities captured at K** per cell. Nonempty bands without a usable sample yield **inconclusive** estimates — not zero. The report does **not** force a single explanation when ranker capture and population priority rate both move.
+
+Representative SecureNow cohort validation remains under **G-ASSURANCE-08**.
+
+Step-by-step operator flow (initial run, blinded adjudication, label merge, second run): [FND087_DUAL_WINDOW_REPLAY_RUNBOOK.md](./FND087_DUAL_WINDOW_REPLAY_RUNBOOK.md). Merge labels with `scripts/assurance/merge_fnd087_review_labels.py`.
+
 ### Isolate a reachability × data sensitivity interaction
 
 For an offline experiment, set `reviewCutoff.verifiedReachabilitySensitivityBonus` to a positive decimal at most 1. Set `rankedAt` and use identical **effective** baseline and candidate v1 weights. A mismatch withholds the cutoff comparison rather than mixing a change in weights with a change in the interaction. Without the option, the experiment is off.

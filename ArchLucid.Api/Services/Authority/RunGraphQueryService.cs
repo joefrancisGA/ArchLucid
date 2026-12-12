@@ -85,7 +85,7 @@ public sealed class RunGraphQueryService(
         response.AgentTaskLoopComplete = detail.AgentTaskLoopComplete;
         response.AuthorityLifecyclePhase = detail.AuthorityLifecyclePhase;
 
-        response.ExecutionFlavorBuyerSummary = RunExecutionFlavorSummary.Build(
+        response.ExecutionFlavorBuyerSummary = ArchLucid.Application.Runs.RunExecutionFlavorSummary.Build(
             detail.Run,
             effectiveAgentExecutionModeAccessor.GetEffectiveMode());
 

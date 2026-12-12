@@ -58,6 +58,37 @@ describe("SecureNow posture preview", () => {
     });
   });
 
+  it("shows operator decision follow-up when the API includes it", async () => {
+    mocks.get.mockResolvedValue({
+      ...SAMPLE,
+      comparison: "known",
+      baselineDelta: 0,
+      operatorDecisionFollowUp: {
+        riskVisibility: {
+          comparisonShown: true,
+          plainLanguageSummary: "Continuing assets gained supported modeled ingress paths.",
+          continuingAssetChanges: [{ summary: "Modeled ingress path added.", changeKind: "modeled-exposure-added" }],
+        },
+        evidenceGapPanels: [{
+          presentation: "permission-denied",
+          missingEvidence: "Reader permission was denied.",
+          readOnlyNextStep: "Grant scoped Reader access.",
+          claimsAbsence: false,
+        }],
+        weeklyShortlist: {
+          claimsOptimality: false,
+          advisoryBundle: { summary: "Advisory bundle prefers shared-control actions.", actionIds: ["shared"], coveredPathCount: 3 },
+          severityBaseline: { summary: "Highest-severity tickets first.", actionIds: ["sev-a"], coveredPathCount: 1 },
+        },
+      },
+    });
+    mount();
+    openAndSelect();
+    expect(await screen.findByTestId("operator-decision-follow-up")).toBeVisible();
+    expect(screen.getByText(/Risk versus visibility/u)).toBeVisible();
+    expect(screen.getByText(/Weekly remediation shortlist/u)).toBeVisible();
+  });
+
   it("waits for explicit subscription selection and displays a known zero without hiding new exposure", async () => {
     mocks.get.mockResolvedValue({ ...SAMPLE, comparison: "known", baselineDelta: 0, newlyExposedCount: 1 });
     mount();

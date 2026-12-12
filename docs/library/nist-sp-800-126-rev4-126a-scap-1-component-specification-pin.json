@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank73.pin.v1",
+  "publication": "SP 800-126A Rev. 4: SCAP 1.4 component specification updates",
+  "publishedDate": "2026-06-08",
+  "source": "https://csrc.nist.gov/pubs/sp/800/126/a/r4/final",
+  "h2Rank": 73,
+  "scope": "H2 rank #73 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Annex to SCAP 1.4, same 8 Jun date."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Needed only if a future evidence export claims SCAP compatibility."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Annex to SCAP 1.4, same 8 Jun date. Needed only if a future evidence export claims SCAP compatibility."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Annex to SCAP 1.4, same 8 Jun date. Needed only if a future evidence export claims SCAP compatibility."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Annex to SCAP 1.4, same 8 Jun date. Needed only if a future evidence export claims SCAP compatibility."
+    }
+  ]
+}

@@ -17,6 +17,20 @@ describe("resolveSecureNowCollectionMissingDetail", () => {
         hasSuccessfulPull: false,
       }),
     ).toMatch(/Reader role/i);
+    expect(
+      resolveSecureNowCollectionMissingDetail({
+        hasConfiguredProvider: false,
+        azureSubscriptionIdsPresent: false,
+        hasSuccessfulPull: false,
+      }),
+    ).toMatch(/Azure cloud connection/i);
+    expect(
+      resolveSecureNowCollectionMissingDetail({
+        hasConfiguredProvider: false,
+        azureSubscriptionIdsPresent: false,
+        hasSuccessfulPull: false,
+      }),
+    ).toMatch(/optional/i);
   });
 
   it("names missing subscription scope when the connection has no subscription ids", () => {

@@ -50,6 +50,7 @@ import {
 import {
   DECISION_REGISTER_HELP_FIRST_VIEWPORT_TEST_ID,
   DECISION_REGISTER_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  DECISION_REGISTER_HELP_PRIMARY_CONTENT_ID,
   DECISION_REGISTER_HELP_SKIP_LINK_LABEL,
   DECISION_REGISTER_HELP_SKIP_TARGET_ID,
 } from "@/lib/decision-register-help-page-copy";
@@ -81,7 +82,9 @@ describe("HelpDecisionRegisterGuideView buyer-polished shell (HDE)", () => {
     expect(screen.getByRole("heading", { level: 2, name: DECISION_REGISTER_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-decision-register-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-decision-register-primary-content");
+    const primaryContent = screen.getByTestId(DECISION_REGISTER_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", DECISION_REGISTER_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(DECISION_REGISTER_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-decision-register-action-panel");
     const orientationBottom = screen.getByTestId("help-decision-register-orientation-bottom");

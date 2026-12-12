@@ -17,7 +17,7 @@ export type GraphViewerSelectionAsideProps = {
   readonly onEdgeInferenceThresholdChange: (value: string) => void;
   readonly selectedEdge: GraphEdgeVm | null;
   readonly selectedNode: GraphNodeVm | null;
-  readonly selectionBreadcrumb: readonly string[];
+  readonly selectionBreadcrumbLine: string;
   readonly runId: string;
   readonly explainStatusLine: string;
   readonly onExplainStatusLineChange: (value: string) => void;
@@ -35,7 +35,7 @@ export function GraphViewerSelectionAside({
   onEdgeInferenceThresholdChange,
   selectedEdge,
   selectedNode,
-  selectionBreadcrumb,
+  selectionBreadcrumbLine,
   runId,
   explainStatusLine,
   onExplainStatusLineChange,
@@ -90,7 +90,7 @@ export function GraphViewerSelectionAside({
             selectedNode={selectedNode}
             buyerTrailPanel={buyerTrailPanel}
             compactChrome={compactChrome}
-            selectionBreadcrumb={selectionBreadcrumb}
+            selectionBreadcrumbLine={selectionBreadcrumbLine}
             runId={runId}
             explainStatusLine={explainStatusLine}
             onExplainStatusLineChange={onExplainStatusLineChange}

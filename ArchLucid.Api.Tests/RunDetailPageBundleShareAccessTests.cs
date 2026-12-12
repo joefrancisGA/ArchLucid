@@ -9,6 +9,7 @@ using ArchLucid.Application.Findings.FindingVerification;
 using ArchLucid.Application.Runs;
 using ArchLucid.ArtifactSynthesis.Models;
 using ArchLucid.Contracts.Persistence.Artifacts;
+using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.DevTesting;
 using ArchLucid.Core.Manifest;
 using ArchLucid.Core.Persistence.ApplicationPorts.Runs;
@@ -23,8 +24,6 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 
 using Moq;
 
@@ -81,6 +80,50 @@ public sealed class RunDetailPageBundleShareAccessTests
     }
 
     [Fact]
+    public async Task Timelines_bundle_uses_manifest_compare_projection_for_sealed_guard()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupManifestCompareGuardDetail();
+        h.Timeline.Setup(t => t.GetTimelineAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<RunPipelineTimelineItemDto>());
+        h.RunRepository.Setup(r => r.GetByIdAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord { RunId = RunId });
+        h.StageRepository.Setup(s => s.ListByRunIdAsync(RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<StageTimelineSummary>());
+
+        IActionResult result = await h.Controller().GetTimelinesBundle(RunId, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        h.Query.Verify(
+            q => q.GetRunDetailAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Workspace_bundle_uses_manifest_compare_projection_for_sealed_guard()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupWorkspace([Summary(RunId)], prior: null);
+
+        IActionResult result = await h.Controller().GetWorkspaceContextBundle(RunId, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        h.Query.Verify(
+            q => q.GetRunDetailAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task Critical_bundle_missing_pinned_summary_fails_before_artifact_fanout()
     {
         Harness h = new();
@@ -118,7 +161,7 @@ public sealed class RunDetailPageBundleShareAccessTests
         body.BuyerSummary.Run.RunId.Should().Be(RunId);
         body.ManifestSummary.Should().NotBeNull();
         body.ManifestSummary!.ManifestId.Should().Be(ManifestId);
-        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Exactly(2));
         h.Artifacts.Verify(x => x.ListArtifactsByManifestIdAsync(
             Scope, ManifestId, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -137,7 +180,65 @@ public sealed class RunDetailPageBundleShareAccessTests
             .Should().Be(StatusCodes.Status409Conflict);
         h.Artifacts.VerifyNoOtherCalls();
         h.Verification.VerifyNoOtherCalls();
-        h.Hash.VerifyNoOtherCalls();
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Critical_bundle_unhydrated_pinned_manifest_hash_mismatch_fails_before_artifact_reads()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupBuyerDetail(ManifestId);
+        h.SetupPinnedManifest(ManifestId);
+        h.Hash.Setup(x => x.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed-bad");
+
+        IActionResult response = await h.Controller().GetCriticalPageBundle(RunId, CancellationToken.None);
+
+        response.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.Artifacts.VerifyNoOtherCalls();
+        h.Verification.VerifyNoOtherCalls();
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Critical_bundle_hydrated_manifest_hash_mismatch_fails_before_artifact_reads()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupBuyerDetail(ManifestId);
+        h.Query.Setup(q => q.GetRunDetailForBuyerSummaryAsync(
+                Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunDetailDto
+            {
+                Run = new RunRecord
+                {
+                    RunId = RunId,
+                    ProjectId = "project",
+                    GoldenManifestId = ManifestId,
+                },
+                GoldenManifest = new ManifestDocument
+                {
+                    ManifestId = ManifestId,
+                    RunId = RunId,
+                    TenantId = Scope.TenantId,
+                    WorkspaceId = Scope.WorkspaceId,
+                    ProjectId = Scope.ProjectId,
+                    ManifestHash = "sealed-good",
+                },
+            });
+        h.Hash.Setup(x => x.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed-bad");
+
+        IActionResult response = await h.Controller().GetCriticalPageBundle(RunId, CancellationToken.None);
+
+        response.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        h.Artifacts.VerifyNoOtherCalls();
+        h.Verification.VerifyNoOtherCalls();
     }
 
     [Fact]
@@ -229,17 +330,39 @@ public sealed class RunDetailPageBundleShareAccessTests
         internal readonly Mock<ICompareRunsApplicationFacade> PairFacade = new(MockBehavior.Strict);
         internal readonly Mock<IManifestHashService> Hash = new(MockBehavior.Strict);
         private readonly Mock<IScopeContextProvider> scopes = new(MockBehavior.Strict);
-        private readonly Mock<IAuthorityRunDetailOperatorEnricher> enricher = new(MockBehavior.Strict);
-        private readonly Mock<IEffectiveAgentExecutionModeAccessor> executionMode = new(MockBehavior.Strict);
+        private readonly Mock<IAuthorityRunDetailReadService> runDetailRead = new(MockBehavior.Strict);
 
         internal Harness()
         {
             scopes.Setup(x => x.GetCurrentScope()).Returns(Scope);
-            executionMode.Setup(x => x.GetEffectiveMode()).Returns("Simulator");
-            enricher.Setup(x => x.EnrichBuyerSummaryAsync(
-                    It.IsAny<RunDetailDto>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
-                .Returns(Task.CompletedTask);
+            runDetailRead.Setup(x => x.ToBuyerSummaryResponseAsync(
+                    It.IsAny<RunDetailDto>(), It.IsAny<CancellationToken>()))
+                .ReturnsAsync((RunDetailDto detail, CancellationToken _) =>
+                    new BuyerRunDetailSummaryDto
+                    {
+                        Run = new BuyerRunDetailRunDto { RunId = detail.Run.RunId },
+                    });
         }
+
+        internal IRunDetailCriticalPageBundleReadService CriticalPageBundleReadService() =>
+            new RunDetailCriticalPageBundleReadService(
+                Query.Object,
+                runDetailRead.Object,
+                Artifacts.Object,
+                Verification.Object,
+                Hash.Object);
+
+        internal IRunDetailTimelinesBundleReadService TimelinesBundleReadService() =>
+            new RunDetailTimelinesBundleReadService(
+                Timeline.Object,
+                RunRepository.Object,
+                StageRepository.Object);
+
+        internal IRunDetailWorkspacePriorCompareReadService WorkspacePriorCompareReadService() =>
+            new RunDetailWorkspacePriorCompareReadService(PairFacade.Object, Compare.Object);
+
+        internal IRunDetailWorkspaceContextBundleReadService WorkspaceContextBundleReadService() =>
+            new RunDetailWorkspaceContextBundleReadService(Query.Object, WorkspacePriorCompareReadService());
 
         internal void AllowRun(Guid runId) => Gate.Setup(g => g.EnsureRunReadAllowedAsync(
                 It.IsAny<ControllerBase>(), It.IsAny<ClaimsPrincipal>(),
@@ -311,13 +434,21 @@ public sealed class RunDetailPageBundleShareAccessTests
                 .ReturnsAsync(Array.Empty<ArtifactDescriptor>());
         }
 
+        internal void SetupManifestCompareGuardDetail()
+        {
+            Query.Setup(q => q.GetRunDetailForManifestCompareAsync(
+                    Scope, RunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord { RunId = RunId, ProjectId = "project" },
+                });
+        }
+
         internal void SetupWorkspace(
             IReadOnlyList<RunSummaryDto> candidates,
             RunSummaryDto? prior)
         {
-            Query.Setup(q => q.GetRunDetailAsync(
-                    Scope, RunId, It.IsAny<CancellationToken>(), It.IsAny<bool>()))
-                .ReturnsAsync(new RunDetailDto { Run = new RunRecord { RunId = RunId } });
+            SetupManifestCompareGuardDetail();
             Query.Setup(q => q.GetRunSummaryAsync(
                     Scope, RunId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Summary(RunId));
@@ -331,20 +462,12 @@ public sealed class RunDetailPageBundleShareAccessTests
 
         internal RunDetailPageBundleController Controller() => new(
             Query.Object,
-            enricher.Object,
-            Artifacts.Object,
-            Verification.Object,
-            Timeline.Object,
-            RunRepository.Object,
-            StageRepository.Object,
-            Compare.Object,
-            PairFacade.Object,
+            CriticalPageBundleReadService(),
+            TimelinesBundleReadService(),
+            WorkspaceContextBundleReadService(),
             scopes.Object,
             Hash.Object,
-            new ConfigurationBuilder().Build(),
-            executionMode.Object,
-            Gate.Object,
-            Mock.Of<ILogger<RunDetailPageBundleController>>())
+            Gate.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

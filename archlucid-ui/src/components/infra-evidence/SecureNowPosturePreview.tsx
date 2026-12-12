@@ -35,6 +35,45 @@ type PostureView = {
     projectionSha256: string;
     intendedExposureCount: number;
   }[];
+  operatorDecisionFollowUp?: {
+    riskVisibility?: {
+      comparisonShown: boolean;
+      plainLanguageSummary: string;
+      limitation?: string | null;
+      continuingAssetChanges: readonly { summary: string; changeKind: string }[];
+    } | null;
+    evidenceGapPanels: readonly {
+      presentation: string;
+      missingEvidence: string;
+      readOnlyNextStep: string;
+      claimsAbsence: boolean;
+    }[];
+    weeklyShortlist?: {
+      claimsOptimality: boolean;
+      advisoryBundle: { summary: string; actionIds: readonly string[]; coveredPathCount: number };
+      severityBaseline: { summary: string; actionIds: readonly string[]; coveredPathCount: number };
+    } | null;
+    preChangeConsequence?: {
+      status: string;
+      authorizesApproval: boolean;
+      pathOutcomes: readonly { pathId: string; effect: string; rationale: string }[];
+      verification: { state: string; reportingLine?: string | null };
+      limitations: readonly string[];
+    } | null;
+    combinedRiskCase?: {
+      status: string;
+      combinedRiskSummary: string;
+      suggestedFirstAction: string;
+      closureTest: string;
+      unresolvedMembers: readonly string[];
+    } | null;
+    repeatableEvidenceCheck?: {
+      checkFingerprint: string;
+      template: { templateId: string; templateVersion: string };
+      matches: readonly { assetId: string; result: string }[];
+      limitations: readonly string[];
+    } | null;
+  } | null;
 };
 type CompleteObservation = PostureView["completeObservations"][number];
 
@@ -275,6 +314,101 @@ export function PostureComparison({ view, onReview }: Readonly<{
         </ul>
       )}
       {view.recentSampleLimited ? <p>Showing a recent sample, not the full history.</p> : null}
+      {view.operatorDecisionFollowUp ? <OperatorDecisionFollowUp followUp={view.operatorDecisionFollowUp} /> : null}
+    </div>
+  );
+}
+
+function OperatorDecisionFollowUp({ followUp }: Readonly<{
+  followUp: NonNullable<PostureView["operatorDecisionFollowUp"]>;
+}>) {
+  return (
+    <div className="space-y-3 border-t border-neutral-200 pt-3 dark:border-neutral-800" data-testid="operator-decision-follow-up">
+      <h3 className={OPERATOR_TYPOGRAPHY.cardTitle}>Operator decision context</h3>
+      <p className={OPERATOR_TYPOGRAPHY.helper}>
+        Read-only. Distinguishes modeled risk changes from visibility limits, compares weekly remediation options, and surfaces decision-to-verification workflow context.
+      </p>
+      {followUp.riskVisibility ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Risk versus visibility (ingress scope)</h4>
+          <p>{followUp.riskVisibility.plainLanguageSummary}</p>
+          {followUp.riskVisibility.limitation ? <p>{followUp.riskVisibility.limitation}</p> : null}
+          {followUp.riskVisibility.continuingAssetChanges.length > 0 ? (
+            <ul className="list-disc pl-5">
+              {followUp.riskVisibility.continuingAssetChanges.map((item) => (
+                <li key={item.summary}>{item.summary}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : null}
+      {followUp.evidenceGapPanels.length > 0 ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Evidence gaps</h4>
+          <ul className="space-y-2">
+            {followUp.evidenceGapPanels.map((panel) => (
+              <li key={`${panel.presentation}:${panel.missingEvidence}`}>
+                <StatusTag kind="neutral" label={panel.presentation.replaceAll("-", " ")} />
+                <p>{panel.missingEvidence}</p>
+                <p className={OPERATOR_TYPOGRAPHY.helper}>{panel.readOnlyNextStep}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+      {followUp.weeklyShortlist ? (
+        <div className="space-y-1">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Weekly remediation shortlist</h4>
+          <p>{followUp.weeklyShortlist.advisoryBundle.summary}</p>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>
+            Advisory paths covered {followUp.weeklyShortlist.advisoryBundle.coveredPathCount}; severity baseline covered{" "}
+            {followUp.weeklyShortlist.severityBaseline.coveredPathCount}.
+            {followUp.weeklyShortlist.claimsOptimality ? "" : " Not shown as optimal."}
+          </p>
+        </div>
+      ) : null}
+      {followUp.preChangeConsequence ? (
+        <div className="space-y-1" data-testid="pre-change-consequence-card">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Pre-change security consequence</h4>
+          <StatusTag kind="neutral" label={followUp.preChangeConsequence.status.replaceAll("-", " ")} />
+          <ul className="list-disc pl-5">
+            {followUp.preChangeConsequence.pathOutcomes.map((outcome) => (
+              <li key={outcome.pathId}>{outcome.pathId}: {outcome.effect}</li>
+            ))}
+          </ul>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>
+            Verification: {followUp.preChangeConsequence.verification.state}
+            {followUp.preChangeConsequence.verification.reportingLine
+              ? ` — ${followUp.preChangeConsequence.verification.reportingLine}`
+              : ""}
+            {followUp.preChangeConsequence.authorizesApproval ? "" : ". Forecast only; not an approval."}
+          </p>
+        </div>
+      ) : null}
+      {followUp.combinedRiskCase ? (
+        <div className="space-y-1" data-testid="combined-risk-case">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Combined risk case</h4>
+          <p>{followUp.combinedRiskCase.combinedRiskSummary}</p>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>{followUp.combinedRiskCase.suggestedFirstAction}</p>
+        </div>
+      ) : null}
+      {followUp.repeatableEvidenceCheck ? (
+        <div className="space-y-1" data-testid="repeatable-evidence-check">
+          <h4 className={OPERATOR_TYPOGRAPHY.body}>Repeatable evidence check</h4>
+          <p className={OPERATOR_TYPOGRAPHY.helper}>
+            {followUp.repeatableEvidenceCheck.template.templateId} v{followUp.repeatableEvidenceCheck.template.templateVersion}
+          </p>
+          {followUp.repeatableEvidenceCheck.matches.length > 0 ? (
+            <ul className="list-disc pl-5">
+              {followUp.repeatableEvidenceCheck.matches.map((match) => (
+                <li key={match.assetId}>{match.assetId}: {match.result}</li>
+              ))}
+            </ul>
+          ) : (
+            <p>{followUp.repeatableEvidenceCheck.limitations[0] ?? "No matches in scope."}</p>
+          )}
+        </div>
+      ) : null}
     </div>
   );
 }

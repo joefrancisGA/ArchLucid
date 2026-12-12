@@ -45,7 +45,9 @@ public sealed class PreCommitMultiplePolicyTests
             [finding], [permissive, blocking], new PreCommitGovernanceGateOptions());
 
         Assert.True(result.Blocked);
+        Assert.False(result.WarnOnly);
         Assert.Equal(blocking.PolicyPackId.ToString("N"), result.PolicyPackId);
         Assert.Contains("finding-1", result.BlockingFindingIds);
+        Assert.NotEmpty(result.BlockExplanation ?? result.Reason ?? string.Empty);
     }
 }

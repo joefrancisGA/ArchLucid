@@ -52,11 +52,12 @@ describe("HelpRecurrenceSchedulesGuideView buyer-polished shell", () => {
     expect(screen.getByTestId("help-recurrence-schedules-orientation-top")).toBeInTheDocument();
     expect(screen.queryByTestId("help-recurrence-schedules-claim-discipline")).not.toBeInTheDocument();
 
-    const primaryContent = document.getElementById(RECURRENCE_SCHEDULES_HELP_PRIMARY_CONTENT_ID);
+    const primaryContent = screen.getByTestId(RECURRENCE_SCHEDULES_HELP_PRIMARY_CONTENT_ID);
 
-    expect(primaryContent).not.toBeNull();
+    expect(primaryContent).toHaveAttribute("id", RECURRENCE_SCHEDULES_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
 
-    const orderedLandmarks = within(primaryContent as HTMLElement)
+    const orderedLandmarks = within(primaryContent)
       .getAllByTestId(/help-recurrence-schedules-(orientation-top|overview)/)
       .map((node) => node.getAttribute("data-testid"));
 

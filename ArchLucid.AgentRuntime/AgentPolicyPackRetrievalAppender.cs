@@ -4,11 +4,13 @@ using ArchLucid.Contracts.Requests;
 using ArchLucid.Core.Diagnostics;
 using ArchLucid.Core.Retrieval;
 using ArchLucid.Core.Scoping;
+using ArchLucid.Core.Configuration;
 using ArchLucid.Retrieval.Compliance;
 using ArchLucid.Retrieval.Evaluation;
 using ArchLucid.Retrieval.PolicyPacks;
 
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace ArchLucid.AgentRuntime;
 
@@ -21,6 +23,7 @@ public sealed class AgentPolicyPackRetrievalAppender(
     IRetrievalCitationFormatter retrievalCitationFormatter,
     IRetrievalGroundingTraceWriter retrievalGroundingTraceWriter,
     AgentPolicyPackRulePackIdResolver agentPolicyPackRulePackIdResolver,
+    IOptionsMonitor<GroundedReviewRetrievalOptions> groundedReviewRetrievalOptions,
     ILogger<AgentPolicyPackRetrievalAppender> logger)
 {
     private const int PolicyPackTopK = 6;
@@ -40,6 +43,10 @@ public sealed class AgentPolicyPackRetrievalAppender(
     private readonly AgentPolicyPackRulePackIdResolver _agentPolicyPackRulePackIdResolver =
         agentPolicyPackRulePackIdResolver
         ?? throw new ArgumentNullException(nameof(agentPolicyPackRulePackIdResolver));
+
+    private readonly IOptionsMonitor<GroundedReviewRetrievalOptions> _groundedReviewRetrievalOptions =
+        groundedReviewRetrievalOptions
+        ?? throw new ArgumentNullException(nameof(groundedReviewRetrievalOptions));
 
     private readonly ILogger<AgentPolicyPackRetrievalAppender> _logger =
         logger ?? throw new ArgumentNullException(nameof(logger));
@@ -64,6 +71,7 @@ public sealed class AgentPolicyPackRetrievalAppender(
                 .ConfigureAwait(false);
 
             RetrievalQuery query = BuildQuery(scope, queryText, allowedRulePackIds);
+            ApplyFaithfulnessCitedSubstrate(query);
 
             IReadOnlyList<RetrievalHit> hits =
                 await _retrievalQueryService.SearchAsync(query, cancellationToken).ConfigureAwait(false);
@@ -121,6 +129,16 @@ public sealed class AgentPolicyPackRetrievalAppender(
             return;
 
         RetrievalFaithfulnessEvaluator.EvaluateAndRecord(hits, agentOutputText, tenantId);
+    }
+
+    private void ApplyFaithfulnessCitedSubstrate(RetrievalQuery query)
+    {
+        GroundedReviewRetrievalOptions options = _groundedReviewRetrievalOptions.CurrentValue;
+
+        if (!options.UseFaithfulnessCitedSubstrate)
+            return;
+
+        query.UseFaithfulnessCitedSubstrate = true;
     }
 
     private static RetrievalQuery BuildQuery(

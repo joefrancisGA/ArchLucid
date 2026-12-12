@@ -49,12 +49,14 @@ public sealed class SecurityEvidencePathRankCalculatorTests
             CrownJewelAssertionId,
             publicOwnerHops);
 
+        IReadOnlyList<SecurityEvidencePathHopRecord> publicOwnerHopsForB = BuildPublicOwnerHops(PathIdB);
+
         SecurityEvidencePathRecord withoutAssertion = BuildPath(
             PathIdB,
             PathKind.ToxicCombination,
             PathConfidenceBand.Confirmed,
             crownJewelAssertionId: null,
-            publicOwnerHops);
+            publicOwnerHopsForB);
 
         SecurityEvidencePathRecord lowTechnicalPath = BuildPath(
             LowPathId,
@@ -66,7 +68,7 @@ public sealed class SecurityEvidencePathRankCalculatorTests
         SecurityEvidencePathRankEvaluation withRank =
             SecurityEvidencePathRankCalculator.Evaluate(withAssertion, publicOwnerHops);
         SecurityEvidencePathRankEvaluation withoutRank =
-            SecurityEvidencePathRankCalculator.Evaluate(withoutAssertion, publicOwnerHops);
+            SecurityEvidencePathRankCalculator.Evaluate(withoutAssertion, publicOwnerHopsForB);
         SecurityEvidencePathRankEvaluation lowRank =
             SecurityEvidencePathRankCalculator.Evaluate(lowTechnicalPath, BuildInternalReadOnlyHops(LowPathId));
 

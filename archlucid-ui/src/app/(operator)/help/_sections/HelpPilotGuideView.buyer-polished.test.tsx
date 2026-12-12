@@ -73,6 +73,8 @@ describe("HelpPilotGuideView buyer-polished shell (HP)", () => {
     expect(screen.getByTestId("help-pilot-guide-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(PILOT_GUIDE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PILOT_GUIDE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(PILOT_GUIDE_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-pilot-guide-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-pilot-guide-sources");

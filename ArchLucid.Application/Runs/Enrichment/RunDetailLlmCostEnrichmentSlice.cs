@@ -1,5 +1,6 @@
 using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Agents;
+using ArchLucid.Contracts.Architecture;
 using ArchLucid.Contracts.Runs;
 using ArchLucid.Core.AgentEvaluation;
 using ArchLucid.Core.Configuration;
@@ -22,6 +23,10 @@ public sealed class RunDetailLlmCostEnrichmentSlice(
     public async Task EnrichAsync(RunDetailEnrichmentContext context, CancellationToken cancellationToken)
     {
         RunDetailDto detail = context.Detail;
+
+        if (TryApplyFromArchitectureDetail(context.ArchitectureDetail, detail))
+            return;
+
         string runHex = detail.Run.RunId.ToString("N");
         ScopeContext scope = ScopeContextRunChildExtensions.FromRunRecord(detail.Run);
 
@@ -50,5 +55,14 @@ public sealed class RunDetailLlmCostEnrichmentSlice(
                 }
                 : new RunLlmTokenCountsDto(),
         };
+    }
+
+    private static bool TryApplyFromArchitectureDetail(ArchitectureRunDetail? architectureDetail, RunDetailDto detail)
+    {
+        if (architectureDetail?.AgentExecutionLlmCostEstimate is not { } estimate)
+            return false;
+
+        detail.AgentExecutionLlmCostEstimate = estimate;
+        return true;
     }
 }

@@ -1,0 +1,56 @@
+{
+  "schemaVersion": "1.0.0",
+  "cases": [
+    {
+      "id": "deny-readback-only",
+      "evidence": {
+        "denyRuleReadBackMatchesExpected": true
+      },
+      "expected": {
+        "configurationVerifiedOnly": true,
+        "newConnectionsBlocked": "Unknown",
+        "sessionContainment": "Unknown"
+      }
+    },
+    {
+      "id": "new-blocked-sessions-unknown",
+      "evidence": {
+        "denyRuleReadBackMatchesExpected": true,
+        "freshConnectionBlockedOnTestedPath": true,
+        "declaredSessionScopeSummary": "NSG / subnet / TCP 3389"
+      },
+      "expected": {
+        "newConnectionsBlocked": "Verified",
+        "sessionContainment": "Unknown",
+        "containmentClosureAllowed": false
+      }
+    },
+    {
+      "id": "new-blocked-session-still-active",
+      "evidence": {
+        "denyRuleReadBackMatchesExpected": true,
+        "freshConnectionBlockedOnTestedPath": true,
+        "declaredSessionScopeSummary": "NSG / subnet / TCP 3389",
+        "inScopeSessionRemainsActiveAfterChange": true
+      },
+      "expected": {
+        "sessionContainment": "NotVerified",
+        "forbiddenSummaryPhrase": "access terminated"
+      }
+    },
+    {
+      "id": "trusted-scope-no-active-sessions",
+      "evidence": {
+        "denyRuleReadBackMatchesExpected": true,
+        "freshConnectionBlockedOnTestedPath": true,
+        "declaredSessionScopeSummary": "NSG / subnet / TCP 3389",
+        "trustedEvidenceAccountsForAllSessionsInScope": true,
+        "inScopeSessionRemainsActiveAfterChange": false
+      },
+      "expected": {
+        "sessionContainment": "Verified",
+        "containmentClosureAllowed": true
+      }
+    }
+  ]
+}

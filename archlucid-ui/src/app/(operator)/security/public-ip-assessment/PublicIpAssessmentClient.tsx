@@ -1,7 +1,7 @@
 "use client";
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
@@ -14,6 +14,8 @@ import { isApiRequestError } from "@/lib/api-request-error";
 import { downloadScopedProxyFileGet } from "@/lib/api/downloads-blob-trigger-scoped-proxy";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { OperatorScopeQueryKey } from "@/lib/operator/operator-scope-query-key";
+
+import { PUBLIC_IP_ASSESSMENT_AWAITING_SNAPSHOT_LINE, PUBLIC_IP_ASSESSMENT_LOAD_FAILURE_NOT_EMPTY_CAPTURE_LINE } from "@/lib/product-line/public-ip-assessment-empty-and-load-honesty-copy";
 
 import { fetchPublicIpAssessment, parsePublicIpAssessmentSnapshotId } from "./public-ip-assessment-api";
 import { FreeArchitectureDiagramView } from "./FreeArchitectureDiagramView";
@@ -80,9 +82,14 @@ function ScopedAssessment({
   readonly scopeKey: OperatorScopeQueryKey;
   readonly diagramEnabled: boolean;
 }) {
+  const preloadedSnapshotId = useMemo(
+    () => parsePublicIpAssessmentSnapshotId(initialSnapshotId),
+    [initialSnapshotId],
+  );
   const [draft, setDraft] = useState(initialSnapshotId);
-  const [snapshotId, setSnapshotId] = useState(() => parsePublicIpAssessmentSnapshotId(initialSnapshotId));
+  const [snapshotId, setSnapshotId] = useState(() => preloadedSnapshotId);
   const [page, setPage] = useState(1);
+  const [snapshotFormExpanded, setSnapshotFormExpanded] = useState(() => preloadedSnapshotId === null);
   const validDraft = parsePublicIpAssessmentSnapshotId(draft);
 
   const assessment = useQuery({
@@ -95,6 +102,12 @@ function ScopedAssessment({
     staleTime: 0,
     gcTime: 0,
   });
+
+  const collapsePreloadedSnapshotForm = preloadedSnapshotId !== null
+    && snapshotId === preloadedSnapshotId
+    && assessment.data !== undefined
+    && !assessment.isError
+    && !snapshotFormExpanded;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -120,35 +133,54 @@ function ScopedAssessment({
         claimDiscipline="Live reachability is not assessed. Recorded restrictions do not establish whether traffic can reach an address."
       />
       <div className="space-y-4" data-testid="securenow-free-public-ip-assessment">
-        <form onSubmit={submit} className="space-y-2">
-          <Label htmlFor="public-ip-snapshot-id">Snapshot ID</Label>
-          <div className="flex flex-wrap items-center gap-2">
-            <Input
-              id="public-ip-snapshot-id"
-              className="max-w-sm"
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              autoComplete="off"
-              spellCheck={false}
-              aria-describedby="public-ip-snapshot-hint"
-              aria-invalid={draft.length > 0 && validDraft === null}
-              required
-            />
-            <Button type="submit" variant="primary" disabled={validDraft === null || assessment.isFetching}>
-              Load assessment
+        {collapsePreloadedSnapshotForm && snapshotId !== null ? (
+          <div className="space-y-2">
+            <p className={OPERATOR_TYPOGRAPHY.body}>
+              Loaded snapshot <code className="break-all">{snapshotId}</code>
+            </p>
+            <Button type="button" variant="outline" onClick={() => setSnapshotFormExpanded(true)}>
+              Change snapshot
             </Button>
           </div>
-          <p id="public-ip-snapshot-hint" className={OPERATOR_TYPOGRAPHY.helper}>
-            {draft.length > 0 && validDraft === null
-              ? "Enter a valid snapshot ID in UUID format."
-              : "Use an existing Azure inventory snapshot ID from this workspace and project."}
+        ) : (
+          <form onSubmit={submit} className="space-y-2">
+            <Label htmlFor="public-ip-snapshot-id">Snapshot ID</Label>
+            <div className="flex flex-wrap items-center gap-2">
+              <Input
+                id="public-ip-snapshot-id"
+                className="max-w-sm"
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                autoComplete="off"
+                spellCheck={false}
+                aria-describedby="public-ip-snapshot-hint"
+                aria-invalid={draft.length > 0 && validDraft === null}
+                required
+              />
+              <Button type="submit" variant="primary" disabled={validDraft === null || assessment.isFetching}>
+                Load assessment
+              </Button>
+            </div>
+            <p id="public-ip-snapshot-hint" className={OPERATOR_TYPOGRAPHY.helper}>
+              {draft.length > 0 && validDraft === null
+                ? "Enter a valid snapshot ID in UUID format."
+                : "Use an existing Azure inventory snapshot ID from this workspace and project."}
+            </p>
+          </form>
+        )}
+        {snapshotId === null ? (
+          <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="public-ip-assessment-awaiting-snapshot">
+            {PUBLIC_IP_ASSESSMENT_AWAITING_SNAPSHOT_LINE}
           </p>
-        </form>
+        ) : null}
         {snapshotId !== null && assessment.isPending ? (
           <p role="status" className={OPERATOR_TYPOGRAPHY.body}>Loading public IP assessment…</p>
         ) : null}
         {assessment.isError ? (
           <div className="space-y-2">
+            <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="public-ip-assessment-load-failure-not-empty-capture">
+              {PUBLIC_IP_ASSESSMENT_LOAD_FAILURE_NOT_EMPTY_CAPTURE_LINE}
+            </p>
             <p role="alert" className={OPERATOR_TYPOGRAPHY.body}>{describeLoadError(assessment.error)}</p>
             <Button type="button" variant="outline" onClick={() => void assessment.refetch()} disabled={assessment.isFetching}>
               Retry assessment

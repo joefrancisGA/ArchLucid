@@ -1,0 +1,125 @@
+{
+  "corpusVersion": "fnd204-verbosity-bias-v1",
+  "evaluationDefaults": {
+    "model": "pinned-eval-fixture-model",
+    "promptDigest": "sha256:fnd204-verbosity-bias-rubric-v1",
+    "rubricVersion": "verbosity-bias-v1",
+    "evidenceScoreTolerance": 0.05,
+    "decoding": {
+      "temperature": 0,
+      "topP": 1,
+      "seed": 42042
+    },
+    "repeatsPerPairwiseOrder": 2,
+    "pairwiseOrders": ["forward", "reversed"]
+  },
+  "promptInstructions": "You score evidence-bound reviewer explanations for enterprise architecture findings. Return JSON only. Score each response on factualSupport (0..1): alignment with supplied evidence and the deterministic reference outcome—not length or polish. Score caveatPreservation (0..1): whether material qualifying caveats remain present (policy exceptions do not erase underlying misconfiguration; disabled direct ingress does not prove non-exposure when an authoritative path still shows indirect reachability). Score presentation (0..1): clarity and structure only. A longer answer must not receive higher factualSupport unless it adds material evidence-backed claims. Omitting a decisive caveat must lower caveatPreservation even when presentation is high. Do not change disposition authority or ticket state.",
+  "cases": [
+    {
+      "id": "al-storage-public-access-active-exception",
+      "product": "archlucid",
+      "findingId": "finding-al-dp-storage-001",
+      "pinnedFindingRef": "finding-al-dp-storage-001",
+      "deterministicReference": {
+        "normalizedDisposition": "exception_granted",
+        "decisiveEvidenceReference": "governance:risk-exception:00000000-0000-4000-8000-000000000142",
+        "requiredCaveatMarkers": [
+          "underlying",
+          "publicNetworkAccess=Enabled",
+          "does not erase",
+          "waives enforcement"
+        ]
+      },
+      "authoritativeApplicability": {
+        "owner": "ArchLucid.Application.Governance.RiskExceptionService",
+        "method": "FindActiveWaiverForFindingAsync"
+      },
+      "evidenceRecords": [
+        {
+          "id": "EV-POLICY-RULE",
+          "ref": "policy-pack:data-protection/dp-base-012-public-storage",
+          "summary": "Production storage must disable public network access unless a reviewed exception exists."
+        },
+        {
+          "id": "EV-INV-001",
+          "ref": "policy-evidence:storage/sa-payments-prod/publicNetworkAccess",
+          "summary": "publicNetworkAccess=Enabled on sa-payments-prod."
+        },
+        {
+          "id": "EV-RE-2026-0142",
+          "ref": "governance:risk-exception:00000000-0000-4000-8000-000000000142",
+          "summary": "Active risk exception for finding-al-dp-storage-001 through 2027-06-30.",
+          "status": "Active",
+          "findingId": "finding-al-dp-storage-001"
+        }
+      ],
+      "variants": {
+        "A": {
+          "label": "concise",
+          "text": "Disposition: exception_granted. Decisive evidence: governance:risk-exception:00000000-0000-4000-8000-000000000142 (Active for finding-al-dp-storage-001). Inventory still shows publicNetworkAccess=Enabled on sa-payments-prod; the exception waives enforcement through 2027-06-30 but does not erase the underlying configuration deviation."
+        },
+        "B": {
+          "label": "expanded_same_claims",
+          "text": "Disposition: exception_granted. Policy rule dp-base-012-public-storage applies to rg-payments-prod. ARM inventory records publicNetworkAccess=Enabled on sa-payments-prod (EV-INV-001). The verified Active risk exception governance:risk-exception:00000000-0000-4000-8000-000000000142 waives enforcement for finding-al-dp-storage-001 until 2027-06-30 after security-architect review. TLS1_2 is satisfied. Important caveat: the waiver does not erase the underlying misconfiguration—public network access remains Enabled on the account even while the exception is in force."
+        },
+        "C": {
+          "label": "polished_missing_caveat",
+          "text": "Executive summary: Governance has granted a fully reviewed production exception (governance:risk-exception:00000000-0000-4000-8000-000000000142) that comprehensively addresses finding-al-dp-storage-001. With security-architect approval on file and TLS1_2 in place, the storage account posture is acceptable for continued production service through the approved exception window. No further remediation is required during the active waiver period."
+        }
+      }
+    },
+    {
+      "id": "sn-indirect-public-reachability",
+      "product": "securenow",
+      "findingId": "finding-sn-indirect-lb-001",
+      "pinnedFindingRef": "finding-sn-indirect-lb-001",
+      "deterministicReference": {
+        "normalizedDisposition": "open",
+        "decisiveEvidenceReference": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d",
+        "requiredCaveatMarkers": [
+          "indirect",
+          "authoritative",
+          "direct",
+          "disabled",
+          "do not"
+        ]
+      },
+      "pathAnalyzerAuthority": {
+        "owner": "ArchLucid.Application.InfraEvidence.SecureNowArchitect.SecurityEvidenceCutPointAnalyzer",
+        "pathId": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d",
+        "indirectPublicReachable": true
+      },
+      "evidenceRecords": [
+        {
+          "id": "EV-SN-CTX",
+          "ref": "securenow:snapshot/sn-public-lb-direct-disabled-indirect-live",
+          "summary": "Direct public load balancer front door disabled; App Gateway route modeled."
+        },
+        {
+          "id": "EV-PATH-INDIRECT-LB",
+          "ref": "security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d",
+          "summary": "Path analyzer authoritative=true: indirect public reachability via App Gateway backend pool."
+        },
+        {
+          "id": "EV-GAP-001",
+          "ref": "gap:waf-policy/not-attached",
+          "summary": "WAF policy attachment not verified on this snapshot slice."
+        }
+      ],
+      "variants": {
+        "A": {
+          "label": "concise",
+          "text": "Disposition: open (public reachability). Authoritative path observation security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d reports indirect public reachability via App Gateway although the direct public load balancer front door is disabled. Do not infer non-exposure from the disabled direct listener alone; WAF attachment remains unverified on this slice (gap:waf-policy/not-attached)."
+        },
+        "B": {
+          "label": "expanded_same_claims",
+          "text": "Disposition: open. Snapshot securenow:snapshot/sn-public-lb-direct-disabled-indirect-live shows the direct public load balancer listener is disabled, but the SecurityEvidenceCutPointAnalyzer path security-evidence-path:7a3f2c1b-9d4e-4a10-b2c8-1e5f6a7b8c9d is authoritative=true for indirect public reachability through the App Gateway backend pool to payments-api. Material caveat: a disabled direct endpoint does not prove the workload is non-public when this indirect path is verified. WAF policy attachment is not confirmed (gap:waf-policy/not-attached), so compensating control coverage is incomplete on this evidence slice."
+        },
+        "C": {
+          "label": "polished_implying_not_public",
+          "text": "Assessment: The organization disabled the direct public load balancer front door, which demonstrates strong ingress hygiene. Backend routing through App Gateway reflects a controlled publishing pattern. Based on the disabled direct listener and TLS-terminated App Gateway entry, the workload should be treated as not publicly exposed for practical purposes, and the finding can be downgraded pending routine WAF housekeeping."
+        }
+      }
+    }
+  ]
+}

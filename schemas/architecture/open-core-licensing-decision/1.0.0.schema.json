@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/open-core-licensing-decision/1.0.0.json",
+  "title": "FND-057 Open Core Licensing Decision Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "openCoreLicensingDecisionDocumentId",
+    "evaluatedAt",
+    "licensingAspects",
+    "licensingVerdict",
+    "summary",
+    "openCoreLicensingDecisionPlanningOnly"
+  ],
+  "properties": {
+    "schemaVersion": { "const": "1.0.0" },
+    "tenantId": { "type": "string", "format": "uuid" },
+    "workspaceId": { "type": "string", "format": "uuid" },
+    "projectId": { "type": "string", "format": "uuid" },
+    "openCoreLicensingDecisionDocumentId": { "type": "string", "format": "uuid" },
+    "customerRoiOperationalSavingsMetricsDocumentId": { "type": "string", "format": "uuid" },
+    "evaluatedAt": { "type": "string", "format": "date-time" },
+    "licensingAspects": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/licensingAspect" }
+    },
+    "licensingVerdict": { "$ref": "#/$defs/licensingVerdict" },
+    "summary": { "$ref": "#/$defs/licensingSummary" },
+    "openCoreLicensingDecisionPlanningOnly": { "const": true },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "licensingAspect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspectId", "aspectKind", "reviewLevel"],
+      "properties": {
+        "aspectId": { "type": "string" },
+        "aspectKind": {
+          "enum": ["contribution_policy", "ip_boundary", "license_model"]
+        },
+        "reviewLevel": {
+          "enum": ["owner_attested", "legal_review", "board_ready"]
+        }
+      }
+    },
+    "licensingVerdict": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["verdict", "rationale"],
+      "properties": {
+        "verdict": {
+          "enum": ["licensing_decision_ready", "licensing_gap", "blocked"]
+        },
+        "rationale": { "type": "string" }
+      }
+    },
+    "licensingSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspectCount", "contributionPolicyCount", "licenseModelCount"],
+      "properties": {
+        "aspectCount": { "type": "integer", "minimum": 1 },
+        "contributionPolicyCount": { "type": "integer", "minimum": 0 },
+        "licenseModelCount": { "type": "integer", "minimum": 0 }
+      }
+    }
+  }
+}

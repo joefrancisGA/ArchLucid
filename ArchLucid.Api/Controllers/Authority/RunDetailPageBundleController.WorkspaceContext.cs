@@ -3,10 +3,8 @@ using ArchLucid.Api.Models.Runs;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Support;
 using ArchLucid.Application;
-using ArchLucid.Application.Analysis;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Runs;
-using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Coordination.Compare;
 using ArchLucid.Persistence.Queries;
 
@@ -25,15 +23,18 @@ public sealed partial class RunDetailPageBundleController
     {
         try
         {
-            ScopeContext scope = _scopeProvider.GetCurrentScope();
+            RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
+                    runId,
+                    (scope, id, ct) => _queryService.GetRunDetailAsync(scope, id, ct),
+                    cancellationToken)
+                .ConfigureAwait(false);
 
-            IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
-                scope, runId, cancellationToken);
-            if (denied is not null)
-                return denied;
+            if (authorized.Terminal is not null)
+                return authorized.Terminal;
 
-            RunDetailDto? currentDetail =
-                await _queryService.GetRunDetailAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+            RunDetailDto? currentDetail = await _queryService
+                .GetRunDetailForManifestCompareAsync(authorized.Scope, runId, cancellationToken)
+                .ConfigureAwait(false);
 
             if (currentDetail is null)
             {
@@ -45,100 +46,30 @@ public sealed partial class RunDetailPageBundleController
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
 
-            RunSummaryDto? currentRun =
-                await _queryService.GetRunSummaryAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+            IRunDetailPageBundleShareAccess shareAccess =
+                new RunDetailPageBundleShareAccess(_architectureShareAccessGate, this, User);
 
-            if (currentRun is null)
+            RunDetailWorkspaceContextBundleReadModel? bundle = await _workspaceContextBundleReadService
+                .BuildAsync(authorized.Scope, runId, shareAccess, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (bundle is null)
             {
                 return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
             }
 
-            IReadOnlyList<RunSummaryDto> projectRuns = await _queryService
-                .ListRunsByProjectAsync(scope, currentRun.ProjectId, DeferredProjectRunTake, cancellationToken)
-                .ConfigureAwait(false);
-
-            RunSummaryDto? priorCommittedRun = await _queryService
-                .GetPriorCommittedRunSummaryBeforeCurrentAsync(
-                    scope,
-                    runId,
-                    currentRun.ProjectId,
-                    currentRun.CreatedUtc,
-                    cancellationToken)
-                .ConfigureAwait(false);
-
-            // The current run's share decision does not grant access to
-            // unrelated runs in the same project. Check each distinct linked
-            // architecture once (max DeferredProjectRunTake entries), while
-            // legacy runs with no architecture retain their existing policy.
-            Dictionary<Guid, bool> readableArchitectures = new();
-            List<RunSummaryDto> visibleProjectRuns = [];
-            foreach (RunSummaryDto candidate in projectRuns)
-            {
-                if (candidate.RunId == runId || candidate.ArchitectureId is not Guid architectureId)
-                {
-                    visibleProjectRuns.Add(candidate);
-                    continue;
-                }
-
-                if (!readableArchitectures.TryGetValue(architectureId, out bool canRead))
-                {
-                    IActionResult? architectureDenied =
-                        await _architectureShareAccessGate.EnsureArchitectureReadAllowedAsync(
-                            this, User, scope, architectureId, cancellationToken)
-                            .ConfigureAwait(false);
-                    canRead = architectureDenied is null;
-                    readableArchitectures.Add(architectureId, canRead);
-                }
-
-                if (canRead)
-                    visibleProjectRuns.Add(candidate);
-            }
-
-            // The prior comparison can include a run outside the returned
-            // recent-page window. Authorize it independently before loading
-            // its full comparison payload or reporting its identifier.
-            if (priorCommittedRun is not null && priorCommittedRun.RunId != runId)
-            {
-                IActionResult? priorDenied = await EnsurePageBundleRunShareReadAllowedAsync(
-                    scope, priorCommittedRun.RunId, cancellationToken).ConfigureAwait(false);
-                if (priorDenied is not null)
-                    priorCommittedRun = null;
-            }
-
             RunComparisonResponse? priorComparison = null;
-            string? priorComparisonBlockedReason = null;
 
-            if (priorCommittedRun is not null)
-            {
-                ScopedRunPairLoadResult loadResult = await _compareRunsFacade
-                    .LoadScopedRunPairAsync(
-                        priorCommittedRun.RunId.ToString("N"),
-                        runId.ToString("N"),
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-                priorComparisonBlockedReason = MapPriorCompareBlockedReason(loadResult);
-
-                if (priorComparisonBlockedReason is null && loadResult.Outcome == ScopedRunPairLoadOutcome.Success)
-                {
-                    RunComparisonResult? comparison = await _compareService
-                        .CompareRunsAsync(scope, priorCommittedRun.RunId, runId, cancellationToken)
-                        .ConfigureAwait(false);
-
-                    if (comparison is not null)
-                    {
-                        priorComparison = MapRunComparison(comparison);
-                    }
-                }
-            }
+            if (bundle.PriorCompare?.Comparison is not null)
+                priorComparison = MapRunComparison(bundle.PriorCompare.Comparison);
 
             RunDetailWorkspaceContextBundleResponse body = new()
             {
-                RecentProjectRuns = visibleProjectRuns.Select(ToRunSummaryResponse).ToList(),
+                RecentProjectRuns = bundle.RecentProjectRuns.Select(ToRunSummaryResponse).ToList(),
                 PriorCommittedRunComparison = priorComparison,
-                PriorCommittedRunId = priorCommittedRun?.RunId,
-                PriorCommittedRunCreatedUtc = priorCommittedRun?.CreatedUtc,
-                PriorCommittedRunComparisonBlockedReason = priorComparisonBlockedReason,
+                PriorCommittedRunId = bundle.PriorCommittedRunId,
+                PriorCommittedRunCreatedUtc = bundle.PriorCommittedRunCreatedUtc,
+                PriorCommittedRunComparisonBlockedReason = bundle.PriorCompare?.BlockedReason,
             };
 
             return Ok(body);
@@ -148,37 +79,6 @@ public sealed partial class RunDetailPageBundleController
             return MapRunDetailPageBundleSealedManifestConflict(ex);
         }
     }
-
-    private static string? MapPriorCompareBlockedReason(ScopedRunPairLoadResult loadResult) =>
-        loadResult.Outcome switch
-        {
-            ScopedRunPairLoadOutcome.Success => null,
-            ScopedRunPairLoadOutcome.LeftRunNotFound => null,
-            ScopedRunPairLoadOutcome.RightRunNotFound => null,
-            ScopedRunPairLoadOutcome.LeftManifestNotFound => null,
-            ScopedRunPairLoadOutcome.RightManifestNotFound => null,
-            ScopedRunPairLoadOutcome.PinFingerprintMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: create-time pin fingerprints differ between the selected runs.")),
-            ScopedRunPairLoadOutcome.CommittedArtifactInventoryMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: committed artifact inventory fingerprints differ between the selected runs.")),
-            ScopedRunPairLoadOutcome.SealedManifestHashMismatch =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        "Compare blocked: sealed manifest hash verification failed for one or both selected runs.")),
-            ScopedRunPairLoadOutcome.LeftLifecycleIncomplete =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        $"Run '{loadResult.RunId}' authority lifecycle must be Complete before compare.")),
-            ScopedRunPairLoadOutcome.RightLifecycleIncomplete =>
-                MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason(
-                    new ConflictException(
-                        $"Run '{loadResult.RunId}' authority lifecycle must be Complete before compare.")),
-            _ => throw new InvalidOperationException($"Unexpected run-pair load outcome: {loadResult.Outcome}."),
-        };
 
     private static RunComparisonResponse MapRunComparison(RunComparisonResult result)
     {

@@ -25,6 +25,7 @@ public sealed class CitationIntegrityListingFailureTests
         Assert.False(withOutput.FailThresholdExceeded);
         Assert.NotNull(withOutput.SamplingError);
         Assert.Contains(withOutput.SamplingError, CitationIntegrityCommand.BuildMarkdown(withOutput), StringComparison.Ordinal);
+        Assert.DoesNotContain("Pass", CitationIntegrityCommand.BuildMarkdown(withOutput), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

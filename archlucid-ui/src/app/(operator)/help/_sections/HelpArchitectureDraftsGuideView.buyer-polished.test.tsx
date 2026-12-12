@@ -75,6 +75,8 @@ describe("HelpArchitectureDraftsGuideView buyer-polished shell (HAR)", () => {
     expect(screen.getByTestId("help-architecture-drafts-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ARCHITECTURE_DRAFTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ARCHITECTURE_DRAFTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ARCHITECTURE_DRAFTS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-architecture-drafts-action-panel");
     const orientationBottom = screen.getByTestId(ARCHITECTURE_DRAFTS_HELP_ORIENTATION_BOTTOM_TEST_ID);

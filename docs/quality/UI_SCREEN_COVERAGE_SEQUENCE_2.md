@@ -4,7 +4,7 @@
 
 **Audience:** Manual QA, release walkthroughs, founder exploratory passes.  
 **Sources of truth:** `archlucid-ui/src/lib/*-nav-group-builder.ts`, `archlucid-ui/src/app/**/page.tsx`, `archlucid-ui/src/lib/product-documentation-registry.ts`.  
-**Related:** [`MANUAL_QA_CHECKLIST.md`](./MANUAL_QA_CHECKLIST.md), [`LIVE_E2E_WORD_QA_COMPANION.md`](./LIVE_E2E_WORD_QA_COMPANION.md), [`docs/library/OPERATOR_ATLAS.md`](../library/OPERATOR_ATLAS.md).
+**Related:** [`MANUAL_QA_CHECKLIST.md`](./MANUAL_QA_CHECKLIST.md), [`LIVE_E2E_WORD_QA_COMPANION.md`](./LIVE_E2E_WORD_QA_COMPANION.md), [`docs/library/OPERATOR_ATLAS.md`](../library/OPERATOR_ATLAS.md), [`DEMO_VIDEO_COVERAGE.md`](./DEMO_VIDEO_COVERAGE.md) (demo chapters, not this click sequence).
 
 **Principle:** Visit each list/hub once with **no tenant work** (Pass A), create at least one finalized architecture package (Phase 2), then revisit the same routes (Pass B). Use an **Admin** principal with Internal nav enabled (`features.showSystemAdministrationNav`) so every sidebar group is visible.
 

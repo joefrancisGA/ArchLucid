@@ -33,6 +33,7 @@ import { IMPROVEMENT_PLANNING_HELP_PRIMARY_ACTION } from "@/lib/improvement-plan
 import {
   IMPROVEMENT_PLANNING_HELP_FIRST_VIEWPORT_TEST_ID,
   IMPROVEMENT_PLANNING_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  IMPROVEMENT_PLANNING_HELP_PRIMARY_CONTENT_ID,
   IMPROVEMENT_PLANNING_HELP_SKIP_LINK_LABEL,
   IMPROVEMENT_PLANNING_HELP_SKIP_TARGET_ID,
 } from "@/lib/improvement-planning-help-page-copy";
@@ -64,9 +65,11 @@ describe("HelpImprovementPlanningGuideView buyer-polished shell (HIM)", () => {
 
     const firstViewport = screen.getByTestId(IMPROVEMENT_PLANNING_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-improvement-planning-action-panel");
-    const primaryContent = screen.getByTestId("help-improvement-planning-primary-content");
+    const primaryContent = screen.getByTestId(IMPROVEMENT_PLANNING_HELP_PRIMARY_CONTENT_ID);
     const orientation = screen.getByTestId("help-improvement-planning-orientation");
 
+    expect(primaryContent).toHaveAttribute("id", IMPROVEMENT_PLANNING_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     expect(primaryContent).toContainElement(firstViewport);
     expect(firstViewport).toContainElement(actionPanel);
     expect(primaryContent).toContainElement(orientation);

@@ -36,6 +36,7 @@ public sealed class AuthorityReadsControllerShareAccessTests
 
     private readonly ClaimsPrincipal _principal = new(new ClaimsIdentity("Test"));
     private readonly Mock<IAuthorityQueryService> _query = new(MockBehavior.Strict);
+    private readonly Mock<IAuthorityRunDetailReadService> _runDetailRead = new(MockBehavior.Strict);
     private readonly Mock<ITraceabilityBundleExportApplicationService> _export = new(MockBehavior.Strict);
     private readonly Mock<IArchitectureShareAccessGate> _gate = new(MockBehavior.Strict);
 
@@ -71,6 +72,7 @@ public sealed class AuthorityReadsControllerShareAccessTests
         _gate.Verify(g => g.EnsureRunReadAllowedAsync(controller, _principal, Scope, RunId, ct), Times.Once);
         _gate.VerifyNoOtherCalls();
         _query.VerifyNoOtherCalls();
+        _runDetailRead.VerifyNoOtherCalls();
         _export.VerifyNoOtherCalls();
     }
 
@@ -84,15 +86,15 @@ public sealed class AuthorityReadsControllerShareAccessTests
         _gate.InSequence(sequence)
             .Setup(g => g.EnsureRunReadAllowedAsync(controller, _principal, Scope, RunId, ct))
             .ReturnsAsync((IActionResult?)null);
-        _query.InSequence(sequence)
-            .Setup(q => q.GetRunDetailAsync(Scope, RunId, ct))
+        _runDetailRead.InSequence(sequence)
+            .Setup(s => s.GetOperatorRunDetailAsync(RunId, ct))
             .ReturnsAsync((RunDetailDto?)null);
 
         IActionResult response = await controller.GetRunDetail(RunId, ct);
 
         response.Should().BeAssignableTo<ObjectResult>().Which.StatusCode.Should().Be(StatusCodes.Status404NotFound);
         _gate.Verify(g => g.EnsureRunReadAllowedAsync(controller, _principal, Scope, RunId, ct), Times.Once);
-        _query.Verify(q => q.GetRunDetailAsync(Scope, RunId, ct), Times.Once);
+        _runDetailRead.Verify(s => s.GetOperatorRunDetailAsync(RunId, ct), Times.Once);
     }
 
     private AuthorityReadsController BuildController()
@@ -103,14 +105,13 @@ public sealed class AuthorityReadsControllerShareAccessTests
 
         AuthorityRunReadHandlers readHandlers = new(
             _query.Object,
-            new Mock<IAuthorityRunDetailOperatorEnricher>(MockBehavior.Strict).Object,
+            _runDetailRead.Object,
             new Mock<IRunRationaleService>(MockBehavior.Strict).Object,
             new Mock<IRunPipelineAuditTimelineService>(MockBehavior.Strict).Object,
             scopeProvider.Object,
             new Mock<IProvenanceGraphAccessService>(MockBehavior.Strict).Object,
             new Mock<IAuditService>(MockBehavior.Strict).Object,
             new Mock<IActorContext>(MockBehavior.Strict).Object,
-            new Mock<IEffectiveAgentExecutionModeAccessor>(MockBehavior.Strict).Object,
             manifestHash,
             NullLogger<AuthorityRunReadHandlers>.Instance,
             new AuthorityRunInventoryQuery(Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),

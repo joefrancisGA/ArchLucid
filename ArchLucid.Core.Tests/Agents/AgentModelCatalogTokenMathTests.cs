@@ -33,13 +33,28 @@ public sealed class AgentModelCatalogTokenMathTests
     }
 
     [Fact]
-    public void ResolveUsdRatesForTier_matches_gpt56_list_prices()
+    public void ResolveUsdRatesForTier_matches_gpt61_terra_list_prices_for_standard()
     {
         (decimal input, decimal output, decimal reasoning) =
             AgentModelCatalogPricingDefaults.ResolveUsdRatesForTier(LlmModelTier.Standard);
 
-        input.Should().Be(Gpt56AzureOpenAiModels.TerraInputUsdPerMillionTokens);
-        output.Should().Be(Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens);
-        reasoning.Should().Be(Gpt56AzureOpenAiModels.TerraOutputUsdPerMillionTokens);
+        input.Should().Be(Gpt61AzureOpenAiModels.TerraInputUsdPerMillionTokens);
+        output.Should().Be(Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens);
+        reasoning.Should().Be(Gpt61AzureOpenAiModels.TerraOutputUsdPerMillionTokens);
+    }
+
+    [Fact]
+    public void ResolveUsdRatesForTier_keeps_economy_on_luna_and_premium_on_sol()
+    {
+        (decimal economyInput, decimal economyOutput, _) =
+            AgentModelCatalogPricingDefaults.ResolveUsdRatesForTier(LlmModelTier.Economy);
+
+        (decimal premiumInput, decimal premiumOutput, _) =
+            AgentModelCatalogPricingDefaults.ResolveUsdRatesForTier(LlmModelTier.Premium);
+
+        economyInput.Should().Be(Gpt56AzureOpenAiModels.LunaInputUsdPerMillionTokens);
+        economyOutput.Should().Be(Gpt56AzureOpenAiModels.LunaOutputUsdPerMillionTokens);
+        premiumInput.Should().Be(Gpt56AzureOpenAiModels.SolInputUsdPerMillionTokens);
+        premiumOutput.Should().Be(Gpt56AzureOpenAiModels.SolOutputUsdPerMillionTokens);
     }
 }

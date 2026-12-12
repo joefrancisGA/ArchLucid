@@ -72,6 +72,8 @@ describe("HelpRoiSummaryGuideView buyer-polished shell (HRO)", () => {
     expect(screen.getByTestId("help-roi-summary-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ROI_SUMMARY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ROI_SUMMARY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ROI_SUMMARY_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-roi-summary-action-panel");
     const sourcesSection = screen.getByTestId("help-roi-summary-sources");

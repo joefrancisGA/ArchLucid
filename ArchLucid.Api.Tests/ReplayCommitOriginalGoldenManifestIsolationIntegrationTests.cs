@@ -1,3 +1,4 @@
+using System.Net;
 using System.Text.Json;
 
 using ArchLucid.Api.Tests.TestDtos;
@@ -27,11 +28,11 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
 
         string replayManifestVersion = ReplaySession.NewReplayCommittedManifestVersion();
 
-        HttpResponseMessage replayResponse = await Client.PostReviewReplayForTestAsync(Factory, 
+        HttpResponseMessage replayResponse = await Client.PostReviewReplayForTestAsync(Factory,
             runId,
             commitReplay: true,
             manifestVersionOverride: replayManifestVersion);
-                ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
+        ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
         replayPayload!.ReplayRunId.Should().NotBe(runId);
 
         string fingerprintAfter = await HarnessAuthorityGoldenManifestFingerprintSupport.GetWireGoldenManifestSha256HexAsync(

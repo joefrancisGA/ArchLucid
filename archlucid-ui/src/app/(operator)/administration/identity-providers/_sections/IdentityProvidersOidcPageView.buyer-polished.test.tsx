@@ -132,6 +132,7 @@ describe("IdentityProvidersOidcPageView buyer-polished shell (AOI)", () => {
     expect(screen.getByRole("heading", { level: 2, name: IDENTITY_PROVIDERS_OIDC_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("identity-providers-settings-primary-content");
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(OIDC_SETTINGS_FIRST_VIEWPORT_TEST_ID);
     const orientationTop = screen.getByTestId("identity-providers-oidc-orientation-top");
     const statusCard = screen.getByTestId("identity-providers-oidc-status-card");

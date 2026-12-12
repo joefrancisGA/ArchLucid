@@ -66,6 +66,7 @@ public sealed class SqlAuditManualEvidenceScopePredicateTests(SqlServerPersisten
         ProjectScopeKey foreignProject = ProjectScopeKey.Create(tenant, owningScope.WorkspaceId, Guid.NewGuid());
 
         int denied = 0;
+
         foreach (ProjectScopeKey foreignScope in new[] { foreignTenant, foreignWorkspace, foreignProject })
         {
             Func<Task> action = () => evidence.InsertSubmissionInScopeAsync(foreignScope, Submission());
@@ -79,6 +80,9 @@ public sealed class SqlAuditManualEvidenceScopePredicateTests(SqlServerPersisten
         IReadOnlyList<AuditManualEvidenceSubmissionRecord> persisted =
             await evidence.ListByAssessmentInScopeAsync(owningScope, assessment);
         persisted.Should().HaveCount(1);
+        persisted[0].AssessmentId.Should().Be(assessment);
+        persisted[0].ControlId.Should().Be(control);
+        persisted[0].RequirementId.Should().Be(requirement);
 
         AuditManualEvidenceSubmissionMutation Submission() => new()
         {

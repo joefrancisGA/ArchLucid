@@ -1,0 +1,321 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.archlucid.com/architecture/human-in-the-loop-approval-console/1.0.0.json",
+  "title": "FND-031 Human In The Loop Approval Console Exchange v1.0.0",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "tenantId",
+    "workspaceId",
+    "projectId",
+    "consoleDocumentId",
+    "evaluatedAt",
+    "impactSummaries",
+    "explainabilityBlocks",
+    "approvalEvidenceBundles",
+    "sodVerifications",
+    "summary",
+    "advisoryOnly"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "tenantId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "workspaceId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "consoleDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "executorDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "controllerDocumentId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "evaluatedAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "impactSummaries": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/impactSummary"
+      }
+    },
+    "explainabilityBlocks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/explainabilityBlock"
+      }
+    },
+    "approvalEvidenceBundles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/approvalEvidenceBundle"
+      }
+    },
+    "sodVerifications": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/sodVerification"
+      }
+    },
+    "summary": {
+      "$ref": "#/$defs/consoleSummary"
+    },
+    "advisoryOnly": {
+      "const": true
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "$defs": {
+    "impactSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "summaryId",
+        "linkedIntentId",
+        "impactTier",
+        "headline",
+        "affectedTargetRefs",
+        "coverageStatus"
+      ],
+      "properties": {
+        "summaryId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedPlanStepId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "impactTier": {
+          "enum": [
+            "low",
+            "medium",
+            "high"
+          ]
+        },
+        "headline": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rollbackHint": {
+          "type": "string"
+        },
+        "affectedTargetRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "coverageStatus": {
+          "enum": [
+            "complete",
+            "missing_explainability",
+            "missing_evidence"
+          ]
+        }
+      }
+    },
+    "explainabilityBlock": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "blockId",
+        "linkedIntentId",
+        "rationale",
+        "evidenceCitationIds",
+        "limitations"
+      ],
+      "properties": {
+        "blockId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidenceCitationIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "approvalEvidenceBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "bundleId",
+        "policyId",
+        "approverPrincipalId",
+        "approverRole",
+        "decision",
+        "decidedAt",
+        "evidenceArtifactRefs"
+      ],
+      "properties": {
+        "bundleId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approverPrincipalId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "approverRole": {
+          "type": "string",
+          "minLength": 1
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "denied",
+            "deferred"
+          ]
+        },
+        "decidedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "evidenceArtifactRefs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "separationOfDutyGroup": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "sodVerification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "verificationId",
+        "policyId",
+        "verificationStatus"
+      ],
+      "properties": {
+        "verificationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "policyId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "linkedIntentId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verificationStatus": {
+          "enum": [
+            "passed",
+            "failed_requester_self_approved",
+            "failed_missing_evidence",
+            "failed_missing_approver_role"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "consoleSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "impactSummaryCount",
+        "explainabilityBlockCount",
+        "evidenceBundleCount",
+        "passedSodVerificationCount",
+        "failedSodVerificationCount",
+        "completeImpactSummaryCount"
+      ],
+      "properties": {
+        "impactSummaryCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "explainabilityBlockCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "evidenceBundleCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passedSodVerificationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failedSodVerificationCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completeImpactSummaryCount": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

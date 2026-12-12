@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.h2Rank44.pin.v1",
+  "publication": "SP 800-221 Rev. 1: enterprise impact of ICT risk (draft)",
+  "publishedDate": "2026-10-22",
+  "source": "https://csrc.nist.gov/pubs/sp/800/221/r1/ipd",
+  "h2Rank": 44,
+  "scope": "H2 rank #44 themes. Not a nist conformity assessment \u2014 architecture and path evidence only, not attestation.",
+  "themes": [
+    {
+      "id": "buyer-signal",
+      "label": "Primary buyer signal",
+      "summary": "Draft on governing ICT risk inside the enterprise risk portfolio."
+    },
+    {
+      "id": "evidence-in-review",
+      "label": "Declared evidence in review",
+      "summary": "Architecture review is evidence for a risk decision, not the risk system of record."
+    },
+    {
+      "id": "honest-limits",
+      "label": "Honest product limits",
+      "summary": "Draft on governing ICT risk inside the enterprise risk portfolio. Architecture review is evidence for a risk decision, not the risk system of record."
+    },
+    {
+      "id": "separate-from-attestation",
+      "label": "Separate from attestation",
+      "summary": "Draft on governing ICT risk inside the enterprise risk portfolio. Architecture review is evidence for a risk decision, not the risk system of record."
+    },
+    {
+      "id": "not-certification",
+      "label": "Not certification or conformity",
+      "summary": "Draft on governing ICT risk inside the enterprise risk portfolio. Architecture review is evidence for a risk decision, not the risk system of record."
+    }
+  ]
+}

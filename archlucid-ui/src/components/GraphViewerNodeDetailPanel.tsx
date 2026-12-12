@@ -49,7 +49,7 @@ export type GraphViewerNodeDetailPanelProps = {
   readonly selectedNode: GraphNodeVm;
   readonly buyerTrailPanel: boolean;
   readonly compactChrome: boolean;
-  readonly selectionBreadcrumb: readonly string[];
+  readonly selectionBreadcrumbLine: string;
   readonly runId: string;
   readonly explainStatusLine: string;
   readonly onExplainStatusLineChange: (value: string) => void;
@@ -61,7 +61,7 @@ export function GraphViewerNodeDetailPanel({
   selectedNode,
   buyerTrailPanel,
   compactChrome,
-  selectionBreadcrumb,
+  selectionBreadcrumbLine,
   runId,
   explainStatusLine,
   onExplainStatusLineChange,
@@ -111,13 +111,13 @@ export function GraphViewerNodeDetailPanel({
     <>
       {buyerTrailPanel ? (
         <div className="space-y-3">
-          {selectionBreadcrumb.length > 0 ? (
+          {selectionBreadcrumbLine.length > 0 ? (
             <p
               className={cn("m-0 text-neutral-600 dark:text-neutral-400", OPERATOR_TYPOGRAPHY.helper)}
               data-testid="graph-selection-breadcrumb"
               aria-label="Path context for selected node"
             >
-              {selectionBreadcrumb.join(" → ")}
+              {selectionBreadcrumbLine}
             </p>
           ) : null}
           <h3 className={cn("m-0", OPERATOR_TYPOGRAPHY.sectionTitle)}>

@@ -61,7 +61,7 @@ internal static class SecurityEvidencePathHopRelationshipLabel
             return "Public network hop. Observed traffic was not stored.";
         }
 
-        return normalized;
+        return $"Relationship type {normalized} was not recognized.";
     }
 
     public static string FormatHopSegment(string fromLabel, string edgeType, string toLabel) =>

@@ -27,6 +27,12 @@ vi.mock("@/components/WhereToGoNextPreferenceProvider", () => ({
   useWhereToGoNextVisible: () => true,
 }));
 
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/help/cloud-connections/azure",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 import { HelpConnectAzureSecurelyGuideView } from "@/app/(operator)/help/_sections/HelpConnectAzureSecurelyGuideView";
 import { expectWhereToGoNextFollowUpLinks } from "@/lib/claim-discipline-test-helpers";
 import {
@@ -40,6 +46,7 @@ import {
 import {
   CONNECT_AZURE_SECURELY_HELP_FIRST_VIEWPORT_TEST_ID,
   CONNECT_AZURE_SECURELY_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  CONNECT_AZURE_SECURELY_HELP_PRIMARY_CONTENT_ID,
   CONNECT_AZURE_SECURELY_HELP_SKIP_LINK_LABEL,
   CONNECT_AZURE_SECURELY_HELP_SKIP_TARGET_ID,
 } from "@/lib/connect-azure-securely-help-page-copy";
@@ -68,7 +75,9 @@ describe("HelpConnectAzureSecurelyGuideView buyer-polished shell (HC)", () => {
     expect(screen.getByRole("heading", { level: 2, name: CONNECT_AZURE_SECURELY_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-connect-azure-securely-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-connect-azure-securely-primary-content");
+    const primaryContent = screen.getByTestId(CONNECT_AZURE_SECURELY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CONNECT_AZURE_SECURELY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(CONNECT_AZURE_SECURELY_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-connect-azure-securely-action-panel");
     const orientationBottom = screen.getByTestId("help-connect-azure-securely-orientation-bottom");
@@ -82,7 +91,7 @@ describe("HelpConnectAzureSecurelyGuideView buyer-polished shell (HC)", () => {
       "href",
       CONNECT_AZURE_SECURELY_CONFIGURE_HREF,
     );
-    expect(within(actionPanel).getByRole("link", { name: "Verify the connection" })).toBeInTheDocument();
+    expect(within(actionPanel).getByRole("link", { name: "Verify the Azure cloud connection" })).toBeInTheDocument();
     expect(within(actionPanel).getByRole("link", { name: /Connection status/i })).toHaveAttribute(
       "href",
       CONNECT_AZURE_SECURELY_CONNECTION_STATUS_HREF,

@@ -59,14 +59,13 @@ public sealed class AuthorityQueryControllerDispositionTests
     {
         AuthorityRunReadHandlers readHandlers = new(
             _queryService.Object,
-            Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+            Mock.Of<IAuthorityRunDetailReadService>(),
             Mock.Of<IRunRationaleService>(),
             Mock.Of<IRunPipelineAuditTimelineService>(),
             _scopeProvider.Object,
             Mock.Of<IProvenanceGraphAccessService>(),
             Mock.Of<IAuditService>(),
             Mock.Of<IActorContext>(),
-            Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
             Mock.Of<IManifestHashService>(),
             Mock.Of<ILogger<AuthorityRunReadHandlers>>(),
             new AuthorityRunInventoryQuery(Mock.Of<ArchLucid.Persistence.Interfaces.IRunRepository>(),
@@ -76,16 +75,14 @@ public sealed class AuthorityQueryControllerDispositionTests
         return new(
             _queryService.Object,
             readHandlers,
-            Mock.Of<IAuthorityRunDetailOperatorEnricher>(),
+            Mock.Of<IAuthorityRunDetailReadService>(),
             Mock.Of<IRunRetrievalGroundingService>(),
             _scopeProvider.Object,
             Mock.Of<IActorContext>(),
             _dispositionService.Object,
             Mock.Of<IManifestHashService>(),
             Mock.Of<IConfiguration>(),
-            Mock.Of<IEffectiveAgentExecutionModeAccessor>(),
-            _shareAccessGate.Object,
-            Mock.Of<ILogger<AuthorityQueryController>>())
+            _shareAccessGate.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
