@@ -23,6 +23,7 @@ public sealed class ArchitectureReviewRobustnessWave104ArchitectureTests
         string bundleSealedManifestGuard = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Api/Controllers/Authority/RunDetailPageBundleController.SealedManifestGuard.cs");
 
         workspaceContext.Should().Contain("_workspaceContextBundleReadService");
+        workspaceContext.Should().Contain("PriorCommittedRunComparisonBlockedReason");
         workspaceContextBundleReadService.Should().Contain("_workspacePriorCompareReadService");
         priorCompareReadService.Should().Contain("LoadScopedRunPairAsync");
         priorCompareBlockedReasonMapper.Should().Contain("LeftLifecycleIncomplete");
