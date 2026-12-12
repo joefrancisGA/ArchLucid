@@ -27,11 +27,13 @@ public sealed partial class RunDetailPageBundleController
 
             IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
                 scope, runId, cancellationToken);
+
             if (denied is not null)
                 return denied;
 
-            RunDetailDto? detail =
-                await _queryService.GetRunDetailAsync(scope, runId, cancellationToken).ConfigureAwait(false);
+            RunDetailDto? detail = await _queryService
+                .GetRunDetailForManifestCompareAsync(scope, runId, cancellationToken)
+                .ConfigureAwait(false);
 
             if (detail is null)
             {

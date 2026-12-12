@@ -22,6 +22,15 @@ public sealed class ArchitectureReviewRobustnessWave112ArchitectureTests
         critical.Should().Contain("MapRunDetailPageBundleSealedManifestConflict");
         timelines.Should().Contain("MapRunDetailPageBundleSealedManifestConflict");
         workspaceContext.Should().Contain("MapRunDetailPageBundleSealedManifestConflict");
+
+        critical.Should().Contain("GetRunDetailForBuyerSummaryAsync");
+        critical.Should().NotContain("GetRunDetailAsync");
+
+        timelines.Should().Contain("GetRunDetailForManifestCompareAsync");
+        timelines.Should().NotContain("GetRunDetailAsync");
+
+        workspaceContext.Should().Contain("GetRunDetailForManifestCompareAsync");
+        workspaceContext.Should().NotContain("GetRunDetailAsync");
     }
 
     [Fact]
