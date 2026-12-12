@@ -25,26 +25,12 @@ public sealed partial class RunDetailPageBundleController
         {
             RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
                     runId,
-                    (scope, id, ct) => _queryService.GetRunDetailAsync(scope, id, ct),
+                    (scope, id, ct) => _queryService.GetRunDetailForManifestCompareAsync(scope, id, ct),
                     cancellationToken)
                 .ConfigureAwait(false);
 
             if (authorized.Terminal is not null)
                 return authorized.Terminal;
-
-            RunDetailDto? currentDetail = await _queryService
-                .GetRunDetailForManifestCompareAsync(authorized.Scope, runId, cancellationToken)
-                .ConfigureAwait(false);
-
-            if (currentDetail is null)
-            {
-                return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
-            }
-
-            IActionResult? sealedGuardResult = EnsureSealedManifestReadAllowed(currentDetail, runId);
-
-            if (sealedGuardResult is not null)
-                return sealedGuardResult;
 
             IRunDetailPageBundleShareAccess shareAccess =
                 new RunDetailPageBundleShareAccess(_architectureShareAccessGate, this, User);
