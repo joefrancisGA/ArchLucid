@@ -40,7 +40,7 @@ The ranking, from first to tenth: CrowdStrike Falcon Guardian, Palo Alto Network
 | **Gap: keys bypass identity paths** | Anyone who can retrieve an AI account key reaches the model without an identity. SecureNow now derives list-keys control-to-data edges for `Microsoft.CognitiveServices/accounts` and `Microsoft.Search/searchServices` when `disableLocalAuth` allows (**FND-240**, closed). Event Grid, Storage, and Key Vault behavior is unchanged. |
 | **Scope objections will come** | The article's vendors cover multiple clouds and employee use of SaaS AI (section 7). SecureNow covers ungoverned Azure AI resources only. Most enterprise agents are built in Microsoft 365 and Copilot Studio, not in an Azure subscription, so a Reader snapshot sees a minority of them. |
 | **Snapshots age** | Agents and their tool grants change daily. SecureNow sees them at capture time. A runtime product sees them continuously. |
-| **The objection table needs a row** | [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) answers "Why not use Defender, CSPM, or a scanner?" but has nothing for "we already bought an AI security platform". Section 8 has a draft. |
+| **The objection table** | [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) answers Defender/CSPM/scanner and "we already bought an AI security platform" (internal pilot qualification; section 8). |
 
 ---
 
@@ -117,13 +117,9 @@ Seeing this use needs a sensor in the network path, on the device, or in the bro
 
 ---
 
-## 8. Draft answer to "we already bought an AI security platform"
+## 8. "We already bought an AI security platform"
 
-This is a draft for the owner. It is not approved copy and is not yet in [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md).
-
-> Keep it. It watches agents while they run. SecureNow answers a different question from a read-only snapshot: which identities and data each Azure AI workload may reach, with the evidence for every hop, and whether a fix closed the path at the next capture. We would run it on one subscription next to your platform and compare the first fix each one recommends. This is an evaluation, not a replacement.
-
-The draft follows the existing discipline for the Defender row: evaluation, not a proven replacement, and side-by-side only when the buyer authorizes it.
+The pilot qualification table in [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) now includes this objection (2026-12-12). It follows the same discipline as the Defender row: evaluation, not a proven replacement, and side-by-side only when the buyer authorizes it. It remains **internal** pilot-offer copy, not approved external marketing.
 
 ---
 

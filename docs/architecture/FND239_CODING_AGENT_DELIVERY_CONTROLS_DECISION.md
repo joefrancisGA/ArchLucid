@@ -37,7 +37,7 @@ What can a coding agent do to this repository without a human, and is each power
 | Merge PR | **No** unless user explicitly instructs | Standing rule in agent instructions |
 | Force-push | Only with lease on owned PR branch | Documented git policy |
 
-**Gap:** Live branch-protection rule JSON (required reviewers, required checks list) was not exported on 2026-12-12. Re-run `gh api repos/{owner}/{repo}/branches/master/protection` from an authenticated operator session and attach a redacted excerpt when updating this record.
+**Gap:** Classic branch-protection JSON (`gh api repos/{owner}/{repo}/branches/master/protection`) returned **403** for the Cloud Agent credential on 2026-12-12. A redacted **rulesets** summary is checked in at [`assurance/GITHUB_REPO_RULESETS_SNAPSHOT.json`](../assurance/GITHUB_REPO_RULESETS_SNAPSHOT.json) (names, enforcement, rule types only). Operators may still attach required-check and reviewer detail from a session with admin read access.
 
 ## Unintended powers — follow-up
 

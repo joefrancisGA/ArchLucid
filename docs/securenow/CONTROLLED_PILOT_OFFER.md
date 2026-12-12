@@ -71,6 +71,7 @@ Agree baselines and minimum sample sizes **before** collecting outcome data. Do 
 | Question | Evidence-based response |
 | --- | --- |
 | “Why not use Defender, CSPM, or a scanner?” | Position SecureNow as an **evaluation of evidence-linked path prioritization and verification clarity**, not a proven replacement. Run side-by-side comparisons only when the buyer authorizes them. |
+| “We already bought an AI security platform” (runtime WAF, AI-SPM, endpoint agent guard, etc.) | **Keep it** for runtime detection and blocking. SecureNow answers a different question from a **read-only snapshot**: which identities and data each Azure AI workload **may** reach, with cited evidence for every hop, and whether a fix closed the path at the next capture. Offer **one subscription** side by side only when the buyer authorizes it, and compare the **first fix each product recommends**. This is an **evaluation**, not a replacement or rip-and-replace pitch. |
 | “Will it fix my Azure environment?” | **No automatic apply.** It can recommend advisory cut points; the customer owns external change and approval. |
 | “Does a path prove an attacker used it?” | No. Separate observed configuration, deterministic inference, AI inference and human assertion. |
 | “Is it compliant / SOC 2 certified?” | Do not imply certification or an independent pen test without reviewed documents. |

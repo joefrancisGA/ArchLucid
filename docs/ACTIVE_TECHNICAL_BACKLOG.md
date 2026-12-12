@@ -508,7 +508,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 266 | 136 | 0 | 402 |
-| Medium | 15 | 3 | 17 | 35 |
+| Medium | 15 | 2 | 17 | 34 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -954,15 +954,14 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
 
-#### Release readiness (3)
+#### Release readiness (2)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
-| FND-238 | Threat self-assessment of the platform's own LLM use | Proposed Medium release readiness; platform security owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-238--threat-self-assessment-of-the-platforms-own-llm-use). Document only. Each gap becomes its own row. No certification, attestation, or penetration-test claim. |
 
-**FND-236**, **FND-237**, **FND-239**, and **FND-240** engineering rows are closed ([engineering closeout](assurance/FND236_FND240_ENGINEERING_CLOSEOUT.md)). Decision record: [`architecture/FND239_CODING_AGENT_DELIVERY_CONTROLS_DECISION.md`](architecture/FND239_CODING_AGENT_DELIVERY_CONTROLS_DECISION.md).
+**Closed FND-238** — [engineering closeout](assurance/FND238_ENGINEERING_CLOSEOUT.md). **FND-236**, **FND-237**, **FND-239**, and **FND-240** engineering rows are closed ([engineering closeout](assurance/FND236_FND240_ENGINEERING_CLOSEOUT.md)). Decision record: [`architecture/FND239_CODING_AGENT_DELIVERY_CONTROLS_DECISION.md`](architecture/FND239_CODING_AGENT_DELIVERY_CONTROLS_DECISION.md).
 
 #### 2.0 foundations — 47-quality score movement (0)
 

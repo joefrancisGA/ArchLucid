@@ -1,4 +1,4 @@
-> **Scope:** Engineering closeout for **FND-236**, **FND-237**, **FND-239**, and **FND-240** on `master`. **FND-238** (threat self-assessment document) remains open.
+> **Scope:** Engineering closeout for **FND-236**, **FND-237**, **FND-239**, and **FND-240** on `master`.
 
 # FND-236 / FND-237 / FND-239 / FND-240 — engineering closeout
 
@@ -29,4 +29,4 @@
 
 ## Residual
 
-- **FND-238** threat self-assessment document is still open on the active backlog.
+- **FND-238** closed separately: [`FND238_ENGINEERING_CLOSEOUT.md`](FND238_ENGINEERING_CLOSEOUT.md).

@@ -26,6 +26,8 @@ jobs:
       - name: Content Safety managed identity (FND-236)
         run: dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj -c Release --filter FullyQualifiedName~managed_identity_configured
       - name: Closeout and backlog smoke
-        run: python3 scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py -v
+        run: |
+          python3 scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py -v
+          python3 scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py -v
       - name: Buyer competitive ahead claim guard (item #6)
         run: python3 scripts/ci/check_buyer_claim_drift.py
