@@ -49,7 +49,7 @@ describe("ASPECTS-FE-D-46500 hero-intro-copy-corruption", () => {
 
     expect(
       screen.getByText(
-        /Request a conversation—this is not instant product access, checkout, or the same as a walkthrough-led pilot\./i,
+        /Request a conversation — this is not instant product access, checkout, or the same as a walkthrough-led pilot\./i,
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/conversatio — his/i)).not.toBeInTheDocument();

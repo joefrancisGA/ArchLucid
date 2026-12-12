@@ -13,7 +13,12 @@ import { HelpTopicRegistryProvenanceLine } from "@/components/help/HelpTopicRegi
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { Button } from "@/components/ui/button";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import {
   OPERATOR_LAYOUT,
   OPERATOR_LINK,
@@ -140,14 +145,20 @@ export function HelpSystemHealthGuideView(props: HelpSystemHealthGuideViewProps)
           )
         }
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
-        claimDiscipline={buyerPolishedShell ? SYSTEM_HEALTH_HELP_CLAIM_DISCIPLINE : undefined}
-        claimDisciplineTestId={
-          buyerPolishedShell ? SYSTEM_HEALTH_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID : undefined
-        }
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-system-health",
+          SYSTEM_HEALTH_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-system-health",
+          SYSTEM_HEALTH_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
         actions={buyerPolishedShell ? undefined : <HelpSystemHealthHeaderActions />}
       />
 
-      {buyerPolishedShell ? null : <SystemHealthHelpClaimDisciplineStrip />}
+      {expectsVisibleClaimDisciplineBand("help-system-health") ? (
+        <SystemHealthHelpClaimDisciplineStrip />
+      ) : null}
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-system-health" showSsoOptional={false} />
 

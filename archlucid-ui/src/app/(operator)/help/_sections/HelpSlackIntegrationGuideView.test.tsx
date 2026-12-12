@@ -48,6 +48,7 @@ import {
   SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE_HEADING,
   SLACK_INTEGRATION_HELP_SOURCES,
 } from "@/lib/slack-integration-help-evidence-copy";
+import { SLACK_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/slack-integration-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 
 describe("HelpSlackIntegrationGuideView", () => {
@@ -69,14 +70,14 @@ describe("HelpSlackIntegrationGuideView", () => {
     expect(screen.getByTestId("help-slack-integration-workspace-readiness")).toBeInTheDocument();
     expect(screen.getByTestId("help-slack-integration-workspace-readiness-status")).toBeInTheDocument();
     expect(screen.getByTestId("help-slack-integration-overview").className).toContain(HELP_PAGE_LAYOUT.readingBody);
-    expect(screen.getByTestId("help-slack-integration-claim-discipline-strip")).toHaveTextContent(
-      SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-slack-integration",
       "help-slack-integration-claim-discipline",
       SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(SLACK_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(
       screen,

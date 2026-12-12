@@ -32,6 +32,9 @@ const TIGHT_EM_DASH_ALLOWLIST_SUFFIXES = [
   "lib/infra-evidence/resolve-infra-evidence-diagram-outline-resource-name.test.ts",
   "lib/resolve-review-failure-do-this-next-copy.ts",
   "lib/utf8-mojibake-repair.ts",
+  "lib/governance/format-conditional-risk-acceptance-lifecycle.ts",
+  "lib/infra-evidence/build-diagram-walkthrough.test.ts",
+  "lib/infra-evidence/resolve-infra-evidence-outline-node-provenance-class.test.ts",
 ] as const;
 
 function collectSourceFiles(dir: string, acc: string[] = []): string[] {

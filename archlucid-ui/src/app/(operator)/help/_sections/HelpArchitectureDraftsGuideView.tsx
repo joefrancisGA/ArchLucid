@@ -35,6 +35,11 @@ import {
   ARCHITECTURE_DRAFTS_HELP_CANONICAL_PATH,
   ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE,
 } from "@/lib/architecture-drafts-help-evidence-copy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
   OPERATOR_LAYOUT,
@@ -209,15 +214,21 @@ export function HelpArchitectureDraftsGuideView(props: HelpArchitectureDraftsGui
         subtitle={architectureDraftsHelpPageSubtitle(buyerPolishedShell)}
         navHref={ARCHITECTURE_DRAFTS_HELP_CANONICAL_PATH}
         headingLevel="h1"
-        claimDiscipline={buyerPolishedShell ? ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE : undefined}
-        claimDisciplineTestId={
-          buyerPolishedShell ? ARCHITECTURE_DRAFTS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID : undefined
-        }
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-architecture-drafts",
+          ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-architecture-drafts",
+          ARCHITECTURE_DRAFTS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
         breadcrumb={<HelpTopicBreadcrumb topicTitle={ARCHITECTURE_DRAFTS_HELP_BREADCRUMB_TOPIC_TITLE} />}
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
       />
 
-      {buyerPolishedShell ? null : <ArchitectureDraftsHelpClaimDisciplineStrip />}
+      {expectsVisibleClaimDisciplineBand("help-architecture-drafts") ? (
+        <ArchitectureDraftsHelpClaimDisciplineStrip />
+      ) : null}
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-architecture-drafts" showSsoOptional={false} />
 

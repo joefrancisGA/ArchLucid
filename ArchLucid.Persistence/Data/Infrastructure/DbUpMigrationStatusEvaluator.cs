@@ -15,7 +15,8 @@ public static class DbUpMigrationStatusEvaluator
 
         HashSet<string> applied = new(appliedScriptNames, StringComparer.OrdinalIgnoreCase);
 
-        return DatabaseMigrator.GetOrderedMigrationResourceNames()
+        // Tenant-plane readiness excludes SecureNow catalog scripts applied on a separate plane (FND-197).
+        return DatabaseMigrator.GetOrderedTenantMigrationResourceNames()
             .Where(required => !applied.Contains(required))
             .ToList();
     }

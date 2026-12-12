@@ -13,7 +13,12 @@ import { HelpTopicGuidePageHeader } from "@/components/help/HelpTopicGuidePageHe
 import { HelpTopicRegistryProvenanceLine } from "@/components/help/HelpTopicRegistryProvenanceLine";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { formatHelpTopicApplicabilityMetadata } from "@/lib/help/help-topic-applicability-metadata";
 import {
@@ -146,31 +151,32 @@ export function HelpSlackIntegrationGuideView(props: HelpSlackIntegrationGuideVi
         data-testid={SLACK_INTEGRATION_HELP_PRIMARY_CONTENT_ID}
         className={cn("scroll-mt-24 space-y-6", OPERATOR_LAYOUT.sectionStack)}
       >
-        {buyerPolishedShell ? (
-          <HelpTopicGuidePageHeader
-            title={SLACK_INTEGRATION_HELP_PAGE_TITLE}
-            titleTestId="help-slack-integration-page-title"
-            subtitle={slackIntegrationHelpPageSubtitle(buyerPolishedShell)}
-            subtitleClassName={cn("max-w-3xl", HELP_PAGE_LAYOUT.readingBody)}
-            navHref={SLACK_INTEGRATION_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            claimDiscipline={SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE}
-            claimDisciplineTestId={SLACK_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID}
-            metadata={buyerHeaderMetadata}
-          />
-        ) : (
-          <HelpTopicGuidePageHeader
-            title={SLACK_INTEGRATION_HELP_PAGE_TITLE}
-            titleTestId="help-slack-integration-page-title"
-            subtitle={SLACK_INTEGRATION_HELP_PAGE_SUBTITLE}
-            navHref={SLACK_INTEGRATION_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
-            actions={<HelpSlackIntegrationHeaderActions />}
-          />
-        )}
+        <HelpTopicGuidePageHeader
+          title={SLACK_INTEGRATION_HELP_PAGE_TITLE}
+          titleTestId="help-slack-integration-page-title"
+          subtitle={slackIntegrationHelpPageSubtitle(buyerPolishedShell)}
+          subtitleClassName={
+            buyerPolishedShell ? cn("max-w-3xl", HELP_PAGE_LAYOUT.readingBody) : undefined
+          }
+          navHref={SLACK_INTEGRATION_HELP_CANONICAL_PATH}
+          headingLevel="h1"
+          claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+            "help-slack-integration",
+            SLACK_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+          )}
+          claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+            "help-slack-integration",
+            SLACK_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+          )}
+          metadata={
+            buyerPolishedShell ? buyerHeaderMetadata : <HelpTopicRegistryProvenanceLine entry={entry} />
+          }
+          actions={buyerPolishedShell ? undefined : <HelpSlackIntegrationHeaderActions />}
+        />
 
-        {!buyerPolishedShell ? <SlackIntegrationHelpClaimDisciplineStrip /> : null}
+        {buyerPolishedShell || !expectsVisibleClaimDisciplineBand("help-slack-integration") ? null : (
+          <SlackIntegrationHelpClaimDisciplineStrip />
+        )}
 
         {buyerPolishedShell ? (
           <div

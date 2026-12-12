@@ -11,7 +11,12 @@ import { HelpTopicRegistryProvenanceLine } from "@/components/help/HelpTopicRegi
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { Button } from "@/components/ui/button";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
   OPERATOR_LAYOUT,
@@ -130,30 +135,27 @@ export function HelpWebhooksIntegrationGuideView(props: HelpWebhooksIntegrationG
         data-testid={WEBHOOKS_INTEGRATION_HELP_PRIMARY_CONTENT_ID}
         className={cn("scroll-mt-24 space-y-6", OPERATOR_LAYOUT.sectionStack)}
       >
-        {buyerPolishedShell ? (
-          <HelpTopicGuidePageHeader
-            title={WEBHOOKS_INTEGRATION_HELP_PAGE_TITLE}
-            titleTestId="help-webhooks-integration-page-title"
-            subtitle={WEBHOOKS_INTEGRATION_HELP_PAGE_SUBTITLE}
-            navHref={WEBHOOKS_INTEGRATION_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            claimDiscipline={WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE}
-            claimDisciplineTestId={WEBHOOKS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID}
-            actions={<HelpWebhooksIntegrationHeaderActions entry={entry} />}
-          />
-        ) : (
-          <HelpTopicGuidePageHeader
-            title={WEBHOOKS_INTEGRATION_HELP_PAGE_TITLE}
-            titleTestId="help-webhooks-integration-page-title"
-            subtitle={WEBHOOKS_INTEGRATION_HELP_PAGE_SUBTITLE}
-            navHref={WEBHOOKS_INTEGRATION_HELP_CANONICAL_PATH}
-            headingLevel="h1"
-            metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
-            actions={<HelpWebhooksIntegrationHeaderActions entry={entry} />}
-          />
-        )}
+        <HelpTopicGuidePageHeader
+          title={WEBHOOKS_INTEGRATION_HELP_PAGE_TITLE}
+          titleTestId="help-webhooks-integration-page-title"
+          subtitle={WEBHOOKS_INTEGRATION_HELP_PAGE_SUBTITLE}
+          navHref={WEBHOOKS_INTEGRATION_HELP_CANONICAL_PATH}
+          headingLevel="h1"
+          claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+            "help-webhooks-integration",
+            WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+          )}
+          claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+            "help-webhooks-integration",
+            WEBHOOKS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+          )}
+          metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
+          actions={<HelpWebhooksIntegrationHeaderActions entry={entry} />}
+        />
 
-        {!buyerPolishedShell ? <WebhooksIntegrationHelpClaimDisciplineStrip /> : null}
+        {buyerPolishedShell || !expectsVisibleClaimDisciplineBand("help-webhooks-integration") ? null : (
+          <WebhooksIntegrationHelpClaimDisciplineStrip />
+        )}
 
         {buyerPolishedShell ? (
           <div

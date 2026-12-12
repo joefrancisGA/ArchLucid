@@ -8,12 +8,12 @@ const {
   createArchitectureRunMock,
   getRunSummaryMock,
   saveTenantReviewCycleBaselineMock,
-  uploadAzureExtractorPackageMock,
+  uploadTier1InventoryPackageMock,
 } = vi.hoisted(() => ({
   createArchitectureRunMock: vi.fn(),
   getRunSummaryMock: vi.fn(),
   saveTenantReviewCycleBaselineMock: vi.fn(),
-  uploadAzureExtractorPackageMock: vi.fn(),
+  uploadTier1InventoryPackageMock: vi.fn(),
 }));
 
 vi.mock("next/link", () => ({
@@ -66,9 +66,15 @@ vi.mock("@/lib/save-tenant-review-cycle-baseline", async (importOriginal) => {
   };
 });
 
-vi.mock("@/lib/upload-azure-extractor-package", () => ({
-  uploadAzureExtractorPackage: (...args: unknown[]) => uploadAzureExtractorPackageMock(...args),
+vi.mock("@/lib/upload-tier1-inventory-package", () => ({
+  uploadTier1InventoryPackage: (...args: unknown[]) => uploadTier1InventoryPackageMock(...args),
 }));
+
+vi.mock("@/lib/core-pilot-commit-context", async (importOriginal) => {
+  const { createCorePilotCommitContextModuleMock } = await import("@/testing/core-pilot-commit-context.mock");
+
+  return createCorePilotCommitContextModuleMock(importOriginal);
+});
 
 import { NewRunWizardClient } from "./NewRunWizardClient";
 import { BUYER_START_ARCHITECTURE_REVIEW_CTA } from "@/lib/buyer/buyer-polish-copy";
@@ -130,7 +136,7 @@ describe("NewRunWizardClient baseline-first (?baseline=1)", { timeout: 60_000 },
     );
     createArchitectureRunMock.mockResolvedValue({ run: { runId: "baseline-run-1" } });
     saveTenantReviewCycleBaselineMock.mockResolvedValue({ ok: true });
-    uploadAzureExtractorPackageMock.mockResolvedValue({ ok: true, packageId: "baseline-pkg-1" });
+    uploadTier1InventoryPackageMock.mockResolvedValue({ ok: true, packageId: "baseline-pkg-1" });
     getRunSummaryMock.mockResolvedValue({
       runId: "baseline-run-1",
       projectId: "default",

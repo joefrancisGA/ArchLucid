@@ -18,6 +18,7 @@ import {
 import {
   ARCHITECTURE_DRAFTS_HELP_CLAIM_HEADING_ID,
   ARCHITECTURE_DRAFTS_HELP_GUIDE_HEADINGS,
+  ARCHITECTURE_DRAFTS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
   ARCHITECTURE_DRAFTS_HELP_HOW_TO_SECTION_TITLE,
 } from "@/lib/architecture-drafts-help-guide-content";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -33,14 +34,14 @@ describe("HelpArchitectureDraftsGuideView", () => {
     render(<HelpArchitectureDraftsGuideView entry={entry} />);
 
     expect(screen.getByTestId("help-architecture-drafts-guide")).toBeInTheDocument();
-    expect(screen.getByTestId("help-architecture-drafts-claim-discipline-strip")).toHaveTextContent(
-      ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-architecture-drafts",
       "help-architecture-drafts-claim-discipline",
       ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(ARCHITECTURE_DRAFTS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      ARCHITECTURE_DRAFTS_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(
       screen,

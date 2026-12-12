@@ -28,6 +28,7 @@ import {
   SYSTEM_HEALTH_HELP_TILE_ITEMS,
 } from "@/lib/system-health-help-guide-content";
 import { SYSTEM_HEALTH_HELP_TOPIC_LABEL } from "@/lib/system-health-evidence-copy";
+import { SYSTEM_HEALTH_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/system-health-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 
 describe("HelpSystemHealthGuideView", () => {
@@ -54,7 +55,7 @@ describe("HelpSystemHealthGuideView", () => {
       "help-system-health-claim-discipline",
       SYSTEM_HEALTH_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
-    expect(screen.getByTestId("help-system-health-claim-discipline-strip")).toHaveTextContent(
+    expect(screen.getByTestId(SYSTEM_HEALTH_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
       SYSTEM_HEALTH_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(

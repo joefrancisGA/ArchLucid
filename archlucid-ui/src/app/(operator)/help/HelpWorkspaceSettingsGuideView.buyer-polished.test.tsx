@@ -26,6 +26,8 @@ import {
   WORKSPACE_SETTINGS_HELP_PRIMARY_CONTENT_ID,
   WORKSPACE_SETTINGS_HELP_SKIP_LINK_LABEL,
 } from "@/lib/workspace-settings-help-guide-content";
+import { WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE } from "@/lib/workspace-settings-help-evidence-copy";
+import { WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/workspace-settings-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 
 describe("HelpWorkspaceSettingsGuideView buyer-polished shell", () => {
@@ -47,8 +49,10 @@ describe("HelpWorkspaceSettingsGuideView buyer-polished shell", () => {
     expect(screen.queryByTestId("help-topic-registry-provenance")).not.toBeInTheDocument();
     expect(screen.queryByTestId("page-heading-eyebrow")).not.toBeInTheDocument();
     expect(screen.getByTestId("help-workspace-settings-orientation-top")).toBeInTheDocument();
-    expect(screen.queryByTestId("help-workspace-settings-claim-discipline")).not.toBeInTheDocument();
-    expect(screen.getByTestId("help-workspace-settings-claim-discipline-strip")).toBeInTheDocument();
+    expect(screen.queryByTestId("help-workspace-settings-claim-discipline-strip")).not.toBeInTheDocument();
+    expect(screen.getByTestId(WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID).textContent).toContain(
+      WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
 
     const orientationTop = screen.getByTestId("help-workspace-settings-orientation-top");
     const overview = screen.getByTestId("help-workspace-settings-overview");

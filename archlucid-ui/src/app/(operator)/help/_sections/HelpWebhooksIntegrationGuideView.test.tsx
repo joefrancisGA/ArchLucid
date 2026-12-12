@@ -34,6 +34,7 @@ import {
   WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE_HEADING,
   WEBHOOKS_INTEGRATION_HELP_SOURCES,
 } from "@/lib/webhooks-integration-help-evidence-copy";
+import { WEBHOOKS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/webhooks-integration-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import {
   WEBHOOKS_DELIVERY_CONTRACT_HEADING,
@@ -70,14 +71,14 @@ describe("HelpWebhooksIntegrationGuideView", () => {
     expect(screen.getByTestId("help-webhooks-integration-overview").textContent?.toLowerCase()).not.toContain(
       "sources package",
     );
-    expect(screen.getByTestId("help-webhooks-integration-claim-discipline-strip")).toHaveTextContent(
-      WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-webhooks-integration",
       "help-webhooks-integration-claim-discipline",
       WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(WEBHOOKS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
     );
     expect(WEBHOOKS_INTEGRATION_HELP_CLAIM_DISCIPLINE.startsWith("This guide explains")).toBe(false);
     expectClaimDisciplineHeading(
