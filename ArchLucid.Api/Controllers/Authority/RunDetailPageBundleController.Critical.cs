@@ -1,10 +1,8 @@
 using ArchLucid.Api.Contracts;
 using ArchLucid.Api.Models.Runs;
-using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.Runs;
-using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Queries;
 
 using Microsoft.AspNetCore.Mvc;
@@ -22,25 +20,19 @@ public sealed partial class RunDetailPageBundleController
     {
         try
         {
-            ScopeContext scope = _scopeProvider.GetCurrentScope();
+            RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
+                    runId,
+                    (scope, id, ct) => _queryService.GetRunDetailForBuyerSummaryAsync(scope, id, ct),
+                    cancellationToken)
+                .ConfigureAwait(false);
 
-            IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
-                scope, runId, cancellationToken);
+            if (authorized.Terminal is not null)
+                return authorized.Terminal;
 
-            if (denied is not null)
-                return denied;
-
-            RunDetailDto? sealedGuardDetail =
-                await _queryService.GetRunDetailForBuyerSummaryAsync(scope, runId, cancellationToken)
-                    .ConfigureAwait(false);
-
-            if (sealedGuardDetail is null)
-            {
-                return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
-            }
+            RunDetailDto sealedGuardDetail = authorized.RequireDetail();
 
             IActionResult? sealedGuardResult = await EnsureCriticalSealedManifestReadAllowedAsync(
-                    scope,
+                    authorized.Scope,
                     sealedGuardDetail,
                     runId,
                     cancellationToken)
@@ -48,9 +40,12 @@ public sealed partial class RunDetailPageBundleController
 
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
-
             RunDetailCriticalPageBundleReadModel bundle = await _criticalPageBundleReadService
-                .TryBuildFromBuyerSummaryProjectionAsync(scope, runId, sealedGuardDetail, cancellationToken)
+                .TryBuildFromBuyerSummaryProjectionAsync(
+                    authorized.Scope,
+                    runId,
+                    sealedGuardDetail,
+                    cancellationToken)
                 .ConfigureAwait(false);
 
             RunDetailCriticalPageBundleResponse body = new()

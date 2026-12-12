@@ -3,10 +3,7 @@ using ArchLucid.Api.Models.Runs;
 using ArchLucid.Api.ProblemDetails;
 using ArchLucid.Api.Support;
 using ArchLucid.Application;
-using ArchLucid.Application.Audit;
 using ArchLucid.Application.Runs;
-using ArchLucid.Core.Scoping;
-using ArchLucid.Persistence.Queries;
 
 using Microsoft.AspNetCore.Mvc;
 
@@ -23,28 +20,17 @@ public sealed partial class RunDetailPageBundleController
     {
         try
         {
-            ScopeContext scope = _scopeProvider.GetCurrentScope();
+            RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
+                    runId,
+                    (scope, id, ct) => _queryService.GetRunDetailAsync(scope, id, ct),
+                    cancellationToken)
+                .ConfigureAwait(false);
 
-            IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
-                scope, runId, cancellationToken);
-            if (denied is not null)
-                return denied;
-
-            RunDetailDto? detail =
-                await _queryService.GetRunDetailAsync(scope, runId, cancellationToken).ConfigureAwait(false);
-
-            if (detail is null)
-            {
-                return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
-            }
-
-            IActionResult? sealedGuardResult = EnsureSealedManifestReadAllowed(detail, runId);
-
-            if (sealedGuardResult is not null)
-                return sealedGuardResult;
+            if (authorized.Terminal is not null)
+                return authorized.Terminal;
 
             RunDetailTimelinesBundleReadModel? bundle = await _timelinesBundleReadService
-                .TryBuildAsync(scope, runId, cancellationToken)
+                .TryBuildAsync(authorized.Scope, runId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (bundle is null)

@@ -1,0 +1,472 @@
+{
+  "schemaVersion": 1,
+  "kind": "archlucid.assessments.lightDesk35Wave2CodableFollowUps.v1",
+  "scored": "2026-12-12",
+  "anchorDesk": "docs/assessments/FRESH_DESK_2026_11_15_FULL_RESCORE.md",
+  "lightPassNote": "Dec 2026 light desk wave 2 backlog; verified by scripts/ci/assert-light-desk-35-wave2-suggestions-audit.py",
+  "items": [
+    {
+      "id": 1,
+      "suggestion": "Public IP assessment snapshot/load/zero honesty",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/security/public-ip-assessment/PublicIpAssessmentClient.tsx",
+          "needle": "public-ip-assessment-awaiting-snapshot"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/product-line/public-ip-assessment-empty-and-load-honesty-copy.ts",
+          "needle": "PUBLIC_IP_ASSESSMENT_ZERO_RECORDED_NOT_LOAD_FAILURE_LINE"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "suggestion": "Collection agent runs load vs health",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/infrastructure/collection-agent/CollectionAgentPageClient.tsx",
+          "needle": "collection-agent-runs-load-not-health-failure"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "suggestion": "Engineering coverage missing scope pins",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/engineering-coverage-impacts/EngineeringCoverageGapImpactsShellClient.tsx",
+          "needle": "engineering-coverage-impacts-missing-scope-not-empty"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "suggestion": "AWS cloud connections partial capture strip",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/product-line/SecureNowAwsCloudConnectionsPartialCaptureStrip.tsx",
+          "needle": "aws-cloud-connections-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "suggestion": "GCP cloud connections partial capture strip",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/cloud-connections/_sections/GcpCloudConnectionDetailClient.tsx",
+          "needle": "SecureNowGcpCloudConnectionsPartialCaptureStrip"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "suggestion": "Improvement planning load vs empty catalog",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/improvement-planning/_sections/PlanningLoadFailurePanel.tsx",
+          "needle": "improvement-planning-load-not-empty-catalog"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "suggestion": "Pilot outcomes zero vs load failure",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/sponsor-report/_sections/PilotOutcomesEmptyState.tsx",
+          "needle": "pilot-outcomes-zero-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "suggestion": "Patterns index empty vs failed read",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/patterns/_sections/PatternLibraryPageClient.tsx",
+          "needle": "pattern-library-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "suggestion": "Impact preview pick review vs load failure",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/impact-preview/_sections/ImpactPreviewPickReviewBeforeSimulatingStrip.tsx",
+          "needle": "impact-preview-pick-review-before-simulating-strip"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/impact-preview/_sections/EvolutionReviewPageView.tsx",
+          "needle": "impact-preview-list-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "suggestion": "Sealed records empty vs failed load",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/sealed-records/_sections/SignedRecordsListEmptyStates.tsx",
+          "needle": "signed-records-empty-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "suggestion": "Recurrence schedules disabled vs load failure",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/governance/RecurrenceSchedulesClient.tsx",
+          "needle": "recurrence-schedules-load-failure"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/governance/RecurrenceSchedulesClient.tsx",
+          "needle": "recurrence-schedules-mutate-disabled-hint"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "suggestion": "Slack integration configuration aside",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/slack/_sections/SlackIntegrationAside.tsx",
+          "needle": "slack-integration-aside"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/slack-integration-page-copy.ts",
+          "needle": "SLACK_INTEGRATION_SECURITY_NOTE"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "suggestion": "Teams integration secret not configured",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/teams/_sections/TeamsNotificationsIntegrationPageView.tsx",
+          "needle": "teams-secret-security-note"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "suggestion": "Jira / ITSM draft vs send honesty",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/itsm/itsm-outbound-create-submit-honesty-copy.ts",
+          "needle": "does not send anything"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "suggestion": "ServiceNow connection settings honesty",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/servicenow/_sections/ServiceNowConnectionSettingsPanel.tsx",
+          "needle": "servicenow-connection-settings"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "suggestion": "Webhooks endpoint not configured vs delivery",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/webhooks/WebhooksSettingsClient.tsx",
+          "needle": "webhooks-not-configured-next-step"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/integrations/webhooks/WebhooksCreateSubscriptionForm.tsx",
+          "needle": "webhooks-delivery-contract-disclosure"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "suggestion": "Search review evidence partial empty honesty",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/search-review-evidence/_sections/SearchReviewEvidencePartialEmptyHonesty.tsx",
+          "needle": "search-review-evidence-empty-partial-capture"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "suggestion": "Ask review citation chip overflow honesty",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/ask/AskCitationActionFollowUps.tsx",
+          "needle": "ask-review-citation-chip-overflow-unlisted-sources"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "suggestion": "Evidence graph filter empty not load failure",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/evidence-graph/_sections/GraphLoadedExperience.tsx",
+          "needle": "evidence-graph-type-filter-and-node-focus-combined-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "suggestion": "Architecture scorecard unsealed vs failed read",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/architecture-scorecard/_sections/ReviewScorecardEmptyState.tsx",
+          "needle": "review-scorecard-roi-empty-honesty"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/review-scorecard-empty-state.ts",
+          "needle": "REVIEW_SCORECARD_DATA_REQUIREMENT_NOTE"
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "suggestion": "ROI summary empty activity window",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/roi-summary/_sections/RoiSummaryPageView.tsx",
+          "needle": "roi-summary-zero-state"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/roi-summary-sponsor-presentation.ts",
+          "needle": "roiSummaryZeroStateBody"
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "suggestion": "Sponsor report export blocked vs failed render",
+      "product": "ArchLucid",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/insights/sponsor-report/_sections/PilotValueReportExportControls.tsx",
+          "needle": "value-report-export-disabled-reason"
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "suggestion": "Manual upload extract evaluation honesty",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/administration/extract-upload/_sections/ExtractUploadAcceptedPackagePanel.tsx",
+          "needle": "EXTRACT_UPLOAD_ACCEPTED_NOT_EVALUATION_COMPLETE_LINE"
+        }
+      ]
+    },
+    {
+      "id": 24,
+      "suggestion": "Snapshots drift empty vs failed compute",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/drift/DriftWorkbenchClient.tsx",
+          "needle": "infra-drift-diffs-empty-not-failure"
+        }
+      ]
+    },
+    {
+      "id": 25,
+      "suggestion": "Diagrams workbench Mermaid blocked vs failed render",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/diagrams/DiagramsWorkbenchClient.tsx",
+          "needle": "infra-diagrams-evidence-family-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "suggestion": "Remediation instances zero vs failed load",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/remediation/RemediationWorkbenchClient.tsx",
+          "needle": "infra-remediation-wave-filter-empty-not-failure"
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "suggestion": "Remediation patterns catalog empty vs load failure",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/remediation-patterns/RemediationPatternsClient.tsx",
+          "needle": "remediation-patterns-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "suggestion": "Policy pack zero rules vs failed read",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/policy-packs/_sections/PolicyPacksEnforcedRulesTable.tsx",
+          "needle": "policy-packs-enforced-rules-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "suggestion": "Standards rules empty vs failed load",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/standards-and-rules/_sections/StandardsRulesEmptyState.tsx",
+          "needle": "standards-rules-catalog-empty-not-load-failure"
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "suggestion": "Security assigned-to-me collection blocker parity",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/findings/_sections/GovernanceFindingsQueueOutcomeSection.tsx",
+          "needle": "governance-assigned-to-me-empty-collection-blocker-preface"
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "suggestion": "Needs-attention inbox all clear no snapshot scope",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/needs-attention/_sections/NeedsAttentionInboxAllClearPartialHonesty.tsx",
+          "needle": "needs-attention-inbox-all-clear-no-snapshot-scope"
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "suggestion": "Declared connections expiry vs list load failure",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/governance/infrastructure/declared-connections/DeclaredConnectionsWorkbenchClient.tsx",
+          "needle": "infra-declared-connections-load-error"
+        },
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/lib/governance/declared-connections-expiry-honesty-copy.ts",
+          "needle": "DECLARED_CONNECTIONS_EXPIRY_HONESTY_LINE"
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "suggestion": "Quote packet not invoice honesty",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/app/(operator)/administration/securenow-quote-packet/SecureNowQuotePacketPageView.tsx",
+          "needle": "securenow-quote-packet-not-invoice-honesty"
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "suggestion": "First-hour collection agent next step",
+      "product": "SecureNow",
+      "checks": [
+        {
+          "type": "file_contains",
+          "path": "archlucid-ui/src/components/product-line/SecureNowFirstHourCollectionAgentNextStep.tsx",
+          "needle": "securenow-first-hour-collection-agent-next-step"
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "suggestion": "Round 202 drift guard",
+      "product": "Both",
+      "checks": [
+        {
+          "type": "file_exists",
+          "path": "scripts/ci/assert-score-lift-round202-light-desk-35-wave2-batch.py"
+        },
+        {
+          "type": "file_exists",
+          "path": "archlucid-ui/src/lib/score-lift-round202-light-desk-35-wave2-batch-honesty.test.ts"
+        }
+      ]
+    }
+  ]
+}
