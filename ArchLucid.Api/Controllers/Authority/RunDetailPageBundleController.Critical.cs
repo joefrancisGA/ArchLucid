@@ -32,6 +32,7 @@ public sealed partial class RunDetailPageBundleController
             RunDetailDto sealedGuardDetail = authorized.RequireDetail();
 
             // Buyer-summary preamble already seals a hydrated golden manifest; only reload when pinned but unhydrated.
+
             if (sealedGuardDetail.Run.GoldenManifestId is Guid
                 && sealedGuardDetail.GoldenManifest is null)
             {
