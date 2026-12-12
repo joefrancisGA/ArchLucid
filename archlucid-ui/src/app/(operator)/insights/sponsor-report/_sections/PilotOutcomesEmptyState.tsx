@@ -10,6 +10,7 @@ import {
   type PilotOutcomesEmptyDiagnostics,
 } from "@/lib/pilot-outcomes-report-diagnostics";
 import { BUYER_START_ARCHITECTURE_REVIEW_CTA } from "@/lib/buyer/buyer-polish-copy";
+import { PILOT_OUTCOMES_ZERO_IN_PERIOD_NOT_LOAD_FAILURE_LINE } from "@/lib/pilot-outcomes/pilot-outcomes-zero-not-load-failure-copy";
 
 type Props = {
   readonly diagnostics: PilotOutcomesEmptyDiagnostics;
@@ -49,6 +50,9 @@ export function PilotOutcomesEmptyState(props: Props) {
       <p className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.body)}>
         Pilot outcomes are calculated from finalized reviews. Adjust the reporting period or finalize a review to
         generate this report.
+      </p>
+      <p className={cn("m-0 max-w-3xl text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="pilot-outcomes-zero-not-load-failure">
+        {PILOT_OUTCOMES_ZERO_IN_PERIOD_NOT_LOAD_FAILURE_LINE}
       </p>
 
       <dl className={cn("mt-4 grid gap-2 sm:grid-cols-2", OPERATOR_TYPOGRAPHY.body)}>
