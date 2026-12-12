@@ -8,6 +8,15 @@
 
 
 
+## 2026-12-12 - Score lift round 201 (light-desk 35 codable follow-ups closure)
+
+**Outcome.** Verifies engineering closure for the Dec 2026 light-desk **35** codable follow-ups (rounds **52–200**, FND-208–211, buyer-trail **#10775** already shipped most surfaces). Adds SecureNow home **Azure compatibility (day 2)** checklist with reader-scope primary CTA, manifest JSON + drift audit, blocked manifest JSON download axe coverage, and round **201** guard chaining round **200**. Owner-proof FND-210 slots stay **empty** by design. PathRankingEngine weights unchanged.
+
+**Surfaces.** `SecureNowAzureCompatibilityDay2ChecklistPanel`, `light-desk-35-codable-follow-ups.v1.json`, `assert-light-desk-35-suggestions-audit.py`, `assert-score-lift-round201-light-desk-35-batch.py`, round **201** honesty and mounted-contract tests.
+
+
+
+
 
 
 
