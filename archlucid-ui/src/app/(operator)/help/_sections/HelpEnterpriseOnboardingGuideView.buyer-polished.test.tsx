@@ -77,6 +77,7 @@ import {
 } from "@/lib/enterprise-onboarding-help-copy";
 import {
   ENTERPRISE_ONBOARDING_HELP_FIRST_VIEWPORT_TEST_ID,
+  ENTERPRISE_ONBOARDING_HELP_PRIMARY_CONTENT_ID,
   ENTERPRISE_ONBOARDING_HELP_SKIP_LINK_LABEL,
   ENTERPRISE_ONBOARDING_HELP_SKIP_TARGET_ID,
 } from "@/lib/enterprise-onboarding-help-page-copy";
@@ -107,7 +108,9 @@ describe("HelpEnterpriseOnboardingGuideView buyer-polished shell (HEX)", () => {
     expect(screen.getByRole("heading", { level: 2, name: ENTERPRISE_ONBOARDING_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("enterprise-onboarding-help-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-enterprise-onboarding-primary-content");
+    const primaryContent = screen.getByTestId(ENTERPRISE_ONBOARDING_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ENTERPRISE_ONBOARDING_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ENTERPRISE_ONBOARDING_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-enterprise-onboarding-action-panel");
     const orientationBottom = screen.getByTestId("help-enterprise-onboarding-orientation-bottom");

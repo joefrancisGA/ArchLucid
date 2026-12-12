@@ -35,6 +35,7 @@ import { EVIDENCE_GRAPH_HELP_PRIMARY_ACTION } from "@/lib/evidence-graph-help-gu
 import {
   EVIDENCE_GRAPH_HELP_FIRST_VIEWPORT_TEST_ID,
   EVIDENCE_GRAPH_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  EVIDENCE_GRAPH_HELP_PRIMARY_CONTENT_ID,
   EVIDENCE_GRAPH_HELP_SKIP_LINK_LABEL,
   EVIDENCE_GRAPH_HELP_SKIP_TARGET_ID,
 } from "@/lib/evidence-graph-help-page-copy";
@@ -66,9 +67,11 @@ describe("HelpEvidenceGraphGuideView buyer-polished shell (HEV)", () => {
 
     const firstViewport = screen.getByTestId(EVIDENCE_GRAPH_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-evidence-graph-action-panel");
-    const primaryContent = screen.getByTestId("help-evidence-graph-primary-content");
+    const primaryContent = screen.getByTestId(EVIDENCE_GRAPH_HELP_PRIMARY_CONTENT_ID);
     const orientation = screen.getByTestId("help-evidence-graph-orientation");
 
+    expect(primaryContent).toHaveAttribute("id", EVIDENCE_GRAPH_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     expect(primaryContent).toContainElement(firstViewport);
     expect(firstViewport).toContainElement(actionPanel);
     expect(primaryContent).toContainElement(orientation);
