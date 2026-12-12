@@ -15,6 +15,8 @@ import { downloadScopedProxyFileGet } from "@/lib/api/downloads-blob-trigger-sco
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import type { OperatorScopeQueryKey } from "@/lib/operator/operator-scope-query-key";
 
+import { PUBLIC_IP_ASSESSMENT_AWAITING_SNAPSHOT_LINE, PUBLIC_IP_ASSESSMENT_LOAD_FAILURE_NOT_EMPTY_CAPTURE_LINE } from "@/lib/product-line/public-ip-assessment-empty-and-load-honesty-copy";
+
 import { fetchPublicIpAssessment, parsePublicIpAssessmentSnapshotId } from "./public-ip-assessment-api";
 import { FreeArchitectureDiagramView } from "./FreeArchitectureDiagramView";
 import { PublicIpAssessmentPagination, PublicIpAssessmentResults } from "./PublicIpAssessmentResults";
@@ -166,11 +168,19 @@ function ScopedAssessment({
             </p>
           </form>
         )}
+        {snapshotId === null ? (
+          <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="public-ip-assessment-awaiting-snapshot">
+            {PUBLIC_IP_ASSESSMENT_AWAITING_SNAPSHOT_LINE}
+          </p>
+        ) : null}
         {snapshotId !== null && assessment.isPending ? (
           <p role="status" className={OPERATOR_TYPOGRAPHY.body}>Loading public IP assessment…</p>
         ) : null}
         {assessment.isError ? (
           <div className="space-y-2">
+            <p className={OPERATOR_TYPOGRAPHY.helper} data-testid="public-ip-assessment-load-failure-not-empty-capture">
+              {PUBLIC_IP_ASSESSMENT_LOAD_FAILURE_NOT_EMPTY_CAPTURE_LINE}
+            </p>
             <p role="alert" className={OPERATOR_TYPOGRAPHY.body}>{describeLoadError(assessment.error)}</p>
             <Button type="button" variant="outline" onClick={() => void assessment.refetch()} disabled={assessment.isFetching}>
               Retry assessment

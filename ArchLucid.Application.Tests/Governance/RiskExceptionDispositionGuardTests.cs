@@ -11,6 +11,7 @@ using Moq;
 
 namespace ArchLucid.Application.Tests.Governance;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class RiskExceptionDispositionGuardTests
 {

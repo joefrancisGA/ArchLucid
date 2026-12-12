@@ -27,6 +27,9 @@ import {
   CloudSecurityPreflightPanel,
   CloudSecurityPreflightTechnicalDetails,
 } from "./CloudSecurityPreflightPanel";
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import { SecureNowGcpCloudConnectionsPartialCaptureStrip } from "@/components/product-line/SecureNowGcpCloudConnectionsPartialCaptureStrip";
+
 import { GcpConnectionDataProvider, useGcpConnectionData } from "./GcpConnectionDataContext";
 import { GcpCloudConnectionSourcesOrientationStrip } from "./GcpCloudConnectionSourcesOrientationStrip";
 import { GcpConnectionRecentActivityPanel } from "./GcpConnectionRecentActivityPanel";
@@ -180,6 +183,7 @@ function GcpCloudConnectionDetailBody(): React.ReactElement {
 
 export function GcpCloudConnectionDetailClient() {
   const buyerPolishedShell = useProductionEvalChrome();
+  const { productLine } = useProductLine();
   const readingBodyClass = cn("m-0 max-w-3xl leading-relaxed", HELP_PAGE_LAYOUT.readingBody);
 
   return (
@@ -200,6 +204,7 @@ export function GcpCloudConnectionDetailClient() {
           className={cn(buyerPolishedShell && "scroll-mt-24", buyerPolishedShell && OPERATOR_LAYOUT.sectionStack)}
         >
           <GcpCloudConnectionPageHeader />
+          {productLine === "security" ? <SecureNowGcpCloudConnectionsPartialCaptureStrip /> : null}
 
           {buyerPolishedShell ? (
             <>

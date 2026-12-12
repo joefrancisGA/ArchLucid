@@ -71,6 +71,7 @@ import {
 } from "@/lib/dpa-template-help-evidence-copy";
 import {
   DPA_TEMPLATE_HELP_FIRST_VIEWPORT_TEST_ID,
+  DPA_TEMPLATE_HELP_PRIMARY_CONTENT_ID,
   DPA_TEMPLATE_HELP_SKIP_LINK_LABEL,
   DPA_TEMPLATE_HELP_SKIP_TARGET_ID,
 } from "@/lib/dpa-template-help-page-copy";
@@ -102,7 +103,9 @@ describe("HelpDpaTemplateGuideView buyer-polished shell (HDP)", () => {
     expect(screen.getByRole("heading", { level: 2, name: DPA_TEMPLATE_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-dpa-template-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-dpa-template-primary-content");
+    const primaryContent = screen.getByTestId(DPA_TEMPLATE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", DPA_TEMPLATE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(DPA_TEMPLATE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-dpa-template-action-panel");
     const orientationBottom = screen.getByTestId("help-dpa-template-orientation-bottom");
