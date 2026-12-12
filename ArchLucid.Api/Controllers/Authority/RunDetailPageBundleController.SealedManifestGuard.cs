@@ -21,6 +21,39 @@ public sealed partial class RunDetailPageBundleController
         _architectureShareAccessGate.EnsureRunReadAllowedAsync(
             this, User, scope, runId, cancellationToken);
 
+    /// <summary>
+    ///     Buyer-summary loads soft-fail a corrupt golden manifest to null.
+    ///     A pinned id with no document must still be checked before the critical bundle is built.
+    /// </summary>
+    private async Task<IActionResult?> EnsureCriticalSealedManifestReadAllowedAsync(
+        ScopeContext scope,
+        RunDetailDto detail,
+        Guid runId,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(scope);
+        ArgumentNullException.ThrowIfNull(detail);
+
+        if (detail.Run is null || detail.Run.GoldenManifestId is not Guid pinnedId)
+            return null;
+
+        if (detail.GoldenManifest is not null)
+            return EnsureSealedManifestReadAllowed(detail, runId);
+
+        RunDetailDto? pinned = await _queryService
+            .GetRunDetailForManifestCompareAsync(scope, runId, cancellationToken)
+            .ConfigureAwait(false);
+
+        if (pinned?.GoldenManifest is null)
+        {
+            return MapRunDetailPageBundleSealedManifestConflict(
+                new ConflictException(
+                    $"Run '{runId:D}' references a missing golden manifest '{pinnedId:D}'."));
+        }
+
+        return EnsureSealedManifestReadAllowed(pinned, runId);
+    }
+
     private IActionResult? EnsureSealedManifestReadAllowed(RunDetailDto detail, Guid runId)
     {
         if (detail.GoldenManifest is null)
