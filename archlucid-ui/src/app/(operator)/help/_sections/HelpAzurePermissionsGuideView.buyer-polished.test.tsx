@@ -29,6 +29,16 @@ vi.mock("@/app/(operator)/help/_sections/HelpAzurePermissionsConnectionContext",
   HelpAzurePermissionsConnectionContext: () => <div data-testid="azure-permissions-connection-context" />,
 }));
 
+vi.mock("@/components/help/AzureCloudConnectionRolesTable", () => ({
+  AzureCloudConnectionRolesTable: () => <div data-testid="azure-permissions-matrix-table" />,
+}));
+
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/help/azure-permissions",
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(),
+}));
+
 vi.mock("@/components/WhereToGoNextPreferenceProvider", () => ({
   useWhereToGoNextVisible: () => true,
 }));
@@ -90,6 +100,8 @@ describe("HelpAzurePermissionsGuideView buyer-polished shell (HE)", () => {
     expect(screen.getByTestId("azure-permissions-help-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AZURE_PERMISSIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AZURE_PERMISSIONS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(AZURE_PERMISSIONS_HELP_FIRST_VIEWPORT_TEST_ID);
     const trustPanel = screen.getByTestId("azure-permissions-trust-panel");
     const orientationBottom = screen.getByTestId(AZURE_PERMISSIONS_HELP_ORIENTATION_BOTTOM_TEST_ID);

@@ -121,6 +121,8 @@ describe("HelpContactSupportGuideView buyer-polished shell", () => {
     expect(screen.getByTestId("help-contact-support-email-action")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("help-contact-support-primary-content");
+    expect(primaryContent).toHaveAttribute("id", CONTACT_SUPPORT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const body = screen.getByTestId("help-contact-support-primary");
     const orientation = screen.getByTestId("contact-support-help-orientation");
 

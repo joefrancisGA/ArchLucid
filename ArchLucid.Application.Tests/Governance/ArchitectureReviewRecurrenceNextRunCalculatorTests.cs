@@ -5,6 +5,7 @@ using FluentAssertions;
 
 namespace ArchLucid.Application.Tests.Governance;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class ArchitectureReviewRecurrenceNextRunCalculatorTests
 {
@@ -37,6 +38,14 @@ public sealed class ArchitectureReviewRecurrenceNextRunCalculatorTests
     public void IsSupportedCronExpression_RejectsInvalidCron()
     {
         _sut.IsSupportedCronExpression("not-a-real-cron").Should().BeFalse();
+    }
+
+    [Fact]
+    public void ComputeNextRunUtc_returns_null_for_unsupported_cron_expression()
+    {
+        DateTime from = new(2026, 3, 26, 10, 0, 0, DateTimeKind.Utc);
+
+        _sut.ComputeNextRunUtc("not-a-real-cron", from).Should().BeNull();
     }
 
     [Fact]
