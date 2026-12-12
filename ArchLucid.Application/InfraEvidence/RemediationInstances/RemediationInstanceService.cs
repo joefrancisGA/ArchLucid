@@ -1189,10 +1189,10 @@ public sealed partial class RemediationInstanceService(
         if (approvals.Length != 1 || approvals[0].ActorKey != instance.ApprovedByActorKey)
             return false;
 
-        ExecutionApprovalProof? proof;
+        OperationalPlanReviewBinding.ExecutionApprovalProof? proof;
         try
         {
-            proof = JsonSerializer.Deserialize<ExecutionApprovalProof>(approvals[0].PayloadJson, AuditJsonSerializationOptions.Instance);
+            proof = JsonSerializer.Deserialize<OperationalPlanReviewBinding.ExecutionApprovalProof>(approvals[0].PayloadJson, AuditJsonSerializationOptions.Instance);
         }
         catch (JsonException)
         {
@@ -1212,11 +1212,6 @@ public sealed partial class RemediationInstanceService(
         var (latest, _) = await snapshotRepository.ListSnapshotsAsync(scope, 1, 1, snapshot.SubscriptionId, ct);
         return latest.Count == 1 && latest[0].SnapshotId == snapshot.SnapshotId;
     }
-
-    private sealed record ExecutionApprovalProof(
-        string SchemaVersion, string Kind, Guid InstanceId, Guid TenantId, Guid WorkspaceId, Guid ProjectId,
-        Guid FindingId, Guid PatternId, Guid PatternVersionId, string FrozenPatternVersion, Guid PreflightSnapshotId,
-        string PreflightResultSha256, string ApprovedByActorKey, OperationalPlanReviewBinding.Review? OperationalReview = null);
 
     private async Task<RemediationInstanceOperationResult?> TryEnsureSealedManifestForFindingAsync(
         ScopeContext scope,

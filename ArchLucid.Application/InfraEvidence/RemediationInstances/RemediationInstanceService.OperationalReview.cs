@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
@@ -30,7 +28,7 @@ public sealed partial class RemediationInstanceService
         var plan = current.Dossier.Plan;
         var instance = await RequireInstance(scope, instanceId, cancellationToken);
         var step = FindStep(plan, instanceId);
-        if (instance is null || step is null || !MatchesInstance(plan, step, instance) || !SameActor(plan.PreparedByActorKey, actorKey)
+        if (instance is null || step is null || !OperationalPlanReviewBinding.MatchesInstance(plan, step, instance) || !SameActor(plan.PreparedByActorKey, actorKey)
             || !SameActor(instance.CreatedByActorKey, actorKey) || instance.Status != RemediationInstanceStatus.PreflightPassed
             || instance.RowVersion is not { Length: 8 })
             return await DenyOperationalReviewAsync(scope, planId, instanceId, actorKey, "operational-step-preflight-or-owner-mismatch", null, cancellationToken);
@@ -84,7 +82,7 @@ public sealed partial class RemediationInstanceService
         foreach (var step in plan.Stages.SelectMany(stage => stage.Steps))
         {
             var instance = await RequireInstance(scope, step.InstanceId, cancellationToken);
-            if (instance is null || !MatchesInstance(plan, step, instance)
+            if (instance is null || !OperationalPlanReviewBinding.MatchesInstance(plan, step, instance)
                 || OperationalPlanReviewBinding.Read(instance.PreflightResultJson).Marker != CreateBinding(current, step))
                 return new(OperationalPlanDispositionKind.CandidateAdvice, current.Pin.DossierSha256,
                     [new("operational-step-binding-unavailable-or-changed")]);
@@ -112,7 +110,7 @@ public sealed partial class RemediationInstanceService
 
         var plan = current.Dossier.Plan;
         var step = FindStep(plan, instance.InstanceId);
-        if (step is null || !MatchesInstance(plan, step, instance) || CreateBinding(current, step) != marker)
+        if (step is null || !OperationalPlanReviewBinding.MatchesInstance(plan, step, instance) || CreateBinding(current, step) != marker)
             return await DenyOperationalReviewAsync(scope, marker.PlanId, instance.InstanceId, actorKey,
                 "operational-plan-evidence-policy-or-step-changed", emergency, cancellationToken);
 
@@ -181,34 +179,14 @@ public sealed partial class RemediationInstanceService
     private async Task<bool> HasExactOperationalApprovalAsync(ScopeContext scope, RemediationInstanceRecord instance,
         CurrentOperationalPlan current, Step step, CancellationToken cancellationToken)
     {
-        if (instance.ApprovedUtc is not DateTime approved || approved.Kind != DateTimeKind.Utc && approved.Kind != DateTimeKind.Unspecified
-            || new DateTimeOffset(DateTime.SpecifyKind(approved, DateTimeKind.Utc)) >= current.ReviewBeforeUtc
-            || approved.Ticks > operationalReviewClock!.GetUtcNow().UtcTicks || string.IsNullOrWhiteSpace(instance.ApprovedByActorKey)
-            || SameActor(instance.ApprovedByActorKey, instance.CreatedByActorKey)
-            || SameActor(instance.ApprovedByActorKey, current.Dossier.Plan.PreparedByActorKey))
-            return false;
-        var rows = await instanceRepository.ListEvidenceByInstanceInScopeAsync(scope.ToProjectScopeKey(), instance.InstanceId, cancellationToken);
-        var approvals = rows.Where(row => row.Phase == RemediationEvidencePhase.Approval).Take(2).ToArray();
-        if (approvals.Length != 1 || approvals[0].TenantId != scope.TenantId || approvals[0].InstanceId != instance.InstanceId
-            || approvals[0].CreatedUtc != approved || !SameActor(approvals[0].ActorKey, instance.ApprovedByActorKey) || string.IsNullOrEmpty(approvals[0].PayloadJson))
+        var marker = CreateBinding(current, step);
+        if (!OperationalPlanReviewBinding.TryGetApprovalTime(instance, marker, current.Dossier.Plan.PreparedByActorKey,
+                operationalReviewClock!.GetUtcNow(), out DateTime approved))
             return false;
 
-        try
-        {
-            var proof = JsonSerializer.Deserialize<ExecutionApprovalProof>(approvals[0].PayloadJson, AuditJsonSerializationOptions.Instance);
-            return proof is not null && proof.Kind == "remediation-instance-approval-provenance" && proof.SchemaVersion == "1.0.0"
-                && proof.InstanceId == instance.InstanceId && proof.TenantId == scope.TenantId && proof.WorkspaceId == scope.WorkspaceId
-                && proof.ProjectId == scope.ProjectId && proof.FindingId == step.FindingId && proof.PatternId == instance.PatternId
-                && proof.PatternVersionId == step.PatternVersionId && proof.FrozenPatternVersion == instance.FrozenPatternVersion
-                && proof.PreflightSnapshotId == current.Pin.Scope.SnapshotId && SameActor(proof.ApprovedByActorKey, instance.ApprovedByActorKey)
-                && proof.PreflightResultSha256 == PreflightResultHash(instance.PreflightResultJson!)
-                && proof.OperationalReview is { } review && review.Marker == CreateBinding(current, step)
-                && (review.Emergency is not { } emergency || Token(emergency.IncidentId, 128) && Hash(emergency.ReasonSha256));
-        }
-        catch (JsonException)
-        {
-            return false;
-        }
+        var rows = await instanceRepository.ListEvidenceByInstanceInScopeAsync(scope.ToProjectScopeKey(), instance.InstanceId, cancellationToken);
+        return OperationalPlanReviewBinding.HasExactApproval(scope.ToProjectScopeKey(), instance, current.Pin.Scope.SnapshotId,
+            marker, approved, rows);
     }
 
     private async Task<RemediationInstanceOperationResult> DenyOperationalReviewAsync(ScopeContext scope, Guid planId,
@@ -370,17 +348,11 @@ public sealed partial class RemediationInstanceService
         };
     }
 
-    private static bool MatchesInstance(Plan plan, Step step, RemediationInstanceRecord instance) =>
-        plan.Scope.Project.Matches(instance.TenantId, instance.WorkspaceId, instance.ProjectId) && instance.InstanceId == step.InstanceId
-        && instance.FindingId == step.FindingId && instance.PatternVersionId == step.PatternVersionId && instance.CloudResourceId == step.ResourceId
-        && instance.PreflightSnapshotId == plan.Scope.SnapshotId;
-
     private static Step? FindStep(Plan plan, Guid instanceId) => plan.Stages.SelectMany(stage => stage.Steps).SingleOrDefault(x => x.InstanceId == instanceId);
 
     private static OperationalPlanReviewBinding.Marker CreateBinding(CurrentOperationalPlan current, Step step) =>
         new(current.Pin.PlanId, current.Pin.PlanSha256, current.Pin.DossierSha256, step.Id, current.ReviewBeforeUtc);
     private static bool SameActor(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
-    private static string PreflightResultHash(string json) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
 
     private sealed record CurrentOperationalPlan(AuthorityPin Pin, Dossier Dossier, DateTimeOffset ReviewBeforeUtc);
 }

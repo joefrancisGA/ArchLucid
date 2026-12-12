@@ -314,7 +314,13 @@ public sealed class RemediationInstanceQueryService(
 
         RemediationInstanceSummary summary = MapSummary(instance);
         RemediationTimingAdvisory? timing = null;
-        if (timingAdvice is not null && summary.InstanceId == instanceId && instanceId != Guid.Empty
+        if (timingAdvice is not null && instance.InstanceId == instanceId && instanceId != Guid.Empty
+            && OperationalPlanReviewBinding.Read(instance.PreflightResultJson).Managed)
+        {
+            // A managed step must not fall back to an action-only rehearsal window.
+            timing = await timingAdvice.ReadForPlanAsync(scope.ToProjectScopeKey(), instance, cancellationToken);
+        }
+        else if (timingAdvice is not null && summary.InstanceId == instanceId && instanceId != Guid.Empty
             && summary.CloudResourceId is Guid targetId && targetId != Guid.Empty
             && instance.PatternVersionId != Guid.Empty
             && summary.PathNarrative is { RecommendedChange: var recommendation }

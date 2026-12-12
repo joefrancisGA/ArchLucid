@@ -26,7 +26,7 @@ namespace ArchLucid.Api.Tests.InfraEvidence;
 [Collection("ArchLucidEnvMutation")]
 [Trait("Suite", "Core")]
 [Trait("Category", "Integration")]
-public sealed class Fnd122RemediationInstanceTimingAdvisoryHttpTests(JwtLocalSigningWebAppFactory factory)
+public sealed partial class Fnd122RemediationInstanceTimingAdvisoryHttpTests(JwtLocalSigningWebAppFactory factory)
     : IClassFixture<JwtLocalSigningWebAppFactory>
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
@@ -121,13 +121,14 @@ public sealed class Fnd122RemediationInstanceTimingAdvisoryHttpTests(JwtLocalSig
         JwtLocalSigningWebAppFactory signingFactory,
         WebApplicationFactory<ArchLucid.Api.Program> host,
         Guid instanceId,
-        Guid headerProject)
+        Guid headerProject, Guid? delegatedObjectId = null)
     {
         using var client = host.CreateClient();
         using var request = new HttpRequestMessage(HttpMethod.Get, Route(instanceId));
         string token = JwtLocalSigningIntegrationTestTokens.MintBearerJwt(signingFactory.PrivatePemForTests,
             JwtLocalSigningWebAppFactory.JwtLocalTestIssuer, JwtLocalSigningWebAppFactory.JwtLocalTestAudience,
-            "Timing advisory reader", [ArchLucidRoles.Reader], Tenant, Workspace, headerProject);
+            "Timing advisory reader", [ArchLucidRoles.Reader], Tenant, Workspace, headerProject, delegatedObjectId,
+            delegated: delegatedObjectId is not null);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.Add("x-tenant-id", Tenant.ToString("D"));
         request.Headers.Add("x-workspace-id", Workspace.ToString("D"));
@@ -234,6 +235,7 @@ public sealed class Fnd122RemediationInstanceTimingAdvisoryHttpTests(JwtLocalSig
 
     private sealed class TestClock(DateTimeOffset utcNow) : TimeProvider
     {
-        public override DateTimeOffset GetUtcNow() => utcNow;
+        internal DateTimeOffset UtcNow { get; set; } = utcNow;
+        public override DateTimeOffset GetUtcNow() => UtcNow;
     }
 }
