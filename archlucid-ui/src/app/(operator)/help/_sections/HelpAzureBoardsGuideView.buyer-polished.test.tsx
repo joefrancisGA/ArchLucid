@@ -77,6 +77,8 @@ describe("HelpAzureBoardsGuideView buyer-polished shell (HEZ)", () => {
     expect(screen.getByRole("heading", { level: 2, name: AZURE_BOARDS_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(AZURE_BOARDS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", AZURE_BOARDS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(AZURE_BOARDS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-azure-boards-action-panel");
     const orientationBottom = screen.getByTestId("help-azure-boards-orientation-bottom");

@@ -62,6 +62,8 @@ describe("HelpConnectAwsSecurelyGuideView buyer-polished shell", () => {
     expect(screen.getByTestId("connect-aws-configure-action")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("help-connect-aws-securely-primary-content");
+    expect(primaryContent).toHaveAttribute("id", CONNECT_AWS_SECURELY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const body = screen.getByTestId("help-connect-aws-securely-primary");
     const orientation = screen.getByTestId("connect-aws-securely-help-orientation");
 

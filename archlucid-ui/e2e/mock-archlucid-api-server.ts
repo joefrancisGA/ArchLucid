@@ -5,6 +5,7 @@ import { FIXTURE_LEFT_RUN_ID, FIXTURE_RIGHT_RUN_ID, MOCK_TRIAL_WELCOME_RUN_ID } 
 import {
   getMockEffectiveContent,
   getMockEffectivePacks,
+  getMockPolicyPacksPageBundle,
   listMockPacks,
   listMockVersions,
 } from "./policy-packs-mock-state";
@@ -327,6 +328,11 @@ export function startMockArchlucidApiServer(port: number): Promise<{ stop: () =>
             isEmpty: false,
           },
         });
+        return;
+      }
+
+      if (req.method === "GET" && pathname === "/v1/policy-packs/page-bundle") {
+        sendJson(res, 200, getMockPolicyPacksPageBundle());
         return;
       }
 

@@ -42,6 +42,7 @@ import { SecureNowComplianceHomeSection } from "@/components/product-line/Secure
 import { SecureNowDataSourcesHomeSection } from "@/components/product-line/SecureNowDataSourcesHomeSection";
 import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNowFindingsHomeSection";
 import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
+import { SecureNowHomeWorkSummary } from "@/components/product-line/SecureNowHomeWorkSummary";
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
 import { SecureNowPosturePreview } from "@/components/infra-evidence/SecureNowPosturePreview";
@@ -49,6 +50,7 @@ import { SecureNowRemediationHomeSection } from "@/components/product-line/Secur
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { ArchLucidOpenGateReturnHomeSection } from "@/components/architecture/ArchLucidOpenGateReturnHomeSection";
 import { ArchLucidProcurementEvidenceHomeSection } from "@/components/procurement/ArchLucidProcurementEvidenceHomeSection";
+import { SecureNowAzureCompatibilityDay2ChecklistPanel } from "@/components/product-line/SecureNowAzureCompatibilityDay2ChecklistPanel";
 import { SecureNowAdoptionFrictionNextStepAuto } from "@/components/product-line/SecureNowAdoptionFrictionNextStepAuto";
 import { SecureNowAgentReadinessSubstrateAuto } from "@/components/product-line/SecureNowAgentReadinessSubstrateAuto";
 import { SecureNowCuttingEdgeSubstrateAuto } from "@/components/product-line/SecureNowCuttingEdgeSubstrateAuto";
@@ -154,6 +156,7 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         {showSecureNowGroupedHomeSections ? (
           <div className="mt-6 space-y-4" data-testid="securenow-grouped-home-sections">
             {secureNowHome ? <SecureNowHomeWorkspaceStatus /> : null}
+            {secureNowHome ? <SecureNowAzureCompatibilityDay2ChecklistPanel /> : null}
             {secureNowHome ? (
               <div className="space-y-4 empty:hidden" data-testid="securenow-home-ai-status">
                 {secureNowStatusStrips}

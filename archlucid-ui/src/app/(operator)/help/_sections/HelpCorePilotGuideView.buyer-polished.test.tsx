@@ -134,6 +134,8 @@ describe("HelpCorePilotGuideView buyer-polished shell (COR)", () => {
     expect(screen.getByRole("heading", { level: 2, name: CORE_PILOT_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(CORE_PILOT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CORE_PILOT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const buyerFirstViewport = screen.getByTestId(CORE_PILOT_HELP_FIRST_VIEWPORT_TEST_ID);
     const summaryCard = screen.getByTestId("core-pilot-summary-card");
     const overview = screen.getByTestId("help-core-pilot-overview");

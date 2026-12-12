@@ -1,8 +1,8 @@
+> **Scope:** User-facing operator routes in the **Security** product shell (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`). This inventory does not claim live reachability, tenant authorization, or participant comprehension. It reconciles navigation exposure, journey membership, and existing synthetic evidence.
+
 # CW-003 — SecureNow route / role / journey matrix
 
 **Pinned UI revision:** `82370a0cf6b9519b58578b34f248b4faeff582e5` (post–#10782 D1–D3). Walkthrough harness (retry + `@cw-stuck`): trunk **`961cbbb9be`** (**#10786** merged).
-
-**Scope:** User-facing operator routes in the **Security** product shell (`NEXT_PUBLIC_ARCHLUCID_PRODUCT=security`). This inventory does not claim live reachability, tenant authorization, or participant comprehension. It reconciles navigation exposure, journey membership, and existing synthetic evidence.
 
 ## Coverage vocabulary
 
@@ -42,25 +42,25 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | Route | Nav group | Journeys | Coverage |
 | --- | --- | --- | --- |
 | `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-collect*`, `@cw-remediate*`, `@cw-stuck` via Pilot & evidence); **Human** (M-315) |
-| `/security/assigned-to-me` | Findings | J-remediate | UI-rate |
+| `/security/assigned-to-me` | Your work / Findings | J-remediate | **CW-syn** (`@cw-remediate-assigned` from Home Your work); UI-rate |
 | `/compliance/findings` | Findings | J-remediate | **CW-syn** (`@cw-remediate-findings` from Home); UI-rate |
 | `/infrastructure/resources` | Environment | J-collect | **CW-syn** (`@cw-collect-resources` from Home); UI-rate |
 | `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | **CW-syn** (`@cw-collect-diagrams` from Home); UI-rate; **Human** (G-QA-08 download/grant) |
 | `/infrastructure/diagram-reconcile` | Environment | — | UI-rate |
-| `/infrastructure/snapshots-drift` | Environment | J-collect | UI-rate |
+| `/infrastructure/snapshots-drift` | Environment / Your work | J-collect | **CW-syn** (`@cw-collect-drift` from Home Your work); UI-rate |
 | `/infrastructure/ask` | Environment | — | UI-rate |
 | `/infrastructure/terraform` | Environment | — | UI-rate |
 | `/security/remediation-factory` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-home`, `@cw-stuck`); UI-rate; E2E-mock (empty waves) |
-| `/security/remediation-patterns` | Remediation | J-remediate | UI-rate |
+| `/security/remediation-patterns` | Remediation | J-remediate | **CW-syn** (`@cw-remediate-patterns` from Home); UI-rate |
 | `/security/remediation-instances` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-instances` from Home); UI-rate |
-| `/compliance/policy-packs` | Compliance | — | UI-rate |
-| `/compliance/standards-and-rules` | Compliance | — | UI-rate |
-| `/compliance/audit-evidence` | Compliance | — | UI-rate |
+| `/compliance/policy-packs` | Compliance | — | **CW-syn** (`@cw-compliance-policy` from Home); UI-rate |
+| `/compliance/standards-and-rules` | Compliance | — | **CW-syn** (`@cw-compliance-standards` from Home); UI-rate |
+| `/compliance/audit-evidence` | Compliance | — | **CW-syn** (`@cw-compliance-audit` from Home); UI-rate |
 | `/integrations/cloud-connections` | Data sources | J-collect, J-stuck | **CW-syn** (`@cw-collect` from Home); UI-rate; **Human** (live connector) |
-| `/infrastructure/collection-agent` | Data sources | J-collect | — (nav label; not in ui-rate registry slug list) |
-| `/infrastructure/declared-connections` | Data sources | J-collect | UI-rate |
+| `/infrastructure/collection-agent` | Data sources | J-collect | **CW-syn** (`@cw-collect-agent` from Home); — (nav label; not in ui-rate registry slug list) |
+| `/infrastructure/declared-connections` | Data sources | J-collect | **CW-syn** (`@cw-collect-declared` from Home); UI-rate |
 | `/administration/connection-status` | Data sources | J-stuck | **CW-syn** (`@cw-collect-connection-status` from Home); UI-rate; **Human** (live connector) |
-| `/infrastructure/manual-upload` | Data sources (label) | J-collect | UI-rate |
+| `/infrastructure/manual-upload` | Data sources (label) | J-collect | **CW-syn** (`@cw-collect-manual-upload` from Home); UI-rate |
 | `/infrastructure/extract-upload` | Via catalog / home rows | J-collect | — |
 | `/integrations/jira` | Integrations | — | UI-rate |
 | `/integrations/servicenow` | Integrations | — | UI-rate |

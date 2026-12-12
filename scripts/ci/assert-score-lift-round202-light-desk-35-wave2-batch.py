@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PRIOR = REPO_ROOT / "scripts/ci/assert-score-lift-round200-batch.py"
+PRIOR = REPO_ROOT / "scripts/ci/assert-score-lift-round201-light-desk-35-batch.py"
 AUDIT = REPO_ROOT / "scripts/ci/assert-light-desk-35-wave2-suggestions-audit.py"
 MANIFEST = REPO_ROOT / "docs/assessments/light-desk-35-wave2-codable-follow-ups.v1.json"
 REQUIRED_TESTS = [
