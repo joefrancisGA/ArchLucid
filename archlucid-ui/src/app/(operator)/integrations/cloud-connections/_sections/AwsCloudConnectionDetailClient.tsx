@@ -21,6 +21,9 @@ import { inAppHelpHref } from "@/lib/product-documentation-registry";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
 
+import { useProductLine } from "@/components/product-line/ProductLineProvider";
+import { SecureNowAwsCloudConnectionsPartialCaptureStrip } from "@/components/product-line/SecureNowAwsCloudConnectionsPartialCaptureStrip";
+
 import { AwsConnectionDataProvider, useAwsConnectionData } from "./AwsConnectionDataContext";
 import { AwsCloudConnectionSourcesOrientationStrip } from "./AwsCloudConnectionSourcesOrientationStrip";
 import { AwsConnectionRecentActivityPanel } from "./AwsConnectionRecentActivityPanel";
@@ -178,6 +181,7 @@ function AwsCloudConnectionDetailBody(): React.ReactElement {
 
 export function AwsCloudConnectionDetailClient() {
   const buyerPolishedShell = useProductionEvalChrome();
+  const { productLine } = useProductLine();
   const readingBodyClass = cn("m-0 max-w-3xl leading-relaxed", HELP_PAGE_LAYOUT.readingBody);
 
   return (
@@ -198,6 +202,7 @@ export function AwsCloudConnectionDetailClient() {
           className={cn(buyerPolishedShell && "scroll-mt-24", buyerPolishedShell && OPERATOR_LAYOUT.sectionStack)}
         >
           <AwsCloudConnectionPageHeader />
+          {productLine === "security" ? <SecureNowAwsCloudConnectionsPartialCaptureStrip /> : null}
 
           {buyerPolishedShell ? (
             <>

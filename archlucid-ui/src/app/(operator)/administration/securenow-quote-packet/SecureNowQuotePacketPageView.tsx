@@ -17,6 +17,7 @@ import {
   PROCUREMENT_SN_EVAL_ANCHOR_FRAGMENT,
   PROCUREMENT_SN_EVAL_ANCHOR_TEST_ID,
 } from "@/lib/procurement/procurement-evidence-map-anchors";
+import { SECURENOW_QUOTE_PACKET_NOT_INVOICE_OR_BINDING_FEE_LINE } from "@/lib/product-line/securenow-quote-packet-not-invoice-honesty-copy";
 import {
   SECURENOW_QUOTE_PACKET_COMMERCE_LIMIT,
   SECURENOW_QUOTE_PACKET_GUARDRAIL,
@@ -43,6 +44,9 @@ export function SecureNowQuotePacketPageView(): React.JSX.Element {
       />
 
       <SecureNowMarketabilityBuyerPathAuto testId="securenow-quote-packet-marketability-buyer-path" />
+      <p className={cn("m-0 max-w-3xl", OPERATOR_TYPOGRAPHY.helper)} data-testid="securenow-quote-packet-not-invoice-honesty">
+        {SECURENOW_QUOTE_PACKET_NOT_INVOICE_OR_BINDING_FEE_LINE}
+      </p>
 
       <div className="mt-6 max-w-3xl space-y-6">
         <SecureNowAdminPartialCaptureStrip
