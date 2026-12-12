@@ -161,7 +161,7 @@ public sealed class RunDetailPageBundleShareAccessTests
         body.BuyerSummary.Run.RunId.Should().Be(RunId);
         body.ManifestSummary.Should().NotBeNull();
         body.ManifestSummary!.ManifestId.Should().Be(ManifestId);
-        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Exactly(2));
         h.Artifacts.Verify(x => x.ListArtifactsByManifestIdAsync(
             Scope, ManifestId, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -180,7 +180,65 @@ public sealed class RunDetailPageBundleShareAccessTests
             .Should().Be(StatusCodes.Status409Conflict);
         h.Artifacts.VerifyNoOtherCalls();
         h.Verification.VerifyNoOtherCalls();
-        h.Hash.VerifyNoOtherCalls();
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Critical_bundle_unhydrated_pinned_manifest_hash_mismatch_fails_before_artifact_reads()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupBuyerDetail(ManifestId);
+        h.SetupPinnedManifest(ManifestId);
+        h.Hash.Setup(x => x.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed-bad");
+
+        IActionResult response = await h.Controller().GetCriticalPageBundle(RunId, CancellationToken.None);
+
+        response.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.Artifacts.VerifyNoOtherCalls();
+        h.Verification.VerifyNoOtherCalls();
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task Critical_bundle_hydrated_manifest_hash_mismatch_fails_before_artifact_reads()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupBuyerDetail(ManifestId);
+        h.Query.Setup(q => q.GetRunDetailForBuyerSummaryAsync(
+                Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunDetailDto
+            {
+                Run = new RunRecord
+                {
+                    RunId = RunId,
+                    ProjectId = "project",
+                    GoldenManifestId = ManifestId,
+                },
+                GoldenManifest = new ManifestDocument
+                {
+                    ManifestId = ManifestId,
+                    RunId = RunId,
+                    TenantId = Scope.TenantId,
+                    WorkspaceId = Scope.WorkspaceId,
+                    ProjectId = Scope.ProjectId,
+                    ManifestHash = "sealed-good",
+                },
+            });
+        h.Hash.Setup(x => x.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed-bad");
+
+        IActionResult response = await h.Controller().GetCriticalPageBundle(RunId, CancellationToken.None);
+
+        response.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            Times.Never);
+        h.Artifacts.VerifyNoOtherCalls();
+        h.Verification.VerifyNoOtherCalls();
     }
 
     [Fact]

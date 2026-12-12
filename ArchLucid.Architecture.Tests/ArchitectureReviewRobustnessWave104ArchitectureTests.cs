@@ -16,7 +16,11 @@ public sealed class ArchitectureReviewRobustnessWave104ArchitectureTests
     public void Suggestion1233_1234_workspace_prior_compare_lifecycle_incomplete_blocked_reason_mappers()
     {
         string workspaceContext = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Api/Controllers/Authority/RunDetailPageBundleController.WorkspaceContext.cs");
+<<<<<<< HEAD
 string workspaceContextBundleReadService = ArchitectureSourceProbe.ReadCsTypeFamily(
+=======
+        string workspaceContextBundleReadService = ArchitectureSourceProbe.ReadCsTypeFamily(
+>>>>>>> origin/master
             "ArchLucid.Application/Runs/RunDetailWorkspaceContextBundleReadService.cs");
         string priorCompareReadService = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailWorkspacePriorCompareReadService.cs");
         string priorCompareBlockedReasonMapper = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailPriorCompareBlockedReasonMapper.cs");
