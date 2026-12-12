@@ -26,6 +26,7 @@ public sealed partial class RunDetailPageBundleController
 
             IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
                 scope, runId, cancellationToken);
+
             if (denied is not null)
                 return denied;
 
