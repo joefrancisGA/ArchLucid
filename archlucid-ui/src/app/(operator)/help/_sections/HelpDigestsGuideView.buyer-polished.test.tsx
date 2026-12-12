@@ -40,6 +40,7 @@ import {
 import { DIGESTS_HELP_PRIMARY_ACTION } from "@/lib/digests-help-guide-content";
 import {
   DIGESTS_HELP_FIRST_VIEWPORT_TEST_ID,
+  DIGESTS_HELP_PRIMARY_CONTENT_ID,
   DIGESTS_HELP_SKIP_LINK_LABEL,
   DIGESTS_HELP_SKIP_TARGET_ID,
 } from "@/lib/digests-help-page-copy";
@@ -70,7 +71,9 @@ describe("HelpDigestsGuideView buyer-polished shell (HDG)", () => {
     expect(screen.getByRole("heading", { level: 2, name: DIGESTS_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-digests-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-digests-primary-content");
+    const primaryContent = screen.getByTestId(DIGESTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", DIGESTS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(DIGESTS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-digests-action-panel");
     const orientationBottom = screen.getByTestId("help-digests-orientation-bottom");

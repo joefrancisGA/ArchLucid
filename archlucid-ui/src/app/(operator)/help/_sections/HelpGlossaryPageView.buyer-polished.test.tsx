@@ -72,6 +72,8 @@ describe("HelpGlossaryPageView buyer-polished shell (HGE)", () => {
     expect(screen.getByTestId("help-glossary-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(GLOSSARY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", GLOSSARY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(GLOSSARY_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-glossary-action-panel");
     const orientationBottom = screen.getByTestId("help-glossary-orientation-bottom");

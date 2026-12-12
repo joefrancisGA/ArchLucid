@@ -71,6 +71,8 @@ describe("HelpEvidenceIntakeGuideView buyer-polished shell (EVI)", () => {
     expect(screen.getByTestId("help-evidence-intake-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(EVIDENCE_INTAKE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", EVIDENCE_INTAKE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(EVIDENCE_INTAKE_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-evidence-intake-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-evidence-intake-sources");
