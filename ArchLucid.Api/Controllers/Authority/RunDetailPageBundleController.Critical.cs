@@ -38,7 +38,12 @@ public sealed partial class RunDetailPageBundleController
                 return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
             }
 
-            IActionResult? sealedGuardResult = EnsureSealedManifestReadAllowed(sealedGuardDetail, runId);
+            IActionResult? sealedGuardResult = await EnsureCriticalSealedManifestReadAllowedAsync(
+                    scope,
+                    sealedGuardDetail,
+                    runId,
+                    cancellationToken)
+                .ConfigureAwait(false);
 
             if (sealedGuardResult is not null)
                 return sealedGuardResult;
