@@ -3,6 +3,8 @@
 > **Contracts:** [`../library/SECURENOW_ARCHITECT_PLANE.md`](../library/SECURENOW_ARCHITECT_PLANE.md) · [`../library/SECURENOW_ARCHITECT_HOLD.md`](../library/SECURENOW_ARCHITECT_HOLD.md) · [`../securenow/SECURENOW_REQUIREMENTS.md`](../securenow/SECURENOW_REQUIREMENTS.md) · [`../library/ARCHITECTURE_INVARIANTS.md`](../library/ARCHITECTURE_INVARIANTS.md)
 > **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-229**–**FND-240**
 
+**Engineering closeout (2026-12-12):** **FND-236**, **FND-237**, **FND-238**, **FND-239**, and **FND-240** are closed on branch `cursor/fnd240-platform-ai-hardening-1877` ([PR #10836](https://github.com/joefrancisGA/ArchLucid/pull/10836)). Closeouts: [`../assurance/FND236_FND240_ENGINEERING_CLOSEOUT.md`](../assurance/FND236_FND240_ENGINEERING_CLOSEOUT.md), [`../assurance/FND238_ENGINEERING_CLOSEOUT.md`](../assurance/FND238_ENGINEERING_CLOSEOUT.md). **FND-229**–**FND-235** and **FND-232** remain open (lab/owner).
+
 # AI security market response — FND plan
 
 **Created:** 2026-12-12. Proposed. None of these rows is a 1.0 release blocker unless the owner promotes it. The owner directs one FND per session.
