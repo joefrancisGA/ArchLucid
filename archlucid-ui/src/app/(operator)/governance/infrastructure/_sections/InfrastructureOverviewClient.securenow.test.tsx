@@ -144,6 +144,7 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
 
     expect(sectionTestIds).toEqual([
       "securenow-home-workspace-status",
+      "securenow-azure-compatibility-day2-checklist",
       "securenow-home-ai-status",
       "securenow-findings-home-section",
       "securenow-infrastructure-home-section",
