@@ -30,23 +30,9 @@ export type FormatOperatorHomeRecentReviewsOutcomeOptions = {
   readonly suppressAwaitingApprovalCount?: boolean;
 };
 
-function resolveRecentPreviewCapCounts(
-  options?: FormatOperatorHomeRecentReviewsOutcomeOptions,
-): { readonly visible: number; readonly previewTotal: number } | null {
-  if (options?.visibleCount === undefined) {
-    return null;
-  }
-
-  const visible = normalizeOperatorHomeNonNegativeCount(options.visibleCount);
-  const previewTotal = normalizeOperatorHomeNonNegativeCount(
-    options.recentTotalCount ?? options.visibleCount,
-  );
-
-  return { visible, previewTotal };
-}
-
 /**
- * One-line portfolio outcome for Recent reviews — population, lifecycle, pressure, and preview cap.
+ * One-line portfolio outcome for Recent reviews — population, lifecycle, and pressure.
+ * The preview cap lives on the table caption, not in this line.
  */
 export function formatOperatorHomeRecentReviewsOutcome(
   metrics: OperatorHomeWorkspaceMetricsSnapshot,
@@ -94,18 +80,6 @@ export function formatOperatorHomeRecentReviewsOutcome(
     parts.push(
       `${awaitingApprovalCount} awaiting approval`,
     );
-  }
-
-  const previewCap = resolveRecentPreviewCapCounts(options);
-
-  if (previewCap !== null) {
-    const { visible, previewTotal } = previewCap;
-
-    if (previewTotal > visible) {
-      parts.push(`showing ${visible} of ${previewTotal}`);
-    } else {
-      parts.push(`showing ${visible}`);
-    }
   }
 
   return parts.join(" · ");
@@ -195,27 +169,22 @@ export function buildOperatorHomeRecentReviewsOutcomeParts(
     });
   }
 
-  const previewCap = resolveRecentPreviewCapCounts(options);
+  return parts;
+}
 
-  if (previewCap !== null) {
-    const { visible, previewTotal } = previewCap;
+/** Preview-list caption. Kept off the count links so the workspace total is not read as the row cap. */
+export function formatOperatorHomeRecentReviewsShownHereCaption(
+  visibleCount: number,
+  totalCount: number,
+): string | null {
+  const visible = normalizeOperatorHomeNonNegativeCount(visibleCount);
+  const total = normalizeOperatorHomeNonNegativeCount(totalCount);
 
-    if (previewTotal > visible) {
-      parts.push({
-        key: "showing-cap",
-        text: `showing ${visible} of ${previewTotal}`,
-      });
-    } else {
-      parts.push({
-        key: "showing",
-        text: `showing ${visible}`,
-        hrefKind: "tab",
-        tabId: "all",
-      });
-    }
+  if (visible === 0 || total <= visible) {
+    return null;
   }
 
-  return parts;
+  return `${visible} of ${total} shown here.`;
 }
 
 /** True when every list row is a demo/seeded inject or the static showcase sample. */

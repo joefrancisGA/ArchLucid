@@ -23,11 +23,11 @@ export const OPERATOR_HOME_WORKING_EMPTY_PAGE_SUBTITLE =
 
 /** Working Home when at least one review is still in progress. */
 export const OPERATOR_HOME_WORKING_PAGE_SUBTITLE =
-  "Resume architecture drafts, triage findings, and continue reviews already in progress.";
+  "Resume architecture drafts, decide which findings need attention, and continue reviews already in progress.";
 
 /** Working Home when reviews exist but none are still in progress. */
 export const OPERATOR_HOME_WORKING_COMPLETED_PAGE_SUBTITLE =
-  "Open completed reviews, triage findings, and start new architecture work.";
+  "Open completed reviews, decide which findings need attention, and start new architecture work.";
 
 function resolveOperatorHomeWorkingPageSubtitle(
   metrics?: OperatorHomeWorkspaceMetricsSnapshot,

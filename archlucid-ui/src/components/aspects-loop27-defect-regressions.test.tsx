@@ -173,10 +173,10 @@ describe("ASPECTS-FE-D-47503-wizard-help-open-url-sync", () => {
 });
 
 describe("ASPECTS-FE-D-47535-working-guided-teaching-host-unmounted", () => {
-  it("mounts WorkspaceModeGraduationOfferHost from the operator app shell", () => {
+  it("keeps the Working guided-mode offer off the operator shell", () => {
     const source = readFileSync(join(__dirname, "shell/AppShellMainAffordances.tsx"), "utf8");
 
-    expect(source).toContain("WorkspaceModeGraduationOfferHost");
+    expect(source).not.toContain("WorkspaceModeGraduationOfferHost");
   });
 });
 

@@ -6,6 +6,7 @@ import {
   deriveHomePreviewTabCounts,
   filterTenantOverviewRuns,
   formatOperatorHomeRecentReviewsOutcome,
+  formatOperatorHomeRecentReviewsShownHereCaption,
   isExampleOnlyOverviewRunList,
   OPERATOR_HOME_RECENT_FEATURED_LIMIT,
 } from "@/lib/operator/operator-home-recent-reviews-outcome";
@@ -38,7 +39,7 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
     );
   });
 
-  it("summarizes population, lifecycle, and preview cap with no open findings", () => {
+  it("summarizes population and lifecycle with no open findings", () => {
     const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
       ...emptyMetrics,
       reviewPackagesTotal: 4,
@@ -49,7 +50,7 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
     };
 
     expect(formatOperatorHomeRecentReviewsOutcome(metrics, { visibleCount: 2, recentTotalCount: 4 })).toBe(
-      "4 reviews · 3 sealed review records · 1 active · 0 open findings · showing 2 of 4",
+      "4 reviews · 3 sealed review records · 1 active · 0 open findings",
     );
   });
 
@@ -76,7 +77,7 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
     ).not.toContain("awaiting approval");
   });
 
-  it("uses workspace pagination total in the headline while preview cap counts stay in the recent pool", () => {
+  it("uses workspace pagination total in the headline", () => {
     const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
       ...emptyMetrics,
       reviewPackagesTotal: 42,
@@ -87,7 +88,7 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
 
     expect(
       formatOperatorHomeRecentReviewsOutcome(metrics, { visibleCount: 2, recentTotalCount: 2 }),
-    ).toBe("42 reviews · 1 active · 0 open findings · showing 2");
+    ).toBe("42 reviews · 1 active · 0 open findings");
   });
 
   it("normalizes non-finite workspace metrics in recent reviews outcome copy", () => {
@@ -102,26 +103,10 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
     expect(formatOperatorHomeRecentReviewsOutcome(metrics)).not.toMatch(/NaN/);
   });
 
-  it("normalizes non-finite recent preview cap counts in outcome copy", () => {
-    const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
-      ...emptyMetrics,
-      reviewPackagesTotal: 2,
-      evidenceSources: 1,
-      hasReviews: true,
-    };
-
-    expect(
-      formatOperatorHomeRecentReviewsOutcome(metrics, {
-        visibleCount: Number.NaN,
-        recentTotalCount: 4,
-      }),
-    ).toBe("2 reviews · 0 open findings · showing 0 of 4");
-    expect(
-      formatOperatorHomeRecentReviewsOutcome(metrics, {
-        visibleCount: 2,
-        recentTotalCount: Number.NaN,
-      }),
-    ).toBe("2 reviews · 0 open findings · showing 2");
+  it("keeps the preview cap off the outcome line and on the table caption", () => {
+    expect(formatOperatorHomeRecentReviewsShownHereCaption(2, 3)).toBe("2 of 3 shown here.");
+    expect(formatOperatorHomeRecentReviewsShownHereCaption(2, 2)).toBeNull();
+    expect(formatOperatorHomeRecentReviewsShownHereCaption(Number.NaN, 4)).toBeNull();
   });
 
   it("summarizes committed packages with finding pressure", () => {
@@ -137,7 +122,7 @@ describe("formatOperatorHomeRecentReviewsOutcome", () => {
     };
 
     expect(formatOperatorHomeRecentReviewsOutcome(metrics, { visibleCount: 2, recentTotalCount: 3 })).toBe(
-      "3 reviews · 2 sealed review records · 1 active · 6 open findings · with 1 approval warning · showing 2 of 3",
+      "3 reviews · 2 sealed review records · 1 active · 6 open findings · with 1 approval warning",
     );
   });
 
@@ -171,7 +156,7 @@ describe("buildOperatorHomeRecentReviewsOutcomeParts", () => {
     expect(parts.find((part) => part.key === "open-findings")?.tabId).toBe("attention");
   });
 
-  it("normalizes non-finite preview cap counts in structured outcome parts", () => {
+  it("omits preview-cap parts from the structured outcome line", () => {
     const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
       ...emptyMetrics,
       reviewPackagesTotal: 4,
@@ -184,10 +169,8 @@ describe("buildOperatorHomeRecentReviewsOutcomeParts", () => {
       recentTotalCount: 4,
     });
 
-    expect(parts.find((part) => part.key === "showing-cap")).toEqual({
-      key: "showing-cap",
-      text: "showing 0 of 4",
-    });
+    expect(parts.find((part) => part.key === "showing-cap")).toBeUndefined();
+    expect(parts.find((part) => part.key === "showing")).toBeUndefined();
   });
 
   it("omits structured awaiting-approval part when suppressAwaitingApprovalCount is set", () => {
@@ -207,7 +190,7 @@ describe("buildOperatorHomeRecentReviewsOutcomeParts", () => {
     expect(parts.find((part) => part.key === "awaiting-approval")).toBeUndefined();
   });
 
-  it("keeps workspace pagination total on reviews-total while preview cap stays in the recent pool", () => {
+  it("keeps workspace pagination total on reviews-total", () => {
     const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
       ...emptyMetrics,
       reviewPackagesTotal: 42,
@@ -226,15 +209,10 @@ describe("buildOperatorHomeRecentReviewsOutcomeParts", () => {
       text: "42 reviews",
       hrefKind: "all-reviews",
     });
-    expect(parts.find((part) => part.key === "showing")).toEqual({
-      key: "showing",
-      text: "showing 2",
-      hrefKind: "tab",
-      tabId: "all",
-    });
+    expect(parts.find((part) => part.key === "showing")).toBeUndefined();
   });
 
-  it("renders showing-cap as plain text without a link target", () => {
+  it("keeps showing-cap off the structured outcome parts", () => {
     const metrics: OperatorHomeWorkspaceMetricsSnapshot = {
       ...emptyMetrics,
       reviewPackagesTotal: 4,
@@ -249,10 +227,7 @@ describe("buildOperatorHomeRecentReviewsOutcomeParts", () => {
       recentTotalCount: 4,
     });
 
-    expect(parts.find((part) => part.key === "showing-cap")).toEqual({
-      key: "showing-cap",
-      text: "showing 2 of 4",
-    });
+    expect(parts.find((part) => part.key === "showing-cap")).toBeUndefined();
   });
 });
 
