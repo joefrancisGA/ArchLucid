@@ -29,6 +29,20 @@ public sealed partial class RunDetailPageBundleController
             if (authorized.Terminal is not null)
                 return authorized.Terminal;
 
+            RunDetailDto? detail = await _queryService
+                .GetRunDetailForManifestCompareAsync(authorized.Scope, runId, cancellationToken)
+                .ConfigureAwait(false);
+
+            if (detail is null)
+            {
+                return this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound);
+            }
+
+            IActionResult? sealedGuardResult = EnsureSealedManifestReadAllowed(detail, runId);
+
+            if (sealedGuardResult is not null)
+                return sealedGuardResult;
+
             RunDetailTimelinesBundleReadModel? bundle = await _timelinesBundleReadService
                 .TryBuildAsync(authorized.Scope, runId, cancellationToken)
                 .ConfigureAwait(false);

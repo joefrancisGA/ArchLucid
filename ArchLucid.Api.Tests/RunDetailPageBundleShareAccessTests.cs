@@ -80,6 +80,50 @@ public sealed class RunDetailPageBundleShareAccessTests
     }
 
     [Fact]
+    public async Task Timelines_bundle_uses_manifest_compare_projection_for_sealed_guard()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupManifestCompareGuardDetail();
+        h.Timeline.Setup(t => t.GetTimelineAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<RunPipelineTimelineItemDto>());
+        h.RunRepository.Setup(r => r.GetByIdAsync(Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunRecord { RunId = RunId });
+        h.StageRepository.Setup(s => s.ListByRunIdAsync(RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Array.Empty<StageTimelineSummary>());
+
+        IActionResult result = await h.Controller().GetTimelinesBundle(RunId, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        h.Query.Verify(
+            q => q.GetRunDetailAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
+    public async Task Workspace_bundle_uses_manifest_compare_projection_for_sealed_guard()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupWorkspace([Summary(RunId)], prior: null);
+
+        IActionResult result = await h.Controller().GetWorkspaceContextBundle(RunId, CancellationToken.None);
+
+        result.Should().BeOfType<OkObjectResult>();
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Once);
+        h.Query.Verify(
+            q => q.GetRunDetailAsync(
+                It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()),
+            Times.Never);
+    }
+
+    [Fact]
     public async Task Critical_bundle_missing_pinned_summary_fails_before_artifact_fanout()
     {
         Harness h = new();
@@ -390,13 +434,21 @@ public sealed class RunDetailPageBundleShareAccessTests
                 .ReturnsAsync(Array.Empty<ArtifactDescriptor>());
         }
 
+        internal void SetupManifestCompareGuardDetail()
+        {
+            Query.Setup(q => q.GetRunDetailForManifestCompareAsync(
+                    Scope, RunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord { RunId = RunId, ProjectId = "project" },
+                });
+        }
+
         internal void SetupWorkspace(
             IReadOnlyList<RunSummaryDto> candidates,
             RunSummaryDto? prior)
         {
-            Query.Setup(q => q.GetRunDetailAsync(
-                    Scope, RunId, It.IsAny<CancellationToken>(), It.IsAny<bool>()))
-                .ReturnsAsync(new RunDetailDto { Run = new RunRecord { RunId = RunId } });
+            SetupManifestCompareGuardDetail();
             Query.Setup(q => q.GetRunSummaryAsync(
                     Scope, RunId, It.IsAny<CancellationToken>()))
                 .ReturnsAsync(Summary(RunId));
