@@ -1,13 +1,18 @@
 import type { Page, TestInfo } from "@playwright/test";
 
+import { SECURENOW_AUDIT_EVIDENCE_PATH } from "@/lib/audit-evidence-lineage-route";
 import {
+  SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH,
   SECURENOW_FINDINGS_PATH,
+  SECURENOW_POLICY_PACKS_PATH,
   SECURENOW_REMEDIATION_FACTORY_PATH,
   SECURENOW_REMEDIATION_PATTERNS_PATH,
+  SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
   SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH,
   SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
+  SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
   SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH,
   SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
   SECURENOW_REMEDIATION_INSTANCES_PATH,
@@ -34,13 +39,18 @@ export type SecureNowHomeJourneyWalkthroughScenario =
   | "collect-diagrams"
   | "collect-manual-upload"
   | "collect-resources"
+  | "collect-snapshots-drift"
   | "collect-workspace-cta"
+  | "compliance-audit-evidence"
+  | "compliance-policy-packs"
+  | "compliance-standards"
+  | "remediate-assigned"
   | "remediate-factory"
   | "remediate-findings"
   | "remediate-instances"
   | "remediate-patterns";
 
-type HomeJourneyWalkthroughStep = "workspace-status" | "home-section" | "destination";
+type HomeJourneyWalkthroughStep = "workspace-status" | "work-summary" | "home-section" | "destination";
 
 const JOURNEY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> = {
   "collect-azure": "CW-006 pilot — J-collect from Home data sources",
@@ -50,7 +60,12 @@ const JOURNEY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, strin
   "collect-manual-upload": "CW-006 pilot — J-collect from Home manual upload row",
   "collect-diagrams": "CW-006 pilot — J-collect/J-free-preview prep from Home Environment diagrams",
   "collect-resources": "CW-006 pilot — J-collect from Home Environment table",
+  "collect-snapshots-drift": "CW-006 pilot — J-collect from Home Your work recent changes",
   "collect-workspace-cta": "CW-006 pilot — J-collect from Home workspace status primary CTA",
+  "compliance-audit-evidence": "CW-006 pilot — J-collect from Home compliance audit evidence row",
+  "compliance-policy-packs": "CW-006 pilot — J-collect from Home compliance policy packs row",
+  "compliance-standards": "CW-006 pilot — J-collect from Home compliance standards row",
+  "remediate-assigned": "CW-006 pilot — J-remediate from Home Your work assigned findings",
   "remediate-factory": "CW-006 pilot — J-remediate from Home remediation table",
   "remediate-findings": "CW-006 pilot — J-remediate from Home findings table",
   "remediate-instances": "CW-006 pilot — J-remediate from Home remediation tracker row",
@@ -72,8 +87,18 @@ const GOAL_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> 
     "From SecureNow Home, follow the recommended Resources row into the resource explorer.",
   "collect-diagrams":
     "From SecureNow Home, follow the Diagrams row into the diagrams workbench.",
+  "collect-snapshots-drift":
+    "From SecureNow Home Your work summary, open Recent changes into snapshots and drift.",
   "collect-workspace-cta":
     "From SecureNow Home workspace status, use the primary CTA to continue collection setup.",
+  "compliance-audit-evidence":
+    "From SecureNow Home, follow Audit evidence in the Compliance section.",
+  "compliance-policy-packs":
+    "From SecureNow Home, follow Policy packs in the Compliance section.",
+  "compliance-standards":
+    "From SecureNow Home, follow Standards and rules in the Compliance section.",
+  "remediate-assigned":
+    "From SecureNow Home Your work summary, open Assigned to me findings.",
   "remediate-factory":
     "From SecureNow Home, follow the recommended Priorities & waves row into the remediation factory.",
   "remediate-findings":
@@ -120,10 +145,35 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
     `Use the visible link to ${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH}.`,
     "Land on the infrastructure diagrams workbench shell.",
   ],
+  "collect-snapshots-drift": [
+    "On Home, read the Your work summary block.",
+    `Use the Recent changes link to ${SECURENOW_INFRASTRUCTURE_DRIFT_PATH}.`,
+    "Land on the infrastructure drift workbench.",
+  ],
   "collect-workspace-cta": [
     "On Home, read workspace status and the primary next-step CTA.",
     "Use the workspace status primary button.",
     `Land on ${CLOUD_CONNECTIONS_PATH} or a collection-setup anchor on that page.`,
+  ],
+  "compliance-audit-evidence": [
+    "On Home, open the Compliance section and choose Audit evidence.",
+    `Use the visible link to ${SECURENOW_AUDIT_EVIDENCE_PATH}.`,
+    "Land on audit evidence primary content.",
+  ],
+  "compliance-policy-packs": [
+    "On Home, open the Compliance section with Policy packs recommended first.",
+    `Use the visible link to ${SECURENOW_POLICY_PACKS_PATH}.`,
+    "Land on policy packs surface tabs (operator shell).",
+  ],
+  "compliance-standards": [
+    "On Home, open the Compliance section and choose Standards and rules.",
+    `Use the visible link to ${SECURENOW_STANDARDS_AND_RULES_PATH}.`,
+    "Land on governance standards and rules primary content.",
+  ],
+  "remediate-assigned": [
+    "On Home, read the Your work summary block.",
+    `Use the My Findings link to ${SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH}.`,
+    "Land on the assigned-to-me findings queue body.",
   ],
   "remediate-factory": [
     "On Home, open the Remediation section with Priorities & waves recommended first.",
@@ -155,7 +205,12 @@ const ENTRY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string>
   "collect-manual-upload": "SecureNow Home (`/`) grouped sections — Data sources table (Manual upload row).",
   "collect-resources": "SecureNow Home (`/`) grouped sections — Environment table.",
   "collect-diagrams": "SecureNow Home (`/`) grouped sections — Environment table (Diagrams row).",
+  "collect-snapshots-drift": "SecureNow Home (`/`) Your work summary.",
   "collect-workspace-cta": "SecureNow Home (`/`) workspace status block (first screen).",
+  "compliance-audit-evidence": "SecureNow Home (`/`) grouped sections — Compliance table (audit evidence row).",
+  "compliance-policy-packs": "SecureNow Home (`/`) grouped sections — Compliance table.",
+  "compliance-standards": "SecureNow Home (`/`) grouped sections — Compliance table (standards row).",
+  "remediate-assigned": "SecureNow Home (`/`) Your work summary.",
   "remediate-factory": "SecureNow Home (`/`) grouped sections — Remediation table.",
   "remediate-findings": "SecureNow Home (`/`) grouped sections — Findings table.",
   "remediate-instances": "SecureNow Home (`/`) grouped sections — Remediation table (tracker row).",

@@ -67,7 +67,7 @@ From `archlucid-ui`, opt-in capture on Home grouped-section hops (no Pilot & evi
 
 ```bash
 SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
-  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate'
+  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate|@cw-compliance'
 ```
 
 - **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
@@ -78,6 +78,11 @@ SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 - **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
 - **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
 - **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
+- **@cw-collect-drift** — Your work → **Snapshots & drift** (`/infrastructure/snapshots-drift`).
+- **@cw-compliance-policy** — Compliance → **Policy packs** (`/compliance/policy-packs`).
+- **@cw-compliance-standards** — Compliance → **Standards and rules** (`/compliance/standards-and-rules`).
+- **@cw-compliance-audit** — Compliance → **Audit evidence** (`/compliance/audit-evidence`).
+- **@cw-remediate-assigned** — Your work → **Assigned to me** (`/security/assigned-to-me`).
 - **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
 - **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
 - **@cw-remediate-patterns** — Remediation → **Remediation patterns** (`/security/remediation-patterns`).
@@ -100,7 +105,7 @@ npx playwright test -c playwright.securenow-free.mock.config.ts \
 export SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1
 export SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1
 npx playwright test -c playwright.securenow-mock.config.ts --project chromium-securenow-cognitive-mock \
-  --grep '@cw-stuck|@cw-collect|@cw-remediate'
+  --grep '@cw-stuck|@cw-collect|@cw-remediate|@cw-compliance'
 ```
 
 Packets land under each test's Playwright `test-results/**/cognitive-walkthrough/` directory. This does not close GTM human validations.
