@@ -508,7 +508,7 @@
 | Immediate | 0 | 0 | 0 | 0 |
 | Critical | 25 | 0 | 0 | 25 |
 | High | 266 | 136 | 0 | 402 |
-| Medium | 15 | 2 | 10 | 27 |
+| Medium | 15 | 6 | 17 | 38 |
 | Low | 0 | 0 | 58 | 58 |
 
 ## Ordered active backlog
@@ -954,12 +954,16 @@ Proposed 2026-12-08. Not a 1.0 release blocker. Plan: [`architecture/SECURENOW_A
 | SN-RT-ops | Hosted auto-pull includes new companions by default | securenow/TECHNICAL_BACKLOG.md; When operators expect LAW/SQL principal companions without Tier-1 flags — document in runbook first. |
 | TB-2107 | Per-engine tokenizer + USD rate profiles | TECH_BACKLOG_OPEN.md; Cost-effectiveness P2 **V1.1** — ADR 0065 D6; after **TB-2103** |
 
-#### Release readiness (2)
+#### Release readiness (6)
 
 | ID | Technical item | Origin / qualification |
 | --- | --- | --- |
 | TB-879 | Pilot-feedback retrieval for planning materialize (RAG-V1.1-003) | TECH_BACKLOG_OPEN.md; Stickiness P2 **V1** |
 | TB-880 | Cross-tenant pattern library UI (RAG-V1.1-004) | TECH_BACKLOG_OPEN.md; Explainability P2 **V1** |
+| FND-236 | Entra authentication for the Content Safety guard and LLM batch transport | Proposed Medium release readiness; platform security owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-236--entra-authentication-for-the-content-safety-guard-and-llm-batch-transport). Both call paths accept only an API key today. Keep the key path for tenant-supplied connections. |
+| FND-237 | Key authentication off on platform-owned AI accounts | Proposed Medium release readiness; platform security owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-237--key-authentication-off-on-platform-owned-ai-accounts). Begin after **FND-236** is deployed; turning keys off earlier breaks the guard and batch paths. |
+| FND-238 | Threat self-assessment of the platform's own LLM use | Proposed Medium release readiness; platform security owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-238--threat-self-assessment-of-the-platforms-own-llm-use). Document only. Each gap becomes its own row. No certification, attestation, or penetration-test claim. |
+| FND-239 | Coding-agent delivery controls review | Proposed Medium release readiness; engineering owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-239--coding-agent-delivery-controls-review). Decision record only. Merge authority and existing rules are unchanged. |
 
 #### 2.0 foundations — 47-quality score movement (0)
 
@@ -984,6 +988,20 @@ Not a 1.0 release blocker. Review and acceptance: [`architecture/MODULAR_DEPLOYM
 #### 2.0 foundations — evidence-bound closure and AI assurance (0)
 
 Proposed 2026-12-10 for the original public load-balancer ingress pilot. **FND-200** through **FND-206** engineering rows are closed at pilot scope ([#10650](https://github.com/joefrancisGA/ArchLucid/pull/10650); [engineering closeout](assurance/FND200_206_ENGINEERING_CLOSEOUT.md)). Acceptance criteria for the pilot remain in that closeout and in git history of this file. Live Azure→SQL path-engine proof, optional operator SQL verification (`ARCHLUCID_SQL_TEST`), production policy change, and production cross-verifier monitoring enablement are not claimed. Long-form **FND-038** / **FND-203**–**FND-204** intent for full AI explanation and model-comparison governance remains under Low **FND-017**–**FND-060** where applicable.
+
+#### 2.0 foundations — agent identity, Foundry visibility, and AI pack vocabulary (7)
+
+Proposed 2026-12-12. Not a 1.0 release blocker. Plan: [`architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md`](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md). Source review: [`marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md`](marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md). Decision rows come first. No row authorizes a new Microsoft Graph permission or a role beyond Reader.
+
+| ID | Technical item | Origin / qualification |
+| --- | --- | --- |
+| FND-229 | Agent identity visibility decision | Proposed Medium 2.0 foundations; SecureNow owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-229--agent-identity-visibility-decision). Lab decision record only. Either outcome closes the row. |
+| FND-230 | Agent identities as AI path starting points | Proposed Medium 2.0 foundations; SecureNow owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-230--agent-identities-as-ai-path-starting-points). Begin only after a positive **FND-229**. Reuses the **FND-185**–**FND-193** engines and oracle. |
+| FND-231 | Agent 365 inventory companion decision | Proposed Medium 2.0 foundations; SecureNow owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-231--agent-365-inventory-companion-decision). Decision record only. Needs a lab tenant licensed for Agent 365. |
+| FND-232 | Agent case in the Defender benchmark | Proposed Medium 2.0 foundations; SecureNow assurance owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-232--agent-case-in-the-defender-benchmark). Begin after **FND-227** delivers its first adjudicated case and **FND-230** ships. |
+| FND-233 | Foundry lab capture | Proposed Medium 2.0 foundations; SecureNow owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-233--foundry-lab-capture). Runs the existing **FND-192** runbook. Does not reopen **FND-192**. |
+| FND-234 | Foundry project tool-control companion | Proposed Medium 2.0 foundations; SecureNow owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-234--foundry-project-tool-control-companion). Begin only after a positive **FND-233**. A negative capture leaves this row unstarted. |
+| FND-235 | AI pack buyer-vocabulary adjustments | Proposed Medium 2.0 foundations; policy pack owner (TBD); [plan](architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md#fnd-235--ai-pack-buyer-vocabulary-adjustments). Gap table first; rule changes only where the table shows a gap. |
 
 ### Low
 
