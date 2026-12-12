@@ -1,7 +1,7 @@
 > **Scope:** Proposed FND plan for agent identity, Foundry visibility, AI pack vocabulary, and hardening of the platform's own AI use. Internal engineering only. A row does not authorize implementation, a new Microsoft Graph permission, a release, customer Azure writes, or a second product.
 > **Review:** [`../marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md`](../marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md)
 > **Contracts:** [`../library/SECURENOW_ARCHITECT_PLANE.md`](../library/SECURENOW_ARCHITECT_PLANE.md) · [`../library/SECURENOW_ARCHITECT_HOLD.md`](../library/SECURENOW_ARCHITECT_HOLD.md) · [`../securenow/SECURENOW_REQUIREMENTS.md`](../securenow/SECURENOW_REQUIREMENTS.md) · [`../library/ARCHITECTURE_INVARIANTS.md`](../library/ARCHITECTURE_INVARIANTS.md)
-> **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-229**–**FND-239**
+> **Backlog:** [`../ACTIVE_TECHNICAL_BACKLOG.md`](../ACTIVE_TECHNICAL_BACKLOG.md) **FND-229**–**FND-240**
 
 # AI security market response — FND plan
 
@@ -269,6 +269,22 @@ Evidence on trunk at the time of writing:
 - Branch protection and required checks are recorded from the live repository settings, with the date.
 - Each unintended power becomes a backlog row.
 - Merge authority and existing rules are unchanged by this row.
+
+## FND-240 — AI account list-keys control-to-data paths
+
+**Question:** When a principal holds Contributor or Owner on an Azure OpenAI or AI Search account with key authentication enabled, does SecureNow show that they may reach the data plane via list-keys?
+
+**Build:** Extend `AzureInventoryControlToDataConversionResolver` for `Microsoft.CognitiveServices/accounts` and `Microsoft.Search/searchServices` using `disableLocalAuth` from the snapshot. Collect `disableLocalAuth` in the inventory expander when present. No new engine.
+
+**Reuse:** `AzureInventoryControlToDataConversionEdgeMapper`, existing privilege path materialization, and the Event Grid / Storage list-keys pattern.
+
+**Done when:**
+
+- Contributor or Owner on a cognitive account with `disableLocalAuth` false produces a control-to-data edge with qualifier `cognitive-list-keys-local-auth-enabled` or `cognitive-list-keys-local-auth-platform-default`.
+- `disableLocalAuth` true produces no list-keys edge.
+- Search services use parallel qualifiers with the `search-list-keys-` prefix.
+- Unit and materializer regressions cover a positive and a negative case.
+- Copy still says **may reach**; it does not claim a key was retrieved.
 
 ---
 
