@@ -51,6 +51,7 @@ import {
 import {
   CAIQ_SIG_RESPONSE_HELP_FIRST_VIEWPORT_TEST_ID,
   CAIQ_SIG_RESPONSE_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  CAIQ_SIG_RESPONSE_HELP_PRIMARY_CONTENT_ID,
   CAIQ_SIG_RESPONSE_HELP_SKIP_LINK_LABEL,
   CAIQ_SIG_RESPONSE_HELP_SKIP_TARGET_ID,
 } from "@/lib/caiq-sig-response-help-page-copy";
@@ -80,7 +81,9 @@ describe("HelpCaiqSigResponseGuideView buyer-polished shell (ECA)", () => {
     expect(screen.getByRole("heading", { level: 2, name: CAIQ_SIG_RESPONSE_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-caiq-sig-response-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-caiq-sig-response-primary-content");
+    const primaryContent = screen.getByTestId(CAIQ_SIG_RESPONSE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CAIQ_SIG_RESPONSE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(CAIQ_SIG_RESPONSE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-caiq-sig-response-action-panel");
     const orientationBottom = screen.getByTestId("help-caiq-sig-response-orientation-bottom");

@@ -81,6 +81,8 @@ describe("HelpComparisonReplayGuideView buyer-polished shell", () => {
     );
 
     const primaryContent = screen.getByTestId("help-comparison-replay-primary-content");
+    expect(primaryContent).toHaveAttribute("id", COMPARISON_REPLAY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const body = screen.getByTestId("help-comparison-replay-primary");
     const orientation = screen.getByTestId("comparison-replay-help-orientation");
 
