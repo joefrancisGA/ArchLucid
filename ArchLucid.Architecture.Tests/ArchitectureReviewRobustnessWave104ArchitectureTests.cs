@@ -19,7 +19,11 @@ public sealed class ArchitectureReviewRobustnessWave104ArchitectureTests
 <<<<<<< HEAD
 string workspaceContextBundleReadService = ArchitectureSourceProbe.ReadCsTypeFamily(
 =======
+<<<<<<< HEAD
+string workspaceContextBundleReadService = ArchitectureSourceProbe.ReadCsTypeFamily(
+=======
         string workspaceContextBundleReadService = ArchitectureSourceProbe.ReadCsTypeFamily(
+>>>>>>> origin/master
 >>>>>>> origin/master
             "ArchLucid.Application/Runs/RunDetailWorkspaceContextBundleReadService.cs");
         string priorCompareReadService = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailWorkspacePriorCompareReadService.cs");
