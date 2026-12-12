@@ -29,8 +29,17 @@ import {
   PREFERENCES_HELP_START_HERE_HELPER,
   PREFERENCES_HELP_TILE_ITEMS,
 } from "@/lib/preferences-help-guide-content";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
-import { PREFERENCES_HELP_CANONICAL_PATH } from "@/lib/preferences-help-evidence-copy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
+import {
+  PREFERENCES_HELP_CANONICAL_PATH,
+  PREFERENCES_HELP_CLAIM_DISCIPLINE,
+} from "@/lib/preferences-help-evidence-copy";
+import { PREFERENCES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/preferences-page-copy";
 import { HELP_PAGE_LAYOUT, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import { cn } from "@/lib/utils";
@@ -88,11 +97,19 @@ export function HelpPreferencesGuideView(props: HelpPreferencesGuideViewProps): 
         subtitle={PREFERENCES_HELP_PAGE_SUBTITLE}
         navHref={PREFERENCES_HELP_CANONICAL_PATH}
         headingLevel="h1"
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-preferences",
+          PREFERENCES_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-preferences",
+          PREFERENCES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
         metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
         actions={<PageContextualHelpButton />}
       />
 
-      <PreferencesHelpClaimDisciplineStrip />
+      {!expectsVisibleClaimDisciplineBand("help-preferences") ? null : <PreferencesHelpClaimDisciplineStrip />}
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-preferences" showSsoOptional={false} />
 

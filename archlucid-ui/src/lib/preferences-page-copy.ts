@@ -11,6 +11,9 @@ export const PREFERENCES_SETTINGS_SKIP_TARGET_ID = PREFERENCES_SETTINGS_FIRST_VI
 
 export const PREFERENCES_SETTINGS_SKIP_LINK_LABEL = "Skip to preferences" as const;
 
+export const PREFERENCES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID =
+  "help-preferences-header-claim-discipline" as const;
+
 export const PREFERENCES_SETTINGS_PAGE_SUBTITLE_BUYER =
   "Set theme, time zone, and other personal defaults for your account." as const;
 

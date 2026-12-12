@@ -89,7 +89,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
             CancellationToken.None);
 
         result.FindingId.Should().Be(findingId);
-        sequence.Should().Equal("create", "audit", "commit");
+        sequence.Should().Equal("commit", "create", "audit", "commit");
         auditService.Verify(
             a => a.LogAsync(
                 It.Is<AuditEvent>(e => e.EventType == AuditEventTypes.RiskExceptionCreated),
@@ -155,7 +155,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
             .Which.OperationLabel.Should().StartWith("RiskExceptionCreated:");
 
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -229,7 +229,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
 
         await sut.RevokeAsync(Scope.TenantId, exceptionId, "operator-1", CancellationToken.None);
 
-        sequence.Should().Equal("revoke", "audit", "commit");
+        sequence.Should().Equal("commit", "revoke", "audit", "commit");
     }
 
     [Fact]
@@ -300,7 +300,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
             .Which.OperationLabel.Should().StartWith("RiskExceptionRevoked:");
 
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -374,6 +374,15 @@ public sealed class RiskExceptionServiceSameTxAuditTests
         factory.Setup(f => f.CreateAsync(It.IsAny<CancellationToken>())).ReturnsAsync(unitOfWork.Object);
 
         repository
+            .Setup(r => r.MarkExpiredAsync(
+                Scope.TenantId,
+                It.IsAny<DateTimeOffset>(),
+                It.IsAny<CancellationToken>(),
+                connection.Object,
+                transaction.Object))
+            .ReturnsAsync([]);
+
+        repository
             .Setup(r => r.RenewAsync(
                 Scope.TenantId,
                 exceptionId,
@@ -402,7 +411,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
             "operator-1",
             CancellationToken.None);
 
-        sequence.Should().Equal("renew", "audit", "commit");
+        sequence.Should().Equal("commit", "renew", "audit", "commit");
     }
 
     [Fact]
@@ -501,7 +510,7 @@ public sealed class RiskExceptionServiceSameTxAuditTests
             .Which.OperationLabel.Should().StartWith("RiskExceptionRenewed:");
 
         unitOfWork.Verify(u => u.RollbackAsync(It.IsAny<CancellationToken>()), Times.Once);
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Never);
+        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
 
     [Fact]
@@ -593,7 +602,10 @@ public sealed class RiskExceptionServiceSameTxAuditTests
         (await act.Should().ThrowAsync<DurableAuditWriteFailedException>())
             .Which.OperationLabel.Should().StartWith("RiskExceptionRenewed:");
 
-        unitOfWork.Verify(u => u.CommitAsync(It.IsAny<CancellationToken>()), Times.Once);
+        unitOfWork.Verify(
+            u => u.CommitAsync(It.IsAny<CancellationToken>()),
+            Times.AtLeastOnce(),
+            "expired-mark housekeeping commits before renewal audit failure");
     }
 
     private static (Mock<IRiskExceptionRepository> Repository, Mock<IFindingReviewTrailRepository> Trail)
@@ -621,6 +633,14 @@ public sealed class RiskExceptionServiceSameTxAuditTests
         Mock<IRiskExceptionRepository> repository = new();
         repository
             .Setup(r => r.MarkExpiredAsync(Scope.TenantId, It.IsAny<DateTimeOffset>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync([]);
+        repository
+            .Setup(r => r.MarkExpiredAsync(
+                Scope.TenantId,
+                It.IsAny<DateTimeOffset>(),
+                It.IsAny<CancellationToken>(),
+                It.IsAny<IDbConnection>(),
+                It.IsAny<IDbTransaction>()))
             .ReturnsAsync([]);
         repository
             .Setup(r => r.ListActiveForTenantAsync(Scope.TenantId, Scope.ProjectId, It.IsAny<CancellationToken>()))

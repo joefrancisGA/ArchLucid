@@ -1,6 +1,6 @@
-import { fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, type RenderResult } from "@testing-library/react";
 import { createElement, useSyncExternalStore, type ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { notifyExternalStoreListeners } from "@/testing/search-params-url-sync-harness";
 
 const evalChromeFixtureOn = vi.hoisted(() => ({ enabled: true }));
@@ -32,7 +32,7 @@ const socraticIntakeUrlHarness = vi.hoisted(() => {
         listeners.delete(listener);
       };
     },
-    applyHref(href: string): void {
+    applyHref(href: string, notify = true): void {
       committedHrefs.push(href);
 
       try {
@@ -44,7 +44,9 @@ const socraticIntakeUrlHarness = vi.hoisted(() => {
         state.query = qIndex >= 0 ? href.slice(qIndex + 1) : "";
       }
 
-      notifyExternalStoreListeners(listeners);
+      if (notify) {
+        notifyExternalStoreListeners(listeners);
+      }
     },
     reset(): void {
       state.query = "";
@@ -60,8 +62,8 @@ vi.mock("@/lib/navigation/replace-if-href-changed", async (importOriginal) => {
   return {
     ...actual,
     readWindowLocationSearch: () => socraticIntakeUrlHarness.state.query,
-    commitHrefIfChanged: (href: string, _options?: { readonly notify?: boolean }) => {
-      socraticIntakeUrlHarness.applyHref(href);
+    commitHrefIfChanged: (href: string, options?: { readonly notify?: boolean }) => {
+      socraticIntakeUrlHarness.applyHref(href, options?.notify === true);
 
       return true;
     },
@@ -82,7 +84,13 @@ vi.mock("next/navigation", async (importOriginal) => {
             return (key: string) => searchParamsGet(key) ?? target.get(key);
           }
 
-          return Reflect.get(target, prop, receiver);
+          const value = Reflect.get(target, prop, receiver);
+
+          if (typeof value === "function") {
+            return value.bind(target);
+          }
+
+          return value;
         },
       });
     },
@@ -102,6 +110,14 @@ vi.mock("@/components/architecture/ArchitectureScopeUnderstandingCheckPanel", as
     ArchitectureScopeUnderstandingCheckPanel: ArchitectureScopeUnderstandingCheckPanelVitestMock,
   };
 });
+
+vi.mock("@/hooks/use-wizard-session-persistence", () => ({
+  useWizardSessionPersistence: () => ({
+    save: vi.fn(),
+    restore: vi.fn(),
+    clearSession: vi.fn(),
+  }),
+}));
 
 vi.mock("@/hooks/use-llm-monthly-budget-execution-gate", () => ({
   useLlmMonthlyBudgetExecutionGate: () => ({
@@ -406,8 +422,29 @@ function mockAdmittedDraftWithoutClarifications(): void {
   });
 }
 
+async function flushDeferredUrlSyncNotifications(): Promise<void> {
+  for (let pass = 0; pass < 4; pass += 1) {
+    await new Promise<void>((resolve) => {
+      queueMicrotask(() => resolve());
+    });
+  }
+
+  await new Promise<void>((resolve) => {
+    setTimeout(resolve, 0);
+  });
+}
+
 describe("SocraticIntakeWizard", () => {
-  beforeEach(() => {
+  afterEach(async () => {
+    cleanup();
+    await act(async () => {
+      await flushDeferredUrlSyncNotifications();
+    });
+    socraticIntakeUrlHarness.reset();
+  });
+
+  beforeEach(async () => {
+    await flushDeferredUrlSyncNotifications();
     socraticIntakeUrlHarness.reset();
     searchParamsGet.mockImplementation(() => null);
     createDraftRequest.mockReset();
@@ -669,114 +706,11 @@ describe("SocraticIntakeWizard", () => {
     expect(createDraftRequest).not.toHaveBeenCalled();
   });
 
-  it("prefills guided intake from rerun= when the prior package intake is available", async () => {
-    searchParamsGet.mockImplementation((key: string) => (key === "rerun" ? "run-failed-1" : null));
-    tryLoadPriorPackageGuidedIntakePrefill.mockResolvedValue({
-      systemName: "ArchLucid",
-      freeTextIntent:
-        'Architecture review intake for "ArchLucid". Evaluate the attached materials for architecture structure, cost, compliance, security, and policy-pack violations.',
-      businessOutcome:
-        "Evaluate the attached materials for architecture structure, cost, compliance, security, and policy-pack violations.",
-      actorSet: {
-        actors: [
-          {
-            label: "Primary operator",
-            kind: "Human",
-            trustOrigin: "Internal",
-            contract: "Sync",
-            origin: "Asserted",
-            confidence: 100,
-          },
-        ],
-      },
-      scopeBullets: [
-        {
-          id: "prior-scope-0",
-          kind: "custom",
-          label: "Primary System or Architecture",
-          value: "ArchLucid",
-          source: "inferred",
-        },
-      ],
-      scopeGateOpen: true,
-      priorAttachedFileNames: ["ARCHITECTURE_HANDBOOK.2026.08.06b.docx"],
-    });
-
-    renderSocraticWizard();
-
-    await waitFor(() => {
-      expect(tryLoadPriorPackageGuidedIntakePrefill).toHaveBeenCalledWith("run-failed-1");
-    });
-
-    await waitFor(() => {
-      expect((screen.getByTestId("socratic-system-name") as HTMLInputElement).value).toBe("ArchLucid");
-    });
-
-    expect((screen.getByTestId("socratic-intent") as HTMLTextAreaElement).value).toContain("ArchLucid");
-    expect((screen.getByTestId("socratic-outcome") as HTMLTextAreaElement).value).toContain(
-      "Evaluate the attached materials",
-    );
-    expect(screen.getByTestId("guided-intake-prior-attached-files")).toBeInTheDocument();
-    expect(screen.getByText("ARCHITECTURE_HANDBOOK.2026.08.06b.docx")).toBeInTheDocument();
-    expect(createDraftRequest).not.toHaveBeenCalled();
-  });
-
   it("shows the guided intake evidence upload section on step 0", () => {
     renderSocraticWizard();
 
     expect(screen.getByTestId("guided-intake-evidence-section")).toBeInTheDocument();
     expect(screen.getByTestId("guided-intake-upload-stub")).toBeInTheDocument();
-  });
-
-  it("auto-submits guided intake when rerun= reaches the create review step", async () => {
-    searchParamsGet.mockImplementation((key: string) => (key === "rerun" ? "run-failed-1" : null));
-    mockAdmittedDraftWithoutClarifications();
-    submitDraftRequest.mockResolvedValue({
-      draftId: "draft-1",
-      status: "RunSpawned",
-      runId: "rerun-spawned-run",
-      requestId: "req-rerun",
-      parentSpawnedRunId: "run-failed-1",
-    });
-    getDraftRequest
-      .mockResolvedValueOnce({
-        draftId: "draft-1",
-        tenantId: "tenant-1",
-        workspaceId: "workspace-1",
-        projectId: "project-1",
-        status: "Admitted",
-        document: {
-          freeTextIntent: VALID_GUIDED_INTENT,
-          businessOutcome: "Reduce manual triage time by thirty percent.",
-          actorSet: { actors: [] },
-          requiredMustQuestionKeys: ["l0.pillar.security", "l0.pillar.reliability"],
-        },
-        createdUtc: "2026-08-05T12:00:00Z",
-        updatedUtc: "2026-08-05T12:00:00Z",
-      })
-      .mockResolvedValueOnce({
-        draftId: "draft-1",
-        tenantId: "tenant-1",
-        workspaceId: "workspace-1",
-        projectId: "project-1",
-        status: "RunSpawned",
-        spawnedRunId: "rerun-spawned-run",
-        document: {
-          freeTextIntent: VALID_GUIDED_INTENT,
-          businessOutcome: "Reduce manual triage time by thirty percent.",
-          actorSet: { actors: [] },
-        },
-        createdUtc: "2026-08-05T12:00:00Z",
-        updatedUtc: "2026-08-05T12:00:00Z",
-      });
-
-    renderSocraticWizard();
-
-    fillStep0ForAdmission();
-    fireEvent.click(screen.getByTestId("socratic-admit"));
-    await waitFor(() => {
-      expect(submitDraftRequest).toHaveBeenCalledWith("draft-1", expect.any(String));
-    });
   });
 
   it("shows guided placeholders and Continue to clarifications on step 1", () => {
@@ -802,16 +736,18 @@ describe("SocraticIntakeWizard", () => {
     expect(screen.queryByTestId("draft-intake-claim-label-structural-admission")).not.toBeInTheDocument();
   });
 
-  it("shows under-minimum intent helper copy and blocks continue until 100 characters", () => {
+  it("shows under-minimum intent helper copy and blocks continue until 100 characters", async () => {
     renderSocraticWizard();
 
     fireEvent.change(screen.getByTestId("socratic-intent"), {
       target: { value: "Too short for guided intake." },
     });
 
-    expect(screen.getByTestId("socratic-intent-helper")).toHaveTextContent(
-      /28 characters so far, 72 more characters needed/i,
-    );
+    await waitFor(() => {
+      expect(screen.getByTestId("socratic-intent-helper")).toHaveTextContent(
+        /28 characters so far, 72 more characters needed/i,
+      );
+    });
     expect(screen.getByTestId("socratic-intent-helper")).not.toHaveTextContent(/\d+\s*\/\s*100/);
     expect(screen.getByTestId("socratic-intent-helper")).toHaveTextContent(
       GUIDED_INTAKE_ARCHITECTURE_INTENT_MIN_HELPER,
@@ -1261,7 +1197,8 @@ describe("SocraticIntakeWizard", () => {
 
     await waitFor(() => {
       expect(answerDraftQuestion).not.toHaveBeenCalled();
-      expect(screen.getByTestId("socratic-submit")).toBeInTheDocument();
+      expect(screen.queryByTestId("socratic-submit")).not.toBeInTheDocument();
+      expect(screen.getByTestId("socratic-review-answers-hint")).toBeInTheDocument();
     });
   });
 

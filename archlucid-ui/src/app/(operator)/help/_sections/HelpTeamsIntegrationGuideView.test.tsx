@@ -59,6 +59,7 @@ import {
 } from "@/lib/claim-discipline-test-helpers";
 
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+import { TEAMS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/teams-integration-help-page-copy";
 
 import { formatHelpFollowUpLinkAccessibleName } from "@/lib/help/help-follow-up-link-label";
 
@@ -147,7 +148,7 @@ describe("HelpTeamsIntegrationGuideView", () => {
 
     expect(screen.getByTestId("help-teams-integration-overview").className).toContain(HELP_PAGE_LAYOUT.readingBody);
 
-    expect(screen.getByTestId("help-teams-integration-claim-discipline-strip")).toHaveTextContent(
+    expect(screen.getByTestId(TEAMS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
       TEAMS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
     );
 

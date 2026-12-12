@@ -5,6 +5,7 @@ using ArchLucid.Core.Alerts.Simulation;
 using ArchLucid.Core.Audit;
 using ArchLucid.Core.Scoping;
 
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -41,7 +42,9 @@ public sealed class AlertSimulationCancellationTests
             () => Task.FromException<RuleSimulationResult>(new ArgumentException("invalid rule")),
             audit.Object);
 
-        Assert.IsType<BadRequestObjectResult>(await controller.Simulate(NewRule(), CancellationToken.None));
+        IActionResult result = await controller.Simulate(NewRule(), CancellationToken.None);
+        ObjectResult problemResult = Assert.IsType<ObjectResult>(result);
+        Assert.Equal(StatusCodes.Status400BadRequest, problemResult.StatusCode);
         audit.VerifyNoOtherCalls();
     }
 

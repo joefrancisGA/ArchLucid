@@ -12,7 +12,12 @@ import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfCont
 import { Button } from "@/components/ui/button";
 import { PageContextualHelpButton } from "@/components/usability/PageContextualHelpButton";
 import { useLocalizedProductCopy } from "@/hooks/use-localized-product-copy";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
   DESIGN_TOKENS,
@@ -41,7 +46,11 @@ import {
   TEAMS_INTEGRATION_HELP_WEBHOOK_PRECONDITION,
   teamsIntegrationHelpPageSubtitle,
 } from "@/lib/teams-integration-help-guide-content";
-import { TEAMS_INTEGRATION_HELP_CANONICAL_PATH } from "@/lib/teams-integration-help-evidence-copy";
+import {
+  TEAMS_INTEGRATION_HELP_CANONICAL_PATH,
+  TEAMS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+} from "@/lib/teams-integration-help-evidence-copy";
+import { TEAMS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/teams-integration-help-page-copy";
 import { TEAMS_INTEGRATION_HELP_TOPIC_LABEL } from "@/lib/teams-integration-evidence-copy";
 import { cn } from "@/lib/utils";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
@@ -95,11 +104,21 @@ export function HelpTeamsIntegrationGuideView(props: HelpTeamsIntegrationGuideVi
         subtitle={teamsIntegrationHelpPageSubtitle(buyerPolishedShell)}
         navHref={TEAMS_INTEGRATION_HELP_CANONICAL_PATH}
         headingLevel="h1"
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-teams-integration",
+          TEAMS_INTEGRATION_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-teams-integration",
+          TEAMS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
         actions={buyerPolishedShell ? undefined : <PageContextualHelpButton />}
       />
 
-      <TeamsIntegrationHelpClaimDisciplineStrip />
+      {buyerPolishedShell || !expectsVisibleClaimDisciplineBand("help-teams-integration") ? null : (
+        <TeamsIntegrationHelpClaimDisciplineStrip />
+      )}
 
       <div className={contentGridClass}>
         <div

@@ -29,6 +29,7 @@ import {
   PREFERENCES_HELP_CLAIM_DISCIPLINE_HEADING,
   preferencesHelpSources,
 } from "@/lib/preferences-help-evidence-copy";
+import { PREFERENCES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/preferences-page-copy";
 import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
 import {
   PREFERENCES_HELP_CHANGES_SECTION_TITLE,
@@ -71,7 +72,7 @@ describe("HelpPreferencesGuideView", () => {
       "help-preferences-claim-discipline",
       PREFERENCES_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
-    expect(screen.getByTestId("help-preferences-claim-discipline-strip")).toHaveTextContent(
+    expect(screen.getByTestId(PREFERENCES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
       PREFERENCES_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(

@@ -112,8 +112,10 @@ describe("FindingInspectPolicyRuleCallout", () => {
     // Fallback note is rendered separately (role="note"); assert against that element.
     expect(screen.getByRole("note")).toHaveTextContent(/Curated rule text was not stored/i);
 
-    // When the cited pack is unavailable, do not substitute the displayed rule text.
-    expect(screen.getByTestId("finding-inspect-policy-rule-text")).toHaveTextContent("Deny public ingress");
+    // When the cited pack is unavailable, show curated-text honesty instead of inventing rule prose.
+    expect(screen.getByTestId("finding-inspect-policy-rule-text")).toHaveTextContent(
+      /Curated rule text was not stored on the effective policy pack/i,
+    );
   });
 
   it("labels missing pack name and curated rule text on fallback preview (P-02, P-03)", async () => {
