@@ -9,6 +9,7 @@ import {
   resolveAskCitationFollowUpsEmptyNote,
   type AskCitationActionFollowUp,
 } from "@/lib/ask-citation-action-follow-ups";
+import { ASK_REVIEW_CITATION_CHIP_OVERFLOW_UNLISTED_SOURCES_LINE } from "@/lib/insights/ask-review-citation-chip-overflow-unlisted-sources-copy";
 
 export type AskCitationActionFollowUpsProps = {
   readonly chips: readonly AskCitationActionFollowUp[];
@@ -62,6 +63,12 @@ export function AskCitationActionFollowUps(props: AskCitationActionFollowUpsProp
         data-testid="ask-citation-action-workspace-path-helper"
       >
         {ASK_CITATION_FOLLOW_UPS_WORKSPACE_PATH_HELPER}
+      </p>
+      <p
+        className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)}
+        data-testid="ask-review-citation-chip-overflow-unlisted-sources"
+      >
+        {ASK_REVIEW_CITATION_CHIP_OVERFLOW_UNLISTED_SOURCES_LINE}
       </p>
       <div className="flex flex-wrap gap-2">
         {chips.map((chip) =>

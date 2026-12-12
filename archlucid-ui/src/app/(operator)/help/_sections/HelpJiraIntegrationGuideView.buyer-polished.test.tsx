@@ -114,6 +114,8 @@ describe("HelpJiraIntegrationGuideView buyer-polished shell (HEJ)", () => {
     expect(screen.getByRole("heading", { level: 2, name: JIRA_INTEGRATION_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(JIRA_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", JIRA_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(JIRA_INTEGRATION_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-jira-integration-action-panel");
     const overview = screen.getByTestId("help-jira-integration-overview");

@@ -10,6 +10,7 @@ using FluentAssertions;
 
 namespace ArchLucid.Persistence.Tests.Contracts;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class InMemoryFindingsSnapshotScopedReadTests
 {

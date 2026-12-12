@@ -50,6 +50,7 @@ import {
 import {
   FINDINGS_HELP_FIRST_VIEWPORT_TEST_ID,
   FINDINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  FINDINGS_HELP_PRIMARY_CONTENT_ID,
   FINDINGS_HELP_SKIP_LINK_LABEL,
   FINDINGS_HELP_SKIP_TARGET_ID,
 } from "@/lib/findings/findings-help-page-copy";
@@ -83,7 +84,9 @@ describe("HelpFindingsGuideView buyer-polished shell (HFX)", () => {
     expect(screen.getByRole("heading", { level: 2, name: FINDINGS_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-findings-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-findings-primary-content");
+    const primaryContent = screen.getByTestId(FINDINGS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", FINDINGS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(FINDINGS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-findings-action-panel");
     const orientationBottom = screen.getByTestId("help-findings-orientation-bottom");

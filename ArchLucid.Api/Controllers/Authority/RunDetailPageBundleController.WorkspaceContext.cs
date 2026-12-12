@@ -5,7 +5,6 @@ using ArchLucid.Api.Support;
 using ArchLucid.Application;
 using ArchLucid.Application.Runs;
 using ArchLucid.Contracts.Runs;
-using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.Coordination.Compare;
 using ArchLucid.Persistence.Queries;
 
@@ -24,16 +23,17 @@ public sealed partial class RunDetailPageBundleController
     {
         try
         {
-            ScopeContext scope = _scopeProvider.GetCurrentScope();
+            RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
+                    runId,
+                    (scope, id, ct) => _queryService.GetRunDetailAsync(scope, id, ct),
+                    cancellationToken)
+                .ConfigureAwait(false);
 
-            IActionResult? denied = await EnsurePageBundleRunShareReadAllowedAsync(
-                scope, runId, cancellationToken);
-
-            if (denied is not null)
-                return denied;
+            if (authorized.Terminal is not null)
+                return authorized.Terminal;
 
             RunDetailDto? currentDetail = await _queryService
-                .GetRunDetailForManifestCompareAsync(scope, runId, cancellationToken)
+                .GetRunDetailForManifestCompareAsync(authorized.Scope, runId, cancellationToken)
                 .ConfigureAwait(false);
 
             if (currentDetail is null)
@@ -50,7 +50,7 @@ public sealed partial class RunDetailPageBundleController
                 new RunDetailPageBundleShareAccess(_architectureShareAccessGate, this, User);
 
             RunDetailWorkspaceContextBundleReadModel? bundle = await _workspaceContextBundleReadService
-                .BuildAsync(scope, runId, shareAccess, cancellationToken)
+                .BuildAsync(authorized.Scope, runId, shareAccess, cancellationToken)
                 .ConfigureAwait(false);
 
             if (bundle is null)

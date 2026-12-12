@@ -19,6 +19,8 @@ import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { formatAzureResourceDisplay } from "@/lib/infra-evidence/format-azure-resource-display";
 import { infraEvidenceSnapshotCaptureStatusTagProps } from "@/lib/infra-evidence/infra-evidence-snapshot-capture-status";
 
+import { PUBLIC_IP_ASSESSMENT_ZERO_RECORDED_NOT_LOAD_FAILURE_LINE } from "@/lib/product-line/public-ip-assessment-empty-and-load-honesty-copy";
+
 import type { PublicIpAssessment, PublicIpAssessmentItem } from "./public-ip-assessment-api";
 import { publicIpAssessmentJustification } from "./public-ip-assessment-justification";
 import { buildPublicIpAssessmentSummaryLead } from "./public-ip-assessment-summary-lead";
@@ -182,8 +184,9 @@ export function PublicIpAssessmentResults({ assessment, diagramControls }: {
         <EnterpriseCompactEmptyState
           title={totalCount === 0 ? "No public IP addresses recorded" : "No results on this page"}
           description={totalCount === 0
-            ? "No public IP entries were returned for this capture. This does not establish that the environment has none."
+            ? PUBLIC_IP_ASSESSMENT_ZERO_RECORDED_NOT_LOAD_FAILURE_LINE
             : "Go back to an earlier page to see the captured entries."}
+          testId={totalCount === 0 ? "public-ip-assessment-zero-recorded-not-load-failure" : undefined}
         />
       ) : (
         <EnterpriseTable ariaLabel="Public IPs recorded in the inventory">

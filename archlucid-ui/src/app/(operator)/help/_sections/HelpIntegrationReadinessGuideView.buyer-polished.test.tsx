@@ -41,6 +41,7 @@ import {
   INTEGRATION_READINESS_HELP_SOURCES,
 } from "@/lib/integration-readiness-help-evidence-copy";
 import { INTEGRATION_READINESS_HELP_FIRST_VIEWPORT_TEST_ID } from "@/lib/integration-readiness-help-guide-content";
+import { INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID } from "@/lib/integration-readiness-help-page-copy";
 import { tryLoadProductDocumentation } from "@/lib/load-product-documentation";
 import { expectWhereToGoNextFollowUpLinks } from "@/lib/claim-discipline-test-helpers";
 
@@ -57,7 +58,12 @@ describe("HelpIntegrationReadinessGuideView buyer-polished shell (HEI)", () => {
     expect(screen.getByTestId("help-integration-readiness-claim-discipline-strip")).toHaveTextContent(
       INTEGRATION_READINESS_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
-    expect(screen.getByTestId(INTEGRATION_READINESS_HELP_FIRST_VIEWPORT_TEST_ID)).toBeInTheDocument();
+    const primaryContent = screen.getByTestId(INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID);
+    const firstViewport = screen.getByTestId(INTEGRATION_READINESS_HELP_FIRST_VIEWPORT_TEST_ID);
+
+    expect(primaryContent).toHaveAttribute("id", INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
+    expect(primaryContent).toContainElement(firstViewport);
     expect(
       within(screen.getByTestId("help-integration-readiness-action-panel")).getByRole("link", {
         name: INTEGRATION_READINESS_HELP_PRIMARY_ACTION.label,

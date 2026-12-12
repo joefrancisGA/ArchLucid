@@ -73,6 +73,8 @@ describe("HelpImpactPreviewGuideView buyer-polished shell (HEM)", () => {
     expect(screen.getByTestId("help-impact-preview-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(IMPACT_PREVIEW_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", IMPACT_PREVIEW_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(IMPACT_PREVIEW_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-impact-preview-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-impact-preview-sources");

@@ -8,6 +8,7 @@ import { SecureNowAdminSecondCapturePathDeltaStrip } from "@/components/product-
 import { SecureNowBetaSkuContentsSection } from "@/components/product-line/SecureNowBetaSkuContentsSection";
 import { SecureNowFixtureWorkspaceNotEntitlementLine } from "@/components/product-line/SecureNowFixtureWorkspaceNotEntitlementLine";
 import { SecureNowPilotSpineAcceleratorIndex } from "@/components/product-line/SecureNowPilotSpineAcceleratorIndex";
+import { SecureNowFirstHourCollectionAgentNextStep } from "@/components/product-line/SecureNowFirstHourCollectionAgentNextStep";
 import { SecureNowFirstHourCollectionSetupSection } from "@/components/product-line/SecureNowFirstHourCollectionSetupSection";
 import { SecureNowTimeToValueNextStepAuto } from "@/components/product-line/SecureNowTimeToValueNextStepAuto";
 import { SecureNowMarketabilityBuyerPathAuto } from "@/components/product-line/SecureNowMarketabilityBuyerPathAuto";
@@ -56,6 +57,7 @@ export function SecureNowFirstHourPageView(): React.JSX.Element {
         <SecureNowAdminSecondCapturePathDeltaStrip testIdPrefix="securenow-first-hour" />
         <SecureNowFirstHourMarketingSkuBand />
         <SecureNowFirstHourCollectionSetupSection />
+        <SecureNowFirstHourCollectionAgentNextStep />
 
         <section aria-labelledby="securenow-first-hour-steps-heading" className="space-y-2">
           <h2 id="securenow-first-hour-steps-heading" className={OPERATOR_TYPOGRAPHY.cardTitle}>

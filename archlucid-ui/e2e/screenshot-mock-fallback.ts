@@ -286,6 +286,20 @@ export function getScreenshotMockFallbackGetJson(pathname: string, search: strin
     return { digestCadence: "None", channels: [] as string[], topics: [] as string[] };
   }
 
+  // ConnectorOperationsDashboard requires connectors[] — generic /v1/ paged fallback crashes connection status.
+  if (pathname === "/v1/tenant/integrations/operations") {
+    return {
+      connectors: [] as unknown[],
+      integrationEventBus: {
+        publisherConfigured: false,
+        transactionalOutboxEnabled: false,
+        consumerConfigured: false,
+        usesLegacyConnectionString: false,
+        smokeReadiness: "NotConfigured",
+      },
+    };
+  }
+
   if (pathname === "/v1/integrations/teams/page-bundle") {
     return {
       connection: {
