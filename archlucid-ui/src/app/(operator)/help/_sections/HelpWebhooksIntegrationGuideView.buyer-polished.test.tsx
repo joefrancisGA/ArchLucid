@@ -51,6 +51,7 @@ import {
 import {
   WEBHOOKS_INTEGRATION_HELP_FIRST_VIEWPORT_TEST_ID,
   WEBHOOKS_INTEGRATION_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  WEBHOOKS_INTEGRATION_HELP_PRIMARY_CONTENT_ID,
   WEBHOOKS_INTEGRATION_HELP_SKIP_LINK_LABEL,
   WEBHOOKS_INTEGRATION_HELP_SKIP_TARGET_ID,
 } from "@/lib/webhooks-integration-help-page-copy";
@@ -82,7 +83,9 @@ describe("HelpWebhooksIntegrationGuideView buyer-polished shell (HEW)", () => {
     expect(screen.getByRole("heading", { level: 2, name: WEBHOOKS_INTEGRATION_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-webhooks-integration-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-webhooks-integration-primary-content");
+    const primaryContent = screen.getByTestId(WEBHOOKS_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", WEBHOOKS_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(WEBHOOKS_INTEGRATION_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-webhooks-integration-action-panel");
     const orientationBottom = screen.getByTestId("help-webhooks-integration-orientation-bottom");

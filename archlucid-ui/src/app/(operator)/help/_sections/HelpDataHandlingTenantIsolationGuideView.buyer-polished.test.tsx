@@ -84,13 +84,12 @@ describe("HelpDataHandlingTenantIsolationGuideView buyer-polished shell", () => 
     expect(screen.queryByTestId("help-data-handling-tenant-isolation-related")).not.toBeInTheDocument();
     expect(screen.queryByTestId("help-data-handling-tenant-isolation-source-disclosure")).not.toBeInTheDocument();
 
-    const primaryContent = document.getElementById(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID);
+    const primaryContent = screen.getByTestId(DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID);
 
-    expect(primaryContent).not.toBeNull();
     expect(primaryContent).toHaveAttribute("id", DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID);
     expect(primaryContent).toBeVisible();
 
-    const orderedLandmarks = within(primaryContent as HTMLElement)
+    const orderedLandmarks = within(primaryContent)
       .getAllByTestId(/^help-data-handling-tenant-isolation-(orientation-top|overview)$/)
       .map((node) => node.getAttribute("data-testid"));
 

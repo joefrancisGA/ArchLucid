@@ -97,6 +97,8 @@ describe("HelpTopicCatchallResidualView buyer-polished chrome (HE.)", () => {
     expect(screen.getByTestId("help-topic-catchall-residual")).toBeInTheDocument();
 
     const primary = screen.getByTestId(HELP_TOPIC_CATCHALL_PRIMARY_CONTENT_ID);
+    expect(primary).toHaveAttribute("id", HELP_TOPIC_CATCHALL_PRIMARY_CONTENT_ID);
+    expect(primary).toBeVisible();
     const firstViewport = screen.getByTestId(HELP_TOPIC_CATCHALL_FIRST_VIEWPORT_TEST_ID);
     const overview = screen.getByTestId("help-topic-catchall-overview");
     const workspace = screen.getByTestId(HELP_TOPIC_CATCHALL_WORKSPACE_TEST_ID);

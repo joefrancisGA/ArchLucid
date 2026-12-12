@@ -61,6 +61,7 @@ import {
   USERS_AND_ROLES_HELP_ACTION_PANEL_TITLE,
   USERS_AND_ROLES_HELP_FIRST_VIEWPORT_TEST_ID,
   USERS_AND_ROLES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  USERS_AND_ROLES_HELP_PRIMARY_CONTENT_ID,
   USERS_AND_ROLES_HELP_SKIP_LINK_LABEL,
   USERS_AND_ROLES_HELP_SKIP_TARGET_ID,
 } from "@/lib/users-and-roles-help-page-copy";
@@ -91,7 +92,9 @@ describe("HelpUsersAndRolesGuideView buyer-polished shell (HOE)", () => {
     expect(screen.getByRole("heading", { level: 2, name: USERS_AND_ROLES_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-users-and-roles-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-users-and-roles-primary-content");
+    const primaryContent = screen.getByTestId(USERS_AND_ROLES_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", USERS_AND_ROLES_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(USERS_AND_ROLES_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-users-and-roles-action-panel");
     const orientationBottom = screen.getByTestId("help-users-and-roles-orientation-bottom");

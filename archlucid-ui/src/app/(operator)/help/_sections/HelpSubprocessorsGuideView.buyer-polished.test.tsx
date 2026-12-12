@@ -57,11 +57,12 @@ describe("HelpSubprocessorsGuideView buyer-polished shell", () => {
     );
     expect(screen.queryByTestId("subprocessors-help-claim-discipline")).not.toBeInTheDocument();
 
-    const primaryContent = document.getElementById(SUBPROCESSORS_HELP_PRIMARY_CONTENT_ID);
+    const primaryContent = screen.getByTestId(SUBPROCESSORS_HELP_PRIMARY_CONTENT_ID);
 
-    expect(primaryContent).not.toBeNull();
+    expect(primaryContent).toHaveAttribute("id", SUBPROCESSORS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
 
-    const orderedLandmarks = within(primaryContent as HTMLElement)
+    const orderedLandmarks = within(primaryContent)
       .getAllByTestId(/help-subprocessors-(orientation-top|overview)/)
       .map((node) => node.getAttribute("data-testid"));
 

@@ -72,6 +72,8 @@ describe("HelpSponsorSummaryGuideView buyer-polished shell (EXE)", () => {
     expect(screen.getByTestId("help-sponsor-report-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(SPONSOR_REPORT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SPONSOR_REPORT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SPONSOR_REPORT_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-sponsor-report-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-sponsor-report-sources");

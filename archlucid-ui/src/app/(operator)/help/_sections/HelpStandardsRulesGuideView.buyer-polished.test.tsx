@@ -53,11 +53,12 @@ describe("HelpStandardsRulesGuideView buyer-polished shell", () => {
       STANDARDS_RULES_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
 
-    const primaryContent = document.getElementById(STANDARDS_RULES_HELP_PRIMARY_CONTENT_ID);
+    const primaryContent = screen.getByTestId(STANDARDS_RULES_HELP_PRIMARY_CONTENT_ID);
 
-    expect(primaryContent).not.toBeNull();
+    expect(primaryContent).toHaveAttribute("id", STANDARDS_RULES_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
 
-    const orderedLandmarks = within(primaryContent as HTMLElement)
+    const orderedLandmarks = within(primaryContent)
       .getAllByTestId(/help-standards-rules-(orientation-top|overview)/)
       .map((node) => node.getAttribute("data-testid"));
 

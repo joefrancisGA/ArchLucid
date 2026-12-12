@@ -109,6 +109,7 @@ export function HelpStandardsRulesGuideView(props: HelpStandardsRulesGuideViewPr
       <div className={contentGridClass}>
         <div
           id={STANDARDS_RULES_HELP_PRIMARY_CONTENT_ID}
+          data-testid={STANDARDS_RULES_HELP_PRIMARY_CONTENT_ID}
           className={cn(HELP_PAGE_LAYOUT.contentColumn, "scroll-mt-24 space-y-4")}
         >
           <div data-testid="help-standards-rules-orientation-top">

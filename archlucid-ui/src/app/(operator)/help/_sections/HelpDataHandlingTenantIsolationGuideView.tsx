@@ -108,6 +108,7 @@ export function HelpDataHandlingTenantIsolationGuideView(
       <div className="space-y-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
         <div
           id={DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID}
+          data-testid={DATA_HANDLING_TENANT_ISOLATION_HELP_PRIMARY_CONTENT_ID}
           className={cn("scroll-mt-24 space-y-4")}
         >
           {buyerPolishedShell ? (
