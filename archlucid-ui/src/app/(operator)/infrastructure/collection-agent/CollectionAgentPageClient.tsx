@@ -34,6 +34,7 @@ import {
 import {
   SECURENOW_COLLECTION_AGENT_PATH,
 } from "@/lib/product-line/securenow-collection-agent-route";
+import { COLLECTION_AGENT_RUNS_LOAD_NOT_HEALTH_FAILURE_LINE } from "@/lib/product-line/collection-agent-runs-load-not-health-failure-copy";
 import { resolveSecureNowPageHeading } from "@/lib/product-line/securenow-page-heading";
 
 import { OPERATOR_LINK, OPERATOR_LAYOUT, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
@@ -233,7 +234,10 @@ export function CollectionAgentPageClient(): React.JSX.Element {
           claimDisciplineTestId="collection-agent-claim-discipline"
         />
         <div role="alert" className="rounded-md border border-rose-300 bg-rose-50 p-4 text-rose-950 dark:border-rose-700 dark:bg-rose-950/30 dark:text-rose-100">
-          {queryFailure.message}
+          <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper)} data-testid="collection-agent-runs-load-not-health-failure">
+            {COLLECTION_AGENT_RUNS_LOAD_NOT_HEALTH_FAILURE_LINE}
+          </p>
+          <p className={cn("m-0 mt-2", OPERATOR_TYPOGRAPHY.body)}>{queryFailure.message}</p>
         </div>
       </OperatorPageContainer>
     );

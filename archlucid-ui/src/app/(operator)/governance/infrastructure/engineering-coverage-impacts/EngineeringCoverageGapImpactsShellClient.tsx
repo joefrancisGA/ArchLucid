@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { Button } from "@/components/ui/button";
 import { OPERATOR_LINK, OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { buildEvidenceContradictionDiagramReconcileWorkbenchHref } from "@/lib/findings/build-evidence-contradiction-diagram-reconcile-workbench-href";
+import { ENGINEERING_COVERAGE_IMPACTS_MISSING_SCOPE_NOT_EMPTY_LINE } from "@/lib/findings/engineering-coverage-impacts-missing-scope-honesty-copy";
 import { cn } from "@/lib/utils";
 
 export function EngineeringCoverageGapImpactsShellClient(): ReactElement {
@@ -31,6 +32,11 @@ export function EngineeringCoverageGapImpactsShellClient(): ReactElement {
         <code className="break-all">{runId || "unknown"}</code>. Impacts remain authoritative on the API; this shell
         only surfaces navigation back to the diagram reconcile workbench when scope pins are present.
       </p>
+      {caseId.length === 0 || runId.length === 0 || snapshotId.length === 0 ? (
+        <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="engineering-coverage-impacts-missing-scope-not-empty">
+          {ENGINEERING_COVERAGE_IMPACTS_MISSING_SCOPE_NOT_EMPTY_LINE}
+        </p>
+      ) : null}
       {returnHref !== null ? (
         <Button type="button" variant="outline" size="sm" asChild>
           <Link
