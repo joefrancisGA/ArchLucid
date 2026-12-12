@@ -5,6 +5,7 @@ using FluentAssertions;
 
 namespace ArchLucid.Persistence.Tests.Governance;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class InMemoryArchitectureReviewRecurrenceScheduleRepositoryCoverageTests
 {

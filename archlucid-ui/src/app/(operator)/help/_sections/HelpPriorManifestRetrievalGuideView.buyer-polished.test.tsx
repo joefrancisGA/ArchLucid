@@ -74,6 +74,8 @@ describe("HelpPriorManifestRetrievalGuideView buyer-polished shell (HPR)", () =>
     expect(screen.getByTestId("help-prior-manifest-retrieval-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(PRIOR_MANIFEST_RETRIEVAL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PRIOR_MANIFEST_RETRIEVAL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(PRIOR_MANIFEST_RETRIEVAL_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-prior-manifest-retrieval-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-prior-manifest-retrieval-sources");

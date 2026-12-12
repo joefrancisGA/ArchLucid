@@ -73,6 +73,8 @@ describe("HelpPilotFeedbackGuideView buyer-polished shell (HPE)", () => {
     expect(screen.getByTestId("help-pilot-feedback-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(PILOT_FEEDBACK_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PILOT_FEEDBACK_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(PILOT_FEEDBACK_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-pilot-feedback-action-panel");
     const orientationBottom = screen.getByTestId("help-pilot-feedback-orientation-bottom");

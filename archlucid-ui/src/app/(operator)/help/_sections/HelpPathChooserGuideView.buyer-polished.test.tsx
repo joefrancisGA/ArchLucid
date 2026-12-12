@@ -85,6 +85,8 @@ describe("HelpPathChooserGuideView buyer-polished shell (HPX)", () => {
     expect(screen.getByTestId("help-path-chooser-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(PATH_CHOOSER_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PATH_CHOOSER_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(PATH_CHOOSER_HELP_FIRST_VIEWPORT_TEST_ID);
     const branches = screen.getByTestId("help-path-chooser-branches");
     const orientationBottom = screen.getByTestId(PATH_CHOOSER_HELP_ORIENTATION_BOTTOM_TEST_ID);
