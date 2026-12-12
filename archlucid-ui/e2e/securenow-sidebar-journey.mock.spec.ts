@@ -7,9 +7,17 @@ import {
   INTEGRATIONS_SERVICENOW_PATH,
   INTEGRATIONS_TEAMS_PATH,
 } from "@/lib/integrations-nav-paths";
+import { SECURENOW_AUDIT_EVIDENCE_PATH } from "@/lib/audit-evidence-lineage-route";
+import {
+  SECURENOW_POLICY_PACKS_PATH,
+  SECURENOW_REMEDIATION_FACTORY_PATH,
+  SECURENOW_REMEDIATION_PATTERNS_PATH,
+  SECURENOW_STANDARDS_AND_RULES_PATH,
+} from "@/lib/governance/governance-route-paths";
 import {
   SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
   SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+  SECURENOW_REMEDIATION_INSTANCES_PATH,
 } from "@/lib/governance/governance-infrastructure-route-paths";
 import { SECURENOW_NAV_LABELS } from "@/lib/product-line/securenow-nav-labels";
 
@@ -157,6 +165,92 @@ test("Sidebar Integrations reaches Teams @cw-sidebar-teams", async ({ page, base
     requiresAdminPrincipal: true,
     assertDestination: async () => {
       await expect(page.getByTestId("integrations-teams-page")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Remediation reaches Priorities & waves @cw-sidebar-remediate-factory", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-remediation-factory", {
+    destinationPath: SECURENOW_REMEDIATION_FACTORY_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_REMEDIATION_FACTORY_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("remediation-factory-page")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Remediation reaches Remediation tracker @cw-sidebar-remediate-instances", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-remediation-instances", {
+    destinationPath: SECURENOW_REMEDIATION_INSTANCES_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_REMEDIATION_INSTANCES_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-remediation-board")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Remediation reaches Remediation patterns @cw-sidebar-remediate-patterns", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-remediation-patterns", {
+    destinationPath: SECURENOW_REMEDIATION_PATTERNS_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_REMEDIATION_PATTERNS_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("remediation-patterns-page")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Compliance reaches Policy packs @cw-sidebar-compliance-policy", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-compliance-policy", {
+    destinationPath: SECURENOW_POLICY_PACKS_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_POLICY_PACKS_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("policy-packs-surface-tabs")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Compliance reaches Standards and rules @cw-sidebar-compliance-standards", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-compliance-standards", {
+    destinationPath: SECURENOW_STANDARDS_AND_RULES_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_STANDARDS_AND_RULES_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("governance-standards-rules-primary-content")).toBeVisible({
+        timeout: 90_000,
+      });
+    },
+  });
+});
+
+test("Sidebar Compliance reaches Audit evidence @cw-sidebar-compliance-audit", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-compliance-audit", {
+    destinationPath: SECURENOW_AUDIT_EVIDENCE_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_AUDIT_EVIDENCE_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("audit-evidence-primary-content")).toBeVisible({ timeout: 90_000 });
     },
   });
 });
