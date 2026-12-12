@@ -110,18 +110,24 @@ public static class LlmBatchCompositionModule
             options.EstimatedDiscountRatio = Math.Clamp(options.EstimatedDiscountRatio, 0.0, 1.0);
         });
         services.AddSingleton<ILlmBatchRoutingContext>(_ => LlmBatchRoutingContext.Instance);
+        services.AddTransient<AzureCognitiveServicesBearerTokenHandler>();
         services.AddHttpClient(
             AzureOpenAiBatchHttpClients.BatchHttpClientName,
             static (sp, client) =>
             {
                 IConfiguration config = sp.GetRequiredService<IConfiguration>();
+                string authenticationMode = config["AzureOpenAI:AuthenticationMode"]?.Trim() ?? "ApiKey";
                 string? apiKey = config["AzureOpenAI:ApiKey"];
 
-                if (!string.IsNullOrWhiteSpace(apiKey))
+                if (!string.Equals(authenticationMode, "ManagedIdentity", StringComparison.OrdinalIgnoreCase)
+                    && !string.IsNullOrWhiteSpace(apiKey))
+                {
                     client.DefaultRequestHeaders.Add("api-key", apiKey);
+                }
 
                 client.Timeout = TimeSpan.FromHours(3);
             })
+            .AddHttpMessageHandler<AzureCognitiveServicesBearerTokenHandler>()
             .ConfigureArchLucidOutboundSocketsHandler(OutboundHttpSocketsHandlerProfile.LlmCompletion);
         services.AddSingleton<IBatchAgentCompletionClient>(static sp =>
         {
@@ -139,14 +145,11 @@ public static class LlmBatchCompositionModule
             string authenticationMode = config["AzureOpenAI:AuthenticationMode"]?.Trim() ?? "ApiKey";
             string? apiKey = config["AzureOpenAI:ApiKey"];
 
-            if (string.Equals(authenticationMode, "ManagedIdentity", StringComparison.OrdinalIgnoreCase))
+            if (!string.Equals(authenticationMode, "ManagedIdentity", StringComparison.OrdinalIgnoreCase)
+                && string.IsNullOrWhiteSpace(apiKey))
             {
-                throw new InvalidOperationException(
-                    "ArchLucid:LlmBatch requires ApiKey authentication today; ManagedIdentity batch transport is not implemented.");
-            }
-
-            if (string.IsNullOrWhiteSpace(apiKey))
                 throw new InvalidOperationException("AzureOpenAI:ApiKey is missing.");
+            }
 
             IAzureOpenAiBatchTransport transport = new AzureOpenAiBatchHttpTransport(
                 sp.GetRequiredService<IHttpClientFactory>(),

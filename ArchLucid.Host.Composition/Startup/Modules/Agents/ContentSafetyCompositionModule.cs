@@ -93,6 +93,9 @@ using System.Text.Json;
 
 using ArchLucid.Host.Composition.Startup.Modules;
 
+using Azure.Core;
+using Azure.Identity;
+
 namespace ArchLucid.Host.Composition.Startup.Modules.Agents;
 
 /// <summary>
@@ -123,10 +126,10 @@ public static class ContentSafetyCompositionModule
 
                 if (prodLike)
                 {
-                    if (string.IsNullOrWhiteSpace(opts.Endpoint) || string.IsNullOrWhiteSpace(opts.ApiKey))
+                    if (string.IsNullOrWhiteSpace(opts.Endpoint))
 
                         throw new InvalidOperationException(
-                            "ArchLucid:ContentSafety:Endpoint and ArchLucid:ContentSafety:ApiKey are required in Production or Staging "
+                            "ArchLucid:ContentSafety:Endpoint is required in Production or Staging "
                             + "(or when ARCHLUCID_ENVIRONMENT is Production or Staging).");
 
 
@@ -139,8 +142,7 @@ public static class ContentSafetyCompositionModule
                     ILogger<AzureContentSafetyGuard> logger = sp.GetRequiredService<ILogger<AzureContentSafetyGuard>>();
                     ILogger<CircuitBreakingContentSafetyGuard> resilientLogger =
                         sp.GetRequiredService<ILogger<CircuitBreakingContentSafetyGuard>>();
-                    AzureContentSafetyGuard azure =
-                        new(endpoint, opts.ApiKey!, monitor, logger);
+                    AzureContentSafetyGuard azure = CreateAzureContentSafetyGuard(endpoint, opts, monitor, logger);
                     CircuitBreakerGate productionBreaker = sp.GetRequiredKeyedService<CircuitBreakerGate>("ContentSafetyAzure");
                     IPromptRedactor promptRedactor = sp.GetRequiredService<IPromptRedactor>();
 
@@ -165,8 +167,11 @@ public static class ContentSafetyCompositionModule
                     return new NullContentSafetyGuard();
                 }
 
-                if (string.IsNullOrWhiteSpace(opts.Endpoint) || string.IsNullOrWhiteSpace(opts.ApiKey))
+                if (string.IsNullOrWhiteSpace(opts.Endpoint)
+                    || !ContentSafetyCredentialConfigured(opts))
+                {
                     return new ContentSafetyEnabledButUnconfiguredGuard();
+                }
 
                 if (!Uri.TryCreate(opts.Endpoint, UriKind.Absolute, out Uri? endpointDev))
 
@@ -177,7 +182,7 @@ public static class ContentSafetyCompositionModule
                 ILogger<AzureContentSafetyGuard> devLogger = sp.GetRequiredService<ILogger<AzureContentSafetyGuard>>();
                 ILogger<CircuitBreakingContentSafetyGuard> resilientDevLogger =
                     sp.GetRequiredService<ILogger<CircuitBreakingContentSafetyGuard>>();
-                AzureContentSafetyGuard azureDev = new(endpointDev, opts.ApiKey!, monitor, devLogger);
+                AzureContentSafetyGuard azureDev = CreateAzureContentSafetyGuard(endpointDev, opts, monitor, devLogger);
                 CircuitBreakerGate developmentBreaker = sp.GetRequiredKeyedService<CircuitBreakerGate>("ContentSafetyAzure");
 
                 return new CircuitBreakingContentSafetyGuard(
@@ -188,6 +193,37 @@ public static class ContentSafetyCompositionModule
                     sp.GetRequiredService<IServiceScopeFactory>(),
                     resilientDevLogger);
             });
+    }
+
+    private static bool ContentSafetyCredentialConfigured(ContentSafetyOptions options)
+    {
+        if (string.Equals(options.AuthenticationMode, "ManagedIdentity", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        return !string.IsNullOrWhiteSpace(options.ApiKey);
+    }
+
+    private static AzureContentSafetyGuard CreateAzureContentSafetyGuard(
+        Uri endpoint,
+        ContentSafetyOptions options,
+        IOptionsMonitor<ContentSafetyOptions> monitor,
+        ILogger<AzureContentSafetyGuard> logger)
+    {
+        if (string.Equals(options.AuthenticationMode, "ManagedIdentity", StringComparison.OrdinalIgnoreCase))
+        {
+            TokenCredential credential = new DefaultAzureCredential();
+            return new AzureContentSafetyGuard(endpoint, credential, monitor, logger);
+        }
+
+        if (string.IsNullOrWhiteSpace(options.ApiKey))
+
+            throw new InvalidOperationException(
+                "ArchLucid:ContentSafety:ApiKey is required when ArchLucid:ContentSafety:AuthenticationMode is ApiKey.");
+
+
+        return new AzureContentSafetyGuard(endpoint, options.ApiKey, monitor, logger);
     }
 
 }
