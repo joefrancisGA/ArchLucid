@@ -21,10 +21,8 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN")));
-<<<<<<< HEAD
+            createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-=======
->>>>>>> origin/master
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
             string runId = created.Run.RunId;
@@ -52,10 +50,8 @@ public sealed class ArchitectureProvenanceExplanationEndpointTests
         {
             HttpResponseMessage createResponse = await client.PostArchitectureRequestForTestAsync(
                 TestRequestFactory.CreateArchitectureRequest(TestRequestIds.ForScenario("PROV-EXPLAIN-PLURAL")));
-<<<<<<< HEAD
+            createResponse.StatusCode.Should().Be(HttpStatusCode.OK);
 
-=======
->>>>>>> origin/master
             CreateRunResponseDto created = await createResponse.ReadJsonForTestAsync<CreateRunResponseDto>(JsonOptions);
 
             string runId = created.Run.RunId;
