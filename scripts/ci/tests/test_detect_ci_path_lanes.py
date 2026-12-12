@@ -108,6 +108,22 @@ class DetectCiPathLanesTests(unittest.TestCase):
 
         self.assertTrue(lanes["run_fnd199_hosting_leaves"])
 
+    def test_fnd240_platform_ai_paths_trigger_lane(self) -> None:
+        lanes = DETECT.classify_paths(
+            ["docs/security/PLATFORM_LLM_THREAT_SELF_ASSESSMENT.md"]
+        )
+
+        self.assertTrue(lanes["run_fnd240_platform_ai_hardening"])
+        self.assertFalse(lanes["force_all"])
+
+    def test_fnd240_smoke_under_scripts_ci_does_not_force_all(self) -> None:
+        lanes = DETECT.classify_paths(
+            ["scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py"]
+        )
+
+        self.assertTrue(lanes["run_fnd240_platform_ai_hardening"])
+        self.assertFalse(lanes["force_all"])
+
     def test_workflow_change_forces_all_lanes(self) -> None:
         lanes = DETECT.classify_paths([".github/workflows/ci.yml"])
 

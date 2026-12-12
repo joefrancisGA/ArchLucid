@@ -20,6 +20,8 @@
 | Content Safety MI composition | `dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj --filter FullyQualifiedName~managed_identity_configured` |
 | Buyer claim guard (**item #6**) | `python3 scripts/ci/check_buyer_claim_drift.py` — blocks new competitive **ahead** claims in allowlisted buyer docs |
 | FND-240 smoke | `python3 scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py` |
+| FND-238 smoke | `python3 scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py` |
+| CI path lane | `.github/workflows/ci.yml` job `fnd240-platform-ai-hardening` |
 
 ## Not verified on this closeout
 
