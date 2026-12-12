@@ -113,6 +113,8 @@ describe("HelpSlackIntegrationGuideView buyer-polished shell (HSL)", () => {
     );
 
     const primaryContent = screen.getByTestId(SLACK_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SLACK_INTEGRATION_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SLACK_INTEGRATION_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-slack-integration-action-panel");
     const overview = screen.getByTestId("help-slack-integration-overview");

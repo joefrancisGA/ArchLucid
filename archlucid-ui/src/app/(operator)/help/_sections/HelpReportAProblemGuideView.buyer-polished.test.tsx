@@ -68,6 +68,8 @@ describe("HelpReportAProblemGuideView buyer-polished shell (HRE)", () => {
     expect(screen.getByTestId("help-report-a-problem-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(REPORT_A_PROBLEM_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", REPORT_A_PROBLEM_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(REPORT_A_PROBLEM_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-report-a-problem-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-report-a-problem-sources");

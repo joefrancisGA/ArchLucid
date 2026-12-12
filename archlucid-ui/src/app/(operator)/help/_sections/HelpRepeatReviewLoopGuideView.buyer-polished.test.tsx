@@ -131,6 +131,8 @@ describe("HelpRepeatReviewLoopGuideView buyer-polished shell (HRX)", () => {
     );
 
     const primaryContent = screen.getByTestId(REPEAT_REVIEW_LOOP_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", REPEAT_REVIEW_LOOP_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(REPEAT_REVIEW_LOOP_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-repeat-review-loop-action-panel");
     const overview = screen.getByTestId("help-repeat-review-loop-overview");
