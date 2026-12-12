@@ -8,6 +8,7 @@ namespace ArchLucid.Persistence.Tests.Tenancy;
 ///     Exercises <see cref="InMemoryTenantRepository" /> method bodies not fully covered by contract tests
 ///     (happy paths, guard clauses, and lock-protected trial transitions).
 /// </summary>
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class InMemoryTenantRepositoryCoverageTests
 {
