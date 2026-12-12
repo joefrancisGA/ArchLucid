@@ -101,4 +101,60 @@ public sealed class AzureInventoryControlToDataConversionResolverTests
         result.Permission.Should().Be(AzureInventoryDerivedDataPlanePermission.ReadAndWrite);
         result.InferenceQualifier.Should().Be("key-vault-access-policy-model");
     }
+
+    [Theory]
+    [InlineData("Microsoft.CognitiveServices/accounts", "cognitive-list-keys-local-auth-platform-default")]
+    [InlineData("Microsoft.Search/searchServices", "search-list-keys-local-auth-platform-default")]
+    public void ResolveForResource_ai_account_without_properties_assumes_platform_default_keys(
+        string resourceType,
+        string expectedQualifier)
+    {
+        AzureInventoryControlToDataConversionResult result =
+            AzureInventoryControlToDataConversionResolver.ResolveForResource(
+                "Contributor",
+                resourceType,
+                properties: null);
+
+        result.Permission.Should().Be(AzureInventoryDerivedDataPlanePermission.ReadAndWrite);
+        result.InferenceQualifier.Should().Be(expectedQualifier);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.CognitiveServices/accounts", "cognitive-list-keys-local-auth-enabled")]
+    [InlineData("Microsoft.Search/searchServices", "search-list-keys-local-auth-enabled")]
+    public void ResolveForResource_ai_account_with_local_auth_enabled_grants_data_plane(
+        string resourceType,
+        string expectedQualifier)
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [AzureInventoryDisableLocalAuthResolver.DisableLocalAuthPropertyKey] = "false",
+        };
+
+        AzureInventoryControlToDataConversionResult result =
+            AzureInventoryControlToDataConversionResolver.ResolveForResource(
+                "Owner",
+                resourceType,
+                properties);
+
+        result.Permission.Should().Be(AzureInventoryDerivedDataPlanePermission.ReadAndWrite);
+        result.InferenceQualifier.Should().Be(expectedQualifier);
+    }
+
+    [Theory]
+    [InlineData("Microsoft.CognitiveServices/accounts")]
+    [InlineData("Microsoft.Search/searchServices")]
+    public void ResolveForResource_ai_account_with_local_auth_disabled_returns_none(string resourceType)
+    {
+        Dictionary<string, string> properties = new(StringComparer.OrdinalIgnoreCase)
+        {
+            [AzureInventoryDisableLocalAuthResolver.DisableLocalAuthPropertyKey] = "true",
+        };
+
+        AzureInventoryControlToDataConversionResolver.ResolveForResource(
+                "Contributor",
+                resourceType,
+                properties)
+            .HasPermission.Should().BeFalse();
+    }
 }

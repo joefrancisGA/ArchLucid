@@ -233,6 +233,49 @@ public sealed class AzureInventorySecurityEdgeMaterializerTests
     }
 
     [Fact]
+    public void Materialize_contributor_on_cognitive_account_emits_list_keys_control_to_data_edge()
+    {
+        const string scope =
+            "/subscriptions/sub/resourceGroups/rg/providers/Microsoft.CognitiveServices/accounts/aoai1";
+        const string principalId = "11111111-1111-1111-1111-111111111111";
+        const string contributorRoleId =
+            "/subscriptions/sub/providers/Microsoft.Authorization/roleDefinitions/b24988ac-6180-42a0-ab88-20f7382dd24c";
+
+        AzureExtractorExtendedResourceRow cognitive = new()
+        {
+            AzureResourceId = scope,
+            ResourceType = "Microsoft.CognitiveServices/accounts",
+            Name = "aoai1",
+            Properties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                [AzureInventoryDisableLocalAuthResolver.DisableLocalAuthPropertyKey] = "false",
+            },
+        };
+
+        AzureInventorySecurityEdgeMaterializeResult result =
+            AzureInventorySecurityEdgeMaterializer.Materialize(
+                [cognitive],
+                [ParseJson($$"""{"scope":"{{scope}}","principalId":"{{principalId}}","roleDefinitionId":"{{contributorRoleId}}"}""")],
+                [],
+                [],
+                [],
+                [],
+                federatedCredentialsFilePresent: false,
+                [],
+                entraGroupMembershipsFilePresent: false,
+                [],
+                effectiveNetworkControlsFilePresent: false);
+
+        result.Relationships.Should().Contain(r =>
+            r.RelationshipType == GraphEdgeTypes.CanWrite
+            && r.FromAzureResourceId == AzureInventoryPrincipalNodeId.Format(principalId)
+            && r.ToAzureResourceId == ArmResourceIdNormalizer.Normalize(scope)
+            && r.InferenceSource == GraphEdgeInferenceSources.WithQualifier(
+                GraphEdgeInferenceSources.InventoryControlToDataConversion,
+                "cognitive-list-keys-local-auth-enabled"));
+    }
+
+    [Fact]
     public void Materialize_contributor_on_storage_with_shared_key_disabled_skips_control_to_data_edges()
     {
         const string scope =

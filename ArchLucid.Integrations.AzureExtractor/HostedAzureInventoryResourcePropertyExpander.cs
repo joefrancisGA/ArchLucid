@@ -2060,6 +2060,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
     {
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
         AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
+        AddDisableLocalAuthBooleanProperty(propertiesElement, properties);
 
         if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
             && publicAccess.ValueKind is JsonValueKind.String)
@@ -2169,7 +2170,19 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         AddJsonObjectProperty(propertiesElement, properties, "identity");
         AddJsonArrayProperty(propertiesElement, properties, "sharedPrivateLinkResourceIds");
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddDisableLocalAuthBooleanProperty(propertiesElement, properties);
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddDisableLocalAuthBooleanProperty(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("disableLocalAuth", out JsonElement disableLocalAuth)
+            && disableLocalAuth.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["disableLocalAuth"] = disableLocalAuth.GetBoolean();
+        }
     }
 
     private static void AddMachineLearningWorkspaceNetworkProperties(
