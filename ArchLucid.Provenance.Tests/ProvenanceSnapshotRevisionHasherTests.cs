@@ -11,6 +11,7 @@ using FluentAssertions;
 
 namespace ArchLucid.Provenance.Tests;
 
+[Trait("Suite", "Core")]
 [Trait("Category", "Unit")]
 public sealed class ProvenanceSnapshotRevisionHasherTests
 {
