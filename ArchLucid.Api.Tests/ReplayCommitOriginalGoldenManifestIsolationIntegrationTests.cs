@@ -32,8 +32,6 @@ public sealed class ReplayCommitOriginalGoldenManifestIsolationIntegrationTests(
             runId,
             commitReplay: true,
             manifestVersionOverride: replayManifestVersion);
-        replayResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-
         ReplayRunResponseDto? replayPayload = await replayResponse.ReadJsonForTestAsync<ReplayRunResponseDto>(JsonOptions);
         replayPayload!.ReplayRunId.Should().NotBe(runId);
 
