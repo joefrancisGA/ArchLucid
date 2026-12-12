@@ -287,6 +287,27 @@ describe("RemediationWorkbenchClient SecureNow /security/remediation-instances",
     expect(advisory).not.toHaveTextContent("were ready for review");
   });
 
+  it("identifies the next rollout step and says not to start outside its approved window", async () => {
+    vi.mocked(fetchRemediationInstanceDetail).mockResolvedValue({
+      ...defaultRemediationInstanceDetail,
+      timingAdvisory: {
+        recommendation: "Do not start rollout step 'step-2'. It is outside its approved maintenance window.",
+        window: "Outside",
+        rollback: "Current",
+        timingAndRollbackReady: false,
+      },
+    });
+
+    searchParams = new URLSearchParams("");
+    render(<RemediationWorkbenchClient />);
+    await screen.findByTestId("infra-remediation-board");
+    fireEvent.click(await screen.findByTestId("infra-remediation-card-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"));
+
+    const advisory = await screen.findByTestId("infra-remediation-timing-advisory");
+    expect(advisory).toHaveTextContent("Do not start rollout step 'step-2'. It is outside its approved maintenance window.");
+    expect(advisory).not.toHaveTextContent("were ready for review");
+  });
+
   it("does not show verified associations when the detail list is empty", async () => {
     searchParams = new URLSearchParams("");
     render(<RemediationWorkbenchClient />);

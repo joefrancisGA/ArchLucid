@@ -40,7 +40,8 @@ internal static class JwtLocalSigningIntegrationTestTokens
         Guid tenantId,
         Guid workspaceId,
         Guid projectId,
-        Guid? objectId = null)
+        Guid? objectId = null,
+        bool delegated = false)
     {
         using RSA rsa = RSA.Create();
         rsa.ImportFromPem(privatePkcs8Pem);
@@ -59,6 +60,12 @@ internal static class JwtLocalSigningIntegrationTestTokens
 
         if (objectId is { } oid)
             claims.Add(new Claim("oid", oid.ToString("D")));
+
+        if (delegated)
+        {
+            claims.Add(new Claim("tid", tenantId.ToString("D")));
+            claims.Add(new Claim("scp", "user_impersonation"));
+        }
 
         claims.AddRange(roles.Select(r => new Claim("roles", r)));
 

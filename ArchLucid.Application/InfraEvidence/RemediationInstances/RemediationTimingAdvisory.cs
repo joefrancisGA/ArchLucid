@@ -1,4 +1,5 @@
 using ArchLucid.Core.Scoping;
+using ArchLucid.Persistence.InfraEvidence;
 
 namespace ArchLucid.Application.InfraEvidence.RemediationInstances;
 
@@ -11,4 +12,7 @@ public interface IRemediationTimingAdvisoryReader
 {
     Task<RemediationTimingAdvisory?> ReadAsync(ProjectScopeKey project, Guid instanceId, Guid targetId,
         Guid patternVersionId, string recommendation, CancellationToken cancellationToken);
+
+    Task<RemediationTimingAdvisory> ReadForPlanAsync(ProjectScopeKey project, RemediationInstanceRecord instance,
+        CancellationToken cancellationToken);
 }

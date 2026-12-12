@@ -18,6 +18,12 @@ The host uses the shared scoped evidence spool to read a current dossier from an
 - Publish by atomically replacing the exact file. Withdraw it or disable the scope when authorization changes, and rotate the public key if the custodian's authority changes. The host re-reads the current file during the existing post-audit approval check. The spool is trusted current state, not an archive or an anti-rollback journal. Do not allow an untrusted writer or use a directory with links.
 - No new HTTP route, publisher, signer, real grant, or deployment is provided. The preparation service is not exposed by a new route. Until a real reviewed dossier and grants are provisioned and the full workflow is exercised, this is a source adapter, not production activation. The unbound IE-13 path is unchanged.
 
+## Next-step timing advisory
+
+Instance detail reuses the signed dossier, its scoped inspect grant, current FND-120 policy pins and the stored step approval binding. It considers steps in plan order and advances past a step only when its verification is recorded. A pending step must have its exact recorded approval and independently signed rollback rehearsal. Its stage window, not the generic action receipt window, controls the timing advice. The server samples UTC after reading evidence and applies `[start, end)`. An unavailable binding or unverified evidence cannot establish readiness.
+
+This readout does not change approval, dispatch or IE-13 behavior. The cutoff does not change completed-step records, evidence or read-only verification.
+
 ## Authenticated approval route verification
 
 The [mounted HTTP regression](../../ArchLucid.Api.Tests/Security/SignedReviewedOperationalPlanSourceTests.ApprovalHttp.cs)

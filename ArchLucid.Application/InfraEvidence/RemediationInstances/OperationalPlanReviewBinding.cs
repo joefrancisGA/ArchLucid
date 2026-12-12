@@ -1,9 +1,13 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using ArchLucid.Application.InfraEvidence.RemediationPortfolio;
+using ArchLucid.Core.InfraEvidence;
 using ArchLucid.Core.Scoping;
 using ArchLucid.Persistence.InfraEvidence;
+using ArchLucid.Persistence.Serialization;
 
 using static ArchLucid.Application.InfraEvidence.RemediationPortfolio.OperationalPlanPreflight;
 
@@ -94,4 +98,57 @@ internal static class OperationalPlanReviewBinding
         document[Key] = JsonSerializer.SerializeToNode(marker);
         return document.ToJsonString();
     }
+
+    internal static bool MatchesInstance(Plan plan, Step step, RemediationInstanceRecord instance) =>
+        plan.Scope.Project.Matches(instance.TenantId, instance.WorkspaceId, instance.ProjectId) && instance.InstanceId == step.InstanceId
+        && instance.FindingId == step.FindingId && instance.PatternVersionId == step.PatternVersionId && instance.CloudResourceId == step.ResourceId
+        && instance.PreflightSnapshotId == plan.Scope.SnapshotId;
+
+    internal static bool TryGetApprovalTime(RemediationInstanceRecord instance, Marker marker, string preparedByActorKey,
+        DateTimeOffset now, out DateTime approved)
+    {
+        approved = instance.ApprovedUtc.GetValueOrDefault();
+        if (instance.ApprovedUtc is null || approved.Kind != DateTimeKind.Utc && approved.Kind != DateTimeKind.Unspecified
+            || new DateTimeOffset(DateTime.SpecifyKind(approved, DateTimeKind.Utc)) >= marker.ReviewBeforeUtc
+            || approved.Ticks > now.UtcTicks || string.IsNullOrWhiteSpace(instance.ApprovedByActorKey)
+            || SameActor(instance.ApprovedByActorKey, instance.CreatedByActorKey)
+            || SameActor(instance.ApprovedByActorKey, preparedByActorKey))
+            return false;
+        return true;
+    }
+
+    internal static bool HasExactApproval(ProjectScopeKey scope, RemediationInstanceRecord instance, Guid snapshotId,
+        Marker marker, DateTime approved, IReadOnlyList<RemediationEvidenceRecord> rows)
+    {
+        var approvals = rows.Where(row => row.Phase == RemediationEvidencePhase.Approval).Take(2).ToArray();
+        if (approvals.Length != 1 || approvals[0].TenantId != scope.TenantId || approvals[0].InstanceId != instance.InstanceId
+            || approvals[0].CreatedUtc != approved || !SameActor(approvals[0].ActorKey, instance.ApprovedByActorKey) || string.IsNullOrEmpty(approvals[0].PayloadJson))
+            return false;
+
+        try
+        {
+            var proof = JsonSerializer.Deserialize<ExecutionApprovalProof>(approvals[0].PayloadJson, AuditJsonSerializationOptions.Instance);
+            return proof is not null && proof.Kind == "remediation-instance-approval-provenance" && proof.SchemaVersion == "1.0.0"
+                && proof.InstanceId == instance.InstanceId && proof.TenantId == scope.TenantId && proof.WorkspaceId == scope.WorkspaceId
+                && proof.ProjectId == scope.ProjectId && proof.FindingId == instance.FindingId && proof.PatternId == instance.PatternId
+                && proof.PatternVersionId == instance.PatternVersionId && proof.FrozenPatternVersion == instance.FrozenPatternVersion
+                && proof.PreflightSnapshotId == snapshotId && SameActor(proof.ApprovedByActorKey, instance.ApprovedByActorKey)
+                && proof.PreflightResultSha256 == PreflightResultHash(instance.PreflightResultJson!)
+                && proof.OperationalReview is { } review && review.Marker == marker
+                && (review.Emergency is not { } emergency || Token(emergency.IncidentId, 128) && Hash(emergency.ReasonSha256));
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
+    private static bool SameActor(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+
+    private static string PreflightResultHash(string json) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(json)));
+
+    internal sealed record ExecutionApprovalProof(
+        string SchemaVersion, string Kind, Guid InstanceId, Guid TenantId, Guid WorkspaceId, Guid ProjectId,
+        Guid FindingId, Guid PatternId, Guid PatternVersionId, string FrozenPatternVersion, Guid PreflightSnapshotId,
+        string PreflightResultSha256, string ApprovedByActorKey, Review? OperationalReview = null);
 }
