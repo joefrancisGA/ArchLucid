@@ -111,6 +111,8 @@ describe("HelpProcurementGuideView buyer-polished shell (PRO)", () => {
     expect(screen.getByTestId("help-procurement-overview")).toHaveTextContent(PROCUREMENT_HELP_BUYER_OVERVIEW);
 
     const primaryContent = screen.getByTestId(PROCUREMENT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", PROCUREMENT_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const buyerFirstViewport = screen.getByTestId(PROCUREMENT_HELP_FIRST_VIEWPORT_TEST_ID);
     const diligenceCtas = screen.getByTestId("procurement-help-diligence-ctas");
     const overview = screen.getByTestId("help-procurement-overview");

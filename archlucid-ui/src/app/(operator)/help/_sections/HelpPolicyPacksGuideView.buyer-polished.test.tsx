@@ -76,6 +76,8 @@ describe("HelpPolicyPacksGuideView buyer-polished shell (HEO)", () => {
     expect(screen.getByTestId("help-policy-packs-mermaid-diagram")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(POLICY_PACKS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", POLICY_PACKS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(POLICY_PACKS_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-policy-packs-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-policy-packs-sources");
