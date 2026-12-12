@@ -1,3 +1,5 @@
+> **Scope:** Operational practices for keeping `.github/workflows/` maintainable on ArchLucid trunk. Internal engineering only.
+
 # GitHub Actions hygiene
 
 Operational practices for keeping `.github/workflows/` maintainable on ArchLucid trunk.

@@ -37,6 +37,7 @@ resource "azurerm_cognitive_account" "openai" {
 
   custom_subdomain_name         = var.openai_custom_subdomain_name
   public_network_access_enabled = var.openai_public_network_access_enabled
+  local_auth_enabled            = false
 }
 
 resource "azurerm_search_service" "search" {
@@ -49,6 +50,7 @@ resource "azurerm_search_service" "search" {
   tags                = var.tags
 
   public_network_access_enabled = var.search_public_network_access_enabled
+  local_authentication_enabled  = false
 }
 
 resource "azurerm_cognitive_account" "content_safety" {
@@ -63,6 +65,7 @@ resource "azurerm_cognitive_account" "content_safety" {
 
   custom_subdomain_name         = var.content_safety_custom_subdomain_name
   public_network_access_enabled = var.content_safety_public_network_access_enabled
+  local_auth_enabled            = false
 }
 
 data "azurerm_key_vault" "existing" {
