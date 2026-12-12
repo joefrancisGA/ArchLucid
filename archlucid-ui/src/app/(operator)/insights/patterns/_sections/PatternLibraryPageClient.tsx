@@ -56,6 +56,8 @@ import { PatternLibraryBuyerChrome } from "./PatternLibraryBuyerChrome";
 import { PatternLibraryCatalogSkeleton } from "./PatternLibraryCatalogSkeleton";
 import { PatternLibraryContinueLastViewedRow } from "./PatternLibraryContinueLastViewedRow";
 import { PatternLibraryFiltersPanel } from "./PatternLibraryFiltersPanel";
+import { PATTERN_LIBRARY_EMPTY_NOT_LOAD_FAILURE_LINE } from "@/lib/insights/pattern-library-empty-not-load-failure-copy";
+
 import { PatternLibraryLoadFailurePanel } from "./PatternLibraryLoadFailurePanel";
 import { PatternLibraryPageHeader } from "./PatternLibraryPageHeader";
 import { PatternLibraryPickReviewBeforeBrowsingStrip } from "./PatternLibraryPickReviewBeforeBrowsingStrip";
@@ -281,21 +283,28 @@ export function PatternLibraryPageClient(): React.JSX.Element {
           />
 
           {filteredRecords.length === 0 ? (
-            <EnterpriseCompactEmptyState
-              testId="pattern-library-empty-state"
-              title={allRecords.length === 0 ? PATTERN_LIBRARY_EMPTY_BUILDING_TITLE : PATTERN_LIBRARY_EMPTY_FILTERED_TITLE}
-              description={
-                allRecords.length === 0 ? PATTERN_LIBRARY_EMPTY_BUILDING_BODY : PATTERN_LIBRARY_EMPTY_FILTERED_BODY
-              }
-              actions={[
-                { label: "Start architecture review", href: "/architecture/reviews/new", variant: "primary" },
-                {
-                  label: "Open completed sample",
-                  href: resolveScopedInsightOpenReviewHrefWithDeskContinuity(SHOWCASE_STATIC_DEMO_RUN_ID),
-                  variant: "outline",
-                },
-              ]}
-            />
+            <div className="space-y-2">
+              <EnterpriseCompactEmptyState
+                testId="pattern-library-empty-state"
+                title={allRecords.length === 0 ? PATTERN_LIBRARY_EMPTY_BUILDING_TITLE : PATTERN_LIBRARY_EMPTY_FILTERED_TITLE}
+                description={
+                  allRecords.length === 0 ? PATTERN_LIBRARY_EMPTY_BUILDING_BODY : PATTERN_LIBRARY_EMPTY_FILTERED_BODY
+                }
+                actions={[
+                  { label: "Start architecture review", href: "/architecture/reviews/new", variant: "primary" },
+                  {
+                    label: "Open completed sample",
+                    href: resolveScopedInsightOpenReviewHrefWithDeskContinuity(SHOWCASE_STATIC_DEMO_RUN_ID),
+                    variant: "outline",
+                  },
+                ]}
+              />
+              {allRecords.length === 0 && loadFailure === null ? (
+                <p className={cn("m-0 text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} data-testid="pattern-library-empty-not-load-failure">
+                  {PATTERN_LIBRARY_EMPTY_NOT_LOAD_FAILURE_LINE}
+                </p>
+              ) : null}
+            </div>
           ) : null}
 
           {filteredRecords.length > 0 ? (

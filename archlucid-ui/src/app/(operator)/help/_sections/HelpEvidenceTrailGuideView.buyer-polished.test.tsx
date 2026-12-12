@@ -78,6 +78,8 @@ describe("HelpEvidenceTrailGuideView buyer-polished shell (EV)", () => {
     expect(screen.getByTestId("help-evidence-trail-mermaid-diagram")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(EVIDENCE_TRAIL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", EVIDENCE_TRAIL_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(EVIDENCE_TRAIL_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-evidence-trail-action-panel");
     const orientationBottom = screen.getByTestId("help-evidence-trail-orientation-bottom");
