@@ -9,16 +9,25 @@ import {
 } from "@/lib/integrations-nav-paths";
 import { SECURENOW_AUDIT_EVIDENCE_PATH } from "@/lib/audit-evidence-lineage-route";
 import {
+  SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH,
+  SECURENOW_FINDINGS_PATH,
   SECURENOW_POLICY_PACKS_PATH,
   SECURENOW_REMEDIATION_FACTORY_PATH,
   SECURENOW_REMEDIATION_PATTERNS_PATH,
   SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  SECURENOW_INFRASTRUCTURE_ASK_PATH,
+  SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH,
+  SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH,
   SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
+  SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
+  SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH,
   SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+  SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH,
   SECURENOW_REMEDIATION_INSTANCES_PATH,
 } from "@/lib/governance/governance-infrastructure-route-paths";
+import { SECURENOW_COLLECTION_AGENT_PATH } from "@/lib/product-line/securenow-collection-agent-route";
 import { SECURENOW_NAV_LABELS } from "@/lib/product-line/securenow-nav-labels";
 
 import {
@@ -109,6 +118,92 @@ test("Sidebar Environment reaches Diagrams @cw-sidebar-environment-diagrams", as
   });
 });
 
+test("Sidebar Environment reaches Diagram reconciliation @cw-sidebar-environment-reconcile", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-environment-reconcile", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-diagram-reconcile-primary-content")).toBeVisible({
+        timeout: 90_000,
+      });
+    },
+  });
+});
+
+test("Sidebar Environment reaches Snapshots & drift @cw-sidebar-environment-drift", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-environment-drift", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_DRIFT_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-drift-workbench")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Environment reaches Ask about environment @cw-sidebar-environment-ask", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-environment-ask", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_ASK_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_ASK_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-ask-claim-discipline")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Environment reaches Terraform mapping @cw-sidebar-environment-terraform", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-environment-terraform", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-terraform-workbench")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Findings reaches Assigned to me @cw-sidebar-findings-assigned", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-findings-assigned", {
+    destinationPath: SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_ASSIGNED_TO_ME_FINDINGS_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("governance-findings-queue-body")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
+test("Sidebar Findings reaches All findings @cw-sidebar-findings-all", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-findings-all", {
+    destinationPath: SECURENOW_FINDINGS_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_FINDINGS_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("governance-findings-queue-body")).toBeVisible({ timeout: 90_000 });
+    },
+  });
+});
+
 test("Sidebar Data sources reaches Azure connections @cw-sidebar-data-cloud", async ({
   page,
   baseURL,
@@ -126,6 +221,52 @@ test("Sidebar Data sources reaches Azure connections @cw-sidebar-data-cloud", as
       await expect(page.getByRole("heading", { name: "Connection options", level: 2 })).toBeVisible({
         timeout: 90_000,
       });
+    },
+  });
+});
+
+test("Sidebar Data sources reaches Declared connections @cw-sidebar-data-declared", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-data-declared", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("infra-declared-connections-primary-content")).toBeVisible({
+        timeout: 90_000,
+      });
+    },
+  });
+});
+
+test("Sidebar Data sources reaches Manual upload @cw-sidebar-data-manual-upload", async ({
+  page,
+  baseURL,
+}, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-data-manual-upload", {
+    destinationPath: SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("extract-upload-settings-primary-content")).toBeVisible({
+        timeout: 90_000,
+      });
+    },
+  });
+});
+
+test("Sidebar Data sources reaches Collection agent @cw-sidebar-data-agent", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  await runSecureNowSidebarJourney(page, baseURL!, testInfo, "sidebar-data-collection-agent", {
+    destinationPath: SECURENOW_COLLECTION_AGENT_PATH,
+    navLabel: SECURENOW_NAV_LABELS[SECURENOW_COLLECTION_AGENT_PATH],
+    assertDestination: async () => {
+      await expect(page.getByTestId("collection-agent-claim-discipline")).toBeVisible({ timeout: 90_000 });
     },
   });
 });

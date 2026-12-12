@@ -93,8 +93,10 @@ SECURENOW_SIDEBAR_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 - **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
 - **@cw-remediate-patterns** — Remediation → **Remediation patterns** (`/security/remediation-patterns`).
 - **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
-- **@cw-sidebar-environment-resources** / **@cw-sidebar-environment-diagrams** — Sidebar **Environment** → resource explorer / diagrams workbench.
-- **@cw-sidebar-data-cloud** — Sidebar **Data sources** → **Azure connections** (admin principal in mock).
+- **@cw-sidebar-environment-resources** / **@cw-sidebar-environment-diagrams** / **@cw-sidebar-environment-reconcile** / **@cw-sidebar-environment-drift** / **@cw-sidebar-environment-ask** / **@cw-sidebar-environment-terraform** — Sidebar **Environment** (full group parity with Home collect rows).
+- **@cw-sidebar-findings-assigned** / **@cw-sidebar-findings-all** — Sidebar **Findings** → assigned queue and all findings.
+- **@cw-sidebar-data-cloud** / **@cw-sidebar-data-declared** / **@cw-sidebar-data-manual-upload** / **@cw-sidebar-data-agent** — Sidebar **Data sources** (Azure connections uses admin `/me` mock).
+- Connection status (`/administration/connection-status`) — **Home data sources row only** (`@cw-collect-connection-status`); SecureNow nav reshape omits it from sidebar groups.
 - **@cw-sidebar-remediate-factory** / **@cw-sidebar-remediate-instances** / **@cw-sidebar-remediate-patterns** — Sidebar **Remediation** → factory, tracker, patterns (M-315 stuck-state map).
 - **@cw-sidebar-compliance-policy** / **@cw-sidebar-compliance-standards** / **@cw-sidebar-compliance-audit** — Sidebar **Compliance** → policy, standards, audit evidence.
 - **@cw-sidebar-jira** / **@cw-sidebar-servicenow** / **@cw-sidebar-teams** — Sidebar **Integrations** → outbound ITSM hubs.
