@@ -191,6 +191,7 @@ export function HelpSubprocessorsGuideView(
       <div className={contentGridClass}>
         <div
           id={SUBPROCESSORS_HELP_PRIMARY_CONTENT_ID}
+          data-testid={SUBPROCESSORS_HELP_PRIMARY_CONTENT_ID}
           className={cn("min-w-0 scroll-mt-24 space-y-6", HELP_PAGE_LAYOUT.contentColumn)}
         >
           <div data-testid="help-subprocessors-orientation-top">

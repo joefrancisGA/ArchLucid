@@ -87,6 +87,8 @@ describe("HelpTroubleshootingGuideView buyer-polished shell (HTX)", () => {
     expect(screen.getByTestId("help-troubleshooting-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(TROUBLESHOOTING_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", TROUBLESHOOTING_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(TROUBLESHOOTING_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-troubleshooting-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-troubleshooting-sources");

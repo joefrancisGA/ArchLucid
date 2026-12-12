@@ -108,6 +108,8 @@ describe("HelpSystemHealthGuideView buyer-polished shell (HEY)", () => {
     );
 
     const primaryContent = screen.getByTestId(SYSTEM_HEALTH_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SYSTEM_HEALTH_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SYSTEM_HEALTH_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-system-health-action-panel");
     const overview = screen.getByTestId("help-system-health-overview");
