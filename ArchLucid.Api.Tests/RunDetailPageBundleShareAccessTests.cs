@@ -48,6 +48,14 @@ public sealed class RunDetailPageBundleShareAccessTests
     private static readonly Guid RunId = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd");
     private static readonly Guid ManifestId = Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee");
 
+    private static Task<IActionResult> InvokeBelowFoldAsync(Harness h, string action) =>
+        action switch
+        {
+            "timelines" => h.Controller().GetTimelinesBundle(RunId, CancellationToken.None),
+            "workspace" => h.Controller().GetWorkspaceContextBundle(RunId, CancellationToken.None),
+            _ => throw new InvalidOperationException(action),
+        };
+
     [Theory]
     [InlineData("critical")]
     [InlineData("timelines")]
@@ -121,6 +129,43 @@ public sealed class RunDetailPageBundleShareAccessTests
             q => q.GetRunDetailAsync(
                 It.IsAny<ScopeContext>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>(), It.IsAny<bool>()),
             Times.Never);
+    }
+
+    [Theory]
+    [InlineData("timelines")]
+    [InlineData("workspace")]
+    public async Task Below_fold_bundle_missing_pinned_manifest_document_fails_before_fanout(string action)
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupUnhydratedThenMissingManifestCompare(ManifestId);
+
+        IActionResult result = await InvokeBelowFoldAsync(h, action);
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.AssertBelowFoldFanoutNeverStarted(action);
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Exactly(2));
+    }
+
+    [Theory]
+    [InlineData("timelines")]
+    [InlineData("workspace")]
+    public async Task Below_fold_bundle_unhydrated_pinned_manifest_hash_mismatch_fails_before_fanout(string action)
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.SetupUnhydratedThenHydratedManifestCompare(ManifestId);
+        h.Hash.Setup(x => x.ComputeHash(It.IsAny<ManifestDocument>())).Returns("sealed-bad");
+
+        IActionResult result = await InvokeBelowFoldAsync(h, action);
+
+        result.Should().BeOfType<ObjectResult>().Which.StatusCode
+            .Should().Be(StatusCodes.Status409Conflict);
+        h.AssertBelowFoldFanoutNeverStarted(action);
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Once);
     }
 
     [Fact]
@@ -442,6 +487,84 @@ public sealed class RunDetailPageBundleShareAccessTests
                 {
                     Run = new RunRecord { RunId = RunId, ProjectId = "project" },
                 });
+        }
+
+        internal void SetupUnhydratedThenMissingManifestCompare(Guid manifestId)
+        {
+            Query.SetupSequence(q => q.GetRunDetailForManifestCompareAsync(
+                    Scope, RunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord
+                    {
+                        RunId = RunId,
+                        ProjectId = "project",
+                        GoldenManifestId = manifestId,
+                    },
+                })
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord { RunId = RunId, GoldenManifestId = manifestId },
+                });
+        }
+
+        internal void SetupUnhydratedThenHydratedManifestCompare(Guid manifestId)
+        {
+            Query.SetupSequence(q => q.GetRunDetailForManifestCompareAsync(
+                    Scope, RunId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord
+                    {
+                        RunId = RunId,
+                        ProjectId = "project",
+                        GoldenManifestId = manifestId,
+                    },
+                })
+                .ReturnsAsync(new RunDetailDto
+                {
+                    Run = new RunRecord { RunId = RunId, GoldenManifestId = manifestId },
+                    GoldenManifest = new ManifestDocument
+                    {
+                        ManifestId = manifestId,
+                        RunId = RunId,
+                        TenantId = Scope.TenantId,
+                        WorkspaceId = Scope.WorkspaceId,
+                        ProjectId = Scope.ProjectId,
+                        ManifestHash = "sealed-good",
+                    },
+                });
+            Query.Setup(q => q.GetManifestSummaryAsync(
+                    Scope, manifestId, It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new ManifestSummaryDto
+                {
+                    ManifestId = manifestId,
+                    RunId = RunId,
+                    ManifestHash = "sealed-good",
+                    RuleSetId = "test",
+                    RuleSetVersion = "1",
+                    Status = "Committed",
+                });
+        }
+
+        internal void AssertBelowFoldFanoutNeverStarted(string action)
+        {
+            if (action == "timelines")
+            {
+                Timeline.VerifyNoOtherCalls();
+                RunRepository.VerifyNoOtherCalls();
+                StageRepository.VerifyNoOtherCalls();
+                return;
+            }
+
+            if (action == "workspace")
+            {
+                PairFacade.VerifyNoOtherCalls();
+                Compare.VerifyNoOtherCalls();
+                return;
+            }
+
+            throw new InvalidOperationException(action);
         }
 
         internal void SetupWorkspace(

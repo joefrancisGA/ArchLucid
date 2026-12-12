@@ -23,7 +23,8 @@ public sealed partial class RunDetailPageBundleController
             RunDetailPageBundleAuthorizedRead authorized = await TryBeginPageBundleReadAsync(
                     runId,
                     (scope, id, ct) => _queryService.GetRunDetailForManifestCompareAsync(scope, id, ct),
-                    cancellationToken)
+                    cancellationToken,
+                    requirePinnedManifestDocument: true)
                 .ConfigureAwait(false);
 
             if (authorized.Terminal is not null)
