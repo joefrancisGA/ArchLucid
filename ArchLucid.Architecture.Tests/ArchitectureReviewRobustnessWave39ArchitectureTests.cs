@@ -38,14 +38,7 @@ public sealed class ArchitectureReviewRobustnessWave39ArchitectureTests
         demoCompare.Should().Contain("LoadScopedRunPairAsync");
         demoCompare.Should().Contain("MapScopedRunPairLoadOutcome");
         demoCompare.Should().Contain("Status409Conflict");
-<<<<<<< HEAD
-        string priorCompareReadService = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailWorkspacePriorCompareReadService.cs");
-        string workspaceContextReadService = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailWorkspaceContextBundleReadService.cs");
         workspaceContext.Should().Contain("_workspaceContextBundleReadService");
-        workspaceContextReadService.Should().Contain("_workspacePriorCompareReadService");
-=======
-        workspaceContext.Should().Contain("_workspaceContextBundleReadService");
->>>>>>> origin/master
         workspaceContext.Should().Contain("PriorCommittedRunComparisonBlockedReason");
         workspaceContextBundleReadService.Should().Contain("_workspacePriorCompareReadService");
         priorCompareReadService.Should().Contain("LoadScopedRunPairAsync");
