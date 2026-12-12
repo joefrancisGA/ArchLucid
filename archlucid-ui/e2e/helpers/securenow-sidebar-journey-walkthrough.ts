@@ -1,11 +1,20 @@
 import type { Page, TestInfo } from "@playwright/test";
 
 import {
+  CLOUD_CONNECTIONS_PATH,
   INTEGRATIONS_JIRA_PATH,
   INTEGRATIONS_SERVICENOW_PATH,
   INTEGRATIONS_TEAMS_PATH,
 } from "@/lib/integrations-nav-paths";
-import { SECURENOW_INTEGRATION_NAV_GROUP_ID } from "@/lib/product-line/securenow-nav-reshape";
+import {
+  SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
+  SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+} from "@/lib/governance/governance-infrastructure-route-paths";
+import {
+  SECURENOW_DATA_SOURCES_NAV_GROUP_ID,
+  SECURENOW_ENVIRONMENT_NAV_GROUP_ID,
+  SECURENOW_INTEGRATION_NAV_GROUP_ID,
+} from "@/lib/product-line/securenow-nav-reshape";
 import { SECURENOW_NAV_LABELS } from "@/lib/product-line/securenow-nav-labels";
 
 import { createCognitiveWalkthroughCapture } from "./cognitive-walkthrough-capture";
@@ -19,23 +28,53 @@ const SIDEBAR_JOURNEY_EXCLUDED = [
 const SIDEBAR_JOURNEY_PARTICIPANT =
   "A signed-in SecureNow operator using the synthetic mock shell (ReadAuthority fixture).";
 
-export type SecureNowSidebarJourneyWalkthroughScenario = "sidebar-jira" | "sidebar-servicenow" | "sidebar-teams";
+export type SecureNowSidebarJourneyWalkthroughScenario =
+  | "sidebar-cloud-connections"
+  | "sidebar-environment-diagrams"
+  | "sidebar-environment-resources"
+  | "sidebar-jira"
+  | "sidebar-servicenow"
+  | "sidebar-teams";
 
 type SidebarJourneyWalkthroughStep = "sidebar-group" | "destination";
 
 const JOURNEY_BY_SCENARIO: Record<SecureNowSidebarJourneyWalkthroughScenario, string> = {
+  "sidebar-cloud-connections": "CW-006 pilot — J-collect from Data sources sidebar (Azure connections)",
+  "sidebar-environment-diagrams": "CW-006 pilot — J-collect from Environment sidebar (Diagrams)",
+  "sidebar-environment-resources": "CW-006 pilot — J-collect from Environment sidebar (Resources)",
   "sidebar-jira": "CW-006 pilot — J-collect outbound from Integrations sidebar (Jira)",
   "sidebar-servicenow": "CW-006 pilot — J-collect outbound from Integrations sidebar (ServiceNow)",
   "sidebar-teams": "CW-006 pilot — J-collect outbound from Integrations sidebar (Teams)",
 };
 
 const GOAL_BY_SCENARIO: Record<SecureNowSidebarJourneyWalkthroughScenario, string> = {
+  "sidebar-cloud-connections":
+    "From the Security sidebar Data sources group, open Azure connections setup.",
+  "sidebar-environment-diagrams":
+    "From the Security sidebar Environment group, open the diagrams workbench.",
+  "sidebar-environment-resources":
+    "From the Security sidebar Environment group, open the resource explorer.",
   "sidebar-jira": "From the Security sidebar Integrations group, open the Jira integration hub.",
   "sidebar-servicenow": "From the Security sidebar Integrations group, open the ServiceNow integration hub.",
   "sidebar-teams": "From the Security sidebar Integrations group, open the Teams notifications hub.",
 };
 
 const STEPS_ASSERTED: Record<SecureNowSidebarJourneyWalkthroughScenario, readonly string[]> = {
+  "sidebar-cloud-connections": [
+    "Expand the Data sources sidebar group if collapsed.",
+    `Choose ${SECURENOW_NAV_LABELS[CLOUD_CONNECTIONS_PATH]} in the sidebar.`,
+    "Land on cloud connections with Connection options visible.",
+  ],
+  "sidebar-environment-diagrams": [
+    "Expand the Environment sidebar group if collapsed.",
+    `Choose ${SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH]} in the sidebar.`,
+    "Land on the infrastructure diagrams workbench shell.",
+  ],
+  "sidebar-environment-resources": [
+    "Expand the Environment sidebar group if collapsed.",
+    `Choose ${SECURENOW_NAV_LABELS[SECURENOW_INFRASTRUCTURE_RESOURCES_PATH]} in the sidebar.`,
+    "Land on the infrastructure resource explorer workbench.",
+  ],
   "sidebar-jira": [
     "Expand the Integrations sidebar group if collapsed.",
     `Choose ${SECURENOW_NAV_LABELS[INTEGRATIONS_JIRA_PATH]} in the sidebar.`,
@@ -54,9 +93,24 @@ const STEPS_ASSERTED: Record<SecureNowSidebarJourneyWalkthroughScenario, readonl
 };
 
 const ENTRY_BY_SCENARIO: Record<SecureNowSidebarJourneyWalkthroughScenario, string> = {
+  "sidebar-cloud-connections": "SecureNow operator shell — primary sidebar Data sources group.",
+  "sidebar-environment-diagrams": "SecureNow operator shell — primary sidebar Environment group.",
+  "sidebar-environment-resources": "SecureNow operator shell — primary sidebar Environment group.",
   "sidebar-jira": "SecureNow operator shell — primary sidebar Integrations group.",
   "sidebar-servicenow": "SecureNow operator shell — primary sidebar Integrations group.",
   "sidebar-teams": "SecureNow operator shell — primary sidebar Integrations group.",
+};
+
+export const SECURENOW_SIDEBAR_NAV_GROUP_BY_SCENARIO: Record<
+  SecureNowSidebarJourneyWalkthroughScenario,
+  typeof SECURENOW_ENVIRONMENT_NAV_GROUP_ID
+> = {
+  "sidebar-cloud-connections": SECURENOW_DATA_SOURCES_NAV_GROUP_ID,
+  "sidebar-environment-diagrams": SECURENOW_ENVIRONMENT_NAV_GROUP_ID,
+  "sidebar-environment-resources": SECURENOW_ENVIRONMENT_NAV_GROUP_ID,
+  "sidebar-jira": SECURENOW_INTEGRATION_NAV_GROUP_ID,
+  "sidebar-servicenow": SECURENOW_INTEGRATION_NAV_GROUP_ID,
+  "sidebar-teams": SECURENOW_INTEGRATION_NAV_GROUP_ID,
 };
 
 /** Integrations sidebar hops — signed-in mock shell. */
@@ -76,14 +130,7 @@ export async function createSecureNowSidebarJourneyWalkthrough(
   });
 }
 
-export async function expandSecureNowIntegrationsSidebarGroup(page: Page): Promise<void> {
-  const toggle = page.getByTestId(`sidebar-group-toggle-${SECURENOW_INTEGRATION_NAV_GROUP_ID}`);
-  await toggle.scrollIntoViewIfNeeded();
-
-  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
-    await toggle.click();
-  }
-}
+export { expandSecureNowSidebarGroup } from "./securenow-sidebar-nav";
 
 /** Jira and ServiceNow nav links require Admin; mock cognitive host defaults to Operator. */
 export async function prepareMockAdminPrincipalForSidebarJourneys(page: Page): Promise<void> {
