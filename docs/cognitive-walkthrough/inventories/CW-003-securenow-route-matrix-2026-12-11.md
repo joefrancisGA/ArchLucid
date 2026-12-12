@@ -46,10 +46,10 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | `/compliance/findings` | Findings | J-remediate | **CW-syn** (`@cw-remediate-findings` from Home); UI-rate |
 | `/infrastructure/resources` | Environment | J-collect | **CW-syn** (`@cw-collect-resources` from Home); UI-rate |
 | `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | **CW-syn** (`@cw-collect-diagrams` from Home); UI-rate; **Human** (G-QA-08 download/grant) |
-| `/infrastructure/diagram-reconcile` | Environment | — | UI-rate |
+| `/infrastructure/diagram-reconcile` | Environment | J-collect | **CW-syn** (`@cw-collect-reconcile` from Home); UI-rate |
 | `/infrastructure/snapshots-drift` | Environment / Your work | J-collect | **CW-syn** (`@cw-collect-drift` from Home Your work); UI-rate |
-| `/infrastructure/ask` | Environment | — | UI-rate |
-| `/infrastructure/terraform` | Environment | — | UI-rate |
+| `/infrastructure/ask` | Environment | J-collect | **CW-syn** (`@cw-collect-ask` from Home); UI-rate |
+| `/infrastructure/terraform` | Environment | J-collect | **CW-syn** (`@cw-collect-terraform` from Home); UI-rate |
 | `/security/remediation-factory` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-home`, `@cw-stuck`); UI-rate; E2E-mock (empty waves) |
 | `/security/remediation-patterns` | Remediation | J-remediate | **CW-syn** (`@cw-remediate-patterns` from Home); UI-rate |
 | `/security/remediation-instances` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-instances` from Home); UI-rate |
@@ -62,9 +62,9 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | `/administration/connection-status` | Data sources | J-stuck | **CW-syn** (`@cw-collect-connection-status` from Home); UI-rate; **Human** (live connector) |
 | `/infrastructure/manual-upload` | Data sources (label) | J-collect | **CW-syn** (`@cw-collect-manual-upload` from Home); UI-rate |
 | `/infrastructure/extract-upload` | Via catalog / home rows | J-collect | — |
-| `/integrations/jira` | Integrations | — | UI-rate |
-| `/integrations/servicenow` | Integrations | — | UI-rate |
-| `/integrations/teams` | Integrations | — | UI-rate |
+| `/integrations/jira` | Integrations | J-collect | **CW-syn** (`@cw-sidebar-jira`); UI-rate |
+| `/integrations/servicenow` | Integrations | J-collect | **CW-syn** (`@cw-sidebar-servicenow`); UI-rate |
+| `/integrations/teams` | Integrations | J-collect | **CW-syn** (`@cw-sidebar-teams`); UI-rate |
 
 ### Extra destinations (reachable, not primary nav)
 
