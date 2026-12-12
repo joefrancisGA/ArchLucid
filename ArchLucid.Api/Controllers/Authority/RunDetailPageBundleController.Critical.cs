@@ -30,6 +30,16 @@ public sealed partial class RunDetailPageBundleController
                 return authorized.Terminal;
 
             RunDetailDto sealedGuardDetail = authorized.RequireDetail();
+
+            IActionResult? sealedGuardResult = await EnsureCriticalSealedManifestReadAllowedAsync(
+                    authorized.Scope,
+                    sealedGuardDetail,
+                    runId,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (sealedGuardResult is not null)
+                return sealedGuardResult;
             RunDetailCriticalPageBundleReadModel bundle = await _criticalPageBundleReadService
                 .TryBuildFromBuyerSummaryProjectionAsync(
                     authorized.Scope,

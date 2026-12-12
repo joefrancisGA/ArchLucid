@@ -106,6 +106,8 @@ describe("HelpSpecialtyWalkthroughTemplatesView buyer-polished shell (HS)", () =
     expect(screen.getByTestId("help-specialty-walkthroughs-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(SPECIALTY_WALKTHROUGHS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SPECIALTY_WALKTHROUGHS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SPECIALTY_WALKTHROUGHS_HELP_FIRST_VIEWPORT_TEST_ID);
     const orientationBottom = screen.getByTestId("help-specialty-walkthroughs-orientation-bottom");
     const sourcesSection = screen.getByTestId("help-specialty-walkthroughs-sources");

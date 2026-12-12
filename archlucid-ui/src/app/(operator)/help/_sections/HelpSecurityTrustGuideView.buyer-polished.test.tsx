@@ -48,6 +48,7 @@ import {
 import {
   SECURITY_TRUST_HELP_FIRST_VIEWPORT_TEST_ID,
   SECURITY_TRUST_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+  SECURITY_TRUST_HELP_PRIMARY_CONTENT_ID,
   SECURITY_TRUST_HELP_SKIP_LINK_LABEL,
   SECURITY_TRUST_HELP_SKIP_TARGET_ID,
 } from "@/lib/security-trust-help-page-copy";
@@ -78,7 +79,9 @@ describe("HelpSecurityTrustGuideView buyer-polished shell (HSE)", () => {
     expect(screen.getByRole("heading", { level: 2, name: SECURITY_TRUST_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-security-trust-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-security-trust-primary-content");
+    const primaryContent = screen.getByTestId(SECURITY_TRUST_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", SECURITY_TRUST_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(SECURITY_TRUST_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-security-trust-action-panel");
     const orientationBottom = screen.getByTestId("help-security-trust-orientation-bottom");
