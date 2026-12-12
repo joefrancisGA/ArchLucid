@@ -45,6 +45,7 @@ partial class RunLifecycleOrchestrationCompositionRegistrar
         services.AddScoped<IRunDetailCriticalPageBundleReadService, RunDetailCriticalPageBundleReadService>();
         services.AddScoped<IRunDetailTimelinesBundleReadService, RunDetailTimelinesBundleReadService>();
         services.AddScoped<IRunDetailWorkspacePriorCompareReadService, RunDetailWorkspacePriorCompareReadService>();
+        services.AddScoped<IRunDetailWorkspaceContextBundleReadService, RunDetailWorkspaceContextBundleReadService>();
         services.AddScoped<IAgentOutputQualityGateOptionsResolver, AgentOutputQualityGateOptionsResolver>();
         services.AddScoped<IInsightDensityGateOptionsResolver, InsightDensityGateOptionsResolver>();
         services.AddScoped<ITenantAgentOutputQualityGateModeService, TenantAgentOutputQualityGateModeService>();

@@ -261,6 +261,9 @@ public sealed class RunDetailPageBundleShareAccessTests
         internal IRunDetailWorkspacePriorCompareReadService WorkspacePriorCompareReadService() =>
             new RunDetailWorkspacePriorCompareReadService(PairFacade.Object, Compare.Object);
 
+        internal IRunDetailWorkspaceContextBundleReadService WorkspaceContextBundleReadService() =>
+            new RunDetailWorkspaceContextBundleReadService(Query.Object, WorkspacePriorCompareReadService());
+
         internal void AllowRun(Guid runId) => Gate.Setup(g => g.EnsureRunReadAllowedAsync(
                 It.IsAny<ControllerBase>(), It.IsAny<ClaimsPrincipal>(),
                 Scope, runId, It.IsAny<CancellationToken>()))
@@ -353,7 +356,7 @@ public sealed class RunDetailPageBundleShareAccessTests
             Query.Object,
             CriticalPageBundleReadService(),
             TimelinesBundleReadService(),
-            WorkspacePriorCompareReadService(),
+            WorkspaceContextBundleReadService(),
             Artifacts.Object,
             Verification.Object,
             scopes.Object,
