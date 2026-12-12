@@ -26,6 +26,7 @@ public static class AzureInventoryControlToDataConversionResolver
         {
             // Management-plane key retrieval can enable publishing only when local auth is explicitly enabled.
             bool? disabled = null;
+
             if (properties is not null)
             {
                 foreach (KeyValuePair<string, string> property in properties)
@@ -146,25 +147,4 @@ public static class AzureInventoryControlToDataConversionResolver
         return string.Equals(normalizedScope, normalizedResource, StringComparison.OrdinalIgnoreCase)
             || ArmResourceIdNormalizer.IsDescendantOf(normalizedResource, normalizedScope);
     }
-}
-
-public readonly struct AzureInventoryControlToDataConversionResult
-{
-    public static AzureInventoryControlToDataConversionResult None =>
-        new() { Permission = AzureInventoryDerivedDataPlanePermission.None, InferenceQualifier = null };
-
-    public AzureInventoryDerivedDataPlanePermission Permission
-    {
-        get;
-        init;
-    }
-
-    public string? InferenceQualifier
-    {
-        get;
-        init;
-    }
-
-    public bool HasPermission =>
-        Permission is not AzureInventoryDerivedDataPlanePermission.None;
 }

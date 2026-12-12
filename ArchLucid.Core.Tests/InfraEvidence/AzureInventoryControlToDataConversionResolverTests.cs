@@ -20,11 +20,13 @@ public sealed class AzureInventoryControlToDataConversionResolverTests
         string role, string segment, string? disableLocalAuth, bool expected)
     {
         Dictionary<string, string> properties = [];
+
         if (disableLocalAuth is not null)
             properties["disableLocalAuth"] = disableLocalAuth;
         var result = AzureInventoryControlToDataConversionResolver.ResolveForResource(
             role, $"Microsoft.EventGrid/{segment}", properties);
         result.HasPermission.Should().Be(expected);
+
         if (expected)
         {
             result.Permission.Should().Be(AzureInventoryDerivedDataPlanePermission.Write);
