@@ -12,11 +12,14 @@ import {
   SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  SECURENOW_INFRASTRUCTURE_ASK_PATH,
   SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH,
+  SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH,
   SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
   SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
   SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH,
   SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+  SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH,
   SECURENOW_REMEDIATION_INSTANCES_PATH,
 } from "@/lib/governance/governance-infrastructure-route-paths";
 import { ADMINISTRATION_CONNECTION_STATUS_PATH } from "@/lib/integrations-nav-paths";
@@ -227,6 +230,83 @@ test("Home Environment row reaches Diagrams workbench @cw-collect-diagrams", asy
     new RegExp(`${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
   );
   await expect(page.getByTestId("infra-diagrams-workbench")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Environment row reaches Diagram reconciliation @cw-collect-reconcile", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-diagram-reconcile");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const environmentSection = page.getByTestId("securenow-infrastructure-home-section");
+  await environmentSection.scrollIntoViewIfNeeded();
+  await expect(environmentSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const reconcileLink = page.getByTestId(
+    `securenow-infrastructure-home-link-${SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH}`,
+  );
+  await expect(reconcileLink).toBeVisible();
+  await reconcileLink.click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`${SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
+  );
+  await expect(page.getByTestId("infra-diagram-reconcile-primary-content")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Environment row reaches Ask about environment @cw-collect-ask", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-ask");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const environmentSection = page.getByTestId("securenow-infrastructure-home-section");
+  await environmentSection.scrollIntoViewIfNeeded();
+  await expect(environmentSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const askLink = page.getByTestId(`securenow-infrastructure-home-link-${SECURENOW_INFRASTRUCTURE_ASK_PATH}`);
+  await expect(askLink).toBeVisible();
+  await askLink.click();
+
+  await expect(page).toHaveURL(new RegExp(`${SECURENOW_INFRASTRUCTURE_ASK_PATH.replaceAll("/", "\\/")}(?:\\?|$)`));
+  await expect(page.getByTestId("infra-ask-claim-discipline")).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("destination");
+
+  await walkthrough?.finish();
+});
+
+test("Home Environment row reaches Terraform mapping @cw-collect-terraform", async ({ page, baseURL }, testInfo) => {
+  test.setTimeout(120_000);
+
+  const walkthrough = await createSecureNowHomeJourneyWalkthrough(page, testInfo, "collect-terraform");
+
+  await openSecureNowGroupedHome(page, baseURL!);
+
+  const environmentSection = page.getByTestId("securenow-infrastructure-home-section");
+  await environmentSection.scrollIntoViewIfNeeded();
+  await expect(environmentSection).toBeVisible({ timeout: 90_000 });
+  await walkthrough?.capture("home-section");
+
+  const terraformLink = page.getByTestId(
+    `securenow-infrastructure-home-link-${SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH}`,
+  );
+  await expect(terraformLink).toBeVisible();
+  await terraformLink.click();
+
+  await expect(page).toHaveURL(
+    new RegExp(`${SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH.replaceAll("/", "\\/")}(?:\\?|$)`),
+  );
+  await expect(page.getByTestId("infra-terraform-workbench")).toBeVisible({ timeout: 90_000 });
   await walkthrough?.capture("destination");
 
   await walkthrough?.finish();

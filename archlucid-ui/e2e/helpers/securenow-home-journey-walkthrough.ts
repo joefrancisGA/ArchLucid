@@ -10,11 +10,14 @@ import {
   SECURENOW_STANDARDS_AND_RULES_PATH,
 } from "@/lib/governance/governance-route-paths";
 import {
+  SECURENOW_INFRASTRUCTURE_ASK_PATH,
   SECURENOW_INFRASTRUCTURE_DECLARED_CONNECTIONS_PATH,
+  SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH,
   SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH,
   SECURENOW_INFRASTRUCTURE_DRIFT_PATH,
   SECURENOW_INFRASTRUCTURE_EXTRACT_UPLOAD_PATH,
   SECURENOW_INFRASTRUCTURE_RESOURCES_PATH,
+  SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH,
   SECURENOW_REMEDIATION_INSTANCES_PATH,
 } from "@/lib/governance/governance-infrastructure-route-paths";
 import { ADMINISTRATION_CONNECTION_STATUS_PATH, CLOUD_CONNECTIONS_PATH } from "@/lib/integrations-nav-paths";
@@ -37,6 +40,9 @@ export type SecureNowHomeJourneyWalkthroughScenario =
   | "collect-connection-status"
   | "collect-declared-connections"
   | "collect-diagrams"
+  | "collect-diagram-reconcile"
+  | "collect-ask"
+  | "collect-terraform"
   | "collect-manual-upload"
   | "collect-resources"
   | "collect-snapshots-drift"
@@ -59,6 +65,9 @@ const JOURNEY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, strin
   "collect-declared-connections": "CW-006 pilot — J-collect from Home declared connections row",
   "collect-manual-upload": "CW-006 pilot — J-collect from Home manual upload row",
   "collect-diagrams": "CW-006 pilot — J-collect/J-free-preview prep from Home Environment diagrams",
+  "collect-diagram-reconcile": "CW-006 pilot — J-collect from Home Environment diagram reconciliation",
+  "collect-ask": "CW-006 pilot — J-collect from Home Environment ask row",
+  "collect-terraform": "CW-006 pilot — J-collect from Home Environment terraform mapping",
   "collect-resources": "CW-006 pilot — J-collect from Home Environment table",
   "collect-snapshots-drift": "CW-006 pilot — J-collect from Home Your work recent changes",
   "collect-workspace-cta": "CW-006 pilot — J-collect from Home workspace status primary CTA",
@@ -87,6 +96,12 @@ const GOAL_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string> 
     "From SecureNow Home, follow the recommended Resources row into the resource explorer.",
   "collect-diagrams":
     "From SecureNow Home, follow the Diagrams row into the diagrams workbench.",
+  "collect-diagram-reconcile":
+    "From SecureNow Home, follow Diagram reconciliation into the reconcile workbench.",
+  "collect-ask":
+    "From SecureNow Home, follow Ask about your environment into the ask panel.",
+  "collect-terraform":
+    "From SecureNow Home, follow Terraform mapping into the advisory terraform workbench.",
   "collect-snapshots-drift":
     "From SecureNow Home Your work summary, open Recent changes into snapshots and drift.",
   "collect-workspace-cta":
@@ -144,6 +159,21 @@ const STEPS_ASSERTED: Record<SecureNowHomeJourneyWalkthroughScenario, readonly s
     "On Home, open the Environment section and choose Diagrams.",
     `Use the visible link to ${SECURENOW_INFRASTRUCTURE_DIAGRAMS_PATH}.`,
     "Land on the infrastructure diagrams workbench shell.",
+  ],
+  "collect-diagram-reconcile": [
+    "On Home, open the Environment section and choose Diagram reconciliation.",
+    `Use the visible link to ${SECURENOW_INFRASTRUCTURE_DIAGRAM_RECONCILE_PATH}.`,
+    "Land on diagram reconcile primary content.",
+  ],
+  "collect-ask": [
+    "On Home, open the Environment section and choose Ask about your environment.",
+    `Use the visible link to ${SECURENOW_INFRASTRUCTURE_ASK_PATH}.`,
+    "Land on infrastructure ask claim discipline.",
+  ],
+  "collect-terraform": [
+    "On Home, open the Environment section and choose Terraform mapping.",
+    `Use the visible link to ${SECURENOW_INFRASTRUCTURE_TERRAFORM_PATH}.`,
+    "Land on the terraform advisory workbench.",
   ],
   "collect-snapshots-drift": [
     "On Home, read the Your work summary block.",
@@ -205,6 +235,9 @@ const ENTRY_BY_SCENARIO: Record<SecureNowHomeJourneyWalkthroughScenario, string>
   "collect-manual-upload": "SecureNow Home (`/`) grouped sections — Data sources table (Manual upload row).",
   "collect-resources": "SecureNow Home (`/`) grouped sections — Environment table.",
   "collect-diagrams": "SecureNow Home (`/`) grouped sections — Environment table (Diagrams row).",
+  "collect-diagram-reconcile": "SecureNow Home (`/`) grouped sections — Environment table (reconcile row).",
+  "collect-ask": "SecureNow Home (`/`) grouped sections — Environment table (ask row).",
+  "collect-terraform": "SecureNow Home (`/`) grouped sections — Environment table (terraform row).",
   "collect-snapshots-drift": "SecureNow Home (`/`) Your work summary.",
   "collect-workspace-cta": "SecureNow Home (`/`) workspace status block (first screen).",
   "compliance-audit-evidence": "SecureNow Home (`/`) grouped sections — Compliance table (audit evidence row).",

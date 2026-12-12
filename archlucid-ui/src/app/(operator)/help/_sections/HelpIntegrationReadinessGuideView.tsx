@@ -31,6 +31,7 @@ import {
   integrationReadinessHelpRelatedHeading,
   INTEGRATION_READINESS_HELP_RELATED_TEST_ID,
 } from "@/lib/integration-readiness-help-related-guides";
+import { INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID } from "@/lib/integration-readiness-help-page-copy";
 import {
   DESIGN_TOKENS,
   OPERATOR_LAYOUT,
@@ -138,7 +139,12 @@ export function HelpIntegrationReadinessGuideView(
 
       <IntegrationReadinessHelpClaimDisciplineStrip />
 
-      <div className="space-y-4" data-testid={INTEGRATION_READINESS_HELP_FIRST_VIEWPORT_TEST_ID}>
+      <div
+        id={INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID}
+        data-testid={INTEGRATION_READINESS_HELP_PRIMARY_CONTENT_ID}
+        className={cn("scroll-mt-24 space-y-4", OPERATOR_LAYOUT.sectionStack)}
+      >
+        <div className="space-y-4" data-testid={INTEGRATION_READINESS_HELP_FIRST_VIEWPORT_TEST_ID}>
         <IntegrationReadinessHelpEvidenceOrientationStrip productLineId={productLine} />
 
         <section
@@ -177,6 +183,7 @@ export function HelpIntegrationReadinessGuideView(
             />
           </div>
         ) : null}
+        </div>
       </div>
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-integration-readiness" showSsoOptional={false} />
