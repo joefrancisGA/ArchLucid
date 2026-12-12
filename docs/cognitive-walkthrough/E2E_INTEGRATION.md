@@ -95,6 +95,8 @@ SECURENOW_SIDEBAR_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
 - **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
 - **@cw-sidebar-environment-resources** / **@cw-sidebar-environment-diagrams** — Sidebar **Environment** → resource explorer / diagrams workbench.
 - **@cw-sidebar-data-cloud** — Sidebar **Data sources** → **Azure connections** (admin principal in mock).
+- **@cw-sidebar-remediate-factory** / **@cw-sidebar-remediate-instances** / **@cw-sidebar-remediate-patterns** — Sidebar **Remediation** → factory, tracker, patterns (M-315 stuck-state map).
+- **@cw-sidebar-compliance-policy** / **@cw-sidebar-compliance-standards** / **@cw-sidebar-compliance-audit** — Sidebar **Compliance** → policy, standards, audit evidence.
 - **@cw-sidebar-jira** / **@cw-sidebar-servicenow** / **@cw-sidebar-teams** — Sidebar **Integrations** → outbound ITSM hubs.
 
 Does not prove live collection, ranked paths, or preview grants.
