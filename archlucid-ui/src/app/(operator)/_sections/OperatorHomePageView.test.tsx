@@ -182,7 +182,7 @@ describe("OperatorHomePageView", () => {
 
     expect(subtitle).toHaveTextContent(OPERATOR_HOME_WORKING_EMPTY_PAGE_SUBTITLE);
     expect(subtitle).not.toHaveTextContent("Resume");
-    expect(screen.getByText(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH)).toBeInTheDocument();
+    expect(screen.queryByText(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH)).toBeNull();
     expect(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH.toLowerCase()).not.toContain("resume");
   });
 

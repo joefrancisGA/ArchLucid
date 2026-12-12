@@ -1,5 +1,5 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { OperatorHomeRecentReviewsTable } from "@/components/operator-home/OperatorHomeRecentReviewsTable";
 import {
@@ -8,6 +8,12 @@ import {
 } from "@/lib/buyer/buyer-polish-copy";
 import { SHOWCASE_STATIC_DEMO_RUN_ID } from "@/lib/showcase-static-demo";
 import type { RunSummary } from "@/types/authority";
+
+const push = vi.hoisted(() => vi.fn());
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+}));
 
 vi.mock("next/link", () => ({
   default: ({
@@ -26,6 +32,10 @@ vi.mock("next/link", () => ({
 }));
 
 describe("OperatorHomeRecentReviewsTable", () => {
+  beforeEach(() => {
+    push.mockReset();
+  });
+
   it("returns null when there are no runs", () => {
     const { container } = render(<OperatorHomeRecentReviewsTable runs={[]} />);
 
@@ -70,34 +80,37 @@ describe("OperatorHomeRecentReviewsTable", () => {
     ).toBeNull();
   });
 
-  it("uses Open review record for finalized packages and Continue review for in-progress rows", () => {
+  it("opens the review from the row and does not render a per-row action button", () => {
     const runs: RunSummary[] = [
       {
         runId: "approved-run",
         projectId: "default",
+        displayTitle: "Approved review",
         hasGoldenManifest: true,
         createdUtc: "2026-01-01T00:00:00.000Z",
       },
       {
         runId: "active-run",
         projectId: "default",
+        displayTitle: "Active review",
         hasFindingsSnapshot: true,
         createdUtc: "2026-01-02T00:00:00.000Z",
       },
     ];
 
-    render(<OperatorHomeRecentReviewsTable runs={runs} />);
+    render(<OperatorHomeRecentReviewsTable runs={runs} remainingReviewCount={1} />);
 
-    expect(
-      within(screen.getByTestId("operator-home-recent-review-row-approved-run")).getByRole("link", {
-        name: OPERATOR_HOME_OPEN_REVIEW_RECORD_CTA,
-      }),
-    ).toBeInTheDocument();
-    expect(
-      within(screen.getByTestId("operator-home-recent-review-row-active-run")).getByRole("link", {
-        name: OPERATOR_HOME_YOUR_WORK_CONTINUE_REVIEW_CTA,
-      }),
-    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: OPERATOR_HOME_OPEN_REVIEW_RECORD_CTA })).toBeNull();
+    expect(screen.queryByRole("link", { name: OPERATOR_HOME_YOUR_WORK_CONTINUE_REVIEW_CTA })).toBeNull();
+    expect(screen.queryByText("Action")).toBeNull();
+    expect(screen.getByTestId("operator-home-recent-reviews-shown-here")).toHaveTextContent(
+      "2 of 3 shown here.",
+    );
+
+    fireEvent.click(screen.getByTestId("operator-home-recent-review-row-approved-run"));
+
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(String(push.mock.calls[0]?.[0] ?? "")).toContain("approved-run");
   });
 
   it("labels a review with no timestamps as not stored", () => {

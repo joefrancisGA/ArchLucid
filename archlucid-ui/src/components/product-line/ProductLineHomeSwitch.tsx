@@ -6,10 +6,8 @@ import Link from "next/link";
 
 import { OperatorPageContainer } from "@/components/operator/OperatorPageContainer";
 import { OperatorPageHeader } from "@/components/operator/OperatorPageHeader";
-import { ProductLineHomeJobChooser } from "@/components/product-line/ProductLineHomeJobChooser";
 import { useProductLine } from "@/components/product-line/ProductLineProvider";
 import { OPERATOR_LAYOUT, OPERATOR_LINK } from "@/lib/design-tokens";
-import { secureNowEditionShowsProductLineSwitch } from "@/lib/editions/lock-product-line-for-securenow-edition";
 import { INTERNAL_PRODUCT_LINE_PATH } from "@/lib/product-line/product-line-catalog";
 import {
   ARCHITECTURE_HOME_SECURITY_ENV_HINT_BODY,
@@ -26,37 +24,15 @@ const SecureNowHome = dynamic(
 );
 
 export function ProductLineHomeSwitch(props: { readonly architectureHome?: ReactNode }): React.JSX.Element {
-  const { productLine, setProductLine } = useProductLine();
-  // SecureNow does not review architectures. Offer that job only when this process hosts the architecture home.
-  const architectureReviewAvailable = props.architectureHome !== undefined;
-  const showProductLineSwitch = secureNowEditionShowsProductLineSwitch();
+  const { productLine } = useProductLine();
 
+  // Architecture home does not offer a SecureNow job. Product lines stay on their own windows.
   if (productLine === "security") {
-    return (
-      <>
-        {architectureReviewAvailable && showProductLineSwitch ? (
-          <ProductLineHomeJobChooser
-            selectedProductLine={productLine}
-            onSelect={setProductLine}
-          />
-        ) : null}
-        <SecureNowHome secureNowHome />
-      </>
-    );
+    return <SecureNowHome secureNowHome />;
   }
 
   if (props.architectureHome !== undefined) {
-    return (
-      <>
-        {showProductLineSwitch ? (
-          <ProductLineHomeJobChooser
-            selectedProductLine={productLine}
-            onSelect={setProductLine}
-          />
-        ) : null}
-        {props.architectureHome}
-      </>
-    );
+    return <>{props.architectureHome}</>;
   }
 
   return (

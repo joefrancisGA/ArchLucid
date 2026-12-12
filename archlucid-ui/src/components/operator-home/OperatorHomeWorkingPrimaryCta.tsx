@@ -7,19 +7,17 @@ import { Button } from "@/components/ui/button";
 import { useArchitectureDraftRegistryEntries } from "@/hooks/use-architecture-draft-registry-entries";
 import { REVIEWS_NEW_GUIDED_INTAKE_HREF } from "@/lib/architecture/architecture-routes";
 import { OPERATOR_TYPE_SCALE } from "@/lib/design-tokens";
-import { OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH } from "@/app/(operator)/_sections/operator-home-page-surface-copy";
 import { resolveOperatorHomeLatestDraftPrimaryAction } from "@/lib/operator-home-latest-draft-primary-action";
 import { resolveContinueLastArchitectureIdentityTarget } from "@/lib/resolve-continue-last-architecture-identity";
 import {
-  resolveWorkingHomeNewReviewBridgeCopy,
   resolveWorkingHomeSingleStartPrimaryLabel,
+  WORKING_HOME_CONTINUE_DRAFT_HELPER,
+  WORKING_HOME_OPEN_ARCHITECTURE_HELPER,
 } from "@/lib/system-not-job-no-second-start-cta-working";
 import { cn } from "@/lib/utils";
 
 export type OperatorHomeWorkingPrimaryCtaProps = {
   readonly variant?: "primary" | "outline";
-  /** Buyer-polished Home renders orientation in the intro paragraph below the header. */
-  readonly suppressOrientationCopy?: boolean;
 };
 
 /** Working Overview sole primary — resume last architecture identity, else draft/review, else new work (PC-05 / ADR 0069). */
@@ -31,8 +29,6 @@ export function OperatorHomeWorkingPrimaryCta(
   const drafts = useArchitectureDraftRegistryEntries();
   const latestDraft = drafts[0] ?? null;
   const draftResume = resolveOperatorHomeLatestDraftPrimaryAction(latestDraft);
-  const orientationCopy =
-    props.suppressOrientationCopy === true ? null : OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH;
 
   if (architectureTarget !== null) {
     return (
@@ -42,6 +38,9 @@ export function OperatorHomeWorkingPrimaryCta(
             Open {architectureTarget.label}
           </Link>
         </Button>
+        <p className={cn("m-0", OPERATOR_TYPE_SCALE.helper, "text-al-text-secondary")}>
+          {WORKING_HOME_OPEN_ARCHITECTURE_HELPER}
+        </p>
       </div>
     );
   }
@@ -54,6 +53,9 @@ export function OperatorHomeWorkingPrimaryCta(
             {draftResume.ctaLabel}
           </Link>
         </Button>
+        <p className={cn("m-0", OPERATOR_TYPE_SCALE.helper, "text-al-text-secondary")}>
+          {WORKING_HOME_CONTINUE_DRAFT_HELPER}
+        </p>
       </div>
     );
   }
@@ -65,15 +67,6 @@ export function OperatorHomeWorkingPrimaryCta(
           {resolveWorkingHomeSingleStartPrimaryLabel()}
         </Link>
       </Button>
-      {orientationCopy !== null ? (
-        <p className={cn("m-0", OPERATOR_TYPE_SCALE.helper, "text-al-text-secondary")}>
-          {orientationCopy}
-        </p>
-      ) : (
-        <p className={cn("m-0", OPERATOR_TYPE_SCALE.helper, "text-al-text-secondary")}>
-          {resolveWorkingHomeNewReviewBridgeCopy()}
-        </p>
-      )}
     </div>
   );
 }

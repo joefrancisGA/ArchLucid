@@ -1,14 +1,13 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 import {
-  isRunApprovedPackage,
-  isRunApprovedWithMonitoringPackage,
   resolveRunHomeStatusTag,
   runListPrimaryTitle,
 } from "@/components/operator-home/runs-dashboard-helpers";
-import { ReviewListDisplayTitle } from "@/components/operator-home/ReviewListDisplayTitle";
 import { ReviewClarificationOutcome } from "@/components/runs/ReviewClarificationOutcome";
-import { Button } from "@/components/ui/button";
 import {
   EnterpriseTable,
   EnterpriseTableBody,
@@ -16,17 +15,15 @@ import {
   EnterpriseTableHead,
   EnterpriseTableHeadRow,
   EnterpriseTableHeaderCell,
-  EnterpriseTableRow,
+  EnterpriseTableInteractiveRow,
 } from "@/components/ui/enterprise-table";
 import { StatusTag } from "@/components/ui/status-tag";
 import { DemoDataBadge } from "@/components/usability/DemoDataBadge";
 import {
-  OPERATOR_HOME_OPEN_REVIEW_RECORD_CTA,
   OPERATOR_HOME_YOUR_WORK_COLUMN_CREATED,
   OPERATOR_HOME_YOUR_WORK_COLUMN_NAME,
   OPERATOR_HOME_YOUR_WORK_COLUMN_STATUS,
   OPERATOR_HOME_YOUR_WORK_COLUMN_UPDATED,
-  OPERATOR_HOME_YOUR_WORK_CONTINUE_REVIEW_CTA,
 } from "@/lib/buyer/buyer-polish-copy";
 import { isShowcaseSampleOfAnyKind } from "@/lib/demo-run-canonical";
 import { isDemoSeededOverviewInjectedRun } from "@/lib/demo-seeded-overview";
@@ -37,13 +34,13 @@ import {
 } from "@/lib/operator/operator-home-run-list-insight";
 import { cn } from "@/lib/utils";
 import type { ArchitectureDraftRegistryEntry } from "@/lib/architecture/architecture-draft-registry";
+import { formatOperatorHomeRecentReviewsShownHereCaption } from "@/lib/operator/operator-home-recent-reviews-outcome";
 import { resolveOperatorHomeReviewHref } from "@/lib/operator/resolve-operator-home-review-href";
+import { shouldIgnoreRunsListRowActivation } from "@/app/(operator)/architecture/reviews/runs-list-row-activation";
 import type { RunSummary } from "@/types/authority";
 
 export type OperatorHomeRecentReviewsTableProps = {
   readonly runs: readonly RunSummary[];
-  /** When set, hides the row Continue action for the hero-owned resume target (P1-11). */
-  readonly suppressContinueForRunId?: string;
   /** Total tenant rows in the preview pool when more than `runs.length` are available. */
   readonly remainingReviewCount?: number;
   readonly onShowAllReviews?: () => void;
@@ -57,18 +54,11 @@ function isExampleReviewRow(run: RunSummary): boolean {
   return isShowcaseSampleOfAnyKind(runId) || isDemoSeededOverviewInjectedRun(run);
 }
 
-function resolveRecentReviewRowActionLabel(run: RunSummary): string {
-  if (isRunApprovedPackage(run) || isRunApprovedWithMonitoringPackage(run)) {
-    return OPERATOR_HOME_OPEN_REVIEW_RECORD_CTA;
-  }
-
-  return OPERATOR_HOME_YOUR_WORK_CONTINUE_REVIEW_CTA;
-}
-
-/** Home recent-reviews preview table — columns aligned with Your work rail subgrid. */
+/** Home recent-reviews preview table — the row opens the review. */
 export function OperatorHomeRecentReviewsTable(
   props: OperatorHomeRecentReviewsTableProps,
 ): React.JSX.Element | null {
+  const router = useRouter();
   const draftRegistryEntries = props.draftRegistryEntries;
 
   if (props.runs.length === 0) {
@@ -78,22 +68,27 @@ export function OperatorHomeRecentReviewsTable(
   const timestampColumnLabel = runHomeListUsesCreatedTimestampFallback(props.runs)
     ? OPERATOR_HOME_YOUR_WORK_COLUMN_CREATED
     : OPERATOR_HOME_YOUR_WORK_COLUMN_UPDATED;
+  const shownHereCaption =
+    props.remainingReviewCount !== undefined && props.remainingReviewCount > 0
+      ? formatOperatorHomeRecentReviewsShownHereCaption(
+          props.runs.length,
+          props.runs.length + props.remainingReviewCount,
+        )
+      : null;
 
   return (
     <div className="space-y-2" data-testid="operator-home-recent-reviews-table-wrapper">
       <EnterpriseTable ariaLabel="Recent reviews" data-testid="operator-home-recent-reviews-table">
         <colgroup>
-          <col className="w-[52%]" />
-          <col className="w-[18%]" />
-          <col className="w-[14%]" />
-          <col className="w-[16%]" />
+          <col className="w-[58%]" />
+          <col className="w-[22%]" />
+          <col className="w-[20%]" />
         </colgroup>
         <EnterpriseTableHead>
           <EnterpriseTableHeadRow>
             <EnterpriseTableHeaderCell>{OPERATOR_HOME_YOUR_WORK_COLUMN_NAME}</EnterpriseTableHeaderCell>
             <EnterpriseTableHeaderCell>{timestampColumnLabel}</EnterpriseTableHeaderCell>
             <EnterpriseTableHeaderCell>{OPERATOR_HOME_YOUR_WORK_COLUMN_STATUS}</EnterpriseTableHeaderCell>
-            <EnterpriseTableHeaderCell className="text-right">Action</EnterpriseTableHeaderCell>
           </EnterpriseTableHeadRow>
         </EnterpriseTableHead>
         <EnterpriseTableBody>
@@ -104,23 +99,28 @@ export function OperatorHomeRecentReviewsTable(
             const statusTag = resolveRunHomeStatusTag(run);
             const updatedPresentation = formatRunHomeListUpdatedLabel(run, "home-recent-reviews");
             const isExampleReview = isExampleReviewRow(run);
-            const actionLabel = resolveRecentReviewRowActionLabel(run);
-            const suppressContinueAction =
-              props.suppressContinueForRunId !== undefined &&
-              props.suppressContinueForRunId.trim().length > 0 &&
-              runId === props.suppressContinueForRunId;
 
             return (
-              <EnterpriseTableRow key={runId} data-testid={`operator-home-recent-review-row-${runId}`}>
+              <EnterpriseTableInteractiveRow
+                key={runId}
+                data-testid={`operator-home-recent-review-row-${runId}`}
+                aria-label={title}
+                onClick={(event) => {
+                  if (shouldIgnoreRunsListRowActivation(event.target)) {
+                    event.preventDefault();
+                  }
+                }}
+                onActivate={() => {
+                  router.push(href);
+                }}
+              >
                 <EnterpriseTableCell>
                   <div className="flex min-w-0 items-start gap-2">
                     {isExampleReview ? <DemoDataBadge className="shrink-0" /> : null}
                     <div className="min-w-0 flex-1">
-                      <ReviewListDisplayTitle
-                        href={href}
-                        title={title}
-                        className="line-clamp-2"
-                      />
+                      <span className={cn("block min-w-0 font-medium leading-snug line-clamp-2", OPERATOR_TYPOGRAPHY.body)}>
+                        {title}
+                      </span>
                       <ReviewClarificationOutcome run={run} />
                     </div>
                   </div>
@@ -140,22 +140,19 @@ export function OperatorHomeRecentReviewsTable(
                 <EnterpriseTableCell>
                   <StatusTag kind={statusTag.kind} label={statusTag.label} />
                 </EnterpriseTableCell>
-                <EnterpriseTableCell className="text-right">
-                  {suppressContinueAction ? (
-                    <span className={cn("text-al-text-secondary", OPERATOR_TYPOGRAPHY.helper)} aria-hidden="true">
-                      —
-                    </span>
-                  ) : (
-                    <Button asChild variant="outline" size="sm">
-                      <Link href={href}>{actionLabel}</Link>
-                    </Button>
-                  )}
-                </EnterpriseTableCell>
-              </EnterpriseTableRow>
+              </EnterpriseTableInteractiveRow>
             );
           })}
         </EnterpriseTableBody>
       </EnterpriseTable>
+      {shownHereCaption !== null ? (
+        <p
+          className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-al-text-secondary")}
+          data-testid="operator-home-recent-reviews-shown-here"
+        >
+          {shownHereCaption}
+        </p>
+      ) : null}
       {props.remainingReviewCount !== undefined && props.remainingReviewCount > 0 ? (
         <p className={cn("m-0", OPERATOR_TYPOGRAPHY.helper, "text-al-text-secondary")}>
           {props.onShowAllReviews !== undefined ? (

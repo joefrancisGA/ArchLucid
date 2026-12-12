@@ -9,6 +9,11 @@ import {
 import type { ArchitectureDraftRegistryEntry } from "@/lib/architecture/architecture-draft-registry";
 import { OPERATOR_HOME_CONTINUE_REVIEW_INTAKE_CTA } from "@/lib/buyer/buyer-polish-copy";
 import { OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH } from "@/app/(operator)/_sections/operator-home-page-surface-copy";
+import {
+  WORKING_HOME_CONTINUE_DRAFT_HELPER,
+  WORKING_HOME_NEW_REVIEW_BRIDGE_COPY,
+  WORKING_HOME_OPEN_ARCHITECTURE_HELPER,
+} from "@/lib/system-not-job-no-second-start-cta-working";
 
 const { useArchitectureDraftRegistryEntries, resolveContinueLastArchitectureIdentityTarget } = vi.hoisted(() => ({
   useArchitectureDraftRegistryEntries: vi.fn<() => ArchitectureDraftRegistryEntry[]>(() => []),
@@ -52,7 +57,8 @@ describe("OperatorHomeWorkingPrimaryCta (PC-05)", () => {
 
     expect(link).toHaveAttribute("href", REVIEWS_NEW_GUIDED_INTAKE_HREF);
     expect(link).toHaveTextContent("New review");
-    expect(screen.getByText(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH)).toBeInTheDocument();
+    expect(screen.queryByText(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH)).toBeNull();
+    expect(screen.queryByText(WORKING_HOME_NEW_REVIEW_BRIDGE_COPY)).toBeNull();
     expect(OPERATOR_HOME_BUYER_ORIENTATION_PARAGRAPH.toLowerCase()).not.toContain("resume");
   });
 
@@ -71,6 +77,7 @@ describe("OperatorHomeWorkingPrimaryCta (PC-05)", () => {
 
     expect(resume).toHaveAttribute("href", "/architecture/architectures/architecture-identity-001");
     expect(resume).toHaveTextContent("Open Payments platform");
+    expect(screen.getByText(WORKING_HOME_OPEN_ARCHITECTURE_HELPER)).toBeInTheDocument();
     expect(screen.queryByTestId("operator-home-working-new-review-primary")).toBeNull();
   });
 
@@ -84,6 +91,7 @@ describe("OperatorHomeWorkingPrimaryCta (PC-05)", () => {
 
     expect(resume).toHaveAttribute("href", startReviewFromArchitectureHref("arch-1"));
     expect(resume).toHaveTextContent(OPERATOR_HOME_CONTINUE_REVIEW_INTAKE_CTA);
+    expect(screen.getByText(WORKING_HOME_CONTINUE_DRAFT_HELPER)).toBeInTheDocument();
     expect(screen.queryByTestId("operator-home-working-new-review-primary")).toBeNull();
   });
 

@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ProductLineHomeSwitch } from "@/components/product-line/ProductLineHomeSwitch";
 import { INTERNAL_PRODUCT_LINE_PATH } from "@/lib/product-line/product-line-catalog";
-import { ARCHITECTURES_LIST_PATH } from "@/lib/architecture/architecture-routes";
 import {
   ARCHITECTURE_HOME_SECURITY_ENV_HINT_TITLE,
   PRODUCT_LINE_HOME_JOB_ARCHITECTURE_OPEN_LIST_LABEL,
@@ -47,13 +46,13 @@ describe("ProductLineHomeSwitch", () => {
     expect(screen.getByTestId("architecture-home-stub")).toBeInTheDocument();
     expect(screen.queryByTestId("infrastructure-overview-home-stub")).not.toBeInTheDocument();
     expect(screen.queryByTestId("product-line-switch-bar")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_TITLE })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: PRODUCT_LINE_HOME_JOB_SECURITY_TITLE })).toBeInTheDocument();
-    expect(screen.getByText(PRODUCT_LINE_HOME_JOB_SECURITY_OUTCOME)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_OPEN_LIST_LABEL })).toHaveAttribute(
-      "href",
-      ARCHITECTURES_LIST_PATH,
-    );
+    expect(screen.queryByTestId("product-line-home-job-chooser")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: PRODUCT_LINE_HOME_JOB_SECURITY_TITLE })).not.toBeInTheDocument();
+    expect(screen.queryByText(PRODUCT_LINE_HOME_JOB_SECURITY_OUTCOME)).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_OPEN_LIST_LABEL }),
+    ).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "See what this Azure estate can reach" })).not.toBeInTheDocument();
   });
 
@@ -69,7 +68,7 @@ describe("ProductLineHomeSwitch", () => {
     expect(screen.queryByRole("button", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_TITLE })).not.toBeInTheDocument();
   });
 
-  it("keeps the architecture review job available when this process hosts the architecture home", async () => {
+  it("does not offer an architecture review job when this process hosts the architecture home", async () => {
     productLineMock.value = "security";
 
     render(
@@ -78,7 +77,7 @@ describe("ProductLineHomeSwitch", () => {
 
     expect(await screen.findByTestId("infrastructure-overview-home-stub")).toHaveAttribute("data-home-context", "true");
     expect(screen.queryByTestId("architecture-home-stub")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_TITLE })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_TITLE })).not.toBeInTheDocument();
     expect(
       screen.queryByRole("link", { name: PRODUCT_LINE_HOME_JOB_ARCHITECTURE_OPEN_LIST_LABEL }),
     ).not.toBeInTheDocument();

@@ -893,7 +893,7 @@ describe("RunsDashboardPanel", () => {
       />,
     );
 
-    expect(await screen.findByRole("link", { name: "Server painted review" })).toBeInTheDocument();
+    expect(await screen.findByText("Server painted review")).toBeInTheDocument();
     expect(screen.queryByTestId("runs-dashboard-recent-loading")).toBeNull();
     expect(listRuns).not.toHaveBeenCalled();
   });
@@ -934,7 +934,7 @@ describe("RunsDashboardPanel", () => {
       />,
     );
 
-    expect(await screen.findByRole("link", { name: "Server painted review" })).toBeInTheDocument();
+    expect(await screen.findByText("Server painted review")).toBeInTheDocument();
     expect(screen.queryByTestId("runs-dashboard-recent-loading")).toBeNull();
     expect(listRuns).toHaveBeenCalledTimes(1);
 
@@ -947,7 +947,7 @@ describe("RunsDashboardPanel", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("link", { name: "Server painted review" })).toBeInTheDocument();
+      expect(screen.getByText("Server painted review")).toBeInTheDocument();
     });
     expect(screen.queryByTestId("runs-dashboard-recent-loading")).toBeNull();
   });

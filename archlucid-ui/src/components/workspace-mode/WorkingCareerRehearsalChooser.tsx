@@ -45,6 +45,7 @@ import { shouldConfirmWorkingCareerRehearsalDoorChange } from "@/lib/governance/
 import { WORKING_CAREER_REHEARSAL_DOOR_SHORTCUT_KEY } from "@/lib/governance/working-career-rehearsal-door-shortcuts";
 import { registryKeyToAriaKeyShortcuts } from "@/lib/shortcut-registry";
 import { isWorkingWorkspaceMode } from "@/lib/workspace-mode/workspace-mode";
+import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
 export type WorkingCareerRehearsalChooserProps = {
@@ -171,6 +172,9 @@ export function WorkingCareerRehearsalChooser(props: WorkingCareerRehearsalChoos
         data-door-host-mode-cell={matrix.cellId}
         aria-keyshortcuts={registryKeyToAriaKeyShortcuts(WORKING_CAREER_REHEARSAL_DOOR_SHORTCUT_KEY)}
       >
+        <span className={cn(OPERATOR_TYPOGRAPHY.helper, "shrink-0 text-al-text-secondary")}>
+          {WORKING_CAREER_REHEARSAL_CHOOSER_ARIA_LABEL}
+        </span>
         <OperatorSegmentedModeToolbar
           tabs={DOOR_OPTIONS.map((option) => ({
             id: option.id,
@@ -186,7 +190,6 @@ export function WorkingCareerRehearsalChooser(props: WorkingCareerRehearsalChoos
           }}
           enableArrowKeyboard
           ariaLabel={WORKING_CAREER_REHEARSAL_CHOOSER_ARIA_LABEL}
-          visualVariant="emphasized"
           className="mb-0 gap-1"
         />
         {matrix.showStatusTag ? (

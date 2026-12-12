@@ -144,6 +144,7 @@ describe("WorkingCareerRehearsalChooser", () => {
     );
 
     expect(screen.getByTestId("working-career-rehearsal-chooser")).toBeInTheDocument();
+    expect(screen.getByText("Review type")).toBeInTheDocument();
     expect(screen.getByTestId("working-career-rehearsal-chooser")).toHaveAttribute(
       "data-chooser-source",
       "command-bar",
@@ -184,8 +185,9 @@ describe("WorkingCareerRehearsalChooser", () => {
     );
 
     expect(screen.queryByTestId("working-career-rehearsal-active-door-tag")).not.toBeInTheDocument();
+    expect(screen.getByText("Review type")).toBeInTheDocument();
     expect(screen.getByTestId("working-career-rehearsal-door-career")).toHaveAttribute(
-      "aria-current",
+      "aria-pressed",
       "true",
     );
   });
