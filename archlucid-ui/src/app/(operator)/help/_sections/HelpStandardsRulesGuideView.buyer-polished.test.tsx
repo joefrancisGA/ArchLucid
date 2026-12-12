@@ -27,6 +27,7 @@ import {
   STANDARDS_RULES_HELP_SKIP_LINK_LABEL,
 } from "@/lib/standards-rules-help-guide-content";
 import { STANDARDS_RULES_HELP_CLAIM_DISCIPLINE } from "@/lib/standards-rules-help-evidence-copy";
+import { STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/standards-rules-help-page-copy";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
 
 describe("HelpStandardsRulesGuideView buyer-polished shell", () => {
@@ -49,7 +50,8 @@ describe("HelpStandardsRulesGuideView buyer-polished shell", () => {
     expect(screen.queryByTestId("help-topic-registry-provenance")).not.toBeInTheDocument();
     expect(screen.queryByTestId("page-heading-eyebrow")).not.toBeInTheDocument();
     expect(screen.getByTestId("help-standards-rules-orientation-top")).toBeInTheDocument();
-    expect(screen.getByTestId("help-standards-rules-claim-discipline-strip").textContent).toContain(
+    expect(screen.queryByTestId("help-standards-rules-claim-discipline-strip")).not.toBeInTheDocument();
+    expect(screen.getByTestId(STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID).textContent).toContain(
       STANDARDS_RULES_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
 

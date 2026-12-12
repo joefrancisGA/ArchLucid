@@ -22,7 +22,12 @@ import {
   OPERATOR_SHELL_SCROLL_OFFSET_CLASS,
   OPERATOR_TYPOGRAPHY,
 } from "@/lib/design-tokens";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import { HELP_PAGE_LAYOUT, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -159,13 +164,21 @@ export function HelpRoiSummaryGuideView(props: HelpRoiSummaryGuideViewProps): Re
           subtitle={ROI_SUMMARY_HELP_PAGE_SUBTITLE}
           navHref={ROI_SUMMARY_HELP_CANONICAL_PATH}
           headingLevel="h1"
-          claimDiscipline={buyerPolishedShell ? ROI_SUMMARY_HELP_CLAIM_DISCIPLINE : undefined}
-          claimDisciplineTestId={buyerPolishedShell ? ROI_SUMMARY_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID : undefined}
+          claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+            "help-roi-summary",
+            ROI_SUMMARY_HELP_CLAIM_DISCIPLINE,
+          )}
+          claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+            "help-roi-summary",
+            ROI_SUMMARY_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+          )}
           metadata={<HelpTopicRegistryProvenanceLine entry={entry} />}
           actions={<HelpRoiSummaryHeaderActions />}
         />
 
-        {buyerPolishedShell ? null : <RoiSummaryHelpClaimDisciplineStrip />}
+        {buyerPolishedShell || !expectsVisibleClaimDisciplineBand("help-roi-summary") ? null : (
+          <RoiSummaryHelpClaimDisciplineStrip />
+        )}
 
         {buyerPolishedShell ? (
           <div

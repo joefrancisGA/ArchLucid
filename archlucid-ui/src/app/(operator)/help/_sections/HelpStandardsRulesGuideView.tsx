@@ -16,7 +16,12 @@ import {
   OPERATOR_SHELL_SCROLL_OFFSET_CLASS,
   OPERATOR_TYPOGRAPHY,
 } from "@/lib/design-tokens";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { HELP_PAGE_LAYOUT, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
 import {
@@ -36,8 +41,10 @@ import {
 import { resolveProductLineIdFromEnv } from "@/lib/product-line/resolve-product-line-id";
 import {
   STANDARDS_RULES_HELP_CANONICAL_PATH,
+  STANDARDS_RULES_HELP_CLAIM_DISCIPLINE,
   resolveStandardsRulesHelpOrientationSources,
 } from "@/lib/standards-rules-help-evidence-copy";
+import { STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/standards-rules-help-page-copy";
 import { cn } from "@/lib/utils";
 import { operatorPageContainerClass } from "@/components/operator/OperatorPageContainer";
 
@@ -95,6 +102,14 @@ export function HelpStandardsRulesGuideView(props: HelpStandardsRulesGuideViewPr
         headingLevel="h1"
         breadcrumb={<HelpTopicBreadcrumb topicTitle={STANDARDS_RULES_HELP_BREADCRUMB_TOPIC_TITLE} />}
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-standards-rules",
+          STANDARDS_RULES_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-standards-rules",
+          STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
         actions={
           <Button asChild size="sm" variant="primary">
             <Link href={STANDARDS_RULES_HELP_PRIMARY_ACTION.href}>{STANDARDS_RULES_HELP_PRIMARY_ACTION.label}</Link>
@@ -102,7 +117,9 @@ export function HelpStandardsRulesGuideView(props: HelpStandardsRulesGuideViewPr
         }
       />
 
-      <StandardsRulesHelpClaimDisciplineStrip />
+      {expectsVisibleClaimDisciplineBand("help-standards-rules") ? (
+        <StandardsRulesHelpClaimDisciplineStrip />
+      ) : null}
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-standards-rules" showSsoOptional={false} />
 

@@ -54,6 +54,7 @@ import {
 import { SPONSOR_REPORT_ROI_SUMMARY_PATH } from "@/lib/sponsor-report-navigation";
 import { expectFollowUpLink } from "@/lib/claim-discipline-test-helpers";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
+import { ROI_SUMMARY_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/roi-summary-help-page-copy";
 import { formatHelpTopicApplicabilityMetadata } from "@/lib/help/help-topic-applicability-metadata";
 import { OPERATOR_TYPOGRAPHY } from "@/lib/design-tokens";
 import { roiSummaryMethodologyFormula } from "@/lib/roi-summary-sponsor-presentation";
@@ -142,14 +143,14 @@ describe("HelpRoiSummaryGuideView", () => {
 
     render(<HelpRoiSummaryGuideView entry={entry} />);
 
-    expect(screen.getByTestId("help-roi-summary-claim-discipline-strip")).toHaveTextContent(
-      ROI_SUMMARY_HELP_CLAIM_DISCIPLINE,
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-roi-summary",
       "help-roi-summary-claim-discipline",
       ROI_SUMMARY_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(ROI_SUMMARY_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      ROI_SUMMARY_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(
       screen,

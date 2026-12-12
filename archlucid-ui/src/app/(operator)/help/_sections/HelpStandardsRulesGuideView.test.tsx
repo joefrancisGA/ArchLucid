@@ -50,6 +50,7 @@ import {
   STANDARDS_RULES_HELP_CLAIM_DISCIPLINE_HEADING,
   STANDARDS_RULES_HELP_ORIENTATION_SOURCES,
 } from "@/lib/standards-rules-help-evidence-copy";
+import { STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/standards-rules-help-page-copy";
 import { STANDARDS_RULES_PAGE_SUBTITLE } from "@/lib/standards-rules-page";
 import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
@@ -74,14 +75,14 @@ describe("HelpStandardsRulesGuideView", () => {
     expect(STANDARDS_RULES_HELP_OVERVIEW.toLowerCase()).not.toContain("this review");
     expect(screen.getByTestId("help-standards-rules-overview")).toHaveTextContent(STANDARDS_RULES_HELP_OVERVIEW);
     expect(screen.getByTestId("help-standards-rules-overview").className).toContain(HELP_PAGE_LAYOUT.readingBody);
-    expect(screen.getByTestId("help-standards-rules-claim-discipline-strip").textContent).toContain(
-      STANDARDS_RULES_HELP_CLAIM_DISCIPLINE.slice(0, 40),
-    );
     expectClaimDisciplineBandContent(
       screen,
       "help-standards-rules",
       "help-standards-rules-claim-discipline",
       STANDARDS_RULES_HELP_CLAIM_DISCIPLINE.slice(0, 40),
+    );
+    expect(screen.getByTestId(STANDARDS_RULES_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
+      STANDARDS_RULES_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(
       screen,

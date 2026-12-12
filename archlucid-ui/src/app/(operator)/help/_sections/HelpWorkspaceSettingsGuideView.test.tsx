@@ -46,6 +46,7 @@ import {
   WORKSPACE_SETTINGS_HELP_SOURCES,
 } from "@/lib/workspace-settings-help-evidence-copy";
 import { TENANT_SETTINGS_PAGE_SUBTITLE } from "@/lib/tenant-settings-page-copy";
+import { WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/workspace-settings-help-page-copy";
 import { expectWhereToGoNextFollowUpLinks } from "@/lib/claim-discipline-test-helpers";
 import { HELP_PAGE_LAYOUT } from "@/lib/help/help-page-layout";
 import { getProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -109,7 +110,7 @@ describe("HelpWorkspaceSettingsGuideView", () => {
       "help-workspace-settings-claim-discipline",
       WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE.slice(0, 40),
     );
-    expect(screen.getByTestId("help-workspace-settings-claim-discipline-strip")).toHaveTextContent(
+    expect(screen.getByTestId(WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID)).toHaveTextContent(
       WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE,
     );
     expectClaimDisciplineHeading(

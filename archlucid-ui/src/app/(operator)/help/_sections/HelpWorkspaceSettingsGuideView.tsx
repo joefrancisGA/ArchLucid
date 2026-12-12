@@ -11,7 +11,12 @@ import { HelpTopicGuidePageHeader } from "@/components/help/HelpTopicGuidePageHe
 import { HelpTopicRegistryProvenanceLine } from "@/components/help/HelpTopicRegistryProvenanceLine";
 import { HelpTopicTableOfContents } from "@/components/help/HelpTopicTableOfContents";
 import { Button } from "@/components/ui/button";
-import { resolveGuideHeadingsForStrip } from "@/lib/claim-discipline-policy";
+import {
+  expectsVisibleClaimDisciplineBand,
+  resolveGuideHeadingsForStrip,
+  resolvePageHeaderClaimDisciplineForStrip,
+  resolvePageHeaderClaimDisciplineTestIdForStrip,
+} from "@/lib/claim-discipline-policy";
 import { isBuyerPolishedOperatorShellEnv } from "@/lib/demo-ui-env";
 import {
   DESIGN_TOKENS,
@@ -43,7 +48,11 @@ import {
   WORKSPACE_SETTINGS_HELP_WORKED_EXAMPLE_TITLE,
   workspaceSettingsHelpPageSubtitle,
 } from "@/lib/workspace-settings-help-guide-content";
-import { WORKSPACE_SETTINGS_HELP_CANONICAL_PATH } from "@/lib/workspace-settings-help-evidence-copy";
+import {
+  WORKSPACE_SETTINGS_HELP_CANONICAL_PATH,
+  WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE,
+} from "@/lib/workspace-settings-help-evidence-copy";
+import { WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID } from "@/lib/workspace-settings-help-page-copy";
 import { WORKSPACE_SETTINGS_HELP_TOPIC_LABEL } from "@/lib/tenant-settings-evidence-copy";
 import { HELP_PAGE_LAYOUT, resolveHelpPageContentGridClass } from "@/lib/help/help-page-layout";
 import type { ProductDocumentationEntry } from "@/lib/product-documentation-registry";
@@ -100,9 +109,19 @@ export function HelpWorkspaceSettingsGuideView(props: HelpWorkspaceSettingsGuide
         headingLevel="h1"
         breadcrumb={<HelpTopicBreadcrumb topicTitle={WORKSPACE_SETTINGS_HELP_BREADCRUMB_TOPIC_TITLE} />}
         metadata={buyerPolishedShell ? undefined : <HelpTopicRegistryProvenanceLine entry={entry} />}
+        claimDiscipline={resolvePageHeaderClaimDisciplineForStrip(
+          "help-workspace-settings",
+          WORKSPACE_SETTINGS_HELP_CLAIM_DISCIPLINE,
+        )}
+        claimDisciplineTestId={resolvePageHeaderClaimDisciplineTestIdForStrip(
+          "help-workspace-settings",
+          WORKSPACE_SETTINGS_HELP_HEADER_CLAIM_DISCIPLINE_TEST_ID,
+        )}
       />
 
-      <WorkspaceSettingsHelpClaimDisciplineStrip />
+      {expectsVisibleClaimDisciplineBand("help-workspace-settings") ? (
+        <WorkspaceSettingsHelpClaimDisciplineStrip />
+      ) : null}
 
       <SponsorSendPathHonestyPanel testIdPrefix="help-workspace-settings" showSsoOptional={false} />
 
