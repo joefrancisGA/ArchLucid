@@ -16,10 +16,15 @@ public sealed class ArchitectureReviewRobustnessWave104ArchitectureTests
     public void Suggestion1233_1234_workspace_prior_compare_lifecycle_incomplete_blocked_reason_mappers()
     {
         string workspaceContext = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Api/Controllers/Authority/RunDetailPageBundleController.WorkspaceContext.cs");
+        string priorCompareReadService = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailWorkspacePriorCompareReadService.cs");
+        string priorCompareBlockedReasonMapper = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Application/Runs/RunDetailPriorCompareBlockedReasonMapper.cs");
+        string bundleSealedManifestGuard = ArchitectureSourceProbe.ReadCsTypeFamily("ArchLucid.Api/Controllers/Authority/RunDetailPageBundleController.SealedManifestGuard.cs");
 
-        workspaceContext.Should().Contain("LeftLifecycleIncomplete");
-        workspaceContext.Should().Contain("RightLifecycleIncomplete");
-        workspaceContext.Should().Contain("MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason");
+        workspaceContext.Should().Contain("_workspacePriorCompareReadService");
+        priorCompareReadService.Should().Contain("LoadScopedRunPairAsync");
+        priorCompareBlockedReasonMapper.Should().Contain("LeftLifecycleIncomplete");
+        priorCompareBlockedReasonMapper.Should().Contain("RightLifecycleIncomplete");
+        bundleSealedManifestGuard.Should().Contain("MapRunDetailPageBundlePriorCompareSealedManifestBlockedReason");
     }
 
     [Fact]

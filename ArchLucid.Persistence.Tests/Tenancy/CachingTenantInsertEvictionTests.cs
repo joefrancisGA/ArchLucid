@@ -37,6 +37,7 @@ public sealed class CachingTenantInsertEvictionTests
         try
         {
             cache.Verify(store => store.RemoveAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+            cache.VerifyNoOtherCalls();
             pending.IsCompleted.Should().BeFalse();
         }
         finally

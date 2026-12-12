@@ -95,6 +95,8 @@ describe("HelpAdminDiagnosticsGuideView buyer-polished shell (HAE)", () => {
     expect(screen.getByTestId("help-admin-diagnostics-sources")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId(ADMIN_DIAGNOSTICS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", ADMIN_DIAGNOSTICS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(ADMIN_DIAGNOSTICS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-admin-diagnostics-action-panel");
     const overview = screen.getByTestId("help-admin-diagnostics-overview");
