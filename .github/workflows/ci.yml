@@ -1064,6 +1064,10 @@ jobs:
         continue-on-error: true
         run: python scripts/ci/assert-score-lift-round201-light-desk-35-batch.py
 
+      - name: Score lift round 202 light-desk wave2 batch drift guard
+        continue-on-error: true
+        run: python scripts/ci/assert-score-lift-round202-light-desk-35-wave2-batch.py
+
       - name: Score lift round 167 batch drift guard
         continue-on-error: true
         run: python scripts/ci/assert-score-lift-round167-batch.py

@@ -26,9 +26,11 @@ public sealed class ArchitectureReviewRobustnessWave112ArchitectureTests
         critical.Should().Contain("GetRunDetailForBuyerSummaryAsync");
         critical.Should().NotContain("GetRunDetailAsync");
 
+        timelines.Should().Contain("TryBeginPageBundleReadAsync");
         timelines.Should().Contain("GetRunDetailForManifestCompareAsync");
         timelines.Should().NotContain("GetRunDetailAsync");
 
+        workspaceContext.Should().Contain("TryBeginPageBundleReadAsync");
         workspaceContext.Should().Contain("GetRunDetailForManifestCompareAsync");
         workspaceContext.Should().NotContain("GetRunDetailAsync");
     }
