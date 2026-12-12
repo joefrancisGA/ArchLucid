@@ -36,6 +36,7 @@ import {
 } from "@/lib/cli-usage-help-evidence-copy";
 import {
   CLI_USAGE_HELP_FIRST_VIEWPORT_TEST_ID,
+  CLI_USAGE_HELP_PRIMARY_CONTENT_ID,
   CLI_USAGE_HELP_SKIP_LINK_LABEL,
   CLI_USAGE_HELP_SKIP_TARGET_ID,
 } from "@/lib/cli-usage-help-page-copy";
@@ -66,7 +67,9 @@ describe("HelpCliUsageTechnicalReferenceView buyer-polished shell (HCX)", () => 
     expect(screen.getByRole("heading", { level: 2, name: CLI_USAGE_HELP_FOLLOW_UPS_TITLE })).toBeInTheDocument();
     expect(screen.getByTestId("help-cli-usage-sources")).toBeInTheDocument();
 
-    const primaryContent = screen.getByTestId("help-cli-usage-primary-content");
+    const primaryContent = screen.getByTestId(CLI_USAGE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", CLI_USAGE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(CLI_USAGE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-cli-usage-action-panel");
     const orientationBottom = screen.getByTestId("help-cli-usage-orientation-bottom");

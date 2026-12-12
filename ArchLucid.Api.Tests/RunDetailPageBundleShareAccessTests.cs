@@ -24,8 +24,6 @@ using FluentAssertions;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging;
 
 using Moq;
 
@@ -357,13 +355,9 @@ public sealed class RunDetailPageBundleShareAccessTests
             CriticalPageBundleReadService(),
             TimelinesBundleReadService(),
             WorkspaceContextBundleReadService(),
-            Artifacts.Object,
-            Verification.Object,
             scopes.Object,
             Hash.Object,
-            new ConfigurationBuilder().Build(),
-            Gate.Object,
-            Mock.Of<ILogger<RunDetailPageBundleController>>())
+            Gate.Object)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() }
         };

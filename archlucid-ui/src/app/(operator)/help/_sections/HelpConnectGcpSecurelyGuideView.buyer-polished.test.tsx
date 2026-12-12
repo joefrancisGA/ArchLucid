@@ -69,6 +69,8 @@ describe("HelpConnectGcpSecurelyGuideView buyer-polished shell", () => {
     expect(screen.getByTestId("connect-gcp-configure-action")).toBeInTheDocument();
 
     const primaryContent = screen.getByTestId("help-connect-gcp-securely-primary-content");
+    expect(primaryContent).toHaveAttribute("id", CONNECT_GCP_SECURELY_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const body = screen.getByTestId("help-connect-gcp-securely-primary");
     const orientation = screen.getByTestId("connect-gcp-securely-help-orientation");
 

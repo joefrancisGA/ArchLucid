@@ -42,6 +42,7 @@ import { SecureNowComplianceHomeSection } from "@/components/product-line/Secure
 import { SecureNowDataSourcesHomeSection } from "@/components/product-line/SecureNowDataSourcesHomeSection";
 import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNowFindingsHomeSection";
 import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
+import { SecureNowHomeWorkSummary } from "@/components/product-line/SecureNowHomeWorkSummary";
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
 import { SecureNowPosturePreview } from "@/components/infra-evidence/SecureNowPosturePreview";

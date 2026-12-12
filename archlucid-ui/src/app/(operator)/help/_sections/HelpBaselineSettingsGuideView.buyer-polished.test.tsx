@@ -125,6 +125,8 @@ describe("HelpBaselineSettingsGuideView buyer-polished shell (HEB)", () => {
     );
 
     const primaryContent = screen.getByTestId(BASELINE_SETTINGS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", BASELINE_SETTINGS_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(BASELINE_SETTINGS_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-baseline-settings-action-panel");
     const overview = screen.getByTestId("help-baseline-settings-overview");

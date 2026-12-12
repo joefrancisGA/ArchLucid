@@ -31,6 +31,18 @@ vi.mock("@/lib/infra-evidence/infra-evidence-drift-api", () => ({
 
 vi.mock("@/lib/infra-evidence/infra-evidence-remediation-api", () => ({
   fetchRemediationInstances: vi.fn(async () => []),
+  fetchRemediationFactorySummary: vi.fn(async () => ({
+    factoryMetrics: { criticalExposureCount: 0 },
+    openInstancesByStatus: { ChangeImplemented: 0, VerificationFailed: 0 },
+  })),
+}));
+
+vi.mock("@/hooks/use-assigned-to-me-findings-count-query", () => ({
+  useAssignedToMeFindingsCountQuery: () => ({
+    isPending: false,
+    isError: false,
+    data: 0,
+  }),
 }));
 
 vi.mock("@/lib/security-evidence-path-api", () => ({
@@ -115,9 +127,10 @@ describe("InfrastructureOverviewClient SecureNow grouped home sections", () => {
       const startHere = screen.queryByTestId("governance-infrastructure-start-here-panel");
       if (home) {
         expect(startHere).not.toBeInTheDocument();
-        expect(screen.getByTestId("securenow-grouped-home-sections").firstElementChild).toBe(
-          screen.getByTestId("securenow-home-workspace-status"),
-        );
+        const groupedSections = screen.getByTestId("securenow-grouped-home-sections");
+
+        expect(groupedSections.firstElementChild).toBe(screen.getByTestId("securenow-home-workspace-status"));
+        expect(groupedSections.children[1]).toHaveAttribute("data-testid", "securenow-home-work-summary");
         expect(screen.getByTestId("securenow-home-guides-disclosure")).not.toContainElement(
           screen.getByTestId("infrastructure-overview-cutting-edge-substrate"),
         );
