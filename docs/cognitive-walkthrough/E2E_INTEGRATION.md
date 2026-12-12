@@ -1,3 +1,5 @@
+> **Scope:** SecureNow cognitive walkthrough Playwright integration, capture env vars, and engineering replay commands. Not a release gate and not proof of human participant comprehension.
+
 # End-to-end testing integration
 
 **Design recommendation:** One instrumented browser run, two outputs. Leave Playwright responsible for deterministic correctness. Use a separate advisory pass to assess discoverability, simplicity, confidence, consistency and help. No AI finding changes a test result, a required check, or a release decision.
@@ -65,16 +67,25 @@ From `archlucid-ui`, opt-in capture on Home grouped-section hops (no Pilot & evi
 
 ```bash
 SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1 npx playwright test \
-  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate'
+  -c playwright.securenow-mock.config.ts --grep '@cw-collect|@cw-remediate|@cw-compliance'
 ```
 
 - **@cw-collect** — Data sources → **Azure connections** (`/integrations/cloud-connections`).
+- **@cw-collect-agent** — Data sources → **Collection agent** (`/infrastructure/collection-agent`).
 - **@cw-collect-connection-status** — Data sources → **Connection status** (`/administration/connection-status`).
+- **@cw-collect-declared** — Data sources → **Declared connections** (`/infrastructure/declared-connections`).
+- **@cw-collect-manual-upload** — Data sources → **Manual upload** (`/infrastructure/manual-upload`).
 - **@cw-collect-workspace** — Workspace status primary CTA → cloud connections (collection setup).
 - **@cw-collect-resources** — Environment → **Resources** (`/infrastructure/resources`).
 - **@cw-collect-diagrams** — Environment → **Diagrams** (`/infrastructure/diagrams`); preview-prep only, not G-QA-08.
+- **@cw-collect-drift** — Your work → **Snapshots & drift** (`/infrastructure/snapshots-drift`).
+- **@cw-compliance-policy** — Compliance → **Policy packs** (`/compliance/policy-packs`).
+- **@cw-compliance-standards** — Compliance → **Standards and rules** (`/compliance/standards-and-rules`).
+- **@cw-compliance-audit** — Compliance → **Audit evidence** (`/compliance/audit-evidence`).
+- **@cw-remediate-assigned** — Your work → **Assigned to me** (`/security/assigned-to-me`).
 - **@cw-remediate-home** — Remediation → **Priorities & waves** (`/security/remediation-factory`).
 - **@cw-remediate-instances** — Remediation → **Remediation tracker** (`/security/remediation-instances`).
+- **@cw-remediate-patterns** — Remediation → **Remediation patterns** (`/security/remediation-patterns`).
 - **@cw-remediate-findings** — Findings → **All findings** (`/compliance/findings`).
 
 Does not prove live collection, ranked paths, or preview grants.
@@ -94,7 +105,7 @@ npx playwright test -c playwright.securenow-free.mock.config.ts \
 export SECURENOW_STUCK_WALKTHROUGH_CAPTURE=1
 export SECURENOW_HOME_JOURNEY_WALKTHROUGH_CAPTURE=1
 npx playwright test -c playwright.securenow-mock.config.ts --project chromium-securenow-cognitive-mock \
-  --grep '@cw-stuck|@cw-collect|@cw-remediate'
+  --grep '@cw-stuck|@cw-collect|@cw-remediate|@cw-compliance'
 ```
 
 Packets land under each test's Playwright `test-results/**/cognitive-walkthrough/` directory. This does not close GTM human validations.

@@ -42,6 +42,7 @@ import { SecureNowComplianceHomeSection } from "@/components/product-line/Secure
 import { SecureNowDataSourcesHomeSection } from "@/components/product-line/SecureNowDataSourcesHomeSection";
 import { SecureNowFindingsHomeSection } from "@/components/product-line/SecureNowFindingsHomeSection";
 import { SecureNowHomeGuidesDisclosure } from "@/components/product-line/SecureNowHomeGuidesDisclosure";
+import { SecureNowHomeWorkSummary } from "@/components/product-line/SecureNowHomeWorkSummary";
 import { SecureNowHomeWorkspaceStatus } from "@/components/product-line/SecureNowHomeWorkspaceStatus";
 import { SecureNowInfrastructureHomeSection } from "@/components/product-line/SecureNowInfrastructureHomeSection";
 import { SecureNowPosturePreview } from "@/components/infra-evidence/SecureNowPosturePreview";
@@ -154,6 +155,7 @@ export function InfrastructureOverviewClient(props: InfrastructureOverviewClient
         {showSecureNowGroupedHomeSections ? (
           <div className="mt-6 space-y-4" data-testid="securenow-grouped-home-sections">
             {secureNowHome ? <SecureNowHomeWorkspaceStatus /> : null}
+            {secureNowHome ? <SecureNowHomeWorkSummary /> : null}
             {secureNowHome ? (
               <div className="space-y-4 empty:hidden" data-testid="securenow-home-ai-status">
                 {secureNowStatusStrips}

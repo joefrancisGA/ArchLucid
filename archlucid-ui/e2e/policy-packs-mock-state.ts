@@ -60,3 +60,16 @@ export function getMockEffectivePacks(): { packs: { policyPackId: string; versio
 export function getMockEffectiveContent(): typeof defaultEffectiveContent {
   return { ...defaultEffectiveContent };
 }
+
+/** Matches `GET /v1/policy-packs/page-bundle` for SecureNow compliance policy packs SSR. */
+export function getMockPolicyPacksPageBundle(): {
+  packs: MockPolicyPack[];
+  effective: ReturnType<typeof getMockEffectivePacks>;
+  effectiveContent: typeof defaultEffectiveContent;
+} {
+  return {
+    packs: listMockPacks(),
+    effective: getMockEffectivePacks(),
+    effectiveContent: getMockEffectiveContent(),
+  };
+}
