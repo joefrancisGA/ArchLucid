@@ -32,7 +32,7 @@ The ranking, from first to tenth: CrowdStrike Falcon Guardian, Palo Alto Network
 
 | Implication | Detail |
 |-------------|--------|
-| **The wedge holds** | [`SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](../../architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md) (8 December 2026) chose "attacks through AI": what a compromised agent's identity can reach. The article's vendors mention that angle only as "excessive access". FND-185 to FND-193 have already shipped it ([`SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](../../architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md), [`FND193_ENGINEERING_CLOSEOUT.md`](../../assurance/FND193_ENGINEERING_CLOSEOUT.md)). |
+| **The wedge holds against these ten vendors, not against Microsoft** | [`SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md`](../../architecture/SECURENOW_AI_SPM_OPPORTUNITY_REVIEW.md) (8 December 2026) chose "attacks through AI": what a compromised agent's identity can reach. The article's vendors mention that angle only as "excessive access". Microsoft is not in the article, and it is the closer competitor: Defender with Agent 365 maps each agent to the identities and cloud resources it can reach (checked 12 December 2026, see the correction after section 5). FND-185 to FND-193 have already shipped SecureNow's version ([`SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md`](../../architecture/SECURENOW_AI_AGENT_EXPOSURE_FND_PLAN.md), [`FND193_ENGINEERING_CLOSEOUT.md`](../../assurance/FND193_ENGINEERING_CLOSEOUT.md)). |
 | **The rejections look right** | The same review rejected runtime containment and softened the "SecureNow AI Defense" name. The article shows ten funded vendors competing on exactly that enforcement ground, with prevention claims SecureNow refuses to make. |
 | **Microsoft is the closest threat** | SecureNow is Azure-only, and Agent 365 bundles Defender, Purview, and Entra on the same estate. The stated answer in [`OPENAI_ASTRA_SGS_REVIEW_2026-09-27_AND_RESPONSE.md`](../../securenow/OPENAI_ASTRA_SGS_REVIEW_2026-09-27_AND_RESPONSE.md) is that SecureNow "reconciles Defender with architecture, ownership, and remediation history". That answer still stands. |
 | **Gap: Entra Agent ID** | The repository does not mention Entra Agent ID or Agent 365 (repo-wide search, 2026-12-12). SecureNow starts AI paths from workload managed identities, so agent identities issued through Entra Agent ID may not be path starting points. This was not tested against a snapshot. |
@@ -57,7 +57,7 @@ The ranking, from first to tenth: CrowdStrike Falcon Guardian, Palo Alto Network
 
 ## 4. Suggested next steps
 
-These are suggestions for the owner. None is a backlog row, and none authorizes implementation.
+These are suggestions for the owner. None authorizes implementation. On 12 December 2026, items 1 and 2 became proposed backlog rows **FND-233** and **FND-229**–**FND-230** in [`AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md`](../../architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md). Item 3 has no backlog row.
 
 1. Run the FND-192 lab capture ([`FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md`](../../assurance/FND192_FOUNDRY_LAB_CAPTURE_RUNBOOK.md)), since agent and tool visibility is now a headline competitor claim.
 2. Decide whether Entra Agent ID identities should be SecureNow path starting points.
@@ -70,3 +70,14 @@ These are suggestions for the owner. None is a backlog row, and none authorizes 
 - The article states no ranking method and reads as vendor-supplied descriptions. Product names and capability claims were not checked against vendor materials.
 - The Entra Agent ID gap is inferred from a repository search and from how SecureNow selects AI path starting points. It was not tested against a customer or lab snapshot.
 - The article was not added to [`SECURITY_AI_PUBLICATIONS_2026_H2.md`](../../library/SECURITY_AI_PUBLICATIONS_2026_H2.md), because that register ranks standards and threat reports rather than media rankings.
+
+---
+
+## Correction — 12 December 2026
+
+The first version of this review said the agent blast-radius angle was one the listed vendors barely cover, and stopped there. That understated the competition in two ways.
+
+- **Microsoft covers the same question.** Agent 365 with Microsoft Defender maps an agent to its identities, tool servers, and reachable cloud resources. A buyer licensed for it will ask what SecureNow adds. **FND-232** proposes a side-by-side case to answer that with evidence.
+- **Non-human identity vendors are closer competitors than the ten in the article.** Several sell an identity graph with owners and blast radius for agents and service accounts, and several were acquired by larger security vendors during 2026.
+
+These points come from vendor and Microsoft public material. They were not tested in a lab tenant.
