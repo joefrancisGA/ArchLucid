@@ -287,6 +287,44 @@ public sealed class RunDetailPageBundleShareAccessTests
     }
 
     [Fact]
+    public async Task Critical_bundle_hydrated_pinned_manifest_skips_manifest_compare_reload_for_sealed_guard()
+    {
+        Harness h = new();
+        h.AllowRun(RunId);
+        h.Query.Setup(q => q.GetRunDetailForBuyerSummaryAsync(
+                Scope, RunId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new RunDetailDto
+            {
+                Run = new RunRecord
+                {
+                    RunId = RunId,
+                    ProjectId = "project",
+                    GoldenManifestId = ManifestId,
+                },
+                GoldenManifest = new ManifestDocument
+                {
+                    ManifestId = ManifestId,
+                    RunId = RunId,
+                    TenantId = Scope.TenantId,
+                    WorkspaceId = Scope.WorkspaceId,
+                    ProjectId = Scope.ProjectId,
+                    ManifestHash = "sealed-good",
+                },
+            });
+        h.SetupPinnedManifest(ManifestId);
+        h.SetupCriticalFanout(ManifestId);
+
+        IActionResult response = await h.Controller().GetCriticalPageBundle(RunId, CancellationToken.None);
+
+        response.Should().BeOfType<OkObjectResult>();
+        h.Query.Verify(
+            q => q.GetRunDetailForManifestCompareAsync(Scope, RunId, It.IsAny<CancellationToken>()),
+            Times.Once,
+            "only the critical read service should load manifest-compare, not the controller sealed guard");
+        h.Hash.Verify(x => x.ComputeHash(It.IsAny<ManifestDocument>()), Times.Exactly(2));
+    }
+
+    [Fact]
     public async Task Workspace_bundle_omits_restricted_project_runs_with_one_decision_per_architecture()
     {
         Harness h = new();
