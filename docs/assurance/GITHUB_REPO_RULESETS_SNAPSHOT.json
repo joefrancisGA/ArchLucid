@@ -1,0 +1,1 @@
+[{"enforcement":"active","name":"Code Review","rules":[],"target":"branch"},{"enforcement":"active","name":"Core merge checks","rules":[],"target":"branch"},{"enforcement":"disabled","name":"FND-061 authorization gate","rules":[],"target":"branch"},{"enforcement":"disabled","name":"Restrict Deletions","rules":[],"target":"branch"}]

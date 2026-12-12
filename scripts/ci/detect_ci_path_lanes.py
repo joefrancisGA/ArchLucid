@@ -149,12 +149,37 @@ FND199_HOSTING_LEAVES_EXACT_FILES: frozenset[str] = frozenset(
     }
 )
 
+FND240_PLATFORM_AI_PREFIXES: tuple[str, ...] = (
+    "ArchLucid.Core/InfraEvidence/",
+    "ArchLucid.Core.Tests/InfraEvidence/",
+    "ArchLucid.Integrations.AzureExtractor/",
+    "ArchLucid.Application/InfraEvidence/",
+    "ArchLucid.Application.Tests/",
+    "ArchLucid.Host.Composition/",
+    "ArchLucid.Host.Composition.Tests/",
+)
+
+FND240_PLATFORM_AI_EXACT_FILES: frozenset[str] = frozenset(
+    {
+        "infra/terraform/prod/main.tf",
+        "scripts/ci/check_buyer_claim_drift.py",
+        "scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py",
+        "scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py",
+        "docs/assurance/FND236_FND240_ENGINEERING_CLOSEOUT.md",
+        "docs/assurance/FND238_ENGINEERING_CLOSEOUT.md",
+        "docs/security/PLATFORM_LLM_THREAT_SELF_ASSESSMENT.md",
+        "docs/architecture/AI_SECURITY_MARKET_RESPONSE_FND_PLAN.md",
+        ".github/workflows/fnd236-fnd240-platform-ai-hardening.yml",
+    }
+)
+
 # These exact files sit under FORCE_ALL prefixes. They own a narrow lane and must not
 # turn every other lane on.
 DEDICATED_LANE_EXACT_FILES: frozenset[str] = frozenset(
     FND167_RECONCILIATION_EXACT_FILES
     | FND195_REGISTRY_EXACT_FILES
     | FND199_HOSTING_LEAVES_EXACT_FILES
+    | FND240_PLATFORM_AI_EXACT_FILES
 )
 
 
@@ -299,6 +324,14 @@ def path_matches_fnd199_hosting_leaves(path: str) -> bool:
     )
 
 
+def path_matches_fnd240_platform_ai_hardening(path: str) -> bool:
+    return _path_matches_prefix_or_exact(
+        path,
+        prefixes=FND240_PLATFORM_AI_PREFIXES,
+        exact_files=FND240_PLATFORM_AI_EXACT_FILES,
+    )
+
+
 def classify_paths(changed_paths: list[str]) -> dict[str, object]:
     """Return lane flags. Empty/unknown diffs fail open (run all lanes)."""
     normalized = [normalize_git_path(path) for path in changed_paths if path.strip()]
@@ -312,6 +345,7 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "run_fnd167_reconciliation": True,
             "run_fnd195_registry": True,
             "run_fnd199_hosting_leaves": True,
+            "run_fnd240_platform_ai_hardening": True,
             "force_all": True,
             "reason": "empty_or_unknown_diff_fail_open",
             "matched_openapi": [],
@@ -321,6 +355,7 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "matched_fnd167_reconciliation": [],
             "matched_fnd195_registry": [],
             "matched_fnd199_hosting_leaves": [],
+            "matched_fnd240_platform_ai_hardening": [],
         }
 
     force_all = any(path_matches_force_all(path) for path in normalized)
@@ -334,6 +369,7 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             "run_fnd167_reconciliation": True,
             "run_fnd195_registry": True,
             "run_fnd199_hosting_leaves": True,
+            "run_fnd240_platform_ai_hardening": True,
             "force_all": True,
             "reason": "ci_or_packaging_paths",
             "matched_openapi": sorted({path for path in normalized if path_matches_openapi(path)}),
@@ -350,6 +386,9 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
             ),
             "matched_fnd199_hosting_leaves": sorted(
                 {path for path in normalized if path_matches_fnd199_hosting_leaves(path)}
+            ),
+            "matched_fnd240_platform_ai_hardening": sorted(
+                {path for path in normalized if path_matches_fnd240_platform_ai_hardening(path)}
             ),
         }
 
@@ -368,6 +407,9 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
     matched_fnd199_hosting_leaves = sorted(
         {path for path in normalized if path_matches_fnd199_hosting_leaves(path)}
     )
+    matched_fnd240_platform_ai_hardening = sorted(
+        {path for path in normalized if path_matches_fnd240_platform_ai_hardening(path)}
+    )
 
     return {
         "run_openapi": len(matched_openapi) > 0,
@@ -377,6 +419,7 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
         "run_fnd167_reconciliation": len(matched_fnd167_reconciliation) > 0,
         "run_fnd195_registry": len(matched_fnd195_registry) > 0,
         "run_fnd199_hosting_leaves": len(matched_fnd199_hosting_leaves) > 0,
+        "run_fnd240_platform_ai_hardening": len(matched_fnd240_platform_ai_hardening) > 0,
         "force_all": False,
         "reason": "path_lanes",
         "matched_openapi": matched_openapi,
@@ -386,6 +429,7 @@ def classify_paths(changed_paths: list[str]) -> dict[str, object]:
         "matched_fnd167_reconciliation": matched_fnd167_reconciliation,
         "matched_fnd195_registry": matched_fnd195_registry,
         "matched_fnd199_hosting_leaves": matched_fnd199_hosting_leaves,
+        "matched_fnd240_platform_ai_hardening": matched_fnd240_platform_ai_hardening,
     }
 
 
@@ -411,6 +455,7 @@ def detect_ci_path_lanes(
             "run_fnd167_reconciliation": True,
             "run_fnd195_registry": True,
             "run_fnd199_hosting_leaves": True,
+            "run_fnd240_platform_ai_hardening": True,
             "force_all": True,
             "reason": "merge_group_semantic_conflict_guard",
             "changedPaths": [],
@@ -421,6 +466,7 @@ def detect_ci_path_lanes(
             "matched_fnd167_reconciliation": [],
             "matched_fnd195_registry": [],
             "matched_fnd199_hosting_leaves": [],
+            "matched_fnd240_platform_ai_hardening": [],
         }
 
     if event_name != "pull_request":
@@ -436,6 +482,7 @@ def detect_ci_path_lanes(
             "run_fnd167_reconciliation": True,
             "run_fnd195_registry": True,
             "run_fnd199_hosting_leaves": True,
+            "run_fnd240_platform_ai_hardening": True,
             "force_all": True,
             "reason": "non_pull_request_full_lanes",
             "changedPaths": [],
@@ -446,6 +493,7 @@ def detect_ci_path_lanes(
             "matched_fnd167_reconciliation": [],
             "matched_fnd195_registry": [],
             "matched_fnd199_hosting_leaves": [],
+            "matched_fnd240_platform_ai_hardening": [],
         }
 
     changed = git_diff_name_only(base_ref, root_path)
@@ -485,6 +533,7 @@ def write_github_output(payload: dict[str, object], output_path: Path | None = N
         f"run_fnd167_reconciliation={flag('run_fnd167_reconciliation')}",
         f"run_fnd195_registry={flag('run_fnd195_registry')}",
         f"run_fnd199_hosting_leaves={flag('run_fnd199_hosting_leaves')}",
+        f"run_fnd240_platform_ai_hardening={flag('run_fnd240_platform_ai_hardening')}",
         f"force_all={flag('force_all')}",
         f"reason={payload.get('reason', '')}",
     ]
@@ -529,6 +578,7 @@ def main(argv: list[str] | None = None) -> int:
         f" fnd167={payload.get('run_fnd167_reconciliation')}"
         f" fnd195={payload.get('run_fnd195_registry')}"
         f" fnd199={payload.get('run_fnd199_hosting_leaves')}"
+        f" fnd240={payload.get('run_fnd240_platform_ai_hardening')}"
         f" reason={payload.get('reason')}"
     )
 

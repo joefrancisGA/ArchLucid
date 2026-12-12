@@ -1479,7 +1479,9 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
 
         AddJsonArrayProperty(propertiesElement, properties, "privateDnsZoneGroups");
         AddJsonArrayProperty(propertiesElement, properties, "customDnsConfigs");
+
         // Preserve only the target and approval state from each connection, not arbitrary descriptions.
+
         foreach (string key in new[] { "privateLinkServiceConnections", "manualPrivateLinkServiceConnections" })
         {
             if (!propertiesElement.TryGetProperty(key, out JsonElement connections)
@@ -1487,6 +1489,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
                 continue;
 
             List<object> sanitized = [];
+
             foreach (JsonElement connection in connections.EnumerateArray())
             {
                 if (connection.ValueKind != JsonValueKind.Object
@@ -2060,6 +2063,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
     {
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
         AddJsonObjectProperty(propertiesElement, properties, "networkAcls");
+        AddDisableLocalAuthBooleanProperty(propertiesElement, properties);
 
         if (propertiesElement.TryGetProperty("publicNetworkAccess", out JsonElement publicAccess)
             && publicAccess.ValueKind is JsonValueKind.String)
@@ -2169,7 +2173,19 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
         AddJsonObjectProperty(propertiesElement, properties, "identity");
         AddJsonArrayProperty(propertiesElement, properties, "sharedPrivateLinkResourceIds");
         AddJsonArrayProperty(propertiesElement, properties, "privateEndpointConnections");
+        AddDisableLocalAuthBooleanProperty(propertiesElement, properties);
         AddPublicNetworkAccessStringOrBool(propertiesElement, properties);
+    }
+
+    private static void AddDisableLocalAuthBooleanProperty(
+        JsonElement propertiesElement,
+        Dictionary<string, object?> properties)
+    {
+        if (propertiesElement.TryGetProperty("disableLocalAuth", out JsonElement disableLocalAuth)
+            && disableLocalAuth.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            properties["disableLocalAuth"] = disableLocalAuth.GetBoolean();
+        }
     }
 
     private static void AddMachineLearningWorkspaceNetworkProperties(
@@ -2389,6 +2405,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
     {
         // ARM siteConfig describes the desired stack, not installed or executing binaries.
         // No patch verdict or runtime observation is inferred from this source.
+
         if (!propertiesElement.TryGetProperty("siteConfig", out JsonElement siteConfig)
             || siteConfig.ValueKind is not JsonValueKind.Object)
         {
@@ -2406,6 +2423,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
             }
 
             string? value = element.GetString()?.Trim();
+
             if (string.IsNullOrWhiteSpace(value))
             {
                 continue;
@@ -2413,6 +2431,7 @@ properties["definition"] = AzureExtractorSensitivePropertyRedactor.RedactStructu
 
             // Docker image references are already captured separately; do not classify them
             // as runtime versions or collect arbitrary configuration/environment values.
+
             if ((field is "linuxFxVersion" or "windowsFxVersion")
                 && value.StartsWith("DOCKER|", StringComparison.OrdinalIgnoreCase))
             {

@@ -37,10 +37,10 @@ The ranking, from first to tenth: CrowdStrike Falcon Guardian, Palo Alto Network
 | **Microsoft is the closest threat** | SecureNow is Azure-only, so every SecureNow buyer is already a Microsoft customer. Agent 365 bundles Defender, Purview, and Entra on the same estate. The stated answer in [`OPENAI_ASTRA_SGS_REVIEW_2026-09-27_AND_RESPONSE.md`](../../securenow/OPENAI_ASTRA_SGS_REVIEW_2026-09-27_AND_RESPONSE.md) is that SecureNow "reconciles Defender with architecture, ownership, and remediation history". That answer has no side-by-side evidence yet. **FND-227** and **FND-232** exist to produce it. |
 | **Gap: Entra Agent ID** | Before this review the repository did not mention Entra Agent ID or Agent 365 (repo-wide search, 2026-12-12). SecureNow starts AI paths from Azure AI resources and their managed identities. No code reads the `AgentServicePrincipal` or `AgentUser` principal types. Whether the collector receives them is untested. Proposed rows: **FND-229** (decision) and **FND-230** (build, only after a positive decision). |
 | **Gap: agent and tool visibility** | [`FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md`](../../architecture/FND192_FOUNDRY_AGENT_MCP_VISIBILITY_DECISION.md) closed as "not visible": Reader inventory does not expose Foundry agent definitions, tools, or MCP registrations. The lab capture was never run. Competitors advertise this coverage. Proposed rows: **FND-233** (run the capture) and **FND-234** (build, only after a positive capture). |
-| **Gap: keys bypass identity paths** | Anyone who can retrieve an AI account key reaches the model without an identity. `AzureInventoryControlToDataConversionResolver` derives that kind of path for Event Grid, Storage, and Key Vault. It does not cover Azure AI accounts or Azure AI Search. Found by reading the code. No backlog row exists. |
+| **Gap: keys bypass identity paths** | Anyone who can retrieve an AI account key reaches the model without an identity. SecureNow now derives list-keys control-to-data edges for `Microsoft.CognitiveServices/accounts` and `Microsoft.Search/searchServices` when `disableLocalAuth` allows (**FND-240**, closed). Event Grid, Storage, and Key Vault behavior is unchanged. |
 | **Scope objections will come** | The article's vendors cover multiple clouds and employee use of SaaS AI (section 7). SecureNow covers ungoverned Azure AI resources only. Most enterprise agents are built in Microsoft 365 and Copilot Studio, not in an Azure subscription, so a Reader snapshot sees a minority of them. |
 | **Snapshots age** | Agents and their tool grants change daily. SecureNow sees them at capture time. A runtime product sees them continuously. |
-| **The objection table needs a row** | [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) answers "Why not use Defender, CSPM, or a scanner?" but has nothing for "we already bought an AI security platform". Section 8 has a draft. |
+| **The objection table** | [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) answers Defender/CSPM/scanner and "we already bought an AI security platform" (internal pilot qualification; section 8). |
 
 ---
 
@@ -68,7 +68,7 @@ No. The honest statement is "different question, unproven".
 | "We do something they do not" | Partly true. SecureNow cites evidence for every hop and reports a gap instead of guessing. ArchLucid produces a review package with a signed manifest before deployment. Neither appears in the article. |
 | "That difference matters to buyers" | Not shown. SecureNow's controlled beta is **NO_GO** and the Marketplace offer is on hold ([`MARKETPLACE_PREPUBLICATION_CONTRACT.md`](../../securenow/MARKETPLACE_PREPUBLICATION_CONTRACT.md)). The Defender benchmark (**FND-227**) has not run. The live run on the platform's own Azure AI subscription is still open ([`FND193_ENGINEERING_CLOSEOUT.md`](../../assurance/FND193_ENGINEERING_CLOSEOUT.md)). |
 
-Do not use "ahead" in any copy until **FND-227** has an adjudicated case.
+Do not use "ahead" in any copy until **FND-227** has an adjudicated case. `scripts/ci/check_buyer_claim_drift.py` blocks competitive **ahead** phrasing in allowlisted buyer docs (**item #6**, 2026-12-12).
 
 ---
 
@@ -117,13 +117,9 @@ Seeing this use needs a sensor in the network path, on the device, or in the bro
 
 ---
 
-## 8. Draft answer to "we already bought an AI security platform"
+## 8. "We already bought an AI security platform"
 
-This is a draft for the owner. It is not approved copy and is not yet in [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md).
-
-> Keep it. It watches agents while they run. SecureNow answers a different question from a read-only snapshot: which identities and data each Azure AI workload may reach, with the evidence for every hop, and whether a fix closed the path at the next capture. We would run it on one subscription next to your platform and compare the first fix each one recommends. This is an evaluation, not a replacement.
-
-The draft follows the existing discipline for the Defender row: evaluation, not a proven replacement, and side-by-side only when the buyer authorizes it.
+The pilot qualification table in [`CONTROLLED_PILOT_OFFER.md`](../../securenow/CONTROLLED_PILOT_OFFER.md) now includes this objection (2026-12-12). It follows the same discipline as the Defender row: evaluation, not a proven replacement, and side-by-side only when the buyer authorizes it. It remains **internal** pilot-offer copy, not approved external marketing.
 
 ---
 
@@ -143,7 +139,7 @@ Recommended order for the owner. The backlog's counts table already shows 25 Cri
 1. **Run the first FND-227 case.** One adjudicated comparison with Defender is the only item here that produces proof. Everything said about SecureNow's difference depends on it.
 2. **Run FND-233 and FND-229 in the same lab.** Both produce a decision record and no code. The runbook and probe script for **FND-233** already exist.
 3. **Start FND-236, then FND-237.** This closes the gap between the platform and its own pack rule before a buyer finds it.
-4. **Decide on a row for key retrieval on AI accounts.** See the "keys bypass identity paths" gap in section 2.
+4. ~~**Decide on a row for key retrieval on AI accounts.**~~ **FND-240** shipped.
 5. **Approve or rewrite the draft in section 8** and add it to the pilot offer.
 6. **Leave the rest parked.** **FND-230** and **FND-234** wait for their decision rows. **FND-232** waits for **FND-227**. **FND-231** needs an Agent 365 license in the lab, so wait for a positive **FND-229** before paying for one. **FND-235**, **FND-238**, and **FND-239** can wait for a free session.
 

@@ -1,0 +1,33 @@
+name: FND-236–FND-240 Platform AI Hardening Gate
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+jobs:
+  fnd236-fnd240:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '10.0.x'
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - run: dotnet restore ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj
+      - run: dotnet restore ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj
+      - run: dotnet restore ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj
+      - name: AI account list-keys conversion (FND-240)
+        run: dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release --filter FullyQualifiedName~AzureInventoryControlToDataConversionResolverTests
+      - name: Materializer regression (FND-240)
+        run: dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release --filter FullyQualifiedName~Materialize_contributor_on_cognitive_account
+      - name: Content Safety managed identity (FND-236)
+        run: dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj -c Release --filter FullyQualifiedName~managed_identity_configured
+      - name: Closeout and backlog smoke
+        run: |
+          python3 scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py -v
+          python3 scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py -v
+      - name: Buyer competitive ahead claim guard (item #6)
+        run: python3 scripts/ci/check_buyer_claim_drift.py

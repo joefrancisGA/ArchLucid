@@ -23,4 +23,5 @@ resource "azurerm_cognitive_account" "content_safety" {
   tags                  = local.merged_tags
 
   public_network_access_enabled = var.content_safety_public_network_access_enabled
+  local_auth_enabled            = false
 }

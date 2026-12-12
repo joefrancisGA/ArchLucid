@@ -332,6 +332,7 @@ jobs:
       run_fnd167_reconciliation: ${{ steps.detect.outputs.run_fnd167_reconciliation }}
       run_fnd195_registry: ${{ steps.detect.outputs.run_fnd195_registry }}
       run_fnd199_hosting_leaves: ${{ steps.detect.outputs.run_fnd199_hosting_leaves }}
+      run_fnd240_platform_ai_hardening: ${{ steps.detect.outputs.run_fnd240_platform_ai_hardening }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -5766,6 +5767,63 @@ jobs:
       - name: FND-199 hosting-mode Terraform leaves
         if: needs.ci-path-lanes.outputs.run_fnd199_hosting_leaves == 'true'
         run: bash scripts/ci/check_fnd199_hosting_mode_terraform_leaves.sh
+
+  fnd240-platform-ai-hardening:
+    if: >-
+      ${{ !cancelled()
+        && (needs.gitleaks.result == 'success' || (github.event_name == 'pull_request' && needs.gitleaks.result == 'skipped'))
+        && needs.ci-path-lanes.result == 'success'
+      }}
+    name: "CI: FND-236–240 platform AI hardening (path lane)"
+    needs:
+      - gitleaks
+      - ci-path-lanes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Path-skip FND-236–240 platform AI hardening
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening != 'true'
+        run: "echo 'Path-skip: FND-236–240 platform AI hardening not required for this PR lane set.'"
+
+      - uses: actions/setup-dotnet@v6
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-python@v7
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: AI account list-keys conversion (FND-240)
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        run: >-
+          dotnet test ArchLucid.Core.Tests/ArchLucid.Core.Tests.csproj -c Release
+          --filter FullyQualifiedName~AzureInventoryControlToDataConversionResolverTests
+
+      - name: Materializer regression (FND-240)
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        run: >-
+          dotnet test ArchLucid.Application.Tests/ArchLucid.Application.Tests.csproj -c Release
+          --filter FullyQualifiedName~Materialize_contributor_on_cognitive_account
+
+      - name: Content Safety managed identity (FND-236)
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        run: >-
+          dotnet test ArchLucid.Host.Composition.Tests/ArchLucid.Host.Composition.Tests.csproj -c Release
+          --filter FullyQualifiedName~managed_identity_configured
+
+      - name: Closeout and backlog smoke (FND-238 / FND-240)
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        run: |
+          python3 scripts/tests/test_fnd240_ai_account_key_conversion_smoke.py -v
+          python3 scripts/tests/test_fnd238_platform_llm_threat_self_assessment_smoke.py -v
+
+      - name: Buyer competitive ahead claim guard (item #6)
+        if: needs.ci-path-lanes.outputs.run_fnd240_platform_ai_hardening == 'true'
+        run: python3 scripts/ci/check_buyer_claim_drift.py
 
   ui-playwright-accessibility:
     name: "Operator UI: axe-core WCAG 2.1 A/AA (mock)"

@@ -152,6 +152,21 @@ CLAIM_PATTERNS: tuple[ClaimPattern, ...] = (
         "docs/library/PUBLIC_CLAIM_BOUNDARY_GUIDE.md#proof-scope-boundary",
     ),
     ClaimPattern(
+        re.compile(r"\bwe(?:'re| are)\s+ahead\b", re.IGNORECASE),
+        "Do not claim the product is ahead of competitors until FND-227 has an adjudicated Defender benchmark case.",
+        "docs/marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md",
+    ),
+    ClaimPattern(
+        re.compile(r"\bahead\s+on\s+static\b", re.IGNORECASE),
+        "Do not claim leadership on static cloud posture until FND-227 has an adjudicated Defender benchmark case.",
+        "docs/marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md",
+    ),
+    ClaimPattern(
+        re.compile(r"\blead(?:s|ing)?\s+on\s+static\s+posture\b", re.IGNORECASE),
+        "Do not claim leadership on static cloud posture until FND-227 has an adjudicated Defender benchmark case.",
+        "docs/marketing/competitive-intelligence/AI_MAGAZINE_TOP10_AI_SECURITY_SOLUTIONS_2026-12-09_REVIEW.md",
+    ),
+    ClaimPattern(
         re.compile(
             r"guarantees?\s+(?:that\s+)?(?:your|the)\s+(?:architecture|design|system)",
             re.IGNORECASE,

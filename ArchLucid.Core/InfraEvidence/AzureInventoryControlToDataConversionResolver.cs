@@ -26,6 +26,7 @@ public static class AzureInventoryControlToDataConversionResolver
         {
             // Management-plane key retrieval can enable publishing only when local auth is explicitly enabled.
             bool? disabled = null;
+
             if (properties is not null)
             {
                 foreach (KeyValuePair<string, string> property in properties)
@@ -91,7 +92,46 @@ public static class AzureInventoryControlToDataConversionResolver
             };
         }
 
+        if (resourceType.Equals("Microsoft.CognitiveServices/accounts", StringComparison.OrdinalIgnoreCase))
+        {
+            return ResolveListKeysFromDisableLocalAuth(
+                properties,
+                "cognitive-list-keys-local-auth-enabled",
+                "cognitive-list-keys-local-auth-platform-default");
+        }
+
+        if (resourceType.Equals("Microsoft.Search/searchServices", StringComparison.OrdinalIgnoreCase))
+        {
+            return ResolveListKeysFromDisableLocalAuth(
+                properties,
+                "search-list-keys-local-auth-enabled",
+                "search-list-keys-local-auth-platform-default");
+        }
+
         return AzureInventoryControlToDataConversionResult.None;
+    }
+
+    private static AzureInventoryControlToDataConversionResult ResolveListKeysFromDisableLocalAuth(
+        IReadOnlyDictionary<string, string>? properties,
+        string enabledQualifier,
+        string platformDefaultQualifier)
+    {
+        AzureInventoryDisableLocalAuthPosture posture =
+            AzureInventoryDisableLocalAuthResolver.Resolve(properties);
+
+        if (!AzureInventoryDisableLocalAuthResolver.PermitsListKeysConversion(posture))
+        {
+            return AzureInventoryControlToDataConversionResult.None;
+        }
+
+        return new AzureInventoryControlToDataConversionResult
+        {
+            Permission = AzureInventoryDerivedDataPlanePermission.ReadAndWrite,
+            InferenceQualifier = AzureInventoryDisableLocalAuthResolver.QualifierForListKeysConversion(
+                posture,
+                enabledQualifier,
+                platformDefaultQualifier),
+        };
     }
 
     public static bool RoleAssignmentScopeAppliesToResource(string assignmentScope, string resourceArmId)
@@ -107,25 +147,4 @@ public static class AzureInventoryControlToDataConversionResolver
         return string.Equals(normalizedScope, normalizedResource, StringComparison.OrdinalIgnoreCase)
             || ArmResourceIdNormalizer.IsDescendantOf(normalizedResource, normalizedScope);
     }
-}
-
-public readonly struct AzureInventoryControlToDataConversionResult
-{
-    public static AzureInventoryControlToDataConversionResult None =>
-        new() { Permission = AzureInventoryDerivedDataPlanePermission.None, InferenceQualifier = null };
-
-    public AzureInventoryDerivedDataPlanePermission Permission
-    {
-        get;
-        init;
-    }
-
-    public string? InferenceQualifier
-    {
-        get;
-        init;
-    }
-
-    public bool HasPermission =>
-        Permission is not AzureInventoryDerivedDataPlanePermission.None;
 }

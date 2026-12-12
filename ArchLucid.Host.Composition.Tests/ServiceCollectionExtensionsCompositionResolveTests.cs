@@ -196,7 +196,26 @@ public sealed class ServiceCollectionExtensionsCompositionResolveTests
         Action act = () => _ = provider.GetRequiredService<IContentSafetyGuard>();
 
         act.Should().Throw<InvalidOperationException>()
-            .WithMessage("*ArchLucid:ContentSafety:Endpoint*ArchLucid:ContentSafety:ApiKey*");
+            .WithMessage("*ArchLucid:ContentSafety:Endpoint*");
+    }
+
+    [Fact]
+    public void
+        AddArchLucidApplicationServices_production_host_resolves_CircuitBreakingContentSafetyGuard_when_managed_identity_configured()
+    {
+        Dictionary<string, string?> data = CreateSimulatorCompositionDictionary();
+        data["ArchLucid:ContentSafety:Endpoint"] = "https://unit-test.cognitiveservices.azure.com/";
+        data["ArchLucid:ContentSafety:AuthenticationMode"] = "ManagedIdentity";
+
+        IConfiguration configuration = new ConfigurationBuilder().AddInMemoryCollection(data).Build();
+        ServiceCollection services = CreateCoreServices(configuration, Environments.Production);
+
+        _ = services.AddArchLucidApplicationServices(configuration, ArchLucidHostingRole.Api);
+
+        using ServiceProvider provider = services.BuildServiceProvider();
+        IContentSafetyGuard guard = provider.GetRequiredService<IContentSafetyGuard>();
+
+        guard.Should().BeOfType<CircuitBreakingContentSafetyGuard>();
     }
 
     [Fact]

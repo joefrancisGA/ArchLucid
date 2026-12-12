@@ -41,7 +41,7 @@ Also compare **CI** and **FND-011** on the same SHA when FND-061 is red — many
 | **`CS0246` `ITenantArtifactBytesStore`** on stale PR tips | PR `.NET: fast core — build` | Rebase onto green `master`; not missing on trunk |
 | Push corset **cancelled** | `UI typecheck on push` | Witness churn; use latest non-cancelled run on `master` |
 
-**Follow-up (path lanes):** FND-167 / FND-195 / FND-199 proofs run from **`ci.yml`** when `detect_ci_path_lanes.py` matches the former standalone workflow path filters (see `docs/engineering/GITHUB_ACTIONS_HYGIENE.md`).
+**Follow-up (path lanes):** FND-167 / FND-195 / FND-199 / FND-236–240 proofs run from **`ci.yml`** when `detect_ci_path_lanes.py` matches the former standalone workflow path filters (see `docs/engineering/GITHUB_ACTIONS_HYGIENE.md`).
 
 Refresh open PRs onto `master` after trunk fixes:
 

@@ -51,6 +51,13 @@ public sealed class ContentSafetyOptions
         set;
     }
 
+    /// <summary><c>ApiKey</c> (default) or <c>ManagedIdentity</c> for platform-owned Content Safety accounts.</summary>
+    public string AuthenticationMode
+    {
+        get;
+        set;
+    } = "ApiKey";
+
     /// <summary>
     ///     Minimum Azure Content Safety text severity (four-level scale: 0, 2, 4, 6) that blocks the request.
     ///     Default <c>4</c> blocks high and highest.

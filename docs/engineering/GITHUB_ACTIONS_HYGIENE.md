@@ -1,3 +1,5 @@
+> **Scope:** Operational practices for keeping `.github/workflows/` maintainable on ArchLucid trunk. Internal engineering only.
+
 # GitHub Actions hygiene
 
 Operational practices for keeping `.github/workflows/` maintainable on ArchLucid trunk.
@@ -7,7 +9,7 @@ Operational practices for keeping `.github/workflows/` maintainable on ArchLucid
 | Concern | Where it lives |
 | --- | --- |
 | PR + merge queue gates | `ci.yml` only. Other workflows are `workflow_dispatch`, `schedule`, or the trunk push corset |
-| FND-167 / FND-195 / FND-199 proofs on PRs | Path lanes in `ci.yml` (from `detect_ci_path_lanes.py`); matching `workflow_dispatch` workflows kept for manual reruns |
+| FND-167 / FND-195 / FND-199 / FND-236–240 proofs on PRs | Path lanes in `ci.yml` (from `detect_ci_path_lanes.py`); matching `workflow_dispatch` workflows kept for manual reruns |
 | Push corset | `ui-typecheck-on-push.yml` on `master` / `main` only |
 | Full regression matrix | `ci.yml` **`workflow_dispatch`** on `master`, `main`, or `RC<n>` |
 | OpenAPI snapshot regen | `openapi-snapshot-refresh.yml` dispatch on trunk or `RC*` |

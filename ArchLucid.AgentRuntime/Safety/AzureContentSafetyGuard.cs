@@ -3,6 +3,7 @@ using ArchLucid.Core.Safety;
 
 using Azure;
 using Azure.AI.ContentSafety;
+using Azure.Core;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,22 @@ public sealed class AzureContentSafetyGuard : IContentSafetyGuard
         ArgumentNullException.ThrowIfNull(logger);
 
         _client = new ContentSafetyClient(endpoint, new AzureKeyCredential(apiKey));
+        _optionsMonitor = optionsMonitor;
+        _logger = logger;
+    }
+
+    public AzureContentSafetyGuard(
+        Uri endpoint,
+        TokenCredential credential,
+        IOptionsMonitor<ContentSafetyOptions> optionsMonitor,
+        ILogger<AzureContentSafetyGuard> logger)
+    {
+        ArgumentNullException.ThrowIfNull(endpoint);
+        ArgumentNullException.ThrowIfNull(credential);
+        ArgumentNullException.ThrowIfNull(optionsMonitor);
+        ArgumentNullException.ThrowIfNull(logger);
+
+        _client = new ContentSafetyClient(endpoint, credential);
         _optionsMonitor = optionsMonitor;
         _logger = logger;
     }
