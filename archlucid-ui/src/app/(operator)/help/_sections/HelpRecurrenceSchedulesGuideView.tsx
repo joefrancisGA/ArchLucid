@@ -230,6 +230,7 @@ export function HelpRecurrenceSchedulesGuideView(
       <div className={contentGridClass}>
         <div
           id={RECURRENCE_SCHEDULES_HELP_PRIMARY_CONTENT_ID}
+          data-testid={RECURRENCE_SCHEDULES_HELP_PRIMARY_CONTENT_ID}
           className={cn(HELP_PAGE_LAYOUT.contentColumn, "scroll-mt-24 space-y-4")}
         >
           {buyerPolishedShell ? (

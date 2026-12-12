@@ -115,6 +115,8 @@ describe("HelpReviewGuideView buyer-polished shell (HR)", () => {
     );
 
     const primaryContent = screen.getByTestId(REVIEW_GUIDE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toHaveAttribute("id", REVIEW_GUIDE_HELP_PRIMARY_CONTENT_ID);
+    expect(primaryContent).toBeVisible();
     const firstViewport = screen.getByTestId(REVIEW_GUIDE_HELP_FIRST_VIEWPORT_TEST_ID);
     const actionPanel = screen.getByTestId("help-review-guide-action-panel");
     const overview = screen.getByTestId("help-review-guide-overview");
