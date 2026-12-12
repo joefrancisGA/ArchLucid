@@ -42,14 +42,14 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | Route | Nav group | Journeys | Coverage |
 | --- | --- | --- | --- |
 | `/` | Home | J-collect, J-stuck, J-remediate | **CW-syn** (`@cw-collect*`, `@cw-remediate*`, `@cw-stuck` via Pilot & evidence); **Human** (M-315) |
-| `/security/assigned-to-me` | Your work / Findings | J-remediate | **CW-syn** (`@cw-remediate-assigned` from Home Your work); UI-rate |
-| `/compliance/findings` | Findings | J-remediate | **CW-syn** (`@cw-remediate-findings` from Home); UI-rate |
+| `/security/assigned-to-me` | Your work / Findings | J-remediate | **CW-syn** (`@cw-remediate-assigned` Home, `@cw-sidebar-findings-assigned` sidebar); UI-rate |
+| `/compliance/findings` | Findings | J-remediate | **CW-syn** (`@cw-remediate-findings` Home, `@cw-sidebar-findings-all` sidebar); UI-rate |
 | `/infrastructure/resources` | Environment | J-collect | **CW-syn** (`@cw-collect-resources` Home, `@cw-sidebar-environment-resources` sidebar); UI-rate |
 | `/infrastructure/diagrams` | Environment | J-free-preview, J-collect | **CW-syn** (`@cw-collect-diagrams` Home, `@cw-sidebar-environment-diagrams` sidebar); UI-rate; **Human** (G-QA-08 download/grant) |
-| `/infrastructure/diagram-reconcile` | Environment | J-collect | **CW-syn** (`@cw-collect-reconcile` from Home); UI-rate |
-| `/infrastructure/snapshots-drift` | Environment / Your work | J-collect | **CW-syn** (`@cw-collect-drift` from Home Your work); UI-rate |
-| `/infrastructure/ask` | Environment | J-collect | **CW-syn** (`@cw-collect-ask` from Home); UI-rate |
-| `/infrastructure/terraform` | Environment | J-collect | **CW-syn** (`@cw-collect-terraform` from Home); UI-rate |
+| `/infrastructure/diagram-reconcile` | Environment | J-collect | **CW-syn** (`@cw-collect-reconcile` Home, `@cw-sidebar-environment-reconcile` sidebar); UI-rate |
+| `/infrastructure/snapshots-drift` | Environment / Your work | J-collect | **CW-syn** (`@cw-collect-drift` Home, `@cw-sidebar-environment-drift` sidebar); UI-rate |
+| `/infrastructure/ask` | Environment | J-collect | **CW-syn** (`@cw-collect-ask` Home, `@cw-sidebar-environment-ask` sidebar); UI-rate |
+| `/infrastructure/terraform` | Environment | J-collect | **CW-syn** (`@cw-collect-terraform` Home, `@cw-sidebar-environment-terraform` sidebar); UI-rate |
 | `/security/remediation-factory` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-home` Home, `@cw-sidebar-remediate-factory` sidebar, `@cw-stuck`); UI-rate; E2E-mock (empty waves) |
 | `/security/remediation-patterns` | Remediation | J-remediate | **CW-syn** (`@cw-remediate-patterns` Home, `@cw-sidebar-remediate-patterns` sidebar); UI-rate |
 | `/security/remediation-instances` | Remediation | J-remediate, J-stuck | **CW-syn** (`@cw-remediate-instances` Home, `@cw-sidebar-remediate-instances` sidebar); UI-rate |
@@ -57,10 +57,10 @@ Sources: [`securenow-nav-labels.ts`](../../../archlucid-ui/src/lib/product-line/
 | `/compliance/standards-and-rules` | Compliance | — | **CW-syn** (`@cw-compliance-standards` Home, `@cw-sidebar-compliance-standards` sidebar); UI-rate |
 | `/compliance/audit-evidence` | Compliance | — | **CW-syn** (`@cw-compliance-audit` Home, `@cw-sidebar-compliance-audit` sidebar); UI-rate |
 | `/integrations/cloud-connections` | Data sources | J-collect, J-stuck | **CW-syn** (`@cw-collect` Home, `@cw-sidebar-data-cloud` sidebar); UI-rate; **Human** (live connector) |
-| `/infrastructure/collection-agent` | Data sources | J-collect | **CW-syn** (`@cw-collect-agent` from Home); — (nav label; not in ui-rate registry slug list) |
-| `/infrastructure/declared-connections` | Data sources | J-collect | **CW-syn** (`@cw-collect-declared` from Home); UI-rate |
-| `/administration/connection-status` | Data sources | J-stuck | **CW-syn** (`@cw-collect-connection-status` from Home); UI-rate; **Human** (live connector) |
-| `/infrastructure/manual-upload` | Data sources (label) | J-collect | **CW-syn** (`@cw-collect-manual-upload` from Home); UI-rate |
+| `/infrastructure/collection-agent` | Data sources | J-collect | **CW-syn** (`@cw-collect-agent` Home, `@cw-sidebar-data-agent` sidebar); — (nav label; not in ui-rate registry slug list) |
+| `/infrastructure/declared-connections` | Data sources | J-collect | **CW-syn** (`@cw-collect-declared` Home, `@cw-sidebar-data-declared` sidebar); UI-rate |
+| `/administration/connection-status` | Data sources (Home row only in sidebar reshape) | J-stuck | **CW-syn** (`@cw-collect-connection-status` Home); UI-rate; **Human** (live connector) |
+| `/infrastructure/manual-upload` | Data sources (label) | J-collect | **CW-syn** (`@cw-collect-manual-upload` Home, `@cw-sidebar-data-manual-upload` sidebar); UI-rate |
 | `/infrastructure/extract-upload` | Via catalog / home rows | J-collect | — |
 | `/integrations/jira` | Integrations | J-collect | **CW-syn** (`@cw-sidebar-jira`); UI-rate |
 | `/integrations/servicenow` | Integrations | J-collect | **CW-syn** (`@cw-sidebar-servicenow`); UI-rate |
