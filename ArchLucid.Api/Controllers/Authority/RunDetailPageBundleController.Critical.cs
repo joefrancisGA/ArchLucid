@@ -31,15 +31,21 @@ public sealed partial class RunDetailPageBundleController
 
             RunDetailDto sealedGuardDetail = authorized.RequireDetail();
 
-            IActionResult? sealedGuardResult = await EnsureCriticalSealedManifestReadAllowedAsync(
-                    authorized.Scope,
-                    sealedGuardDetail,
-                    runId,
-                    cancellationToken)
-                .ConfigureAwait(false);
+            // Buyer-summary preamble already seals a hydrated golden manifest; only reload when pinned but unhydrated.
 
-            if (sealedGuardResult is not null)
-                return sealedGuardResult;
+            if (sealedGuardDetail.Run.GoldenManifestId is Guid
+                && sealedGuardDetail.GoldenManifest is null)
+            {
+                IActionResult? sealedGuardResult = await EnsureCriticalSealedManifestReadAllowedAsync(
+                        authorized.Scope,
+                        sealedGuardDetail,
+                        runId,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+
+                if (sealedGuardResult is not null)
+                    return sealedGuardResult;
+            }
             RunDetailCriticalPageBundleReadModel bundle = await _criticalPageBundleReadService
                 .TryBuildFromBuyerSummaryProjectionAsync(
                     authorized.Scope,

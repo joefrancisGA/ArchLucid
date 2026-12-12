@@ -15,7 +15,8 @@ public sealed partial class RunDetailPageBundleController
     private async Task<RunDetailPageBundleAuthorizedRead> TryBeginPageBundleReadAsync(
         Guid runId,
         Func<ScopeContext, Guid, CancellationToken, Task<RunDetailDto?>> loadDetailAsync,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        bool requirePinnedManifestDocument = false)
     {
         ArgumentNullException.ThrowIfNull(loadDetailAsync);
 
@@ -38,7 +39,10 @@ public sealed partial class RunDetailPageBundleController
                 this.NotFoundProblem($"Run '{runId}' was not found.", ProblemTypes.RunNotFound));
         }
 
-        IActionResult? sealedGuardResult = EnsureSealedManifestReadAllowed(detail, runId);
+        IActionResult? sealedGuardResult = requirePinnedManifestDocument
+            ? await EnsureCriticalSealedManifestReadAllowedAsync(scope, detail, runId, cancellationToken)
+                .ConfigureAwait(false)
+            : EnsureSealedManifestReadAllowed(detail, runId);
 
         if (sealedGuardResult is not null)
             return RunDetailPageBundleAuthorizedRead.Stopped(scope, sealedGuardResult);
